@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://bq5l7b1j7is4h"
-path="res://.godot/imported/fight.wav-e90b7315a9c6c4b9ab36083a2d0fc5d0.sample"
+path="res://.godot/imported/dock_fight.wav-5dbeda2b6c2f0c0d0717c852cb1c56e9.sample"
 
 [deps]
 
-source_file="res://assets/music/fight.wav"
-dest_files=["res://.godot/imported/fight.wav-e90b7315a9c6c4b9ab36083a2d0fc5d0.sample"]
+source_file="res://assets/music/dock_fight.wav"
+dest_files=["res://.godot/imported/dock_fight.wav-5dbeda2b6c2f0c0d0717c852cb1c56e9.sample"]
 
 [params]
 

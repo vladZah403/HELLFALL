@@ -74,6 +74,15 @@ func select(id: String) -> void:
 			_swap = minf(_swap, 0.99)
 
 
+## Already in hand when the level begins.
+func hold(id: String) -> void:
+	for w in weapons:
+		if w.id == id:
+			current = w
+	_next = null
+	_swap = 0.0
+
+
 func select_slot(slot: int) -> void:
 	for w in weapons:
 		if w.slot == slot:

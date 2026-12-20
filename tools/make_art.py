@@ -261,6 +261,168 @@ def lift_side():
     return a
 
 
+# ---------- walls of the laboratory ----------
+
+TILE = ["14181c", "3c474c", "76868a", "a9b8b8", "dbe6e2"]
+
+
+def wall_lab():
+    """Pale tiles over a dark skirting, stained where something leaked."""
+    v = 0.66 + (noise(201, 16) - 0.5) * 0.08
+    for x in range(0, N, 16):
+        for y in range(0, 48, 16):
+            v[y:y + 16, x:x + 16] += rng(x * 7 + y).uniform(-0.05, 0.05)
+            bevel(v, x, y, x + 16, y + 16, 0.1, 0.24)
+    v[48:] -= 0.34
+    bevel(v, 0, 48, 64, 64, 0.16, 0.2)
+    for x in (4, 58):
+        rivet(v, x, 54)
+    v -= streaks(203, 8, (0, 30), (10, 34)) * 0.2
+    a = ramp(TILE, v)
+    a[44:47] = rgb("2a7f8c")
+    a[44] = rgb("58b8c4")
+    grime = np.clip(fractal(210) * 2.2 - 1.3, 0, 1)[..., None]
+    return a * (1 - grime * 0.5) + rgb("3a3020") * grime * 0.5
+
+
+def wall_lab_dark():
+    """Heavy panels with a strip of cold light."""
+    v = 0.34 + (noise(221, 16) - 0.5) * 0.08
+    for x0 in (0, 32):
+        bevel(v, x0, 0, x0 + 32, 22)
+        bevel(v, x0, 30, x0 + 32, 64)
+        for x, y in ((3, 3), (27, 3), (3, 34), (27, 34), (3, 58), (27, 58)):
+            rivet(v, x0 + x, y)
+        v[40:54, x0 + 8:x0 + 24] -= 0.12
+    v -= streaks(222, 8, (30, 50), (6, 20)) * 0.12
+    a = ramp(["0a0d11", "1a242b", "34454e", "5d727a", "93a6aa"], v)
+    a[22:30] = rgb("0b1216")
+    a[24:28] = rgb("6fe6f0")
+    a[25:27] = rgb("d8ffff")
+    a[22:30, 30:34] = rgb("0b1216")
+    return a
+
+
+def wall_cryo():
+    """Tanks with somebody in them: one is 1 m wide, 2 m tall."""
+    a = wall_lab_dark() * 0.45
+    y, x = np.mgrid[0:N, 0:32]
+    for x0, seed in ((0, 1), (32, 2)):
+        t = (x - 15.5) / 12
+        glass = (np.abs(t) < 1) & (y > 7) & (y < 57)
+        shine = np.clip(1.05 - np.abs(t + 0.35) * 0.9, 0.2, 1.1)
+        fog = 0.7 + 0.5 * fractal(230 + seed)[:, :32] + 0.15 * np.sin(y * 0.25)
+        body = ramp(["062028", "0f4a58", "2a94a4", "86e4ea"], np.clip(shine * fog * 0.72, 0, 1))
+        bend = np.sin(y * 0.13 + seed) * 1.6  # the one inside hangs a little crooked
+        who = (np.hypot((x - 15.5 - bend) / 3.6, (y - 18) / 4.6) < 1) | (np.hypot((x - 15.5 - bend) / 5.6, (y - 31) / 9.5) < 1) \
+            | ((np.abs(np.abs(x - 15.5 - bend) - 2.6) < 1.7) & (y > 36) & (y < 51)) | ((np.abs(np.abs(x - 15.5 - bend) - 6.4) < 1.2) & (y > 25) & (y < 41 + seed * 2))
+        body = np.where(who[..., None], body * 0.34, body)
+        a[:, x0:x0 + 32] = np.where(glass[..., None], body, a[:, x0:x0 + 32])
+        for top, bottom in ((0, 8), (56, 64)):
+            a[top:bottom, x0 + 2:x0 + 30] = ramp(["12181c", "4a565c", "9aa8aa"], np.interp(np.arange(28) / 28, [0, 0.3, 1], [0.5, 1, 0.1]))[None] * np.linspace(1.1, 0.7, bottom - top)[:, None, None]
+        for k in (9, 14, 21):
+            yy, xx = (k * 13 + seed * 17) % 44 + 9, x0 + 8 + (k * 5 + seed * 3) % 16
+            a[yy:yy + 2, xx:xx + 2] = rgb("c8ffff")
+    return np.clip(a, 0, 255)
+
+
+def wall_rack():
+    """Machines that still count something."""
+    a = wall_lab_dark() * 0.4
+    r = rng(241)
+    for x0 in (0, 32):
+        a[2:62, x0 + 2:x0 + 30] = rgb("10151a")
+        for y in range(4, 60, 7):
+            a[y:y + 6, x0 + 4:x0 + 28] = rgb("232d34")
+            a[y, x0 + 4:x0 + 28] = rgb("41525c")
+            a[y + 3, x0 + 12:x0 + 26:2] = rgb("0a0e12")
+            for k in range(3):
+                c = ("3cf0b0", "3cf0b0", "ffb02e", "ff4a2a", "16323a")[int(r.integers(5))]
+                a[y + 2:y + 4, x0 + 5 + k * 2] = rgb(c)
+    return a
+
+
+def wall_switch(on=False):
+    """A lever box, one to the metre, seen once on the wall."""
+    a = wall_metal() * 0.75
+    lamp, dim = ("7dffb0", "1c5a3a") if on else ("ff4a2a", "5a1c12")
+    for x0 in (0, 32):
+        a[18:50, x0 + 6:x0 + 26] = rgb("d79a1e") * 0.9
+        a[18, x0 + 6:x0 + 26] = rgb("ffd27a")
+        a[49, x0 + 6:x0 + 26] = rgb("5a3c08")
+        a[21:47, x0 + 9:x0 + 23] = rgb("15181a")
+        a[23:27, x0 + 11:x0 + 21] = rgb(dim)
+        a[24:26, x0 + 12:x0 + 20] = rgb(lamp)
+        a[30:45, x0 + 14:x0 + 18] = rgb("2c3438")
+        y = 39 if on else 29
+        a[y:y + 5, x0 + 11:x0 + 21] = rgb("c8d2d2")
+        a[y + 4, x0 + 11:x0 + 21] = rgb("5d6a6c")
+    return np.clip(a, 0, 255)
+
+
+def wall_switch_on():
+    return wall_switch(True)
+
+
+# ---------- walls of the foundry ----------
+
+def wall_basalt():
+    """Rough dark stone; the heat shines through the cracks."""
+    f = fractal(301)
+    v = 0.36 + (f - 0.5) * 0.7 + (noise(304, 16) - 0.5) * 0.2
+    a = ramp(["0b0809", "1f1718", "3b2d2b", "5c4740", "856a5c"], v)
+    crack = np.abs(noise(307, 4) - 0.5) + np.abs(noise(308, 8) - 0.5) * 0.35
+    hot = np.clip(1 - crack * 13, 0, 1)
+    warm = np.clip(1 - crack * 5, 0, 1)[..., None]
+    a = a * (1 - warm * 0.4) + rgb("5a1c08") * warm * 0.4
+    for k, c in ((0.25, "a8340c"), (0.5, "f07a18"), (0.8, "ffd35c")):
+        a[hot > k] = rgb(c)
+    return a
+
+
+def wall_furnace():
+    """Sooty bricks round a grate with fire behind it."""
+    v = 0.4 + (fractal(321) - 0.5) * 0.35
+    for row in range(8):
+        y = row * 8
+        v[y] -= 0.22
+        for k in range(4):
+            x = (k * 16 + (0 if row % 2 else 8)) % N
+            v[y:y + 8, x] -= 0.2
+            v[y + 1:y + 7, (x + 1) % N] += 0.08
+    a = ramp(["0f0a09", "2e1c17", "5a3424", "8a5236", "b87a50"], v)
+    y, x = np.mgrid[0:32, 0:40]
+    fire = np.clip(0.35 + fractal(325)[:32, :40] * 0.5 + y / 70 - np.abs(x - 19.5) / 60, 0, 1)
+    a[18:50, 12:52] = ramp(["7e1c08", "d8480f", "ff9020", "ffe27a"], fire)
+    a[18:50, 12:52][:, ::8] = rgb("191415")
+    a[18:50, 12:52][:, 1::8] = rgb("3c302c")
+    for y0 in (15, 50):
+        a[y0:y0 + 4, 9:55] = rgb("4c4442")
+        a[y0, 9:55] = rgb("8a7c74")
+        a[y0 + 3, 9:55] = rgb("1c1716")
+    for x0 in (9, 52):
+        a[19:50, x0:x0 + 3] = rgb("3a3230")
+    return a
+
+
+def wall_girder():
+    """Black iron beams."""
+    v = 0.3 + (noise(331, 16) - 0.5) * 0.14
+    for x0 in (0, 32):
+        bevel(v, x0, 0, x0 + 8, 64, 0.2, 0.2)
+        bevel(v, x0 + 24, 0, x0 + 32, 64, 0.2, 0.2)
+        for y in range(4, 64, 12):
+            rivet(v, x0 + 3, y)
+            rivet(v, x0 + 27, y)
+        for k in range(64):
+            c = x0 + 8 + (k if k < 32 else 63 - k) // 2
+            v[k, c:c + 3] += 0.18
+            v[k, min(c + 3, 63)] -= 0.16
+    a = ramp(["0a0808", "211b1a", "443834", "6e5c52", "a08a78"], v)
+    rust = np.clip(fractal(335) * 2.2 - 1.15, 0, 1)[..., None]
+    return a * (1 - rust * 0.6) + rgb("7a3210") * rust * 0.6
+
+
 # ---------- floors and ceilings ----------
 
 def floor_slab():
@@ -297,6 +459,64 @@ def floor_lift():
     return ramp(["101214", "2b3134", "4c5558", "7a8586"], v)
 
 
+def floor_tile():
+    v = 0.56 + (fractal(401) - 0.5) * 0.2
+    for x in range(0, N, 16):
+        for y in range(0, N, 16):
+            v[y:y + 16, x:x + 16] += -0.16 if (x + y) // 16 % 2 else 0.02
+            bevel(v, x, y, x + 16, y + 16, 0.06, 0.14)
+    stain = np.clip(fractal(405) * 2.4 - 1.35, 0, 1)[..., None]
+    a = ramp(["12171a", "364046", "647378", "93a2a4", "c4d0ce"], v)
+    return a * (1 - stain * 0.6) + rgb("2c1a16") * stain * 0.6
+
+
+def floor_iron():
+    """Cast plates with a raised edge, scorched."""
+    v = 0.3 + (fractal(411) - 0.5) * 0.34
+    for x in (0, 32):
+        for y in (0, 32):
+            bevel(v, x, y, x + 32, y + 32, 0.16, 0.2)
+            v[y + 8:y + 24, x + 8:x + 24] -= 0.05
+            for a, b in ((4, 4), (26, 4), (4, 26), (26, 26)):
+                rivet(v, x + a, y + b)
+    return ramp(["0c0909", "251c1a", "463732", "6d584c", "97806c"], v)
+
+
+def ceil_lab():
+    v = 0.4 + (noise(421, 16) - 0.5) * 0.06
+    for x in (0, 32):
+        for y in (0, 32):
+            bevel(v, x, y, x + 32, y + 32, 0.08, 0.2)
+    v[4:28:4, 36:60] -= 0.2
+    return ramp(["10151a", "2c373d", "55646a", "84949a"], v)
+
+
+def ceil_lab_lamp():
+    a = ceil_lab()
+    for y in (8, 40):
+        a[y:y + 16, 4:60] = rgb("1c262c")
+        a[y + 2:y + 14, 6:58] = rgb("a8f0f6")
+        a[y + 5:y + 11, 8:56] = rgb("f0ffff")
+    return a
+
+
+def coolant():
+    f = fractal(431)
+    a = ramp(["04222e", "0a4a5c", "1a8498", "52cdd8", "c4ffff"], (0.5 + 0.5 * np.sin(f * 14)) * 0.85)
+    for x, y, s in ((10, 40, 3), (34, 12, 2), (50, 48, 4)):
+        yy, xx = np.mgrid[0:N, 0:N]
+        a[np.abs(np.hypot(xx - x, yy - y) - s) < 0.8] = rgb("d8ffff")
+    return a
+
+
+def slag():
+    """Molten metal with a crust that keeps breaking."""
+    f = 0.6 * noise(441, 4) + 0.4 * noise(442, 8)
+    v = np.abs(np.sin(f * 11))
+    a = ramp(["fff0a0", "ffb02e", "f0660f", "9c2a08", "3a1410", "241010"], v * 1.05)
+    return a
+
+
 def ceil_panel():
     v = 0.26 + (fractal(131) - 0.5) * 0.18
     for x in (0, 32):
@@ -330,7 +550,9 @@ def acid():
 
 
 TEXTURES = {f.__name__: f for f in (wall_block, wall_metal, wall_tech, wall_pipes, wall_hazard, wall_door, wall_door_red, wall_door_blue, crate, exit_pad, riser,
-                                    lift_side, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, acid)}
+                                    lift_side, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, acid,
+                                    wall_lab, wall_lab_dark, wall_cryo, wall_rack, wall_switch, wall_switch_on, wall_basalt, wall_furnace, wall_girder,
+                                    floor_tile, floor_iron, ceil_lab, ceil_lab_lamp, coolant, slag)}
 
 
 # ---------- sprites ----------
@@ -414,13 +636,18 @@ def puff():
                   blob(16, 6.5, 13, ["8a8078", "6a625c", "4a4440"], 0.4), blob(16, 7, 14, ["6a625c", "4a4440"], 0.6)])
 
 
-SPRITES = {"canister": lambda: sheet([canister(1.0), canister(1.3)]), "explosion": explosion, "puff": puff}
+def fireball():
+    """What the warden throws."""
+    return sheet([blob(24, r, s, ["fffbe0", "ffe27a", "ffb02e", "f06a14", "a32c0c"], rough=0.5) for r, s in ((8.5, 21), (9.5, 22))])
+
+
+SPRITES = {"fireball": fireball, "canister": lambda: sheet([canister(1.0), canister(1.3)]), "explosion": explosion, "puff": puff}
 
 
 def main(names):
     for name, f in TEXTURES.items():
         if not names or name in names:
-            save(f(), f"textures/{name}.png", 10 if name in ("ceil_lamp", "acid") else 14)
+            save(f(), f"textures/{name}.png", 10 if name in ("ceil_lamp", "acid", "ceil_lab_lamp", "coolant", "slag") else 14)
     for group, folder in ((SPRITES, "sprites"),):
         for name, f in group.items():
             if not names or name in names:

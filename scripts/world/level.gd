@@ -20,6 +20,8 @@ var start := Vector3.ZERO
 var start_angle := 0.0
 var things: Array = []
 var title := ""
+var music := "dock"
+var pressed: Array[String] = []  # switches
 
 
 class Region:
@@ -62,6 +64,7 @@ static func load_file(path: String) -> Level:
 
 func _parse(data: Dictionary) -> void:
 	title = data.get("title", "")
+	music = data.get("music", "dock")
 	var rows: Array = data["rows"]
 	h = rows.size()
 	w = String(rows[0]).length()
@@ -310,6 +313,24 @@ func facing(p: Vector3, angle: float) -> Mover:
 	return null
 
 
+## The switch in front of someone: {"id", "say"} or {}. Its letter stands for one switch.
+func switch_ahead(p: Vector3, angle: float) -> Dictionary:
+	var dir := Vector2(cos(angle), sin(angle))
+	for i in range(0, 9):
+		var at := Vector2(p.x, p.z) + dir * (i * 0.2)
+		var c := cell(at.x, at.y)
+		if c >= 0 and region[c] < 0:
+			return legend[kind[c]].get("switch", {})
+	return {}
+
+
+func press(id: String) -> void:
+	pressed.append(id)
+	for def in legend:
+		if def.has("switch") and def["switch"]["id"] == id:
+			def["wall"] = "wall_switch_on"
+
+
 func launch(m: Mover) -> bool:
 	if m.state == Mover.GOING or (m.state == Mover.AWAY and not m.door):
 		return false
@@ -328,7 +349,7 @@ func move(dt: float, bodies: Array) -> Array:
 		m.moved = false
 		match m.state:
 			Mover.REST:
-				if not m.door:
+				if not m.door and m.trap == "":
 					if not here:
 						m.armed = true
 						m.delay = 0.0

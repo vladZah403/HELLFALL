@@ -1,5 +1,6 @@
 extends SceneTree
-## Walks, rides and shoots through the dock without a window:
+## Looks through the maps of all levels, then walks, rides and shoots through the
+## dock without a window:
 ## godot --headless --path . -s res://tools/check/level_check.gd
 
 const DT := 1.0 / 60.0
@@ -8,8 +9,11 @@ var bad := 0
 
 
 func _init() -> void:
-	_map()
+	for id: String in ["dock", "lab", "forge"]:
+		_map(id)
 	_order()
+	_order_lab()
+	_order_forge()
 	_stairs()
 	_pit()
 	_lift()
@@ -41,10 +45,13 @@ func run(p: Player, seconds: float, go := Vector2(0, 1)) -> void:
 		p.tick(DT, go, false, [])
 
 
-func _map() -> void:
-	var l := Level.load_file("res://data/levels/dock.json")
-	check(l.region_at(l.start) != null, "the start is inside a room")
-	check(l.movers.size() == 14, "4 doors, 4 secret ones, 4 traps and 2 lifts: %d" % l.movers.size())
+func _map(id: String) -> void:
+	var l := Level.load_file("res://data/levels/%s.json" % id)
+	check(l.region_at(l.start) != null, "%s: the start is inside a room" % id)
+	var secret := l.movers.filter(func(m: Level.Mover) -> bool: return m.secret).size()
+	check(secret == 4, "%s: 4 secrets: %d" % [id, secret])
+	for m in l.movers:
+		check(m.trap == "" or m.trap == "boss_1" or m.trap == "boss_2" or m.trap == "boss_dead" or _has(l, m.trap), "%s: something opens the trap %s" % [id, m.trap])
 	for t: Array in l.things:
 		var at := Vector3(t[1], 0, t[2])
 		var r := l.region_at(at)
@@ -55,8 +62,13 @@ func _map() -> void:
 			check(Vector2(free.x - at.x, free.z - at.z).length() < 0.3, "%s at %s, %s is not in a wall" % t.slice(0, 3))
 
 
+func _has(l: Level, id: String) -> bool:
+	return l.things.any(func(t: Array) -> bool: return t[0] == id) or l.legend.any(func(d: Dictionary) -> bool: return d.has("switch") and d["switch"]["id"] == id)
+
+
 ## Which cells one can get to with these cards; lifts count at both ends.
-func _reach(l: Level, keys: Array, secrets: bool, c0 := -1) -> Dictionary:
+## `sprung`: the traps that are open, null for all.
+func _reach(l: Level, keys: Array, secrets: bool, c0 := -1, sprung: Variant = null) -> Dictionary:
 	if c0 < 0:
 		c0 = l.cell(l.start.x, l.start.z)
 	var seen := {c0: true}
@@ -70,8 +82,12 @@ func _reach(l: Level, keys: Array, secrets: bool, c0 := -1) -> Dictionary:
 			var mb := l.regions[l.region[n]].mover
 			if mb and mb.door and ((mb.key != "" and not mb.key in keys) or (mb.secret and not secrets)):
 				continue
-			var from := maxf(ma.home, ma.far) if ma and not ma.door else l.floor_h[a]
-			var to := minf(mb.home, mb.far) if mb and not mb.door else l.floor_h[n]
+			if mb and mb.door and mb.trap != "" and sprung != null and not mb.trap in sprung:
+				continue
+			var rides: bool = ma and not ma.door and (ma.trap == "" or sprung == null or ma.trap in sprung)
+			var lands: bool = mb and not mb.door and (mb.trap == "" or sprung == null or mb.trap in sprung)
+			var from := maxf(ma.home, ma.far) if rides else l.floor_h[a]
+			var to := minf(mb.home, mb.far) if lands and mb.trap == "" else (mb.far if lands else l.floor_h[n])
 			if to <= from + Player.STEP:
 				seen[n] = true
 				todo.append(n)
@@ -100,13 +116,73 @@ func _order() -> void:
 	var bait := Vector3(25.5, -0.6, 43.4)
 	check(not l.sees(foot, bait), "the last hall is not seen from the steps")
 	var all := _reach(l, ["red", "blue"], true)
+	_nobody_stuck(l, at["gun_shotgun"])
+	for t: Array in l.things:
+		check(Enemy.knows(t[0]) or t[0] == "canister" or all.has(l.cell(t[1], t[2])), "%s at %s, %s can be taken" % t.slice(0, 3))
+
+
+## From every place one can get to there is a way on to `goal`.
+func _nobody_stuck(l: Level, goal: int) -> void:
+	var all := _reach(l, ["red", "blue"], true)
 	var stuck := 0
 	for c: int in all:
 		if l.legend[l.kind[c]].has("hurt") or l.regions[l.region[c]].cells[0] == c:
-			stuck += 0 if _reach(l, ["red", "blue"], true, c).has(at["gun_shotgun"]) else 1
+			stuck += 0 if _reach(l, ["red", "blue"], true, c).has(goal) else 1
 	check(stuck == 0, "nobody gets stuck anywhere: %d" % stuck)
+
+
+func _spots(l: Level) -> Dictionary:
+	var at := {}
+	for t: Array in l.things:
+		if not Enemy.knows(t[0]) and not t[0] in at:
+			at[t[0]] = l.cell(t[1], t[2])
+	for c in l.region.size():
+		if l.region[c] >= 0 and l.legend[l.kind[c]].has("exit"):
+			at["exit"] = c
+	return at
+
+
+func _everything(l: Level) -> void:
+	var all := _reach(l, ["red", "blue"], true)
 	for t: Array in l.things:
 		check(Enemy.knows(t[0]) or t[0] == "canister" or all.has(l.cell(t[1], t[2])), "%s at %s, %s can be taken" % t.slice(0, 3))
+
+
+## Blue card, the switch on the balcony, the bridge, red card, the second switch, the lift.
+func _order_lab() -> void:
+	var l := Level.load_file("res://data/levels/lab.json")
+	var at := _spots(l)
+	var first := l.cell(31.5, 13.5)
+	var second := l.cell(58.5, 13.5)
+	var r := _reach(l, [], false, -1, [])
+	check(r.has(at["key_blue"]) and not r.has(at["key_red"]) and not r.has(first), "lab: at first only the blue card")
+	r = _reach(l, ["blue"], false, -1, ["key_blue"])
+	check(r.has(first) and not r.has(at["key_red"]), "lab: it leads to the switch, the island is still cut off")
+	r = _reach(l, ["blue"], false, -1, ["key_blue", "bridge"])
+	check(r.has(at["key_red"]) and not r.has(second), "lab: the bridge leads to the red card")
+	r = _reach(l, ["blue", "red"], false, -1, ["key_blue", "bridge"])
+	check(r.has(second) and not r.has(at["exit"]), "lab: the red door leads to the second switch")
+	r = _reach(l, ["blue", "red"], false, -1, ["key_blue", "bridge", "lift"])
+	check(r.has(at["exit"]), "lab: which opens the lift")
+	check(l.sees(Vector3(19.0, 1.5, 29.0), Vector3(32.5, 0.5, 31.0)), "lab: the red card is seen on coming in")
+	_nobody_stuck(l, at["exit"])
+	_everything(l)
+
+
+## The red card, the armoury, the warden, the way out.
+func _order_forge() -> void:
+	var l := Level.load_file("res://data/levels/forge.json")
+	var at := _spots(l)
+	var hall := l.cell(36.5, 45.0)
+	var r := _reach(l, [], false, -1, [])
+	check(r.has(at["key_red"]) and not r.has(hall), "forge: the red card comes first")
+	r = _reach(l, ["red"], false, -1, ["key_red"])
+	check(r.has(hall) and not r.has(at["exit"]), "forge: then the warden's hall")
+	r = _reach(l, ["red"], false, -1, ["key_red", "boss_dead"])
+	check(r.has(at["exit"]), "forge: the way out opens when it is dead")
+	check(not l.sees(Vector3(36.9, -1.0, 37.5), Vector3(36.5, -4.5, 58.6)), "forge: the warden is not seen from the armoury")
+	_nobody_stuck(l, at["exit"])
+	_everything(l)
 
 
 func _stairs() -> void:

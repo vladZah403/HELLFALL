@@ -1,6 +1,7 @@
 """Sculpts and draws HELLFALL's monsters: python tools/make_monsters.py [name ...]
 
-A sheet has 12 columns: 4 steps, wind-up, strike, pain, 5 of dying; and 8 rows:
+A sheet has 12 columns: 4 steps, wind-up, strike, pain, 5 of dying (the warden
+has 2 more: it opens its ribs, it throws fire); and 8 rows:
 the monster turned by 45 degrees each (the first one looks at the player).
 Dying is drawn in the first row only.
 """
@@ -17,7 +18,7 @@ from clay import Clay, turn  # noqa: E402
 from make_art import outline  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "assets/sprites"
-STEPS, WIND, STRIKE, PAIN, DEATH = 4, 4, 5, 6, 7
+STEPS, WIND, STRIKE, PAIN, DEATH, OPEN, THROW = 4, 4, 5, 6, 7, 12, 13
 COLUMNS = 12
 
 STEEL = "0c0e10 1f252a 39434a 5a676e 85949a b4c0c2"
@@ -194,7 +195,89 @@ def brute(act, k):
     return c
 
 
+def warden(act, k):
+    """The keeper of the core, 3.5 m: bone grown through a broken reactor. A
+    cracked ring stands behind its back, the core burns in a cage of ribs."""
+    c = Clay({"hide": "0a0a0c 1d1a20 38303a 5a4a52 85706e b49c8c", "bone": BONE, "steel": STEEL, "dark": DARK,
+              "core": ("glow", "d8480f ff9020 ffe27a fffbe0"), "ring": ("glow", "a8340c f07a18 ffd35c")})
+    s0 = sin(k * pi / 2) if act < STEPS else 0.4
+    bob = abs(cos(k * pi / 2)) * 0.06 if act < STEPS else {WIND: 0.06, STRIKE: -0.3, OPEN: 0.05, PAIN: -0.08}.get(act, 0.0)
+    fwd = {STRIKE: 0.34, PAIN: -0.2, OPEN: -0.14, THROW: 0.16}.get(act, 0.06)
+    wide = {OPEN: 0.15, THROW: 0.17, PAIN: 0.06}.get(act, 0.0)
+    for s in (-1, 1):
+        z = s * s0 * 0.46
+        lift = max(0, cos(k * pi / 2) * s) * 0.2 if act < STEPS else 0
+        hip, knee = (s * 0.26, 1.42 + bob, -0.1), (s * 0.46, 1.0 + lift + bob * 0.5, 0.26 + z * 0.6)
+        hock, foot = (s * 0.46, 0.5 + lift, -0.22 + z), (s * 0.5, 0.1 + lift, 0.1 + z)
+        c.limb(hip, knee, 0.24, 0.16, "hide")
+        c.limb(knee, hock, 0.15, 0.1, "hide")
+        c.limb(hock, foot, 0.1, 0.12, "bone", "hard")
+        c.ball(np.array(knee) + (0, 0.02, 0.1), (0.14, 0.18, 0.1), "bone", "hard")
+        for x in (-0.13, 0, 0.13):
+            c.limb(foot, (foot[0] + x, 0.04 + lift, foot[2] + 0.34), 0.07, 0.02, "bone", "hard")
+    c.ball((0, 1.5 + bob, -0.1), (0.34, 0.26, 0.28), "hide")
+    c.limb((0, 1.55 + bob, -0.12), (0, 2.1 + bob, 0.0 + fwd), 0.2, 0.28, "hide")
+    c.ball((0, 2.36 + bob, -0.04 + fwd), (0.56, 0.36, 0.34), "hide")
+    # the core and its ribs
+    core = np.array((0, 2.02 + bob, 0.2 + fwd))
+    c.ball(core, 0.25 if act not in (OPEN, THROW) else 0.33, "core", "hard")
+    for n, y in enumerate((-0.26, -0.1, 0.06, 0.22)):
+        for s in (-1, 1):
+            a, b = core + (s * 0.36, y + 0.08, -0.2), core + (s * (0.34 + wide), y, 0.14)
+            c.limb(a, b, 0.05, 0.045, "bone", "hard")
+            c.limb(b, core + (s * (0.07 + wide * 1.5), y - 0.05, 0.3 - n * 0.015), 0.045, 0.02, "bone", "hard")
+    # the ring of the reactor, broken at the top
+    mid = np.array((0, 2.5 + bob, -0.46 + fwd * 0.6))
+    for n in range(14):
+        a0, a1 = np.radians(n * 360 / 14 + 100), np.radians((n + 1) * 360 / 14 + 100)
+        if n in (0, 13, 4):
+            continue
+        p, q = (mid + (cos(a) * 0.92, sin(a) * 0.92, 0) for a in (a0, a1))
+        c.limb(p, q, 0.085, 0.085, "steel", "hard")
+        if n % 2:
+            c.limb(p + (0, 0, 0.07), q + (0, 0, 0.07), 0.04, 0.04, "ring", "hard")
+            c.limb(p - (0, 0, 0.07), q - (0, 0, 0.07), 0.04, 0.04, "ring", "hard")
+    both(lambda s: c.limb((s * 0.3, 2.3 + bob, -0.2 + fwd), mid + (s * 0.86, 0.1, 0), 0.06, 0.05, "steel", "hard"))
+    c.limb((0, 1.8 + bob, -0.2 + fwd), mid + (0, -0.88, 0), 0.06, 0.05, "steel", "hard")
+    # a long skull without eyes, a slit of fire in it
+    head = np.array((0, 2.78 + bob, 0.34 + fwd * 1.3))
+    c.limb((0, 2.5 + bob, 0.1 + fwd), head, 0.17, 0.14, "hide")
+    c.ball(head + (0, 0.06, 0.04), (0.19, 0.2, 0.27), "bone", "hard", turn("x", 20))
+    c.box(head + (0, 0.05, 0.27), (0.13, 0.026, 0.1), "core", "paint", edge=0.0)
+    gape = 0.12 if act in (WIND, OPEN, THROW, PAIN) else 0.03
+    c.limb(head + (0, -0.12, 0.02), head + (0, -0.16 - gape, 0.26), 0.1, 0.06, "bone", "hard")
+    for s in (-1, 1):
+        a = head + (s * 0.14, 0.16, -0.04)
+        b = a + (s * 0.26, 0.16, -0.12)
+        c.limb(a, b, 0.07, 0.055, "bone", "hard")
+        c.limb(b, b + (s * 0.02, 0.34, 0.12), 0.055, 0.012, "bone", "hard")
+    for s in (-1, 1):
+        shoulder = np.array((s * 0.62, 2.52 + bob, fwd))
+        c.ball(shoulder + (s * 0.02, 0.06, 0), (0.25, 0.22, 0.25), "bone", "hard", turn("z", -s * 24))
+        if act == WIND:
+            elbow, wrist, tip = (s * 0.98, 2.96, 0.0), (s * 0.72, 3.4, 0.16), (s * 0.42, 3.72, 0.62)
+        elif act == STRIKE:
+            elbow, wrist, tip = (s * 0.86, 1.86, 0.62), (s * 0.5, 1.3, 1.0), (s * 0.22, 0.42, 1.36)
+        elif act == OPEN:
+            elbow, wrist, tip = (s * 1.08, 2.2, -0.2), (s * 1.44, 2.46, 0.06), (s * 1.6, 2.98, 0.44)
+        elif act == THROW:
+            elbow, wrist, tip = (s * 0.94, 2.16, 0.36), (s * 0.82, 2.16, 0.86), (s * 0.62, 2.36, 1.42)
+        elif act == PAIN:
+            elbow, wrist, tip = (s * 1.06, 2.3, -0.1), (s * 1.2, 1.84, 0.1), (s * 1.48, 1.26, 0.3)
+        else:
+            z = s * s0
+            elbow, wrist, tip = (s * 0.98, 1.98 + bob, -0.02 - z * 0.16), (s * 0.94, 1.44 + bob, 0.3 - z * 0.22), (s * 0.82, 0.62 + bob, 0.62 - z * 0.3)
+        c.limb(shoulder, elbow, 0.18, 0.12, "hide")
+        c.limb(elbow, wrist, 0.13, 0.11, "hide")
+        c.tube(np.array(elbow) * 0.7 + np.array(wrist) * 0.3, np.array(elbow) * 0.25 + np.array(wrist) * 0.75, 0.15, "steel")
+        c.limb(wrist, tip, 0.13, 0.02, "bone", "hard")
+        for x in (-0.12, 0.12):
+            c.limb(wrist, np.array(wrist) * 0.45 + np.array(tip) * 0.55 + (x * 1.6, 0, 0.05), 0.07, 0.015, "bone", "hard")
+    return c
+
+
 MONSTERS = {  # figure, picture size, the way it falls
+    "warden": (warden, (136, 136), "back"),
     "crawler": (crawler, (52, 42), "over"), "shooter": (shooter, (60, 68), "back"),
     "hunter": (hunter, (64, 74), "back"), "brute": (brute, (88, 92), "back"),
 }
@@ -206,14 +289,14 @@ def dying(name, n):
     if MONSTERS[name][2] == "over":
         r = turn("z", [20, 75, 130, 170, 178][n])
         return r, np.array([0, [0.12, 0.42, 0.62, 0.6, 0.58][n], 0])
-    thick = {"brute": 0.4, "shooter": 0.2, "hunter": 0.22}[name]
+    thick = {"warden": 0.85, "brute": 0.4, "shooter": 0.2, "hunter": 0.22}[name]
     return turn("x", -over), np.array([0, thick * sin(np.radians(over)), 0.1 * sin(np.radians(over))])
 
 
 def draw(job):
     name, row, col = job
     f, (w, h), _ = MONSTERS[name]
-    if col < DEATH:
+    if col < DEATH or col >= OPEN:
         figure, pose = f(col, col if col < STEPS else 0), None
     else:
         figure, pose = f(PAIN, 0), dying(name, col - DEATH)
@@ -222,8 +305,9 @@ def draw(job):
 
 def main(names):
     names = names or list(MONSTERS)
-    jobs = [(n, r, c) for n in names for r in range(8) for c in range(COLUMNS) if c < DEATH or r == 0]
-    sheets = {n: Image.new("RGBA", (MONSTERS[n][1][0] * COLUMNS, MONSTERS[n][1][1] * 8)) for n in names}
+    wide = {n: COLUMNS + 2 if n == "warden" else COLUMNS for n in names}
+    jobs = [(n, r, c) for n in names for r in range(8) for c in range(wide[n]) if c < DEATH or c >= OPEN or r == 0]
+    sheets = {n: Image.new("RGBA", (MONSTERS[n][1][0] * wide[n], MONSTERS[n][1][1] * 8)) for n in names}
     with ProcessPoolExecutor(8) as pool:
         for (n, r, c), img in pool.map(draw, jobs, chunksize=4):
             w, h = MONSTERS[n][1]

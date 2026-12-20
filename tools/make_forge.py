@@ -1,0 +1,193 @@
+"""Builds data/levels/forge.json, the foundry round the core: python tools/make_forge.py
+
+Down in steps: three terraces of the casting hall, the cooling chamber with the
+red card on a pillar, the armoury, and the cage that goes down to the warden.
+"""
+from level_kit import Map
+
+m = Map(68, 69)
+rect = m.rect
+
+HEAT = [1.0, 0.72, 0.52]
+legend = {
+    "#": {"solid": True},
+    "F": {"solid": True, "wall": "wall_furnace"},
+    "H": {"solid": True, "wall": "wall_basalt"},
+    "a": {"floor": 3, "ceil": 6.2, "light": [0.95, 0.82, 0.7], "wall": "wall_girder", "floor_tex": "floor_iron"},
+    "d": {"floor": 3, "door": {"to": 5.6, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
+    "k": {"floor": 3, "ceil": 5.8, "light": [0.9, 0.62, 0.46], "fx": "flicker", "wall": "wall_girder", "floor_tex": "floor_grate"},
+    # the casting hall: three terraces and a river of slag
+    "A": {"floor": 3, "ceil": 9, "light": [0.92, 0.74, 0.62], "wall": "wall_basalt", "riser": "wall_girder", "floor_tex": "floor_iron"},
+    "B": {"floor": 1.5, "ceil": 9, "light": [0.84, 0.62, 0.5], "wall": "wall_basalt", "riser": "wall_girder", "floor_tex": "floor_iron"},
+    "E": {"floor": 0, "ceil": 9, "light": [0.92, 0.62, 0.46], "wall": "wall_basalt", "riser": "wall_girder", "floor_tex": "floor_iron"},
+    "l": {"floor": 1.5, "ceil": 9, "light": [1.2, 1.0, 0.8], "wall": "wall_basalt", "riser": "wall_girder", "floor_tex": "floor_iron", "ceil_tex": "ceil_lamp"},
+    "s": {"stairs": {"dir": "x-", "from": 1.5, "to": 3}, "ceil": 9, "light": 0.85, "riser": "riser"},
+    "t": {"stairs": {"dir": "x-", "from": 0, "to": 1.5}, "ceil": 9, "light": 0.85, "riser": "riser"},
+    "f": {"floor": -0.5, "ceil": 9, "light": [1.5, 0.85, 0.4], "fx": "pulse", "wall": "wall_basalt", "riser": "wall_basalt", "floor_tex": "slag", "hurt": 18},
+    "j": {"floor": 0, "ceil": 9, "light": [1.2, 0.8, 0.5], "riser": "wall_hazard", "floor_tex": "floor_grate"},
+    "c": {"floor": 0.95, "ceil": 9, "light": [0.95, 0.7, 0.55], "riser": "crate", "floor_tex": "crate"},
+    "D": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
+    # the cooling chamber: a ring above, the card on a pillar in the slag
+    "C": {"floor": 0, "ceil": 8, "light": [0.9, 0.8, 0.76], "wall": "wall_girder", "riser": "wall_girder", "floor_tex": "floor_slab"},
+    "M": {"floor": 0, "ceil": 8, "light": [1.05, 0.98, 0.9], "wall": "wall_girder", "floor_tex": "floor_slab", "ceil_tex": "ceil_lamp"},
+    "N": {"floor": 3.2, "ceil": 8, "light": [0.98, 0.88, 0.82], "wall": "wall_girder", "riser": "wall_hazard", "floor_tex": "floor_grate"},
+    "g": {"floor": -0.5, "ceil": 8, "light": [1.5, 0.85, 0.4], "fx": "pulse", "wall": "wall_basalt", "riser": "wall_basalt", "floor_tex": "slag", "hurt": 18},
+    "L": {"floor": 0, "ceil": 8, "lift": {"to": 3.2, "speed": 2.2, "wait": 3}, "light": 1.0, "wall": "wall_girder",
+          "riser": "lift_side", "floor_tex": "floor_lift"},
+    # down to the armoury
+    "R": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 4, "key": "red"}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_door_red", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
+    "v": {"stairs": {"dir": "z+", "from": 0, "to": -2.5}, "ceil": 3, "light": [0.9, 0.5, 0.36], "fx": "flicker", "wall": "wall_basalt", "riser": "riser"},
+    "r": {"floor": -2.5, "ceil": 1, "light": [0.95, 0.86, 0.74], "wall": "wall_girder", "floor_tex": "floor_iron"},
+    "V": {"floor": -2.5, "ceil": 1, "light": [1.2, 1.1, 0.95], "wall": "wall_girder", "floor_tex": "floor_iron", "ceil_tex": "ceil_lamp"},
+    "Q": {"floor": -2.5, "ceil": 0.3, "lift": {"to": -6.5, "speed": 2.6, "wait": 2.5}, "light": 1.0, "wall": "wall_furnace",
+          "riser": "lift_side", "floor_tex": "floor_lift"},
+    "u": {"floor": -6.5, "ceil": -3.9, "light": [1.0, 0.6, 0.4], "wall": "wall_basalt", "floor_tex": "floor_grate"},
+    # the warden's hall
+    "y": {"floor": -6.5, "ceil": 2, "light": [0.95, 0.6, 0.44], "wall": "wall_basalt", "floor_tex": "floor_iron", "header": "wall_basalt"},
+    "Y": {"floor": -6.5, "ceil": 2, "light": [1.3, 0.95, 0.7], "wall": "wall_basalt", "floor_tex": "floor_iron", "ceil_tex": "ceil_lamp"},
+    "h": {"floor": -7.0, "ceil": 2, "light": [1.6, 0.9, 0.42], "fx": "pulse", "wall": "wall_basalt", "riser": "wall_basalt", "floor_tex": "slag", "hurt": 18},
+    "1": {"floor": -5.95, "ceil": 2, "light": [1.0, 0.7, 0.54], "riser": "wall_hazard", "floor_tex": "floor_lift"},
+    "2": {"floor": -5.4, "ceil": 2, "light": [1.1, 0.85, 0.7], "riser": "wall_hazard", "floor_tex": "floor_lift"},
+    "]": {"floor": -6.5, "door": {"to": -3.5, "speed": 1.6, "wait": 1e9, "trap": "boss_dead"}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_furnace", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
+    "x": {"floor": -6.5, "ceil": -3, "light": [0.8, 1.0, 0.9], "wall": "wall_girder", "floor_tex": "floor_iron"},
+    "e": {"floor": -6.5, "ceil": -3, "light": [0.7, 1.4, 0.95], "fx": "pulse", "exit": True, "wall": "wall_girder", "floor_tex": "exit_pad"},
+    # walls that open by themselves
+    "[": {"floor": 0, "door": {"to": 2.6, "speed": 3.2, "wait": 1e9, "trap": "key_red"}, "light": 0.6, "wall": "wall_metal",
+          "header": "wall_basalt", "floor_tex": "floor_grate"},
+    "{": {"floor": 3.2, "door": {"to": 5.8, "speed": 3.2, "wait": 1e9, "trap": "key_red"}, "light": 0.6, "wall": "wall_metal",
+          "header": "wall_girder", "floor_tex": "floor_grate"},
+    "(": {"floor": -6.5, "door": {"to": -3.9, "speed": 3.2, "wait": 1e9, "trap": "boss_1"}, "light": 0.6, "wall": "wall_metal",
+          "header": "wall_furnace", "floor_tex": "floor_grate"},
+    ")": {"floor": -6.5, "door": {"to": -3.9, "speed": 3.2, "wait": 1e9, "trap": "boss_2"}, "light": 0.6, "wall": "wall_metal",
+          "header": "wall_furnace", "floor_tex": "floor_grate"},
+    "m": {"floor": 0, "ceil": 2.8, "light": [0.8, 0.34, 0.22], "wall": "wall_basalt", "floor_tex": "floor_grate"},
+    "n": {"floor": 3.2, "ceil": 6, "light": [0.8, 0.34, 0.22], "wall": "wall_basalt", "floor_tex": "floor_grate"},
+    "b": {"floor": -6.5, "ceil": -3.7, "light": [0.8, 0.34, 0.22], "wall": "wall_basalt", "floor_tex": "floor_grate"},
+    # secrets
+    "!": {"floor": 3, "door": {"to": 5.5, "speed": 2.5, "wait": 1e9, "secret": True}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_girder", "floor_tex": "floor_slab"},
+    "?": {"floor": 3, "door": {"to": 5.5, "speed": 2.5, "wait": 1e9, "secret": True}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_basalt", "floor_tex": "floor_slab"},
+    "&": {"floor": 0, "door": {"to": 2.5, "speed": 2.5, "wait": 1e9, "secret": True}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_girder", "floor_tex": "floor_slab"},
+    "%": {"floor": -2.5, "door": {"to": 0, "speed": 2.5, "wait": 1e9, "secret": True}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_girder", "floor_tex": "floor_slab"},
+    "o": {"floor": 3, "ceil": 5.6, "light": [0.75, 1.1, 0.95], "wall": "wall_metal", "floor_tex": "floor_lift"},
+    "O": {"floor": 0, "ceil": 2.6, "light": [0.75, 1.1, 0.95], "wall": "wall_metal", "floor_tex": "floor_lift"},
+    "0": {"floor": -2.5, "ceil": 0.2, "light": [0.75, 1.1, 0.95], "wall": "wall_metal", "floor_tex": "floor_lift"},
+}
+
+rect("a", 3, 11, 8, 16)
+rect("d", 9, 13, 9, 14)
+rect("k", 10, 13, 11, 14)
+# the casting hall
+rect("A", 12, 4, 18, 25)
+rect("B", 19, 4, 28, 25)
+rect("E", 29, 4, 41, 25)
+for x, z in ((25, 6), (25, 22)):
+    rect("l", x, z, x + 1, z + 1)
+rect("s", 19, 6, 21, 8)
+rect("t", 29, 20, 31, 22)
+rect("f", 33, 4, 35, 25)
+rect("j", 33, 8, 35, 9)
+rect("j", 33, 21, 35, 22)
+for x, z in ((23, 10), (23, 18), (38, 14), (15, 18)):
+    rect("F", x, z, x + 1, z + 1)
+for x0, z0, x1, z1 in ((30, 12, 30, 14), (37, 6, 38, 6), (40, 21, 41, 22)):
+    rect("c", x0, z0, x1, z1)
+# the cooling chamber
+rect("D", 42, 14, 42, 15)
+rect("C", 43, 7, 57, 25)
+for x, z in ((45, 12), (45, 20), (53, 22)):
+    rect("M", x, z, x + 1, z + 1)
+rect("N", 43, 4, 60, 6)
+rect("N", 58, 4, 60, 25)
+rect("g", 48, 10, 55, 19)
+rect("N", 50, 12, 53, 17)
+rect("N", 54, 14, 57, 15)
+rect("L", 43, 7, 44, 8)
+# the armoury and the cage
+rect("R", 36, 26, 37, 26)
+rect("v", 36, 27, 37, 31)
+rect("r", 30, 32, 43, 37)
+rect("V", 32, 34, 33, 35)
+rect("V", 40, 34, 41, 35)
+rect("Q", 36, 38, 37, 39)
+rect("u", 36, 40, 37, 40)
+# the warden's hall
+rect("y", 21, 41, 52, 62)
+for x, z in ((24, 43), (48, 43), (24, 59), (48, 59), (36, 46), (36, 57)):
+    rect("Y", x, z, x + 1, z + 1)
+for x, z in ((28, 46), (44, 46), (28, 56), (44, 56)):
+    rect("H", x, z, x + 1, z + 1)
+rect("h", 34, 50, 39, 53)
+rect("1", 23, 50, 26, 53)
+rect("2", 24, 51, 25, 52)
+rect("1", 47, 50, 50, 53)
+rect("2", 48, 51, 49, 52)
+rect("]", 36, 63, 37, 63)
+rect("x", 33, 64, 40, 67)
+rect("e", 36, 65, 37, 66)
+# closets
+rect("[", 46, 26, 47, 26)
+rect("m", 45, 27, 48, 29)
+rect("[", 36, 3, 37, 3)
+rect("m", 35, 1, 38, 2)
+rect("{", 61, 10, 61, 11)
+rect("n", 62, 9, 65, 12)
+for door, z in (("(", 44), (")", 58)):
+    rect(door, 20, z, 20, z + 1)
+    rect("b", 16, z - 1, 19, z + 2)
+    rect(door, 53, z, 53, z + 1)
+    rect("b", 54, z - 1, 57, z + 2)
+# secrets: by the start, off the upper terrace, under the ring, by the armoury
+rect("!", 5, 10, 6, 10)
+rect("o", 3, 7, 8, 9)
+rect("?", 14, 26, 15, 26)
+rect("o", 12, 27, 17, 30)
+rect("&", 53, 26, 54, 26)
+rect("O", 52, 27, 57, 30)
+rect("%", 29, 34, 29, 35)
+rect("0", 25, 33, 28, 36)
+
+things = [
+    ["canister", 13.0, 24.4], ["canister", 14.0, 24.8], ["canister", 27.6, 11.6], ["canister", 27.8, 12.6], ["canister", 22.0, 24.6],
+    ["canister", 31.6, 5.0], ["canister", 40.6, 8.0], ["canister", 41.2, 9.0], ["canister", 37.0, 24.4],
+    ["canister", 46.6, 7.8], ["canister", 43.8, 22.6], ["canister", 56.6, 24.4], ["canister", 57.2, 23.4], ["canister", 59.4, 20.0],
+    ["canister", 24.0, 46.0], ["canister", 49.6, 46.4], ["canister", 24.0, 57.4], ["canister", 49.6, 57.4], ["canister", 31.4, 43.0], ["canister", 42.6, 43.0],
+    # the start
+    ["medkit_small", 3.8, 15.6], ["shells", 7.8, 15.6], ["bullets", 3.8, 11.8], ["armor", 4.4, 8.0], ["medkit", 6.0, 7.8], ["cells", 7.6, 8.0],
+    # the casting hall: they stand on every step
+    ["hunter", 16.0, 7.0, 90], ["crawler", 14.6, 21.6, -90], ["crawler", 17.6, 22.6, -110, "23"], ["shooter", 26.0, 14.0, 180], ["crawler", 21.0, 12.0, 180],
+    ["shooter", 22.0, 23.0, -150, "23"], ["brute", 37.0, 11.0, 180], ["shooter", 40.4, 16.6, 180], ["hunter", 31.0, 18.0, 180], ["hunter", 31.0, 7.0, 150, "3"],
+    ["crawler", 38.0, 22.0, 180], ["crawler", 40.0, 19.0, 180, "23"],
+    ["gun_shotgun", 13.4, 5.2], ["shells", 14.8, 5.0], ["medkit", 27.6, 4.8], ["bullets", 19.8, 24.8], ["shells", 30.0, 24.6], ["cells", 41.0, 4.8],
+    ["medkit_small", 41.2, 24.6], ["medkit", 31.8, 10.6, "1"],
+    ["armor_big", 13.4, 29.6], ["shells", 15.0, 29.8], ["bullets", 16.6, 29.6], ["medkit", 14.6, 28.2],
+    # the cooling chamber
+    ["crawler", 46.0, 18.0, -120], ["crawler", 47.0, 22.8, -150], ["hunter", 52.0, 23.6, 180], ["shooter", 52.0, 5.4, 120], ["shooter", 59.4, 14.6, 180],
+    ["shooter", 59.4, 22.0, -150, "23"], ["brute", 56.6, 8.6, 180, "3"], ["crawler", 48.0, 8.6, 180, "23"],
+    ["key_red", 51.5, 14.9], ["gun_rifle", 59.6, 4.8], ["bullets", 57.0, 4.8], ["medkit", 59.6, 24.8], ["shells", 44.0, 24.8], ["medkit_small", 56.8, 20.8],
+    ["cells", 50.0, 24.8], ["medkit", 43.8, 18.8, "12"],
+    ["brute", 46.6, 28.4, -90], ["crawler", 47.6, 28.8, -90, "23"], ["hunter", 36.6, 1.9, 90], ["shooter", 37.8, 1.9, 90, "23"],
+    ["hunter", 63.4, 10.8, 180], ["crawler", 64.4, 11.6, 180], ["shooter", 64.6, 10.0, 180, "3"],
+    ["gun_lance", 53.6, 29.0], ["cells", 55.0, 29.4], ["cells", 56.4, 29.2], ["medkit", 56.6, 27.8],
+    # the armoury: everything for what waits below
+    ["hunter", 41.6, 33.0, 180], ["shooter", 42.6, 36.4, -160], ["crawler", 32.0, 36.6, -60, "23"], ["brute", 31.4, 33.4, 0, "3"],
+    ["shells", 30.8, 36.8], ["shells", 32.2, 36.8], ["bullets", 33.8, 36.8], ["bullets", 39.8, 36.8], ["cells", 41.2, 36.8], ["cells", 42.8, 34.6],
+    ["medkit", 42.8, 32.8], ["medkit", 30.8, 32.8], ["armor", 34.6, 32.8],
+    ["armor_big", 26.0, 34.0], ["medkit", 26.0, 35.6], ["bullets", 27.4, 35.8], ["cells", 27.4, 33.8],
+    # the warden and those it calls
+    ["warden", 36.5, 58.6, -90],
+    ["crawler", 17.6, 44.6, 0], ["crawler", 18.4, 45.6, 0], ["crawler", 55.6, 44.6, 180], ["crawler", 56.4, 45.6, 180, "23"], ["shooter", 17.0, 45.6, 0, "3"],
+    ["hunter", 18.4, 58.6, 0], ["hunter", 55.4, 58.6, 180, "23"], ["crawler", 17.4, 59.6, 0, "23"], ["crawler", 56.4, 59.4, 180], ["shooter", 56.6, 58.2, 180, "3"],
+    ["medkit", 24.9, 51.9], ["medkit", 48.9, 51.9], ["shells", 22.0, 42.0], ["shells", 51.8, 61.8], ["bullets", 51.8, 42.0], ["bullets", 22.0, 61.8],
+    ["cells", 31.6, 61.8], ["cells", 42.4, 61.8], ["medkit", 51.8, 48.4, "12"], ["medkit", 22.0, 55.4, "1"], ["shells", 36.9, 48.6], ["bullets", 36.9, 55.2],
+    ["medkit", 16.8, 44.2], ["medkit", 56.8, 60.6],
+]
+
+m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things)

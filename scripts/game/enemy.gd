@@ -20,6 +20,7 @@ var state := SLEEP
 var angle := 0.0
 var speed := 4.0
 
+var waits := false  # an ambush: noise does not wake it, only the sight of the player
 var foe: Enemy = null  # another monster that hurt it; otherwise it is after the player
 
 var _battle: Battle
@@ -42,11 +43,13 @@ static func knows(which: String) -> bool:
 
 static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> Enemy:
 	assert(knows(which), "no such monster: " + which)
-	var e := Enemy.new()
+	var e: Enemy = Boss.new() if _all[which].has("attacks") else Enemy.new()
 	e.id = which
 	e.def = _all[which]
-	e.setup("res://assets/sprites/%s.png" % which, COLUMNS, 1.0, false, 8).glowing(0.75)
+	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", COLUMNS)), 1.0, false, 8).glowing(0.75)
 	e.hp = float(e.def["hp"])
+	if e is Boss:
+		(e as Boss).full = e.hp
 	e.radius = float(e.def["radius"])
 	e.height = float(e.def["height"])
 	e.speed = float(e.def["speed"]) * randf_range(0.92, 1.08)
@@ -145,22 +148,27 @@ func tick(dt: float) -> void:
 				_chase(to, far, dt)
 		WIND:
 			_face(to.angle(), dt)
-			if _t > float(def["wind"]):
+			if _t > _part("wind"):
 				_set_state(STRIKE)
 				_strike(to, far)
 		STRIKE:
-			if _t > float(def["strike"]):
+			if _t > _part("strike"):
 				_set_state(CHASE)
-				_rest = float(def["rest"]) * randf_range(0.8, 1.3)
+				_rest = _part("rest") * randf_range(0.8, 1.3)
 		PAIN:
 			if _t > 0.22:
 				_set_state(CHASE)
 		DYING:
-			if _t > 0.5:
+			if _t > 5.0 * float(def.get("fall", 0.1)):
 				_set_state(DEAD)
 	_settle(dt)
 	_show()
 	fade_white(dt)
+
+
+## How long a part of a blow takes.
+func _part(what: String) -> float:
+	return float(def[what])
 
 
 func _sees() -> bool:
@@ -182,6 +190,12 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 			_set_state(WIND)
 			_battle.voice(self, "attack")
 			return
+	_walk_to(to, far, dt)
+
+
+func _walk_to(to: Vector2, far: float, dt: float) -> void:
+	var up := absf(prey().y - position.y)
+	var ranged := def.has("bolt")
 	_side_for -= dt
 	if _side_for <= 0.0:
 		_side_for = randf_range(0.7, 2.0)
@@ -194,7 +208,7 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 		_go((across + ahead * back).normalized(), speed * 0.6, dt, false)
 		_face(to.angle(), dt)
 		return
-	if not ranged and far < reach * 0.6 and up < 1.0:
+	if not ranged and far < float(def["reach"]) * 0.6 and up < 1.0:
 		_face(to.angle(), dt)
 		return
 	var way := _battle.flow.way(position)
@@ -226,9 +240,14 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 func _go(dir: Vector2, fast: float, dt: float, down: bool) -> void:
 	var level := _battle.level
 	var to := level.slide(position, dir * fast * dt, radius, height, STEP)
-	if not down and _is_ledge(to):
-		_side = -_side
-		return
+	if not down and _is_ledge(to):  # along the edge, if it goes on there
+		var by := Vector2(0, dir.y) if absf(dir.y) > absf(dir.x) else Vector2(dir.x, 0)
+		to = level.slide(position, by * fast * dt, radius, height, STEP)
+		if _is_ledge(to):
+			to = level.slide(position, (dir - by) * fast * dt, radius, height, STEP)
+			if _is_ledge(to):
+				_side = -_side
+				return
 	_walk += Vector2(to.x - position.x, to.z - position.z).length() * 2.6 / maxf(height, 1.0)
 	position = to
 	_face(dir.angle(), dt)
@@ -292,20 +311,23 @@ func _show() -> void:
 	var eye := _battle.player.pos  # the picture is turned to the viewer, whoever it fights
 	var to := Vector2(eye.x - position.x, eye.z - position.z)
 	lit(view.light_at(position + Vector3.UP), view.muzzle())
-	var f := 0
-	match state:
-		CHASE, ALERT:
-			f = int(_walk) % 4
-		WIND:
-			f = F_WIND
-		STRIKE:
-			f = F_STRIKE
-		PAIN:
-			f = F_PAIN
-		DYING:
-			f = F_DEATH + mini(4, int(_t / 0.1))
-		DEAD:
-			f = F_DEATH + 4
-	show_frame(f)
+	show_frame(_frame())
 	var r := roundi((to.angle() - angle) / (PI / 4)) if alive() else 0
 	mat.set_shader_parameter("row", float(posmod(r, 8)))
+
+
+func _frame() -> int:
+	match state:
+		CHASE, ALERT:
+			return int(_walk) % 4
+		WIND:
+			return F_WIND
+		STRIKE:
+			return F_STRIKE
+		PAIN:
+			return F_PAIN
+		DYING:
+			return F_DEATH + mini(4, int(_t / float(def.get("fall", 0.1))))
+		DEAD:
+			return F_DEATH + 4
+	return 0

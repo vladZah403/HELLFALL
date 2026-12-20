@@ -1,19 +1,12 @@
 extends Control
 ## The game: the 3D picture in few pixels, the player, shots, and what blows up.
 ##
-## For checks (after `--`): --shots=DIR saves pictures of the views in VIEWS and
-## quits, --touch shows the phone controls.
+## For checks (after `--`): --shots=DIR saves pictures (see shots.gd) and quits,
+## --level=2 begins there, --touch shows the phone controls.
 
-const LEVEL := "res://data/levels/dock.json"
+const LEVELS: Array[String] = ["dock", "lab", "forge"]
 const ROWS := 330.0  # the 3D picture is about this many pixels high
 const FOV := 64.0
-const SETTINGS := "user://settings.cfg"
-
-const VIEWS := {
-	"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
-	"red_door": [33.0, 24.6, 4.0], "storage": [44.2, 25.0, 0.0], "storage2": [57.0, 18.0, 140.0], "blue_door": [24.8, 28.6, 90.0],
-	"arena": [18.6, 39.2, 38.0], "secret": [5.0, 20.4, -90.0],
-}
 
 var battle: Battle
 var sounds := Sounds.new()
@@ -23,12 +16,17 @@ var touch := TouchPad.new()
 var menu := GameMenu.new()
 var music := Music.new()
 var playing := false
+var level_no := 0
+var carry := {}  # what the player had at the start of this level
+var files := "user://"  # settings.cfg and save.cfg; the checks use their own
 
+var _shots: Shots
 var _frame := SubViewportContainer.new()
 var _world := SubViewport.new()
 var _mouse_turn := 0.0
 var _shake := 0.0
 var _over_for := 0.0  # since the player died or got out
+var _done := false  # the end of the level is written down
 var _idle := 0.0  # the view behind the main menu turns
 
 
@@ -53,16 +51,23 @@ func _ready() -> void:
 	menu.changed.connect(func(_id: String, _v: float) -> void:
 		_apply()
 		_save())
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		files = "user://check_"
 	_load()
 	get_window().size_changed.connect(_fit)
 	_fit()
 	to_menu()
-	var args := OS.get_cmdline_user_args()
 	if args.has("--touch"):
 		touch.visible = true
 	for a in args:
+		if a.begins_with("--level="):
+			level_no = clampi(int(a.trim_prefix("--level=")) - 1, 0, LEVELS.size() - 1)
+			begin()
+	for a in args:
 		if a.begins_with("--shots="):
-			_take_shots(a.trim_prefix("--shots="))
+			_shots = Shots.new()
+			_shots.take(self, a.trim_prefix("--shots="))
 
 
 func _fit() -> void:
@@ -74,7 +79,8 @@ func _fit() -> void:
 func begin() -> void:
 	if battle:
 		battle.free_nodes()
-	battle = Battle.new(LEVEL, _world, sounds, int(menu.values["skill"]))
+	battle = Battle.new("res://data/levels/%s.json" % LEVELS[level_no], _world, sounds, int(menu.values["skill"]), carry)
+	music.take(battle.level.music)
 	var p := battle.player
 	p.hurt.connect(func(n: int) -> void:
 		hud.pain(n)
@@ -84,23 +90,41 @@ func begin() -> void:
 	battle.said.connect(hud.say)
 	battle.shook.connect(func(k: float) -> void: _shake = maxf(_shake, k))
 	hud.setup(battle)
+	hud.level_no = level_no
+	hud.levels = LEVELS.size()
 	hud.say(battle.level.title, 3.5)
 	_over_for = 0.0
+	_done = false
 
 
 func to_menu() -> void:
+	level_no = 0
+	carry = {}
 	begin()
 	playing = false
 	hud.visible = false
 	touch.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu.saved = int(_saved().get("level", -1)) + 1
 	menu.open("main")
 
 
 func _chosen(action: String) -> void:
 	sounds.play("click")
 	match action:
-		"play", "restart":
+		"play":
+			level_no = 0
+			carry = {}
+			begin()
+			resume()
+		"continue":
+			var s := _saved()
+			level_no = s["level"]
+			carry = s["carry"]
+			menu.values["skill"] = float(s["skill"])
+			begin()
+			resume()
+		"restart":
 			begin()
 			resume()
 		"resume":
@@ -118,12 +142,14 @@ func _toggle_screen() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
-## After the end: out of the level to the menu, after death once more.
+## After the end: the next level or the menu; after death the same level once more.
 func _go_on() -> void:
-	if battle.finished:
+	if battle.finished and level_no + 1 >= LEVELS.size():
 		to_menu()
-	else:
-		begin()
+		return
+	if battle.finished:
+		level_no += 1
+	begin()
 
 
 func over() -> bool:
@@ -246,6 +272,9 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false) -> v
 		battle.player.angle = fposmod(battle.player.angle + turn, TAU)
 	if not battle.finished:
 		battle.tick(dt, go, firing, slow)
+	if battle.finished and not _done:
+		_done = true
+		_write_down()
 	_shake = maxf(0.0, _shake - dt * 2.2)
 	_place_camera()
 	hud.tick(dt)
@@ -265,7 +294,7 @@ func _place_camera() -> void:
 
 func _load() -> void:
 	var f := ConfigFile.new()
-	if f.load(SETTINGS) == OK and OS.get_cmdline_user_args().is_empty():
+	if f.load(files + "settings.cfg") == OK:
 		for id: String in menu.values:
 			menu.values[id] = clampf(float(f.get_value("game", id, menu.values[id])), 0.0, 2.5)
 	_apply()
@@ -281,78 +310,29 @@ func _save() -> void:
 	var f := ConfigFile.new()
 	for id: String in menu.values:
 		f.set_value("game", id, menu.values[id])
-	f.save(SETTINGS)
+	f.save(files + "settings.cfg")
 
 
-# ---------- checks ----------
-
-func _take_shots(dir: String) -> void:
-	playing = false
-	for i in 4:
-		await get_tree().process_frame
-	var p := battle.player
-	for w: String in ["shotgun", "rifle", "lance"]:
-		battle.arsenal.take_weapon(w)
-	for a: String in battle.arsenal.ammo:
-		battle.arsenal.ammo[a] = 40
-	var n := 0
-	for page: String in ["main", "skill", "options", "pause"]:
-		menu.open(page)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		await _shot(dir, "menu_" + page)
-	menu.close()
-	hud.visible = true
-	for id: String in VIEWS:
-		var v: Array = VIEWS[id]
-		p.pos = Vector3(v[0], 0, v[1])
-		p.pos.y = battle.level.floor_h[battle.level.cell(p.pos.x, p.pos.z)]
-		p.angle = deg_to_rad(v[2])
-		battle.arsenal.select_slot(1 + n % 4)
-		n += 1
-		for i in 25:
-			p.hp = 100.0
-			p.vel = Vector2.ZERO
-			tick(0.016, Vector2.ZERO, 0.0, false)
-		hud.pain(-99)
-		hud.queue_redraw()
-		await _shot(dir, id)
-	p.pos = Vector3(11.4, 3.2, 10.6)  # the trap round the red card
-	p.angle = PI
-	for i in 55:
-		if i == 1:
-			p.pos.x = 14.8
-		p.hp = 100.0
-		tick(0.016, Vector2.ZERO, 0.0, false)
-	await _shot(dir, "trap")
-	for e in battle.enemies:
-		e.queue_free()
-	battle.enemies.clear()
-	for slot: int in [1, 2, 3, 4]:  # one of each monster against each weapon
-		battle.arsenal.select_slot(slot)
-		p.pos = Vector3(43.8, 0, 31.4)
-		p.angle = 0.0
-		for i in 4:
-			var id: String = ["crawler", "hunter", "shooter", "brute"][i]
-			var e := Enemy.make(id, Vector3(48.6 + i % 2, 0, 29.4 + i * 1.3), 180.0, battle)
-			e.hp = 900.0
-			battle.enemies.append(e)
-			_world.add_child(e)
-		for i in 60:
-			p.hp = 100.0
-			tick(0.016, Vector2.ZERO, 0.0, i > 45)
-			if i > 45 and battle.arsenal.current.frame() == 1:
-				break
-		await _shot(dir, "fight%d" % slot)
-		for i in 4:
-			battle.enemies.pop_back().queue_free()
-	battle.finished = true
-	for i in 70:
-		tick(0.016, Vector2.ZERO, 0.0, false)
-	await _shot(dir, "finish")
-	get_tree().quit()
+## The run as it was at the start of its level: {level, skill, carry} or {}.
+func _saved() -> Dictionary:
+	var f := ConfigFile.new()
+	if f.load(files + "save.cfg") != OK:
+		return {}
+	var level: Variant = f.get_value("run", "level", 0)
+	var had: Variant = f.get_value("run", "carry", {})
+	if not level is int or level < 1 or level >= LEVELS.size() or not had is Dictionary:
+		return {}
+	return {"level": level, "skill": clampi(int(f.get_value("run", "skill", 1)), 0, 2), "carry": had}
 
 
-func _shot(dir: String, id: String) -> void:
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, id])
+## A level is done: the next one can be continued from the menu; after the last there is nothing to continue.
+func _write_down() -> void:
+	if level_no + 1 >= LEVELS.size():
+		DirAccess.remove_absolute(files + "save.cfg")
+		return
+	carry = battle.pack()
+	var f := ConfigFile.new()
+	f.set_value("run", "level", level_no + 1)
+	f.set_value("run", "skill", battle.skill)
+	f.set_value("run", "carry", carry)
+	f.save(files + "save.cfg")

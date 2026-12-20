@@ -1,0 +1,172 @@
+class_name Shots
+extends RefCounted
+## Takes pictures of the game for a look at it without playing:
+## godot --path . -- --shots=DIR [--level=1..3] [--touch]
+
+const VIEWS := {
+	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
+		"red_door": [33.0, 24.6, 4.0], "storage": [44.2, 25.0, 0.0], "storage2": [57.0, 18.0, 140.0], "blue_door": [24.8, 28.6, 90.0],
+		"arena": [18.6, 39.2, 38.0], "secret": [5.0, 20.4, -90.0]},
+	"lab": {"start": [2.8, 28.6, 0.0], "corridor": [9.0, 29.2, -8.0], "hub": [19.0, 29.0, 0.0], "hub2": [43.5, 40.0, -135.0], "balcony": [24.0, 18.4, 30.0],
+		"switch": [31.5, 16.2, -90.0], "servers": [14.6, 18.4, -135.0], "labs": [15.0, 44.0, 0.0], "room1": [15.0, 55.4, -45.0], "cryo": [26.8, 55.2, -60.0],
+		"incubator": [39.8, 55.6, -40.0], "red_hall": [53.0, 31.0, 20.0], "red_hall2": [64.5, 45.0, -115.0], "lift": [58.8, 43.0, 90.0]},
+	"forge": {"start": [3.4, 13.4, 0.0], "foundry": [13.0, 14.0, 0.0], "foundry2": [40.6, 24.6, -150.0], "cooling": [43.6, 24.6, -60.0], "ring": [43.8, 5.2, 20.0],
+		"card": [58.6, 14.6, 180.0], "armory": [31.0, 33.0, 20.0], "arena": [36.8, 41.6, 90.0], "arena2": [22.0, 61.8, -30.0]},
+}
+
+var g: Variant
+var dir := ""
+
+
+func take(game: Variant, to: String) -> void:
+	g = game
+	dir = to
+	g.playing = false
+	for i in 4:
+		await g.get_tree().process_frame
+	var id: String = g.LEVELS[g.level_no]
+	if g.level_no == 0:
+		await _menus()
+	g.menu.close()
+	g.hud.visible = true
+	_arm()
+	await _views(VIEWS[id])
+	match id:
+		"dock":
+			await _dock()
+		"lab":
+			await _lab()
+		"forge":
+			await _forge()
+	g.battle.finished = true
+	_run(70)
+	await _shot("finish")
+	g.get_tree().quit()
+
+
+func _arm() -> void:
+	for w: String in ["shotgun", "rifle", "lance"]:
+		g.battle.arsenal.take_weapon(w)
+	for a: String in g.battle.arsenal.ammo:
+		g.battle.arsenal.ammo[a] = 40
+
+
+func _menus() -> void:
+	for page: String in ["main", "continue", "skill", "options", "pause"]:
+		g.menu.saved = 2 if page == "continue" else 0
+		g.menu.open("main" if page == "continue" else page)
+		await g.get_tree().process_frame
+		await g.get_tree().process_frame
+		await _shot("menu_" + page)
+
+
+func _run(steps: int, firing_from := 1 << 20, until := Callable()) -> void:
+	for i in steps:
+		g.battle.player.hp = 100.0
+		g.battle.player.vel = Vector2.ZERO
+		g.tick(0.016, Vector2.ZERO, 0.0, i >= firing_from)
+		g.battle.view._process(0.016)  # the light and the doors
+		if until.is_valid() and until.call():
+			return
+
+
+func _stand(x: float, z: float, degrees: float) -> void:
+	var p: Player = g.battle.player
+	p.pos = Vector3(x, g.battle.level.floor_h[g.battle.level.cell(x, z)], z)
+	p.angle = deg_to_rad(degrees)
+
+
+func _views(views: Dictionary) -> void:
+	var n := 0
+	for id: String in views:
+		var v: Array = views[id]
+		_stand(v[0], v[1], v[2])
+		g.battle.arsenal.select_slot(1 + n % 4)
+		n += 1
+		_run(25)
+		_calm()
+		await _shot(id)
+
+
+func _calm() -> void:
+	g.hud.pain(-99)
+	g.hud.queue_redraw()
+
+
+func _clear() -> void:
+	for e: Enemy in g.battle.enemies:
+		e.queue_free()
+	g.battle.enemies.clear()
+
+
+func _add(id: String, x: float, z: float, degrees: float) -> Enemy:
+	var e := Enemy.make(id, Vector3(x, g.battle.level.floor_h[g.battle.level.cell(x, z)], z), degrees, g.battle)
+	e.hp = 900.0
+	g.battle.enemies.append(e)
+	g._world.add_child(e)
+	return e
+
+
+func _dock() -> void:
+	_stand(11.4, 10.6, 180)  # the trap round the red card
+	_run(1)
+	g.battle.player.pos.x = 14.8
+	_run(54)
+	await _shot("trap")
+	for slot: int in [1, 2, 3, 4]:  # one of each monster against each weapon
+		_clear()
+		g.battle.arsenal.select_slot(slot)
+		_stand(43.8, 31.4, 0)
+		for i in 4:
+			_add(["crawler", "hunter", "shooter", "brute"][i], 48.6 + i % 2, 29.4 + i * 1.3, 180)
+		_run(60, 46, func() -> bool: return g.battle.arsenal.current.frame() == 1)
+		await _shot("fight%d" % slot)
+
+
+func _lab() -> void:
+	_stand(31.5, 14.4, -90)
+	g.battle.use()
+	_run(90)
+	_stand(31.6, 39.4, -90)
+	_run(20)
+	_calm()
+	await _shot("bridge")
+
+
+func _forge() -> void:
+	_clear()
+	var boss: Boss = _add("warden", 36.5, 48.4, -90)
+	g.battle.boss = boss
+	boss.hp = 1500.0
+	_stand(36.5, 43.2, 90)
+	boss.wake()
+	g.battle.arsenal.select_slot(3)
+	for a: String in ["fan", "stamp", "claws"]:
+		_stand(36.5, 42.4 if a != "claws" else 45.8, 90)
+		boss.position = Vector3(36.5, boss.position.y, 48.4)
+		boss._attack = a
+		boss._set_state(Enemy.WIND)
+		_run(22)
+		_calm()
+		await _shot("boss_%s1" % a)
+		boss._t = 9.0
+		_run(16 if a == "fan" else 24)
+		_calm()
+		await _shot("boss_%s2" % a)
+	boss.position = Vector3(36.5, boss.position.y, 48.4)
+	_stand(36.5, 42.2, 90)
+	boss.hit(99999.0)
+	_run(50)
+	_calm()
+	await _shot("boss_dies")
+	_run(120)
+	_calm()
+	await _shot("boss_dead")
+	_stand(36.9, 58.4, 90)
+	_run(40)
+	await _shot("exit")
+
+
+func _shot(id: String) -> void:
+	await RenderingServer.frame_post_draw
+	g.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, id])

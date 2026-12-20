@@ -35,4 +35,7 @@ func ray_hit(from: Vector3, dir: Vector3) -> float:
 		return -1.0
 	var t := (-b - sqrt(disc)) / a
 	var y := from.y + dir.y * t - position.y
+	if t > 0.0 and y > height + 0.05 and dir.y < 0.0:  # over the edge and down onto its back
+		t = (position.y + height - from.y) / dir.y
+		return t if (o + d * t).length() < radius else -1.0
 	return t if t > 0.0 and y >= -0.05 and y <= height + 0.05 else -1.0

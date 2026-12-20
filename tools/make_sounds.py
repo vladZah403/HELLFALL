@@ -112,11 +112,18 @@ VOICES = {  # length, pitch from and to, roughness, noise, resonances, trembling
     "static": ((0.5, 120, 95), 1.2, 0.5, [(620, 160), (1500, 260)], 0.25, 47),
     "shriek": ((0.6, 520, 330), 0.7, 0.35, [(1150, 180), (2600, 340)], 0.12, 17),
     "roar": ((0.95, 78, 52), 1.6, 0.4, [(310, 120), (780, 200)], 0.16, 21),
+    "warden": ((1.7, 58, 34), 1.9, 0.45, [(210, 90), (560, 160), (1300, 300)], 0.2, 13),
 }
 for name, ((n, f0, f1), rough, grit, formants, wobble, rate) in VOICES.items():
     for what, k, a, b in (("wake", 1.0, 1.0, 1.15), ("attack", 0.6, 1.3, 1.0), ("pain", 0.45, 1.5, 0.9), ("death", 1.35, 1.15, 0.45)):
         save(f"{name}_{what}", voice(n * k, f0 * a, f1 * b, rough, grit, formants, wobble, rate), 0.6)
 q = t(1.5)
 save("alarm", np.tanh(3 * np.sin(2 * np.pi * np.cumsum(470 + 150 * np.sign(np.sin(2 * np.pi * 2.7 * q))) / SR)) * np.minimum(1, (1.5 - q) * 2), 0.4)
+q = t(1.1)
+save("slam", low(noise(1.1), 110 + 2200 * np.exp(-q * 12)) * np.exp(-q * 5) * 2.4 + sweep(1.1, 96, 24, 5) * np.exp(-q * 4) * 1.5, 0.95)
+q = t(0.55)
+save("fire", low(noise(0.55), 500 + 2600 * np.exp(-q * 7)) * np.exp(-q * 6) * 2 + sweep(0.55, 340, 80, 5) * np.exp(-q * 8) * 0.7, 0.65)
+q = t(0.4)
+save("switch", low(noise(0.4), 2400) * (np.exp(-q * 60) + 0.8 * np.exp(-np.abs(q - 0.16) * 70)) * 1.6 + sweep(0.4, 190, 70) * np.exp(-q * 16), 0.6)
 save("click", notes([880], 0.03, 0.6), 0.25)
 print(sorted(p.name for p in OUT.glob("*.wav")))

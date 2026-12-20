@@ -11,6 +11,7 @@ var level: Level
 var time := 0.0
 var _mats := {}  # texture name -> ShaderMaterial
 var _moving := {}  # Mover -> MeshInstance3D
+var _still: MeshInstance3D
 var _lights: Image
 var _lights_tex: ImageTexture
 var _flashes: Array = []  # [position, radius, colour, life, full life]
@@ -21,6 +22,18 @@ func setup(l: Level) -> void:
 	level = l
 	_lights = Image.create(Level.MAX_REGIONS, 1, false, Image.FORMAT_RGBA8)
 	_lights_tex = ImageTexture.create_from_image(_lights)
+	_still = _add(_still_faces())
+	for m in level.movers:
+		_moving[m] = _add(_mover_faces(m))
+	_update_lights()
+
+
+## The walls look different now: a switch was pressed.
+func rebuild() -> void:
+	_still.mesh = _mesh(_still_faces())
+
+
+func _still_faces() -> Dictionary:
 	var faces := {}
 	for c in level.w * level.h:
 		if level.region[c] >= 0 and not _mover(c):
@@ -29,10 +42,7 @@ func setup(l: Level) -> void:
 				var n := _next(c, d)
 				if n < 0 or not _mover(n):
 					_wall(faces, c, n, d)
-	_add(faces)
-	for m in level.movers:
-		_moving[m] = _add(_mover_faces(m))
-	_update_lights()
+	return faces
 
 
 func _process(dt: float) -> void:
@@ -151,7 +161,7 @@ func _wall(faces: Dictionary, c: int, n: int, d: int) -> void:
 	if n < 0 or level.region[n] < 0:
 		if n >= 0:
 			wall = _tex(n, "wall", wall)  # a wall letter with its own look
-		_strip(faces, wall, c, d, lo, hi, 0.0)
+		_strip(faces, wall, c, d, lo, hi, lo if n >= 0 and level.legend[level.kind[n]].has("switch") else 0.0)
 		return
 	var fl := level.floor_h[n]
 	var ce := level.ceil_h[n]
@@ -245,7 +255,9 @@ func _material(tex: String) -> ShaderMaterial:
 		m.set_shader_parameter("tex", load("res://assets/textures/%s.png" % tex))
 		m.set_shader_parameter("lights", _lights_tex)
 		m.set_shader_parameter("glow", {"ceil_lamp": 1.0, "acid": 0.75, "wall_tech": 0.45, "exit_pad": 1.0,
-				"wall_door_red": 0.6, "wall_door_blue": 0.6}.get(tex, 0.0))
-		m.set_shader_parameter("flow", 1.0 if tex == "acid" else 0.0)
+				"wall_door_red": 0.6, "wall_door_blue": 0.6,
+				"wall_lab_dark": 0.7, "wall_cryo": 0.5, "wall_rack": 0.7, "wall_switch": 0.8, "wall_switch_on": 0.8,
+				"wall_basalt": 0.9, "wall_furnace": 1.0, "ceil_lab_lamp": 1.0, "coolant": 0.6, "slag": 1.0}.get(tex, 0.0))
+		m.set_shader_parameter("flow", 1.0 if tex in ["acid", "coolant", "slag"] else 0.0)
 		_mats[tex] = m
 	return _mats[tex]

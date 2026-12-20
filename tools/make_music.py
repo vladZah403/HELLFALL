@@ -1,7 +1,8 @@
-"""Composes and synthesizes HELLFALL's own music: python tools/make_music.py
+"""Composes and synthesizes HELLFALL's own music: python tools/make_music.py [dock lab forge]
 
-Two loops of the same length and tempo, played together: "calm" while nobody is
-after the player, "fight" as soon as someone is. The game fades between them.
+Every level has two loops of the same length and tempo, played together: "calm"
+while nobody is after the player, "fight" as soon as someone is. The game fades
+between them.
 """
 import sys
 import wave
@@ -11,11 +12,15 @@ import numpy as np
 
 OUT = Path(__file__).resolve().parent.parent / "assets/music"
 SR = 32000
-BPM = 126
-STEP = 60 / BPM / 4  # a sixteenth
-BARS = 24
-N = int(round(SR * STEP * 16 * BARS))
+STEP = BARS = N = 0
 R = np.random.default_rng(1993)
+
+
+def tempo(bpm, bars):
+    global STEP, BARS, N
+    STEP = 60 / bpm / 4  # a sixteenth
+    BARS = bars
+    N = int(round(SR * STEP * 16 * bars))
 
 
 def hz(note):
@@ -88,19 +93,33 @@ RIFF_A = [[(0, 0, 1, 1), (1, 0, 1, 1), (3, 0, 1, 1), (4, 3, 2, 0), (7, 0, 1, 1),
           [(0, 0, 1, 1), (1, 0, 1, 1), (3, 0, 1, 1), (4, 8, 2, 0), (7, 0, 1, 1), (9, 0, 1, 1), (10, 6, 1.5, 0), (12, 3, 1.5, 0), (14, 1, 1, 0), (15, 0, 1, 1)]]
 RIFF_B = [[(0, -2, 6, 0), (6, -2, 1, 1), (7, -2, 1, 1), (8, 3, 5, 0), (13, 1, 3, 0)], [(0, 0, 6, 0), (6, 0, 1, 1), (7, 0, 1, 1), (8, 6, 4, 0), (12, 5, 2, 0), (14, 1, 2, 0)]]
 RIFF_C = [[(i, n, 1, 1) for i, n in enumerate((0, 0, 12, 0, 0, 11, 0, 0, 8, 0, 0, 6, 0, 5, 3, 1))]]
-PLAN = [RIFF_A] * 8 + [RIFF_B] * 4 + [RIFF_A] * 4 + [RIFF_C] * 4 + [RIFF_B] * 4
+# the laboratories: slower, more air between the blows, a step lower
+RIFF_D = [[(0, -2, 2, 1), (3, -2, 1, 1), (6, 4, 3, 0), (10, -2, 1, 1), (11, -2, 1, 1), (13, 3, 2.5, 0)],
+          [(0, -2, 2, 1), (3, -2, 1, 1), (6, 5, 2, 0), (8, 4, 2, 0), (11, -2, 1, 1), (12, 1, 3.5, 0)]]
+RIFF_E = [[(0, -4, 8, 0), (8, 1, 6, 0), (14, 3, 2, 0)], [(0, -2, 10, 0), (11, -2, 1, 1), (12, 4, 4, 0)]]
+# the warden: a gallop that never stops
+RIFF_F = [[(i, 0, 1, 1) for i in (0, 2, 3, 4, 6, 7)] + [(8, 6, 2, 0), (10, 0, 1, 1), (11, 0, 1, 1), (12, 5, 2, 0), (14, 1, 2, 0)],
+          [(i, 0, 1, 1) for i in (0, 2, 3, 4, 6, 7)] + [(8, 8, 2, 0), (10, 0, 1, 1), (11, 0, 1, 1), (12, 3, 1.5, 0), (14, 6, 2, 0)]]
+RIFF_G = [[(0, 1, 4, 0), (4, 1, 1, 1), (5, 1, 1, 1), (6, 1, 1, 1), (8, 6, 4, 0), (12, 4, 4, 0)], [(0, 0, 4, 0), (4, 0, 1, 1), (5, 0, 1, 1), (6, 0, 1, 1), (8, 3, 3, 0), (11, 1, 5, 0)]]
+RIFF_H = [[(i, n, 1, 1) for i, n in enumerate((0, 12, 0, 11, 0, 12, 0, 8, 0, 12, 0, 6, 0, 8, 5, 1))]]
+HALF = (RIFF_B, RIFF_E)
+SONGS = {  # beats a minute, the plan of the fight, how far the calm one is shifted, bells in it
+    "dock": (126, [RIFF_A] * 8 + [RIFF_B] * 4 + [RIFF_A] * 4 + [RIFF_C] * 4 + [RIFF_B] * 4, 0, ()),
+    "lab": (104, [RIFF_D] * 8 + [RIFF_E] * 4 + [RIFF_D] * 4 + [RIFF_E] * 4, -2, (0, 7, 8, 12, 15, 12, 8, 3)),
+    "forge": (152, [RIFF_F] * 8 + [RIFF_G] * 4 + [RIFF_F] * 4 + [RIFF_H] * 4 + [RIFF_G] * 4 + [RIFF_F] * 4 + [RIFF_H] * 4, 1, ()),
+}
 
 
-def fight():
+def fight(plan):
     gl, gr, low, drums = (np.zeros(N) for _ in range(4))
     k, s, h, o = kick(), snare(), hat(), hat(True)
-    for bar, riff in enumerate(PLAN):
+    for bar, riff in enumerate(plan):
         at = bar * 16
         for step, note, length, muted in riff[bar % len(riff)]:
             put(gl, guitar(note, length, muted, 0.0022), at + step)
             put(gr, guitar(note, length, muted, -0.0027), at + step)
             put(low, bass(note, length), at + step)
-        half = riff is RIFF_B
+        half = riff in HALF
         for step in ((0, 6, 10) if half else (0, 3, 8, 11) if bar % 2 else (0, 3, 7, 10)):
             put(drums, k, at + step, 1.0)
         for step in (8,) if half else (4, 12):
@@ -122,10 +141,10 @@ def fight():
     return np.stack([out[0] + both, out[1] + both])
 
 
-def calm():
+def calm(shift, bells):
     """A drone, a slow pulse, metal somewhere far away."""
     q = np.arange(N) / SR
-    turns = np.round(np.array([hz(0), hz(12), hz(19), hz(12) * 1.006, hz(25)]) * N / SR) * SR / N  # whole turns: no seam
+    turns = np.round(np.array([hz(n + shift) * k for n, k in ((0, 1), (12, 1), (19, 1), (12, 1.006), (25, 1))]) * N / SR) * SR / N  # whole turns: no seam
     slow = 2 * np.pi * np.arange(1, 6) * SR / N
     out = []
     for side in (0, 1):
@@ -140,13 +159,19 @@ def calm():
     pulse = np.zeros(N)
     for bar in range(BARS):
         for step, gain in ((0, 1.0), (3, 0.55), (8, 0.35)):
-            put(pulse, bass({0: 0, 1: 0, 2: 1, 3: -2}[bar // 2 % 4], 2.6), bar * 16 + step, gain)
+            put(pulse, bass({0: 0, 1: 0, 2: 1, 3: -2}[bar // 2 % 4] + shift, 2.6), bar * 16 + step, gain)
     pulse = band(pulse, 36, 420) * 0.3
     far = [np.zeros(N), np.zeros(N)]
     for bar, f, side in ((2, 311, 0), (6, 233, 1), (9, 415, 1), (13, 277, 0), (17, 349, 0), (20, 208, 1), (22, 466, 0)):
         x = clang(f, 2.6)
         for echo in range(4):  # goes down the corridor and comes back
             put(far[(side + echo) % 2], band(x, 150, 2400 / (1 + echo)), bar * 16 + 4 + echo * 3, 0.085 * 0.55 ** echo)
+    for i in range(BARS * 2 if bells else 0):  # drops of glass, every half bar
+        q1 = np.arange(int(SR * 1.8)) / SR
+        f = hz(bells[(i * 3 + i // 8) % len(bells)] + shift + 24)
+        x = (np.sin(2 * np.pi * f * q1) + 0.35 * np.sin(2 * np.pi * f * 2.76 * q1) * np.exp(-q1 * 5)) * np.exp(-q1 * 3.2) * np.minimum(1, q1 * 200)
+        for echo in range(3):
+            put(far[(i + echo) % 2], x, i * 8 + echo * 3, 0.075 * 0.5 ** echo)
     return np.stack([out[0] + pulse + far[0], out[1] + pulse + far[1]])
 
 
@@ -169,6 +194,9 @@ def save(name, x, loudness):
 
 
 if __name__ == "__main__":
-    for name, make, loudness in (("fight", fight, 0.2), ("calm", calm, 0.13)):
-        if not sys.argv[1:] or name in sys.argv[1:]:
-            save(name, make(), loudness)
+    for song in sys.argv[1:] or SONGS:
+        bpm, plan, shift, bells = SONGS[song]
+        R = np.random.default_rng(1993)
+        tempo(bpm, len(plan))
+        save(f"{song}_fight", fight(plan), 0.2)
+        save(f"{song}_calm", calm(shift, bells), 0.13)

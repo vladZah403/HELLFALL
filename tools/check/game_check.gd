@@ -21,6 +21,7 @@ func _initialize() -> void:
 	seed(3)
 	g = load("res://scenes/main.tscn").instantiate()
 	root.add_child(g)
+	g.files = "user://check_"  # never the player's own save
 	await process_frame
 	g.playing = false  # only the steps below move the game
 	var args := OS.get_cmdline_user_args()
@@ -32,10 +33,14 @@ func _initialize() -> void:
 		_end()
 		_menu()
 		_touch()
+		_switches()
+		_campaign()
 	if not args.has("--part=1"):
 		_monsters()
 		_quarrels()
 		_skills()
+		_ambush()
+		_boss()
 	print("game_check: ", "OK" if bad == 0 else "%d FAILED" % bad)
 	g.free()
 	quit(1 if bad else 0)
@@ -143,6 +148,14 @@ func _monsters() -> void:
 	check(pest.position.distance_to(p.pos) > 0.6, "a monster does not stand inside the player: %.2f" % pest.position.distance_to(p.pos))
 	pest.position = p.pos + Vector3(0.05, 0, 0.05)
 	check(pest.ray_hit(p.eye(), Vector3(1, 0, 0)) > 0.0, "point-blank a shot still hits")
+	var missed := []
+	for i in 14:
+		fresh(20.0, 28.0, 0)
+		pest = add("crawler", 20.3 + i * 0.1, 28.0, 180)
+		b._shoot(b.arsenal.current)
+		if pest.hp == 30.0:
+			missed.append("%.1f m" % (0.3 + i * 0.1))
+	check(missed.is_empty(), "and so it does from there on: missed at %s" % [missed])
 	# asleep behind a wall, woken by the shot, opens the door and comes
 	fresh(4.0, 26.0, 0)
 	var e := add("hunter", 20.0, 26.0, 0)
@@ -180,6 +193,20 @@ func _monsters() -> void:
 	var lost := b.enemies.filter(func(m: Enemy) -> bool: return b.level.region_at(m.position) == null).size()
 	check(lost == 0, "nobody leaves the level")
 	check(ms < 6.0, "a step of the whole game takes %.2f ms" % ms)
+	for no in 3:  # everybody awake at once, on the hardest skill
+		g.menu.values["skill"] = 2.0
+		visit_full(no)
+		for m in b.enemies:
+			m.wake()
+		t0 = Time.get_ticks_usec()
+		for i in 400:
+			p.hp = 100.0
+			g.tick(DT, Vector2(sin(i * 0.02), 0.6), 0.03, i % 120 < 60)
+		ms = (Time.get_ticks_usec() - t0) / 400000.0
+		lost = b.enemies.filter(func(m: Enemy) -> bool: return b.level.region_at(m.position) == null).size()
+		check(lost == 0 and ms < 9.0, "level %d, all %d awake: %.2f ms a step, nobody outside" % [no + 1, b.enemies.size(), ms])
+	g.menu.values["skill"] = 1.0
+	g.level_no = 0
 
 
 func _cards_and_secrets() -> void:
@@ -259,6 +286,102 @@ func _quarrels() -> void:
 	check(near.hp == 55.0 and not near.foe and not far.foe, "two shooters do not quarrel")
 
 
+func visit_full(no: int) -> void:
+	g.level_no = no
+	g.begin()
+	b = g.battle
+	p = b.player
+
+
+## A level by its number, empty of monsters.
+func visit(no: int, x: float, z: float, degrees: float) -> void:
+	g.level_no = no
+	fresh(x, z, degrees)
+
+
+func _ambush() -> void:
+	visit(1, 26.6, 48.4, 0)
+	var e := add("hunter", 29.6, 55.2, -90)
+	var loud := add("hunter", 35.5, 55.0, -90)
+	e.waits = true
+	run(0.2)
+	run(0.1, true)
+	check(loud.awake() and not e.awake(), "an ambush does not come to the noise")
+	p.pos = Vector3(29.6, 0, 48.4)
+	run(0.5)
+	check(e.awake(), "but to the sight of the player")
+	g.level_no = 0
+
+
+func _boss() -> void:
+	g.level_no = 2
+	g.begin()
+	b = g.battle
+	p = b.player
+	var w := b.boss
+	check(w != null and not w.awake() and not g.hud._boss_shown(), "the warden waits below")
+	for e: Enemy in b.enemies.duplicate():
+		if e != w and e.position.y > -6.0:
+			b.enemies.erase(e)
+			e.queue_free()
+	p.pos = Vector3(36.9, -6.5, 42.0)
+	p.angle = PI / 2
+	run(0.4)
+	check(w.awake() and g.hud._boss_shown(), "it sees who comes in, its health is shown")
+	var seen := {}
+	var taken := {"claws": 0.0, "fan": 0.0, "stamp": 0.0}
+	for i in 60 * 25:
+		p.hp = 100.0
+		g.tick(DT, Vector2.ZERO, 0.0, false)
+		if w.state == Enemy.STRIKE:
+			seen[w._attack] = true
+		taken[w._attack] += 100.0 - p.hp
+	check(seen.size() == 3, "it has three attacks: %s" % [seen.keys()])
+	check(taken["claws"] > 20.0 and taken["fan"] > 10.0 and taken["stamp"] > 20.0, "and all of them hurt who stands still: %s" % [taken])
+	# the wave: in the open, on a plate, behind a pillar
+	var burnt: Array[float] = []
+	for at: Array in [[36.5, 42.0], [24.9, 51.9], [44.9, 45.2]]:
+		b._waves.clear()
+		w._set_state(Enemy.PAIN)
+		w.speed = 0.0
+		w._rest = 99.0
+		p.pos = Vector3(at[0], b.level.floor_h[b.level.cell(at[0], at[1])], at[1])
+		p.vel = Vector2.ZERO
+		p.armor = 0.0
+		p.hp = 100.0
+		w.position = Vector3(36.5, -6.5, 48.4) if at[0] != 44.9 else Vector3(45.0, -6.5, 51.0)
+		b.shockwave(w.position, 26.0, 10.0)
+		for i in 100:
+			w._rest = 99.0
+			g.tick(DT, Vector2.ZERO, 0.0, false)
+		burnt.append(100.0 - p.hp)
+	check(burnt[0] > 20.0 and burnt[1] == 0.0 and burnt[2] == 0.0, "a plate and a pillar keep the wave off: %s" % [burnt])
+	w.speed = 3.6
+	var doors := func(id: String) -> bool: return b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == id).all(
+			func(m: Level.Mover) -> bool: return m.pos > m.far - 0.1)
+	p.hp = 100.0
+	w.hit(w.hp - w.full * 0.6)
+	run(1.2)
+	check(w.stage == 1 and doors.call("boss_1") and not doors.call("boss_2"), "at two thirds the first walls open")
+	p.hp = 100.0
+	w.hit(w.hp - w.full * 0.3)
+	run(1.2)
+	check(w.stage == 2 and doors.call("boss_2") and not doors.call("boss_dead"), "at one third the rest")
+	p.hp = 100.0
+	p.alive = true
+	w.hit(99999.0)
+	run(3.0)
+	p.hp = 100.0
+	p.alive = true
+	check(w.state == Enemy.DEAD and doors.call("boss_dead") and not g.hud._boss_shown(), "it dies and the way out opens")
+	check(b.enemies.all(func(e: Enemy) -> bool: return not e.awake()), "its helpers fall with it")
+	p.pos = Vector3(36.9, -6.5, 62.0)
+	p.angle = PI / 2
+	run(1.5, false, Vector2(0, 1))
+	check(b.finished, "and leads out")
+	g.level_no = 0
+
+
 func _skills() -> void:
 	var n: Array[int] = []
 	for i in 3:
@@ -296,6 +419,77 @@ func _menu() -> void:
 	m.follow(false, 9.0)
 	check(loud > -1.0 and m._both.get_sync_stream_volume(Music.FIGHT) < -40.0, "the music follows the fight")
 	check(m.playing and m.stream.get_sync_stream(0).loop_end > 1400000, "and plays in a loop")
+
+
+func _switches() -> void:
+	visit(1, 31.5, 15.4, -90)
+	var bridge: Level.Mover = b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "bridge" and not m.door)[0]
+	p.pos = Vector3(31.9, -2.1, 34.0)
+	run(1.5)
+	check(bridge.pos == bridge.home, "the bridge does not rise by itself")
+	p.pos = Vector3(31.5, 3, 14.4)
+	p.hp = 100.0
+	b.use()
+	run(2.0)
+	check("bridge" in b.level.pressed and absf(bridge.pos) < 0.01, "the switch raises it: %.2f" % bridge.pos)
+	b.use()
+	check(b.level.pressed.size() == 1, "a switch works once")
+	p.pos = Vector3(31.9, 0, 38.0)
+	p.vel = Vector2.ZERO
+	run(1.2, false, Vector2(0, 1))
+	check("red" in b.arsenal.keys or p.pos.z < 32.0, "one can walk over to the island: z %.1f" % p.pos.z)
+	g.level_no = 0
+
+
+## The next level keeps what one had; the menu goes on from there.
+func _campaign() -> void:
+	DirAccess.remove_absolute("user://check_save.cfg")
+	g.to_menu()
+	check(g.menu.saved == 0, "nothing to continue yet")
+	g.menu.values["skill"] = 2.0
+	g.menu.chosen.emit("play")
+	g.playing = false
+	b = g.battle
+	p = b.player
+	b.arsenal.take_weapon("rifle")
+	b.arsenal.ammo["bullets"] = 77
+	b.arsenal.keys.append("red")
+	p.hp = 30.0
+	p.armor = 42.0
+	p.pos = Vector3(25.5, -1.5, 48.6)
+	run(0.1)
+	check(b.finished, "the first level is done")
+	g._go_on()
+	b = g.battle
+	p = b.player
+	check(g.level_no == 1 and b.arsenal.has("rifle") and b.arsenal.ammo["bullets"] == 77 and b.arsenal.keys.is_empty(), "the second begins with the same weapons, without the cards")
+	check(p.hp == 50.0 and p.armor == 42.0 and g.music.title == "lab", "health %.0f, armour %.0f, other music" % [p.hp, p.armor])
+	b.arsenal.ammo["bullets"] = 1
+	p.damage(999.0)
+	run(0.1)
+	g._go_on()
+	check(g.level_no == 1 and g.battle.arsenal.ammo["bullets"] == 77, "after death the level starts again with the same")
+	g.menu.values["skill"] = 0.0
+	g.to_menu()
+	check(g.level_no == 0 and g.menu.saved == 2, "the menu offers level 2")
+	g.menu.chosen.emit("continue")
+	g.playing = false
+	check(g.level_no == 1 and g.battle.skill == 2 and g.battle.arsenal.ammo["bullets"] == 77, "and goes on there, with the skill of that run")
+	g.battle.finished = true
+	run(0.1)
+	g._go_on()
+	check(g.level_no == 2 and g.battle.boss != null, "then the third")
+	g.battle.finished = true
+	run(0.1)
+	g._go_on()
+	check(g.menu.page == "main" and g.menu.saved == 0 and g.level_no == 0, "after the last one back to the menu, nothing left to continue")
+	g.menu.close()
+	var f := FileAccess.open("user://check_save.cfg", FileAccess.WRITE)
+	f.store_string("[run]\nlevel=99\ncarry=5\n")
+	f.close()
+	check(g._saved().is_empty(), "a broken save is not offered")
+	DirAccess.remove_absolute("user://check_save.cfg")
+	g.menu.values["skill"] = 1.0
 
 
 func _end() -> void:

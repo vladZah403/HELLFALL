@@ -3,19 +3,10 @@
 The map is painted with rectangles, a letter per cell of 1 m. The result is a
 plain text map: after this it can also be edited by hand.
 """
-import json
-from pathlib import Path
+from level_kit import Map
 
-W, H = 62, 52
-grid = [["#"] * W for _ in range(H)]
-
-
-def rect(letter, x0, z0, x1, z1):
-    """Both corners included."""
-    for z in range(z0, z1 + 1):
-        for x in range(x0, x1 + 1):
-            grid[z][x] = letter
-
+m = Map(62, 52)
+rect = m.rect
 
 legend = {
     "#": {"solid": True},
@@ -176,52 +167,38 @@ rect("O", 25, 4, 30, 7)
 rect("z", 22, 46, 28, 49)
 rect("e", 24, 48, 26, 49)
 
-level = {
-    "title": "Сектор Ноль: погрузочный док",
-    "start": [3.5, 25.8, 0],
-    "legend": legend,
-    "rows": ["".join(r) for r in grid],
-    # monsters have a direction; "23" at the end: only on the second and third skill
-    "things": [
-        ["canister", 8.5, 23.0], ["canister", 28.0, 29.6], ["canister", 28.8, 30.2], ["canister", 29.4, 29.4],
-        ["canister", 33.5, 10.0], ["canister", 34.3, 10.4], ["canister", 26.5, 20.2],
-        ["canister", 15.8, 13.2], ["canister", 25.0, 17.2], ["canister", 21.4, 30.6],
-        ["canister", 45.4, 23.6], ["canister", 52.6, 25.2], ["canister", 53.4, 25.6], ["canister", 57.6, 16.0],
-        ["canister", 18.0, 45.4], ["canister", 18.6, 46.2], ["canister", 32.4, 45.4], ["canister", 32.0, 46.2], ["canister", 22.6, 47.4],
-        # the start and the corridor: nobody in the first room
-        ["crawler", 16.5, 25.5, 180], ["medkit_small", 2.6, 28.6], ["shells", 8.6, 28.5],
-        ["armor", 4.5, 18.2], ["shells", 7.0, 18.2], ["bullets", 7.6, 19.4],
-        # the hall
-        ["crawler", 24.0, 29.0, 180], ["crawler", 31.0, 17.0, 180, "23"], ["crawler", 34.0, 25.0, 180], ["shooter", 30.0, 12.0, 90],
-        ["shooter", 23.0, 12.0, 90, "23"], ["hunter", 33.0, 18.0, 180, "3"], ["gun_shotgun", 37.0, 31.0], ["shells", 36.5, 29.6],
-        ["medkit_small", 36.5, 22.6], ["medkit", 19.0, 22.0, "1"], ["shells", 19.5, 30.5], ["bullets", 27.5, 24.5],
-        # the gallery and the alarm room
-        ["hunter", 35.5, 11.0, 180], ["medkit", 24.0, 9.8], ["key_red", 11.0, 10.5], ["gun_rifle", 13.5, 9.2],
-        ["crawler", 15.5, 12.4, 0, "23"], ["bullets", 10.8, 13.0], ["crawler", 12.6, 23.0, -90],
-        ["crawler", 7.0, 10.0, 0], ["hunter", 6.4, 11.2, 0, "23"], ["shooter", 12.6, 5.0, 90], ["crawler", 13.6, 5.6, 90, "3"],
-        ["armor", 26.0, 5.2], ["medkit", 29.6, 5.2], ["bullets", 27.8, 4.8], ["shells", 28.6, 4.8],
-        # behind the pipes
-        ["medkit", 40.5, 28.0], ["cells", 40.5, 29.8], ["shells", 41.3, 28.8],
-        # the store
-        ["crawler", 47.5, 25.0, 180], ["crawler", 46.0, 31.0, 180], ["shooter", 52.0, 21.5, 180], ["hunter", 57.0, 19.0, 180, "23"],
-        ["shooter", 50.5, 27.8, 180], ["crawler", 53.0, 31.5, 180, "23"], ["hunter", 45.0, 16.2, 90], ["brute", 56.8, 35.6, -90],
-        ["brute", 56.0, 30.5, 180, "3"], ["gun_lance", 52.6, 21.0], ["key_blue", 56.8, 37.6], ["medkit", 57.8, 28.0],
-        ["shells", 43.8, 32.8], ["bullets", 50.6, 16.0], ["cells", 57.8, 24.0], ["medkit_small", 43.8, 15.8], ["shells", 55.6, 37.8],
-        ["medkit", 44.0, 27.0, "1"], ["armor", 47.0, 36.8], ["medkit", 49.6, 36.8], ["cells", 48.4, 36.8],
-        # the last fight: shooters on the ledges, the bait in the middle, company behind the walls
-        ["shooter", 15.8, 44.0, -20], ["shooter", 35.2, 44.0, -160], ["crawler", 20.0, 44.6, -90], ["crawler", 31.0, 44.6, -90, "23"],
-        ["brute", 25.5, 46.0, -90], ["hunter", 24.0, 45.6, -90, "3"], ["armor_big", 25.5, 43.4], ["cells", 23.8, 43.4], ["shells", 27.2, 43.4],
-        ["hunter", 12.0, 38.4, 0], ["crawler", 11.4, 39.4, 0, "23"], ["hunter", 38.8, 38.4, 180], ["shooter", 39.6, 39.4, 180, "3"],
-        ["medkit", 18.0, 37.8], ["medkit", 33.0, 37.8], ["bullets", 17.0, 40.2], ["cells", 33.4, 40.2], ["medkit_small", 25.5, 40.6, "12"],
-    ],
-}
+# monsters have a direction; "23" at the end: only on the second and third skill
+things = [
+    ["canister", 8.5, 23.0], ["canister", 28.0, 29.6], ["canister", 28.8, 30.2], ["canister", 29.4, 29.4],
+    ["canister", 33.5, 10.0], ["canister", 34.3, 10.4], ["canister", 26.5, 20.2],
+    ["canister", 15.8, 13.2], ["canister", 25.0, 17.2], ["canister", 21.4, 30.6],
+    ["canister", 45.4, 23.6], ["canister", 52.6, 25.2], ["canister", 53.4, 25.6], ["canister", 57.6, 16.0],
+    ["canister", 18.0, 45.4], ["canister", 18.6, 46.2], ["canister", 32.4, 45.4], ["canister", 32.0, 46.2], ["canister", 22.6, 47.4],
+    # the start and the corridor: nobody in the first room
+    ["crawler", 16.5, 25.5, 180], ["medkit_small", 2.6, 28.6], ["shells", 8.6, 28.5],
+    ["armor", 4.5, 18.2], ["shells", 7.0, 18.2], ["bullets", 7.6, 19.4],
+    # the hall
+    ["crawler", 24.0, 29.0, 180], ["crawler", 31.0, 17.0, 180, "23"], ["crawler", 34.0, 25.0, 180], ["shooter", 30.0, 12.0, 90],
+    ["shooter", 23.0, 12.0, 90, "23"], ["hunter", 33.0, 18.0, 180, "3"], ["gun_shotgun", 37.0, 31.0], ["shells", 36.5, 29.6],
+    ["medkit_small", 36.5, 22.6], ["medkit", 19.0, 22.0, "1"], ["shells", 19.5, 30.5], ["bullets", 27.5, 24.5],
+    # the gallery and the alarm room
+    ["hunter", 35.5, 11.0, 180], ["medkit", 24.0, 9.8], ["key_red", 11.0, 10.5], ["gun_rifle", 13.5, 9.2],
+    ["crawler", 15.5, 12.4, 0, "23"], ["bullets", 10.8, 13.0], ["crawler", 12.6, 23.0, -90],
+    ["crawler", 7.0, 10.0, 0], ["hunter", 6.4, 11.2, 0, "23"], ["shooter", 12.6, 5.0, 90], ["crawler", 13.6, 5.6, 90, "3"],
+    ["armor", 26.0, 5.2], ["medkit", 29.6, 5.2], ["bullets", 27.8, 4.8], ["shells", 28.6, 4.8],
+    # behind the pipes
+    ["medkit", 40.5, 28.0], ["cells", 40.5, 29.8], ["shells", 41.3, 28.8],
+    # the store
+    ["crawler", 47.5, 25.0, 180], ["crawler", 46.0, 31.0, 180], ["shooter", 52.0, 21.5, 180], ["hunter", 57.0, 19.0, 180, "23"],
+    ["shooter", 50.5, 27.8, 180], ["crawler", 53.0, 31.5, 180, "23"], ["hunter", 45.0, 16.2, 90], ["brute", 56.8, 35.6, -90],
+    ["brute", 56.0, 30.5, 180, "3"], ["gun_lance", 52.6, 21.0], ["key_blue", 56.8, 37.6], ["medkit", 57.8, 28.0],
+    ["shells", 43.8, 32.8], ["bullets", 50.6, 16.0], ["cells", 57.8, 24.0], ["medkit_small", 43.8, 15.8], ["shells", 55.6, 37.8],
+    ["medkit", 44.0, 27.0, "1"], ["armor", 47.0, 36.8], ["medkit", 49.6, 36.8], ["cells", 48.4, 36.8],
+    # the last fight: shooters on the ledges, the bait in the middle, company behind the walls
+    ["shooter", 15.8, 44.0, -20], ["shooter", 35.2, 44.0, -160], ["crawler", 20.0, 44.6, -90], ["crawler", 31.0, 44.6, -90, "23"],
+    ["brute", 25.5, 46.0, -90], ["hunter", 24.0, 45.6, -90, "3"], ["armor_big", 25.5, 43.4], ["cells", 23.8, 43.4], ["shells", 27.2, 43.4],
+    ["hunter", 12.0, 38.4, 0], ["crawler", 11.4, 39.4, 0, "23"], ["hunter", 38.8, 38.4, 180], ["shooter", 39.6, 39.4, 180, "3"],
+    ["medkit", 18.0, 37.8], ["medkit", 33.0, 37.8], ["bullets", 17.0, 40.2], ["cells", 33.4, 40.2], ["medkit_small", 25.5, 40.6, "12"],
+]
 
-out = Path(__file__).resolve().parent.parent / "data/levels/dock.json"
-out.parent.mkdir(parents=True, exist_ok=True)
-text = json.dumps({k: v for k, v in level.items() if k not in ("legend", "rows", "things")}, ensure_ascii=False)[:-1]
-text += ',\n"legend": {\n' + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in legend.items()) + "\n},\n"
-text += '"rows": [\n' + ",\n".join("  " + json.dumps(r) for r in level["rows"]) + "\n],\n"
-text += '"things": [\n' + ",\n".join("  " + json.dumps(t) for t in level["things"]) + "\n]}\n"
-json.loads(text)
-out.write_text(text, encoding="utf-8", newline="\n")
-print("\n".join(level["rows"]))
+m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 25.8, 0], legend, things)

@@ -7,6 +7,7 @@ const FIGHT := 1
 const HOLD := 4.0  # seconds the fight goes on after the last monster
 
 var loudness := 0.6
+var title := ""
 
 var _heat := 0.0  # 0 calm, 1 fight
 var _hold := 0.0
@@ -15,13 +16,23 @@ var _both := AudioStreamSynchronized.new()
 
 func _ready() -> void:
 	_both.stream_count = 2
+	stream = _both
+
+
+## Every level has its own pair: assets/music/NAME_calm.wav and NAME_fight.wav
+func take(which: String) -> void:
+	if which == title:
+		return
+	title = which
+	stop()
 	for i in 2:
-		var s: AudioStreamWAV = load("res://assets/music/%s.wav" % ["calm", "fight"][i])
+		var s: AudioStreamWAV = load("res://assets/music/%s_%s.wav" % [which, ["calm", "fight"][i]])
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_begin = 0
 		s.loop_end = int(round(s.get_length() * s.mix_rate))
 		_both.set_sync_stream(i, s)
-	stream = _both
+	_heat = 0.0
+	_hold = 0.0
 	_mix()
 	play()
 

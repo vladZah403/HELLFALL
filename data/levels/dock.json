@@ -1,4 +1,4 @@
-{"title": "Сектор Ноль: погрузочный док", "start": [3.5, 25.8, 0],
+{"title": "Сектор Ноль: погрузочный док", "music": "dock", "start": [3.5, 25.8, 0],
 "legend": {
   "#": {"solid": true},
   "T": {"solid": true, "wall": "wall_tech"},

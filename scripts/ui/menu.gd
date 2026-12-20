@@ -3,7 +3,7 @@ extends Control
 ## The main menu, the choice of skill, the options and the pause: pages of one
 ## column. Works with the mouse, the arrow keys and touch.
 
-signal chosen(action: String)  # "play", "resume", "restart", "leave", "quit"
+signal chosen(action: String)  # "play", "continue", "resume", "restart", "leave", "screen", "quit"
 signal changed(id: String, value: float)
 
 const FONT := preload("res://assets/fonts/pressstart2p.ttf")
@@ -12,6 +12,7 @@ const INK := Color("aab4b6")
 
 var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6}
 var page := ""
+var saved := 0  # the level of the saved run, 0 if there is none
 
 var _shade := ColorRect.new()
 var _box := VBoxContainer.new()
@@ -64,7 +65,9 @@ func open(which: String) -> void:
 		"main":
 			_label("HELLFALL", RED, "title")
 			_label("СЕКТОР НОЛЬ", INK, "text")
-			_button("ИГРАТЬ", func() -> void: open("skill"))
+			if saved > 0:
+				_button("ПРОДОЛЖИТЬ: УРОВЕНЬ %d" % saved, func() -> void: chosen.emit("continue"))
+			_button("НОВАЯ ИГРА" if saved > 0 else "ИГРАТЬ", func() -> void: open("skill"))
 			_button("ПАРАМЕТРЫ", func() -> void: open("options"))
 			if not OS.has_feature("web") and not OS.has_feature("mobile"):
 				_button("ВЫХОД", func() -> void: chosen.emit("quit"))
@@ -92,7 +95,10 @@ func open(which: String) -> void:
 	_fit()
 	var at := 1 if which == "skill" else 0
 	var buttons := _box.get_children().filter(func(c: Node) -> bool: return c is Button)
-	(buttons[at] as Button).grab_focus.call_deferred()
+	var first: Button = buttons[at]
+	(func() -> void:
+		if is_instance_valid(first) and first.is_inside_tree():
+			first.grab_focus()).call_deferred()
 
 
 func _store(id: String, value: float) -> void:

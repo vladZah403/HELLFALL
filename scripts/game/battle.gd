@@ -26,13 +26,16 @@ var all_secrets := 0
 var time := 0.0
 var finished := false
 var skill := 1
+var boss: Boss = null
 
 var _world: Node
 var _bolts: Array = []  # [Billboard, direction, speed, damage, age, who fired]
 var _effects: Array = []  # [Billboard, age, seconds per frame]
+var _waves: Array = []  # [middle, radius, speed, damage, until the next sparks]
+var _later: Array = []  # blasts to come: [seconds, where]
 
 
-func _init(path: String, world: Node, s: Sounds, how_hard := 1) -> void:
+func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> void:
 	skill = how_hard
 	level = Level.load_file(path)
 	flow = Flow.new(level)
@@ -42,11 +45,15 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1) -> void:
 	view.setup(level)
 	player.spawn(level)
 	player.toughness = HURTS[skill]
+	if not carry.is_empty():
+		unpack(carry)
 	for m in level.movers:
 		all_secrets += 1 if m.secret else 0
 	for t: Array in level.things:
-		if t[-1] is String and t.size() > 1 and not str(skill + 1) in t[-1]:
-			continue  # "23" at the end: only for the second and third skill
+		# the last word: "23" only for the second and third skill, "a" an ambush
+		var mark: String = t[-1] if t[-1] is String and t.size() > 1 else ""
+		if mark.trim_suffix("a") != "" and not str(skill + 1) in mark:
+			continue
 		var at := Vector3(float(t[1]), 0, float(t[2]))
 		at.y = level.floor_h[level.cell(at.x, at.z)]
 		if t[0] == "canister":
@@ -54,7 +61,10 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1) -> void:
 			world.add_child(canisters[-1])
 		elif Enemy.knows(t[0]):
 			enemies.append(Enemy.make(t[0], at, float(t[3]), self))
+			enemies[-1].waits = mark.ends_with("a")
 			world.add_child(enemies[-1])
+			if enemies[-1] is Boss:
+				boss = enemies[-1]
 		else:
 			_put(t[0], at)
 
@@ -74,6 +84,22 @@ func free_nodes() -> void:
 		for e: Array in list:
 			(e[0] as Node).queue_free()
 		list.clear()
+
+
+## What the player takes along to the next level. Cards stay behind.
+func pack() -> Dictionary:
+	return {"hp": maxf(player.hp, 50.0), "armor": player.armor, "ammo": arsenal.ammo.duplicate(),
+			"weapons": arsenal.weapons.map(func(w: Weapon) -> String: return w.id), "current": arsenal.current.id}
+
+
+func unpack(d: Dictionary) -> void:
+	player.hp = clampf(float(d.get("hp", 100.0)), 1.0, 100.0)
+	player.armor = clampf(float(d.get("armor", 0.0)), 0.0, 100.0)
+	for id: String in d.get("weapons", []):
+		arsenal.take_weapon(id)
+	for kind: String in arsenal.ammo:
+		arsenal.ammo[kind] = clampi(int(d.get("ammo", {}).get(kind, 0)), 0, Arsenal.MOST[kind])
+	arsenal.hold(d.get("current", "pistol"))
 
 
 func far(p: Vector3) -> float:
@@ -105,6 +131,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	for e in enemies:
 		e.tick(dt)
 	_tick_bolts(dt)
+	_tick_waves(dt)
 	for c: Canister in canisters.duplicate():
 		if c.tick(dt, view):
 			_blow_up(c)
@@ -125,6 +152,14 @@ func use() -> void:
 	if not player.alive:
 		return
 	var m := level.facing(player.pos, player.angle)
+	var lever := {} if m else level.switch_ahead(player.pos, player.angle)
+	if not lever.is_empty() and not lever["id"] in level.pressed:
+		level.press(lever["id"])
+		view.rebuild()
+		sounds.play("switch")
+		said.emit(lever["say"], 2.5)
+		_spring(lever["id"])
+		return
 	if m and m.key != "" and not m.key in arsenal.keys:
 		sounds.play("locked")
 		said.emit("НУЖНА %s КАРТА" % KEY_NAMES[m.key], 2.0)
@@ -149,16 +184,16 @@ func _tick_pickups(dt: float) -> void:
 			p.queue_free()
 
 
-## Taking a thing can open walls with monsters behind them.
-func _spring(id: String) -> void:
+## Taking a thing, pressing a switch or hurting the warden can move walls and bridges.
+func _spring(id: String, alarm := true) -> void:
 	for m in level.movers:
 		if m.trap != id or m.state != Level.Mover.REST:
 			continue
 		level.launch(m)
-		sounds.play("alarm")
+		sounds.play("alarm" if alarm else "mover_start")
 		shook.emit(0.35)
 		var here := level.region_at(player.pos)
-		if here and here.fx != "strobe":
+		if here and alarm:
 			here.fx = "strobe"
 		for e in enemies:
 			if e.state == Enemy.SLEEP and e.position.distance_to(_middle(m)) < 7.0:
@@ -167,7 +202,7 @@ func _spring(id: String) -> void:
 
 ## Somebody awake and after the player: the music follows this.
 func in_danger() -> bool:
-	return player.alive and enemies.any(func(e: Enemy) -> bool: return e.awake() and far(e.position) < 26.0)
+	return player.alive and ((boss and boss.awake()) or enemies.any(func(e: Enemy) -> bool: return e.awake() and far(e.position) < 26.0))
 
 
 # ---------- the player's shots ----------
@@ -178,7 +213,7 @@ func _shoot(w: Weapon) -> void:
 	view.muzzle_flash(w.light)
 	player.vel -= player.forward() * w.kick
 	for e in enemies:
-		if e.state == Enemy.SLEEP and flow.steps_from(e.position) < w.noise:
+		if e.state == Enemy.SLEEP and not e.waits and flow.steps_from(e.position) < w.noise:
 			e.wake()
 	var from := player.eye() - Vector3(0, 0.12, 0)
 	var f := player.forward()
@@ -238,7 +273,7 @@ func _find_height(from: Vector3, f: Vector2) -> float:
 		for part: float in [0.6, 0.9]:  # the middle, or the top above a ledge
 			var mark := t.position + Vector3(0, t.height * part, 0)
 			var up := (mark.y - from.y) / ahead
-			if absf(up) < 0.85 and level.sees(from, mark):
+			if (absf(up) < 0.85 or ahead < 1.6) and level.sees(from, mark):
 				best = ahead
 				slope = up
 				break
@@ -261,13 +296,16 @@ func enemy_fires(e: Enemy) -> void:
 	var to := e.foe.chest() if e.foe else player.pos + Vector3(0, 1.0, 0)
 	var from := e.position + Vector3(0, e.height * 0.7, 0)
 	var dir := (to - from).normalized()
-	from += dir * 0.5
-	var b := Billboard.new().setup("res://assets/sprites/bolt.png", 2, 0.75, true).glowing(1.0)
-	b.position = from
-	_world.add_child(b)
-	_bolts.append([b, dir, float(e.def["bolt"]), float(e.def["damage"]), 0.0, e])
+	bolt(e, from + dir * 0.5, dir, float(e.def["bolt"]), float(e.def["damage"]), "bolt", 0.75)
 	view.flash(from, 4.0, Color(0.3, 0.9, 1.0), 0.18)
 	sounds.play("bolt", far(from) * 0.7)
+
+
+func bolt(e: Enemy, from: Vector3, dir: Vector3, speed: float, damage: float, picture: String, zoom: float) -> void:
+	var b := Billboard.new().setup("res://assets/sprites/%s.png" % picture, 2, zoom, true).glowing(1.0)
+	b.position = from
+	_world.add_child(b)
+	_bolts.append([b, dir, speed, damage, 0.0, e])
 
 
 func _tick_bolts(dt: float) -> void:
@@ -299,6 +337,57 @@ func _tick_bolts(dt: float) -> void:
 			_effect("spark", 4, s.position - dir * 0.1, 0.9, 0.05)
 			_bolts.erase(b)
 			s.queue_free()
+
+
+# ---------- the warden ----------
+
+## A ring of fire that runs along the floor. Walls, pillars and anything half a
+## metre higher keep it off.
+func shockwave(at: Vector3, damage: float, speed: float) -> void:
+	_waves.append([at, 1.0, speed, damage, 0.0])
+	sounds.play("slam", far(at) * 0.3)
+	shook.emit(1.0 - far(at) / 30.0)
+	view.flash(at + Vector3.UP * 0.4, 7.0, Color(1.1, 0.55, 0.2), 0.35)
+
+
+func _tick_waves(dt: float) -> void:
+	for w: Array in _waves.duplicate():
+		var mid: Vector3 = w[0]
+		var was: float = w[1]
+		w[1] = was + float(w[2]) * dt
+		w[4] -= dt
+		var low := mid + Vector3(0, 0.3, 0)
+		if w[4] <= 0.0:
+			w[4] = 0.085
+			var n := 6 + int(was * 1.7)
+			for i in n:
+				var at := low + Vector3.RIGHT.rotated(Vector3.UP, (i + randf() * 0.6) * TAU / n) * float(w[1])
+				if level.sees(low, at):
+					_effect("explosion", 6, at, 0.42, 0.04)
+		var d := Vector2(player.pos.x - mid.x, player.pos.z - mid.z).length()
+		if w[3] > 0.0 and player.alive and d > was - 0.35 and d < float(w[1]) + 0.35 and absf(player.pos.y - mid.y) < 0.5 \
+				and level.sees(low, player.pos + Vector3(0, 0.3, 0)):
+			player.damage(w[3])
+			player.vel += Vector2(player.pos.x - mid.x, player.pos.z - mid.z).normalized() * 9.0
+			w[3] = 0.0
+		if w[1] > 15.0:
+			_waves.erase(w)
+
+
+func boss_stage(n: int) -> void:
+	_spring("boss_%d" % n)
+
+
+## It burns out, and everything it called falls with it.
+func boss_died(b: Boss) -> void:
+	for i in 9:
+		_later.append([i * 0.22, b.position + Vector3(randf_range(-1.2, 1.2), randf_range(0.5, 3.0), randf_range(-1.2, 1.2))])
+	_waves.clear()
+	said.emit("СТРАЖ ПОВЕРЖЕН", 4.0)
+	for e in enemies:
+		if e != b and e.awake():
+			e.hit(9999.0)
+	_spring("boss_dead", false)
 
 
 # ---------- blasts and other pictures ----------
@@ -336,6 +425,14 @@ func _effect(id: String, frames: int, at: Vector3, zoom: float, each: float, glo
 
 
 func _tick_effects(dt: float) -> void:
+	for l: Array in _later.duplicate():
+		l[0] -= dt
+		if l[0] <= 0.0:
+			_later.erase(l)
+			_effect("explosion", 6, l[1], 1.3, 0.075)
+			view.flash(l[1], 9.0, Color(1.9, 1.05, 0.45), 0.4)
+			sounds.play("boom", far(l[1]) * 0.6)
+			shook.emit(0.5)
 	for e: Array in _effects:
 		var b: Billboard = e[0]
 		e[1] += dt

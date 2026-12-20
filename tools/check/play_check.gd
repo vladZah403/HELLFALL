@@ -2,14 +2,26 @@ extends SceneTree
 ## A bot plays the whole level by the same rules as the player: finds the cards,
 ## opens the doors, fights, heals and leaves. Shows that the level can be
 ## finished and where it hurts most.
-## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--seed=1]
+## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1] [--seed=1]
 
 const DT := 1.0 / 40.0
-const LIMIT := 600.0  # seconds of the game
+const LIMIT := 300.0  # seconds of the game
 const LIVES := 8
 
-## The bot's plan: what to walk to, in this order.
-const PLAN := ["gun_shotgun", "key_red", "gun_rifle", "gun_lance", "key_blue", "armor_big", "exit"]
+## The bot's plan for each level: what to walk to, in this order.
+const PLANS := [
+	["gun_shotgun", "key_red", "gun_rifle", "gun_lance", "key_blue", "armor_big", "exit"],
+	["key_blue", "bridge", "key_red", "lift", "exit"],
+	["key_red", "boss", "exit"],
+]
+const SWITCHES := {"bridge": Vector3(31.5, 3, 14.2), "lift": Vector3(58.5, 1.5, 14.2)}
+const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
+	[["last hall", 0, 32.5, 42, 99], ["store", 42, 0, 99, 99], ["red card", 0, 0, 17, 16], ["hall", 17.5, 14, 42, 32.5], ["gallery", 17, 0, 42, 14], ["start", 0, 0, 99, 99]],
+	[["last hall", 51, 0, 99, 99], ["labs", 0, 42, 51, 99], ["cryo hall", 17, 20, 47, 42], ["balcony", 16, 0, 47, 20], ["machines", 0, 0, 17, 23], ["start", 0, 0, 99, 99]],
+	[["warden", 0, 38, 99, 99], ["armoury", 20, 26, 44, 38], ["cooling", 42, 0, 99, 38], ["casting", 12, 0, 42, 26], ["start", 0, 0, 99, 99]],
+]
+## What one usually has by then.
+const GEAR := {"hp": 85.0, "armor": 30.0, "weapons": ["shotgun", "rifle", "lance"], "ammo": {"shells": 24, "bullets": 100, "cells": 30}, "current": "shotgun"}
 
 
 class BotFlow extends Flow:
@@ -24,12 +36,22 @@ class BotFlow extends Flow:
 			var m := level.regions[level.region[c]].mover
 			if m and m.door and m.key != "" and not m.key in keys:
 				return false
-			if m and (m.secret or m.trap != ""):
+			if m and m.door and (m.secret or m.trap != ""):
 				return false
-		return level.floor_h[b] <= level.floor_h[a] + STEP
+		return _floor(b, false) <= _floor(a, true) + STEP
+
+	## A lift is at its lower end for who steps on and at the upper one for who leaves.
+	func _floor(c: int, leaves: bool) -> float:
+		var m := level.regions[level.region[c]].mover
+		if not m or m.door or m.trap != "":
+			return level.floor_h[c]
+		return maxf(m.home, m.far) if leaves else minf(m.home, m.far)
 
 
 var g: Variant
+var no := 0
+var boss_from := 0.0
+var boss_to := 0.0
 var b: Battle
 var p: Player
 var flow: BotFlow
@@ -44,6 +66,7 @@ var _was := Vector3.ZERO
 var _dodge := 0.0
 var _foe: Enemy = null
 var _detour := 0.0
+var _enough := false  # time to go on
 var _seen_for := 0.0  # it takes a moment to notice a monster
 
 
@@ -59,30 +82,38 @@ func _initialize() -> void:
 	seed(_arg("seed", 1))
 	g = load("res://scenes/main.tscn").instantiate()
 	root.add_child(g)
+	no = _arg("level", 1) - 1
+	g.files = "user://bot%d_%d_%d_" % [no, skill, _arg("seed", 1)]
 	await process_frame
 	g.playing = false
 	g.menu.values["skill"] = float(skill)
+	g.level_no = no
+	g.carry = GEAR if no > 0 else {}
 	g.begin()
 	b = g.battle
 	p = b.player
 	flow = BotFlow.new(b.level)
 	var step := 0
-	while step < PLAN.size() and b.time < LIMIT and deaths.size() < LIVES and not b.finished:
-		var goal := _goal(PLAN[step])
+	var plan: Array = PLANS[no]
+	while step < plan.size() and b.time < LIMIT and deaths.size() < LIVES and not b.finished:
+		var goal := _goal(plan[step])
 		if goal == Vector3.INF:
 			step += 1
 			continue
-		_play(goal)
+		_play(goal, SWITCHES.has(plan[step]))
+		if OS.get_cmdline_user_args().has("--trace") and int(b.time / 5.0) != int((b.time - DT) / 5.0):
+			print("%3d s, real %d ms: to %s at %s, hp %.0f, foe %s, way %s" % [b.time, Time.get_ticks_msec(), plan[step], p.pos, p.hp, _foe.id if _foe else "-", flow.way(p.pos)])
 	var ok := b.finished
-	print("play_check %s: %s in %d:%02d, killed %d of %d, deaths %d %s, health lost %d, by place %s" % [Battle.SKILLS[skill],
-			"OK" if ok else "FAILED at " + PLAN[mini(step, PLAN.size() - 1)], int(b.time) / 60, int(b.time) % 60,
-			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms])
+	print("play_check %d %s: %s in %d:%02d, killed %d of %d, deaths %d %s, health lost %d, by place %s%s" % [no + 1, Battle.SKILLS[skill],
+			"OK" if ok else "FAILED at " + str(plan[mini(step, plan.size() - 1)]), int(b.time) / 60, int(b.time) % 60,
+			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms, ", warden in %d s" % int(boss_to - boss_from) if no == 2 else ""])
 	if not ok:
 		print("  stands at %s, hp %.0f, way %s, in hand %s %s" % [p.pos, p.hp, flow.way(p.pos), b.arsenal.current.id, b.arsenal.ammo])
 		for e in b.enemies:
 			if e.alive():
 				print("  left: %s at %s, hp %.0f, state %d, seen %s, steps %d" % [e.id, e.position, e.hp, e.state,
 						b.level.sees(p.eye(), e.chest()), b.flow.steps_from(e.position)])
+	DirAccess.remove_absolute(g.files + "save.cfg")
 	g.free()
 	quit(0 if ok else 1)
 
@@ -90,7 +121,17 @@ func _initialize() -> void:
 ## Where to go for this point of the plan; INF when it is done.
 func _goal(what: String) -> Vector3:
 	if what == "exit":
-		return Vector3(25.5, -1.5, 48.6)
+		for r in b.level.regions:
+			if b.level.legend[r.kind].has("exit"):
+				var c := r.cells[0]
+				return Vector3(c % b.level.w + 0.5, b.level.floor_h[c], c / b.level.w + 0.5)
+	if what == "boss":
+		if not b.boss.alive():
+			return Vector3.INF
+		boss_to = b.time
+		return b.boss.position
+	if SWITCHES.has(what):
+		return Vector3.INF if what in b.level.pressed else SWITCHES[what]
 	for i in b.pickups:
 		if i.id == what:
 			return i.position
@@ -107,19 +148,23 @@ func _medkit() -> Vector3:
 	return best
 
 
-func _play(goal: Vector3) -> void:
+func _play(goal: Vector3, press := false) -> void:
 	flow.keys = b.arsenal.keys
+	if b.boss and b.boss.state == Enemy.SLEEP:
+		boss_from = b.time
 	if p.hp < 45.0:
 		var m := _medkit()
 		goal = m if m != Vector3.INF else goal
 	elif not _foe:
 		for i in b.pickups:  # what lies near the way
 			if i.data.has("ammo") and i.position.distance_to(p.pos) < 7.0 and flow.steps_from(i.position) < Flow.FAR \
-					and int(b.arsenal.ammo[i.data["ammo"]]) < int(Arsenal.MOST[i.data["ammo"]]) and _detour < 6.0:
+					and int(b.arsenal.ammo[i.data["ammo"]]) < int(Arsenal.MOST[i.data["ammo"]]) and not _enough and b.level.sees(p.eye(), i.position + Vector3(0, 0.4, 0)):
 				goal = i.position
 				_detour += DT
+				_enough = _detour > 4.0
 				break
 	_detour = maxf(0.0, _detour - DT * 0.3)
+	_enough = _enough and _detour > 0.5
 	flow.update(goal, DT)
 	var foe := _visible_foe()
 	_seen_for = _seen_for + DT if foe and foe == _foe else 0.0
@@ -152,10 +197,23 @@ func _play(goal: Vector3) -> void:
 				if m.state != Level.Mover.GOING and absf(angle_difference(p.angle, look)) < 0.2:
 					b.use()
 				go = Vector2.ZERO
+			elif m and not m.door and m.pos > p.pos.y + Player.STEP:  # the lift is up: call it
+				if m.state == Level.Mover.REST and absf(angle_difference(p.angle, look)) < 0.2:
+					b.use()
+				go = dir * 0.2
+	if press and not foe and Vector2(goal.x - p.pos.x, goal.z - p.pos.z).length() < 0.9 and absf(goal.y - p.pos.y) < 0.6:
+		look = -PI / 2
+		go = Vector2(goal.x - p.pos.x, goal.z - p.pos.z)
+		if absf(angle_difference(p.angle, look)) < 0.1:
+			b.use()
 	_stuck += DT
 	if _stuck > 1.0:
 		if not foe and p.pos.distance_to(_was) < 0.3:
 			_dodge = 0.5
+			var lift := b.level.region_at(p.pos)
+			if lift and lift.mover and not lift.mover.door:
+				b.use()  # it came back down with us
+				_dodge = 0.0
 		_stuck = 0.0
 		_was = p.pos
 	if _dodge > 0.0:  # something is in the way: shoot it and step aside
@@ -180,15 +238,10 @@ func _play(goal: Vector3) -> void:
 
 
 func _place() -> String:
-	var x := p.pos.x
-	var z := p.pos.z
-	if z > 32.5 and x < 42:
-		return "last hall"
-	if x > 42:
-		return "store"
-	if x < 17 and z < 16:
-		return "red card"
-	return "gallery" if p.pos.y > 2.5 else ("hall" if x > 17.5 else "start")
+	for r: Array in PLACES[no]:
+		if p.pos.x >= r[1] and p.pos.z >= r[2] and p.pos.x < r[3] and p.pos.z < r[4]:
+			return r[0]
+	return "?"
 
 
 func _falls(go: Vector2) -> bool:
@@ -199,9 +252,9 @@ func _falls(go: Vector2) -> bool:
 
 func _visible_foe() -> Enemy:
 	var best: Enemy = null
-	var near := 24.0
+	var near := 34.0
 	for e in b.enemies:
-		var far := e.position.distance_to(p.pos)
+		var far := e.position.distance_to(p.pos) + (6.0 if e is Boss else 0.0)  # helpers first
 		if e.alive() and far < near and b.level.sees(p.eye(), e.chest()):
 			near = far
 			best = e

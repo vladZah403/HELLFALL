@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://cdifrk4oonqgi"
-path="res://.godot/imported/calm.wav-fb7ad9e8ccf0bfa874e5a21e433a55a9.sample"
+uid="uid://cq1xbrn4reonn"
+path="res://.godot/imported/lab_fight.wav-b32f6075cec1b4735169a43bf6b6db86.sample"
 
 [deps]
 
-source_file="res://assets/music/calm.wav"
-dest_files=["res://.godot/imported/calm.wav-fb7ad9e8ccf0bfa874e5a21e433a55a9.sample"]
+source_file="res://assets/music/lab_fight.wav"
+dest_files=["res://.godot/imported/lab_fight.wav-b32f6075cec1b4735169a43bf6b6db86.sample"]
 
 [params]
 
