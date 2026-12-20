@@ -1,0 +1,137 @@
+class_name Player
+extends RefCounted
+## The player's body and eyes. Fast, no jump, steps up stairs by itself.
+
+signal hurt(amount: int)
+signal landed(speed: float)
+signal stepped
+
+const RADIUS := 0.35
+const TALL := 1.7
+const EYE := 1.48
+const STEP := 0.56  # the highest step taken without a lift
+const SPEED := 7.6
+const SLOW := 4.0
+const GRAVITY := 22.0
+
+var level: Level
+var pos := Vector3.ZERO
+var angle := 0.0  # 0 looks along +x, grows clockwise seen from above
+var vel := Vector2.ZERO
+var fall := 0.0
+var on_floor := true
+var hp := 100.0
+var armor := 0.0
+var alive := true
+
+var _lag := 0.0  # the eyes follow a step smoothly
+var _dip := 0.0  # the knees bend after a fall
+var _bob := 0.0
+var _stride := 0.0
+var _burn := 0.0
+
+
+func spawn(l: Level) -> void:
+	level = l
+	pos = l.start
+	angle = l.start_angle
+	vel = Vector2.ZERO
+	fall = 0.0
+	hp = 100.0
+	armor = 0.0
+	alive = true
+	_lag = 0.0
+	_dip = 0.0
+
+
+func forward() -> Vector2:
+	return Vector2(cos(angle), sin(angle))
+
+
+## `go`: x to the right, y ahead, length up to 1.
+func tick(dt: float, go: Vector2, slow: bool, solids: Array) -> void:
+	if not alive:
+		go = Vector2.ZERO
+	var f := forward()
+	var wish := (f * go.y + Vector2(-f.y, f.x) * go.x).limit_length(1.0) * (SLOW if slow else SPEED)
+	var grip := 11.0 if on_floor else 2.5
+	vel = vel.lerp(wish, 1.0 - exp(-grip * dt))
+	var was := pos
+	pos = level.slide(pos, vel * dt, RADIUS, TALL, STEP if on_floor else 0.1)
+	for s: Array in solids:  # [position, radius, height] of things that stand in the way
+		var at: Vector3 = s[0]
+		var d := Vector2(pos.x - at.x, pos.z - at.z)
+		var gap: float = d.length() - RADIUS - float(s[1])
+		if gap < 0.0 and d.length() > 0.001 and pos.y < at.y + float(s[2]) and pos.y + TALL > at.y:
+			pos = level.slide(pos, -d.normalized() * gap, RADIUS, TALL, STEP)
+	var real := Vector2(pos.x - was.x, pos.z - was.z) / maxf(dt, 0.0001)
+	if real.length() < vel.length():
+		vel = real  # a wall took the rest
+	_gravity(dt)
+	_walk(dt, real.length())
+	_floor_hurts(dt)
+
+
+func _gravity(dt: float) -> void:
+	var g := level.ground(pos, RADIUS, TALL, STEP)
+	if on_floor and pos.y - g <= STEP + 0.001:
+		_lag += pos.y - g
+		_lag = clampf(_lag, -STEP * 1.5, STEP * 1.5)
+		pos.y = g
+		fall = 0.0
+		return
+	on_floor = false
+	fall += GRAVITY * dt
+	pos.y -= fall * dt
+	if pos.y <= g:
+		pos.y = g
+		on_floor = true
+		if fall > 4.0:
+			_dip = minf(fall * 0.045, 0.55)
+			landed.emit(fall)
+		fall = 0.0
+
+
+func _walk(dt: float, speed: float) -> void:
+	_lag = lerpf(_lag, 0.0, 1.0 - exp(-13.0 * dt))
+	_dip = lerpf(_dip, 0.0, 1.0 - exp(-8.0 * dt))
+	var pace := clampf(speed / SPEED, 0.0, 1.0) if on_floor else 0.0
+	_bob = lerpf(_bob, pace, 1.0 - exp(-9.0 * dt))
+	var was := _stride
+	_stride += speed * dt * 1.35
+	if on_floor and speed > 2.0 and floori(_stride / PI) != floori(was / PI):
+		stepped.emit()
+
+
+func _floor_hurts(dt: float) -> void:
+	var c := level.cell(pos.x, pos.z)
+	var rate: float = level.def_at(pos).get("hurt", 0.0)
+	if rate <= 0.0 or not alive or pos.y > level.floor_h[c] + 0.05:
+		_burn = 0.3  # the first bite comes soon
+		return
+	_burn -= dt
+	if _burn <= 0.0:
+		_burn = 0.5
+		damage(rate * 0.5)
+
+
+func damage(amount: float) -> void:
+	if not alive:
+		return
+	var kept := minf(armor, amount * 0.4)
+	armor -= kept
+	hp = maxf(0.0, hp - (amount - kept))
+	alive = hp > 0.0
+	hurt.emit(int(amount))
+
+
+func eye() -> Vector3:
+	var up := EYE - _dip + _lag + sin(_stride * 2.0) * 0.035 * _bob
+	var c := level.cell(pos.x, pos.z)
+	var top := level.ceil_h[c] - 0.12 if c >= 0 and level.region[c] >= 0 else INF
+	return Vector3(pos.x, minf(pos.y + up, maxf(top, pos.y + 0.4)), pos.z)
+
+
+## How the weapon swings in the hand, in pixels of its picture.
+func sway() -> Vector2:
+	return Vector2(sin(_stride) * 7.0, absf(cos(_stride)) * 5.0) * _bob + Vector2(0, _dip * 40.0)

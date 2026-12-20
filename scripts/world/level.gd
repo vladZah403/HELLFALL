@@ -1,0 +1,395 @@
+class_name Level
+extends RefCounted
+## A level: a grid of 1 m cells, each with its own floor and ceiling height.
+## Cells of one letter that touch form a region (one light, one lift or door).
+## Walking, falling and shots are worked out on this grid, without physics.
+
+const SOLID := -1
+const MAX_REGIONS := 512
+
+var w := 0
+var h := 0
+var legend: Array[Dictionary] = []  # what a letter of the map means
+var kind := PackedInt32Array()  # legend index of a cell
+var region := PackedInt32Array()  # region of a cell, SOLID in a wall
+var floor_h := PackedFloat32Array()
+var ceil_h := PackedFloat32Array()
+var regions: Array[Region] = []
+var movers: Array[Mover] = []
+var start := Vector3.ZERO
+var start_angle := 0.0
+var things: Array = []
+var title := ""
+
+
+class Region:
+	var kind := 0
+	var cells := PackedInt32Array()
+	var light := Color(1, 1, 1)
+	var fx := ""  # flicker, pulse, strobe
+	var phase := 0.0
+	var mover: Mover = null
+
+
+## A lift (its floor moves) or a door (its ceiling moves).
+class Mover:
+	enum { REST, GOING, AWAY, BACK }
+	var region := 0
+	var door := false
+	var home := 0.0
+	var far := 0.0
+	var pos := 0.0
+	var speed := 2.5
+	var wait := 3.0
+	var delay := 0.0  # before it leaves with someone who stepped on
+	var state := REST
+	var timer := 0.0
+	var armed := true  # a lift takes a passenger again only after they stepped off
+	var moved := false
+
+
+static func load_file(path: String) -> Level:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert(data is Dictionary, "bad level file " + path)
+	var l := Level.new()
+	l._parse(data)
+	return l
+
+
+func _parse(data: Dictionary) -> void:
+	title = data.get("title", "")
+	var rows: Array = data["rows"]
+	h = rows.size()
+	w = String(rows[0]).length()
+	var index := {}
+	for letter: String in data["legend"]:
+		index[letter] = legend.size()
+		legend.append(data["legend"][letter])
+	var n := w * h
+	kind.resize(n)
+	region.resize(n)
+	floor_h.resize(n)
+	ceil_h.resize(n)
+	for z in h:
+		var row: String = rows[z]
+		assert(row.length() == w, "row %d is %d long, not %d" % [z, row.length(), w])
+		for x in w:
+			var k: int = index[row[x]]
+			var c := z * w + x
+			kind[c] = k
+			region[c] = SOLID if legend[k].get("solid", false) else -2
+	_find_regions()
+	var s: Array = data["start"]
+	start_angle = deg_to_rad(float(s[2]))
+	start = Vector3(float(s[0]), 0, float(s[1]))
+	start.y = floor_h[cell(start.x, start.z)]
+	things = data.get("things", [])
+
+
+func _find_regions() -> void:
+	for c0 in w * h:
+		if region[c0] != -2:
+			continue
+		var r := Region.new()
+		var id := regions.size()
+		r.kind = kind[c0]
+		region[c0] = id
+		var todo := PackedInt32Array([c0])
+		while not todo.is_empty():
+			var c := todo[todo.size() - 1]
+			todo.remove_at(todo.size() - 1)
+			r.cells.append(c)
+			for n: int in [c - 1, c + 1, c - w, c + w]:
+				if n >= 0 and n < w * h and region[n] == -2 and kind[n] == r.kind:
+					region[n] = id
+					todo.append(n)
+		regions.append(r)
+		_set_up(r, id)
+	assert(regions.size() <= MAX_REGIONS, "too many regions")
+
+
+func _set_up(r: Region, id: int) -> void:
+	var def := legend[r.kind]
+	var fl := float(def.get("floor", 0))
+	var ce := float(def.get("ceil", 4))
+	for c in r.cells:
+		floor_h[c] = fl
+		ceil_h[c] = ce
+	if def.has("stairs"):
+		_stairs(r, def["stairs"])
+	var l: Variant = def.get("light", 0.8)
+	r.light = Color(l[0], l[1], l[2]) if l is Array else Color(l, l, l)
+	r.fx = def.get("fx", "")
+	r.phase = float(id) * 1.7
+	if def.has("lift") or def.has("door"):
+		var m := Mover.new()
+		m.door = def.has("door")
+		var d: Dictionary = def["door"] if m.door else def["lift"]
+		m.region = id
+		m.home = fl  # a closed door: its ceiling on the floor
+		m.far = float(d["to"])
+		m.pos = m.home
+		m.speed = float(d.get("speed", 2.5))
+		m.wait = float(d.get("wait", 3.0))
+		r.mover = m
+		movers.append(m)
+		_apply(m)
+
+
+## Steps of one cell each: "stairs": {"dir": "x+", "from": 0, "to": 3}
+func _stairs(r: Region, d: Dictionary) -> void:
+	var dir: String = d["dir"]
+	var lo := 1 << 30
+	var hi := -1
+	for c in r.cells:
+		var v := c % w if dir[0] == "x" else c / w
+		lo = mini(lo, v)
+		hi = maxi(hi, v)
+	var steps := hi - lo + 1
+	for c in r.cells:
+		var v := c % w if dir[0] == "x" else c / w
+		var i := v - lo if dir[1] == "+" else hi - v
+		floor_h[c] = lerpf(float(d["from"]), float(d["to"]), float(i + 1) / float(steps))
+
+
+func cell(x: float, z: float) -> int:
+	var ix := floori(x)
+	var iz := floori(z)
+	return iz * w + ix if ix >= 0 and iz >= 0 and ix < w and iz < h else -1
+
+
+func region_at(p: Vector3) -> Region:
+	var c := cell(p.x, p.z)
+	return regions[region[c]] if c >= 0 and region[c] >= 0 else null
+
+
+func def_at(p: Vector3) -> Dictionary:
+	var r := region_at(p)
+	return legend[r.kind] if r else {}
+
+
+# ---------- walking ----------
+
+func _blocks(ix: int, iz: int, feet: float, tall: float, step: float) -> bool:
+	if ix < 0 or iz < 0 or ix >= w or iz >= h:
+		return true
+	var c := iz * w + ix
+	if region[c] < 0:
+		return true
+	return floor_h[c] > feet + step or ceil_h[c] - maxf(floor_h[c], feet) < tall
+
+
+## Moves a body by `by` (x, z), sliding along whatever it can't step over.
+func slide(p: Vector3, by: Vector2, radius: float, tall: float, step: float) -> Vector3:
+	var parts := maxi(1, ceili(by.length() / (radius * 0.5)))
+	for i in parts:
+		var was := p
+		p.x += by.x / parts
+		p.z += by.y / parts
+		p = _push_out(p, radius, tall, step)
+		if _blocks(floori(p.x), floori(p.z), p.y, tall, step) and not _blocks(floori(was.x), floori(was.z), was.y, tall, step):
+			return was
+	return p
+
+
+func _push_out(p: Vector3, radius: float, tall: float, step: float) -> Vector3:
+	for pass_i in 4:
+		var deepest := 0.0001
+		var push := Vector2.ZERO
+		for iz in range(floori(p.z - radius), floori(p.z + radius) + 1):
+			for ix in range(floori(p.x - radius), floori(p.x + radius) + 1):
+				if not _blocks(ix, iz, p.y, tall, step):
+					continue
+				var d := Vector2(p.x - clampf(p.x, ix, ix + 1), p.z - clampf(p.z, iz, iz + 1))
+				var far := d.length()
+				if far < 0.00001:
+					continue  # inside the cell: slide() takes the step back
+				if radius - far > deepest:
+					deepest = radius - far
+					push = d / far * deepest
+		if push == Vector2.ZERO:
+			break
+		p.x += push.x
+		p.z += push.y
+	return p
+
+
+## The floor under a body: the highest one it stands on with any part.
+func ground(p: Vector3, radius: float, tall: float, step: float) -> float:
+	var c := cell(p.x, p.z)
+	var best := floor_h[c] if c >= 0 and region[c] >= 0 else p.y
+	var r := radius * 0.95
+	for iz in range(floori(p.z - r), floori(p.z + r) + 1):
+		for ix in range(floori(p.x - r), floori(p.x + r) + 1):
+			if _blocks(ix, iz, p.y, tall, step):
+				continue
+			var d := Vector2(p.x - clampf(p.x, ix, ix + 1), p.z - clampf(p.z, iz, iz + 1))
+			if d.length() < r:
+				best = maxf(best, floor_h[iz * w + ix])
+	return best
+
+
+# ---------- shots and sight ----------
+
+## The first thing of the level a ray meets: {t, pos, normal, what} or {}.
+func ray(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
+	var ix := floori(from.x)
+	var iz := floori(from.z)
+	var sx := 1 if dir.x > 0 else -1
+	var sz := 1 if dir.z > 0 else -1
+	var dtx := absf(1.0 / dir.x) if absf(dir.x) > 1e-6 else INF
+	var dtz := absf(1.0 / dir.z) if absf(dir.z) > 1e-6 else INF
+	var tx := (ix + (1 if sx > 0 else 0) - from.x) / dir.x if dtx < INF else INF
+	var tz := (iz + (1 if sz > 0 else 0) - from.z) / dir.z if dtz < INF else INF
+	while true:
+		if ix < 0 or iz < 0 or ix >= w or iz >= h:
+			return {}
+		var c := iz * w + ix
+		if region[c] < 0:
+			return {}
+		var leave := minf(minf(tx, tz), reach)
+		var y := from.y + dir.y * leave
+		if y < floor_h[c] and dir.y < 0:
+			var t := (floor_h[c] - from.y) / dir.y
+			return _hit(from, dir, t, Vector3.UP, "floor", c)
+		if y > ceil_h[c] and dir.y > 0:
+			var t := (ceil_h[c] - from.y) / dir.y
+			return _hit(from, dir, t, Vector3.DOWN, "ceil", c)
+		if leave >= reach:
+			return {}
+		var normal := Vector3.ZERO
+		if tx < tz:
+			ix += sx
+			tx += dtx
+			normal.x = -sx
+		else:
+			iz += sz
+			tz += dtz
+			normal.z = -sz
+		var n := iz * w + ix
+		if ix < 0 or iz < 0 or ix >= w or iz >= h or region[n] < 0 or y < floor_h[n] or y > ceil_h[n]:
+			return _hit(from, dir, leave, normal, "wall", n)
+	return {}
+
+
+func _hit(from: Vector3, dir: Vector3, t: float, normal: Vector3, what: String, c: int) -> Dictionary:
+	return {"t": t, "pos": from + dir * t, "normal": normal, "what": what, "cell": c}
+
+
+func sees(a: Vector3, b: Vector3) -> bool:
+	var d := b - a
+	var far := d.length()
+	return far < 0.01 or ray(a, d / far, far - 0.01).is_empty()
+
+
+# ---------- lifts, doors, light ----------
+
+## The player presses "use": the first lift or door in front of them.
+func use(p: Vector3, angle: float) -> Mover:
+	var dir := Vector2(cos(angle), sin(angle))
+	for i in range(0, 9):
+		var at := Vector2(p.x, p.z) + dir * (i * 0.2)
+		var c := cell(at.x, at.y)
+		if c < 0 or region[c] < 0:
+			return null
+		var m := regions[region[c]].mover
+		if m:
+			return m if launch(m) else null
+	return null
+
+
+func launch(m: Mover) -> bool:
+	if m.state == Mover.GOING or (m.state == Mover.AWAY and not m.door):
+		return false
+	m.state = Mover.BACK if m.door and m.state == Mover.AWAY else Mover.GOING
+	m.delay = 0.0
+	return true
+
+
+## `bodies`: [position, radius, height] of everyone a lift carries or a door spares.
+## Returns the movers whose sound changes: [mover, "start" or "stop"].
+func move(dt: float, bodies: Array) -> Array:
+	var news := []
+	for m in movers:
+		var was := m.state
+		var here := _anyone(m, bodies)
+		m.moved = false
+		match m.state:
+			Mover.REST:
+				if not m.door:
+					if not here:
+						m.armed = true
+						m.delay = 0.0
+					elif m.armed:
+						m.delay += dt
+						if m.delay > 0.45:
+							m.armed = false
+							launch(m)
+			Mover.GOING:
+				_step(m, m.far, dt)
+				if is_equal_approx(m.pos, m.far):
+					m.state = Mover.AWAY
+					m.timer = m.wait
+			Mover.AWAY:
+				m.timer -= dt
+				if m.timer <= 0.0 and not (m.door and here):
+					m.state = Mover.BACK
+			Mover.BACK:
+				if m.door and here:
+					m.state = Mover.GOING
+				else:
+					_step(m, m.home, dt)
+					if is_equal_approx(m.pos, m.home):
+						m.state = Mover.REST
+						m.armed = not here
+		if m.state != was:
+			if m.state == Mover.GOING or m.state == Mover.BACK:
+				news.append([m, "start"])
+			else:
+				news.append([m, "stop"])
+	return news
+
+
+func _step(m: Mover, to: float, dt: float) -> void:
+	m.pos = move_toward(m.pos, to, m.speed * dt)
+	m.moved = true
+	_apply(m)
+
+
+func _apply(m: Mover) -> void:
+	for c in regions[m.region].cells:
+		if m.door:
+			ceil_h[c] = m.pos
+		else:
+			floor_h[c] = m.pos
+
+
+func _anyone(m: Mover, bodies: Array) -> bool:
+	for b: Array in bodies:
+		var p: Vector3 = b[0]
+		var r: float = b[1]
+		for iz in range(floori(p.z - r), floori(p.z + r) + 1):
+			for ix in range(floori(p.x - r), floori(p.x + r) + 1):
+				if ix < 0 or iz < 0 or ix >= w or iz >= h or region[iz * w + ix] != m.region:
+					continue
+				if m.door or (cell(p.x, p.z) == iz * w + ix and p.y < m.pos + 0.1):
+					return true
+	return false
+
+
+func light_of(r: Region, time: float) -> Color:
+	var k := 1.0
+	match r.fx:
+		"flicker":  # a failing lamp: mostly on, short drops
+			var n := sin(time * 11.0 + r.phase) + sin(time * 27.0 + r.phase * 3.0) + sin(time * 5.3)
+			k = 0.35 if n > 1.25 else (0.7 if n > 0.9 else 1.0)
+		"pulse":
+			k = 0.72 + 0.28 * sin(time * 2.4 + r.phase)
+		"strobe":
+			k = 1.0 if fmod(time + r.phase, 1.1) < 0.16 else 0.4
+	return r.light * k
+
+
+func light_at(p: Vector3, time: float) -> Color:
+	var r := region_at(p)
+	return light_of(r, time) if r else Color(0.5, 0.5, 0.5)

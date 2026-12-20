@@ -1,0 +1,39 @@
+class_name Billboard
+extends MeshInstance3D
+## A flat pixel picture in the 3D world. Its feet are at the node's origin.
+
+const PX_PER_M := 32.0
+
+var mat := ShaderMaterial.new()
+var frames := 1
+
+
+func setup(path: String, frame_count := 1, zoom := 1.0, centred := false) -> Billboard:
+	var tex: Texture2D = load(path)
+	frames = frame_count
+	var q := QuadMesh.new()
+	q.size = Vector2(float(tex.get_width()) / frame_count, tex.get_height()) / PX_PER_M * zoom
+	if not centred:
+		q.center_offset = Vector3(0, q.size.y / 2, 0)
+	mesh = q
+	extra_cull_margin = q.size.x
+	mat.shader = preload("res://shaders/sprite.gdshader")
+	mat.set_shader_parameter("tex", tex)
+	mat.set_shader_parameter("frames", float(frame_count))
+	mat.set_shader_parameter("white", 0.0)
+	material_override = mat
+	return self
+
+
+func show_frame(i: int) -> void:
+	mat.set_shader_parameter("frame", float(clampi(i, 0, frames - 1)))
+
+
+func lit(color: Color, muzzle := 0.0) -> void:
+	mat.set_shader_parameter("light", Vector3(color.r, color.g, color.b))
+	mat.set_shader_parameter("muzzle", muzzle)
+
+
+func glowing(k: float) -> Billboard:
+	mat.set_shader_parameter("glow", k)
+	return self
