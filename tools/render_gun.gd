@@ -11,13 +11,13 @@ const PUMP_SKIN := "res://assets/models/recharge02_texture.png"
 const W := 144  # one frame, as for the other weapons
 const H := 104
 const F := 205.0  # pixels per unit at one metre, as in clay.in_hand
-## In hand the muzzle is here, right of the middle and below the
-## eyes, and the barrel points straight at the crosshair far away, so the gun
-## narrows into the distance.
-const MUZZLE := Vector3(0.07, -0.13, -0.8)
+## In hand the gun stands in the middle, as in the old shooters: the muzzle
+## just below the crosshair, the barrel pointing at it far away, so the gun
+## narrows into the distance. To pump it, it leans over to the left and turns
+## its right side, with the hand on the pump, to the eye.
+const MUZZLE := Vector3(0.0, -0.11, -0.8)
 const AIM := Vector3(0, 0, -25)
-const ROLL := 40.0  # degrees; the top leans to the right, the left side turns to the eye
-const SIDE := -1.0  # the hand on the pump's left side, the one the eye sees
+const SIDE := 1.0  # the fingers on the pump's right side
 const AXIS := 0.565  # the height of the barrel's middle in the model
 const TILT := 12.0  # degrees: the model's barrel rises along +x
 const STROKE := 0.11  # how far the pump goes back
@@ -27,8 +27,10 @@ const FLESH := ["8a5d40", "966648", "966648", "966648", "a06e4e"]
 const KNUCKLE := ["7c5038", "865840", "8e5e44"]
 const SLEEVE := ["3b422c", "3f4630", "3f4630", "3f4630", "444b34"]
 const CUFF := ["2c3121", "343a28", "394029"]  # the rolled-up edge of the sleeve
-## (kick, pump) of each frame; make_weapons.py lists the same frames
-const FRAMES := [[0, 0], [1.4, 0], [2.4, 0], [1.4, 0.15], [0.8, 0.55], [0.5, 1.0], [0.3, 0.6], [0.1, 0.15]]
+## (kick, pump, roll about the barrel, lean to the left; degrees) of each frame;
+## make_weapons.py lists the same frames
+const FRAMES := [[0, 0, 0, 0], [1.4, 0, 0, 0], [2.4, 0, 0, 0], [1.2, 0.1, -12, 6], [0.6, 0.5, -28, 12],
+		[0.4, 1.0, -34, 14], [0.2, 0.6, -26, 10], [0.1, 0.15, -10, 4]]
 
 var _view := SubViewport.new()
 var _gun: Node3D
@@ -80,12 +82,12 @@ func _held() -> void:
 	cam.current = true
 	var tip := _box().end.x
 	var strip := Image.create(W * FRAMES.size(), H, false, Image.FORMAT_RGBA8)
-	_gun.transform = _hold(tip, 0.0)
+	_gun.transform = _hold(tip, 0.0, 0.0, 0.0)
 	var hand := _hand()
 	for i in FRAMES.size():
 		var kick: float = FRAMES[i][0]
 		var pump: float = FRAMES[i][1]
-		_gun.transform = _hold(tip, kick)
+		_gun.transform = _hold(tip, kick, FRAMES[i][2], FRAMES[i][3])
 		_pump.position = _pump_at - Vector3(cos(deg_to_rad(TILT)), sin(deg_to_rad(TILT)), 0) * STROKE * pump
 		var shot := await _picture()
 		strip.blit_rect(shot, Rect2i(0, 119, W, H), Vector2i(W * i, 0))
@@ -95,8 +97,8 @@ func _held() -> void:
 	cam.queue_free()
 
 
-## The left hand on the pump, as in the old shooters: the palm underneath, the
-## four fingers curled up the side the eye sees, the thumb on the far side, a
+## The left hand on the pump: the palm underneath, the four fingers curled up
+## the right side (the eye sees it while pumping), the thumb on the far side, a
 ## bare wrist and a rolled-up sleeve going down under the gun.
 ## It hangs on the pump, so it goes back and forth with it.
 func _hand() -> Node3D:
@@ -125,7 +127,7 @@ func _hand() -> Node3D:
 	_bone(grip, thumb[1], thumb[2], 0.0105, skin)
 	var wrist := Vector3(-0.02, -top - 0.035, -side * 0.01)
 	var eye := grip.global_transform  # the elbow is low and close
-	var elbow := eye.affine_inverse() * (eye * wrist + Vector3(-0.03, -0.32, 0.22))
+	var elbow := eye.affine_inverse() * (eye * wrist + Vector3(0.04 * side, -0.32, 0.22))
 	var along := (elbow - wrist).normalized()
 	_bone(grip, wrist - along * 0.02, wrist + along * 0.1, 0.029, skin, 0.034)  # the forearm
 	_bone(grip, wrist + along * 0.09, wrist + along * 0.13, 0.04, _stuff(CUFF, 3), 0.042)  # the rolled edge
@@ -217,14 +219,16 @@ func _side() -> void:
 
 
 ## Puts the model's muzzle at MUZZLE and its barrel (which rises by TILT in the
-## model) towards AIM; a kick pushes it back and lifts the muzzle.
-func _hold(tip: float, kick: float) -> Transform3D:
+## model) towards AIM, turned about the barrel by `roll`; a kick pushes it back
+## and lifts the muzzle, `lean` tips it over to the left about the shoulder.
+func _hold(tip: float, kick: float, roll: float, lean: float) -> Transform3D:
 	var x := (AIM - MUZZLE).normalized()
 	var z := x.cross(Vector3.UP).normalized()
-	var b := Basis(x, z.cross(x), z).rotated(x, deg_to_rad(ROLL)) * Basis(Vector3(0, 0, 1), -deg_to_rad(TILT))
+	var b := Basis(x, z.cross(x), z).rotated(x, deg_to_rad(roll)) * Basis(Vector3(0, 0, 1), -deg_to_rad(TILT))
 	var t := Transform3D(b, MUZZLE - b * Vector3(tip, AXIS, 0))
-	var pivot := MUZZLE - x * 0.7  # the shoulder
-	t = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(1.6 * kick)), Vector3.ZERO) * t.translated(-pivot)
+	var pivot := MUZZLE - x * 0.7 + Vector3(0.06, -0.12, 0)  # the shoulder
+	var turn := Basis(Vector3.RIGHT, deg_to_rad(1.6 * kick)) * Basis(Vector3.BACK, deg_to_rad(lean))
+	t = Transform3D(turn, Vector3.ZERO) * t.translated(-pivot)
 	return t.translated(pivot + Vector3(0, -0.004 * kick, 0.03 * kick))
 
 
