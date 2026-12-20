@@ -47,8 +47,10 @@ target by itself.
   for the phone controls)
 
 The font is Press Start 2P (SIL Open Font License, see `assets/fonts`).
-The shotgun is drawn from "LowPoly Shotguns Pixel Texture" by Juan Villegas
+The weapons in hand are drawn from 3D models with bare hands on them:
+`godot --path . -s res://tools/render_guns.gd` renders them, then
+`python tools/make_weapons.py` adds the outline and the muzzle flash. The
+shotgun model is "LowPoly Shotguns Pixel Texture" by Juan Villegas
 (https://juan-villegas.itch.io/lowpoly-shotguns-pixel-texture, see
-`assets/models/CREDITS.md`): `godot --path . -s res://tools/render_gun.gd`
-renders it, then `python tools/make_weapons.py shotgun gun_shotgun` adds the
-hand. Everything else is original.
+`assets/models/CREDITS.md`); the other guns are built in that script from
+simple shapes. Everything else is original.
