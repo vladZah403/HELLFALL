@@ -2,11 +2,11 @@ class_name Arsenal
 extends RefCounted
 ## What the player carries: weapons, ammunition, key cards.
 
-const MOST := {"shells": 50, "bullets": 200, "cells": 80}
+const MOST := {"shells": 50, "bullets": 200, "cells": 80, "grenades": 12}
 const LOWER := 0.16  # seconds to put a weapon away; as long to raise the next
 
 var weapons: Array[Weapon] = [Weapon.make("pistol")]
-var ammo := {"shells": 0, "bullets": 0, "cells": 0}
+var ammo := {"shells": 0, "bullets": 0, "cells": 0, "grenades": 0}
 var keys: Array[String] = []
 var current: Weapon = weapons[0]
 

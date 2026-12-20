@@ -22,6 +22,8 @@ const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
 ]
 ## What one usually has by then.
 const GEAR := {"hp": 85.0, "armor": 30.0, "weapons": ["shotgun", "rifle", "lance"], "ammo": {"shells": 24, "bullets": 100, "cells": 30}, "current": "shotgun"}
+## And what the bot itself brings from the second level to the third (--gear prints it).
+const GEAR3 := {"hp": 85.0, "armor": 10.0, "weapons": ["shotgun", "rifle", "lance", "launcher"], "ammo": {"shells": 14, "bullets": 180, "cells": 40, "grenades": 7}, "current": "shotgun"}
 
 
 class BotFlow extends Flow:
@@ -89,7 +91,7 @@ func _initialize() -> void:
 	g.playing = false
 	g.menu.values["skill"] = float(skill)
 	g.level_no = no
-	g.carry = GEAR if no > 0 else {}
+	g.carry = [{}, GEAR, GEAR3][no]
 	g.begin()
 	_take_over()
 	if _arg("duels", 0) > 0:
@@ -114,14 +116,14 @@ func _initialize() -> void:
 	print("play_check %d %s: %s in %d:%02d, killed %d of %d, deaths %d %s, health lost %d, by place %s%s" % [no + 1, Battle.SKILLS[skill],
 			"OK" if ok else "FAILED at " + str(plan[mini(step, plan.size() - 1)]), int(b.time) / 60, int(b.time) % 60,
 			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms, ", warden in %d s" % int(boss_to - boss_from) if no == 2 else ""])
+	if ok and OS.get_cmdline_user_args().has("--gear"):
+		print("  takes along %s" % [b.pack()])
 	if not ok:
 		print("  stands at %s, hp %.0f, way %s, in hand %s %s" % [p.pos, p.hp, flow.way(p.pos), b.arsenal.current.id, b.arsenal.ammo])
-		for e in b.enemies:
-			if e.alive():
-				print("  left: %s at %s, hp %.0f, state %d, seen %s, steps %d" % [e.id, e.position, e.hp, e.state,
-						b.level.sees(p.eye(), e.chest()), b.flow.steps_from(e.position)])
-	DirAccess.remove_absolute(g.files + "save.cfg")
-	g.free()
+	for e in b.enemies:
+		if e.alive():
+			print("  left: %s at %s, hp %.0f, state %d, seen %s, steps %d" % [e.id, e.position, e.hp, e.state,
+					b.level.sees(p.eye(), e.chest()), b.flow.steps_from(e.position)])
 	quit(0 if ok else 1)
 
 
@@ -304,6 +306,9 @@ func _visible_foe() -> Enemy:
 
 func _choose(far: float) -> void:
 	var a := b.arsenal
+	if a.has("launcher") and a.ammo["grenades"] > 0 and far > 5.0 and far < 14.0 and _foe.id == "brute":
+		a.select("launcher")  # for the big ones, not too close
+		return
 	for id: String in (["shotgun", "lance", "rifle", "pistol"] if far < 8.0 else ["rifle", "lance", "shotgun", "pistol"]):
 		for w in a.weapons:
 			if w.id == id and (w.ammo == "" or a.left(w) >= w.cost):

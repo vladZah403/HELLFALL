@@ -3,11 +3,12 @@
 A fast first-person shooter in the spirit of the nineties, made with Godot 4.6.
 All levels, art and sounds are original.
 
-**Status:** prototype, stage 4: a short campaign for the PC. Three levels (the
+**Status:** prototype, stage 5: a short campaign for the PC. Three levels (the
 loading dock, the laboratories, the foundry) with their own look and music, a
-boss with three attacks, four monsters that also fight each other, four
-weapons, key cards, switches, traps, 12 secrets and three skills. Weapons carry
-over, a finished level is saved, and there is a checkpoint before the boss.
+boss with three attacks, five monsters that also fight each other (one of them
+flies), five weapons, key cards, switches, traps, 12 secrets, three skills and a
+map of what you have seen. Weapons carry over, and progress is saved between
+levels and at checkpoints.
 
 ## Controls
 
@@ -16,8 +17,9 @@ over, a finished level is saved, and there is a checkpoint before the boss.
 | Walk | WASD | left half of the screen |
 | Turn | mouse, left and right arrows | right half of the screen |
 | Fire | left button, Ctrl | red button (drag it to turn while firing) |
-| Choose a weapon | 1 to 4, wheel, Q | button with two arrows |
+| Choose a weapon | 1 to 5, wheel, Q | button with two arrows |
 | Open a door, call a lift, pull a switch | E, Space | door button |
+| Map | Tab, M | button with a folded sheet |
 | Walk slowly | Shift | a light push of the stick |
 | Pause | Esc, P | top right corner |
 | Full screen | F11 | |

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent / "assets"
 GUN = "08090b 191d21 2c3237 434c52 5f6a71 828f95 a9b5b8"
 MATS = {"gun": GUN, "dark": "050506 0e1012 1a1d20 2a2e32 3e4449", "glove": "120b08 2a1c15 44301f 5f4631 7c6045 9b7c5c",
         "sleeve": "0c0e0a 1d2119 31372b 474f3f 5f6954", "brass": "2c1a06 5f3c0e 96661a c8942a f0c860",
+        "olive": "0b0f06 1f2912 38481f 566a2e 7a8f46 a3b56c",
         "red": "200606 4c100c 821f16 b8382a e0694a", "wood": "140a06 301a0e 55301a 7c4c2a a06c40",
         "cyan": ("glow", "0f6f80 2fc0cc 9af6f6 f0ffff"), "amber": ("glow", "a05010 ffb02e ffe9a0")}
 
@@ -137,6 +138,35 @@ def lance(kick, pump, hot):
     return c
 
 
+def launcher(kick, pump, hot):
+    """A short wide barrel over a drum of five charges, welded from pipes."""
+    c = Clay(MATS)
+    y, z = -0.15, -0.68
+    c.tube((0, y + 0.048, z - 0.3), (0, y + 0.048, z + 0.1), 0.054, "gun", inner=0.04)
+    for zz in (-0.305, -0.14, 0.02):
+        c.tube((0, y + 0.048, z + zz), (0, y + 0.048, z + zz + 0.035), 0.06, "dark", inner=0.041)
+    c.tube((0, y + 0.048, z - 0.06), (0, y + 0.048, z - 0.035), 0.0545, "olive")
+    c.box((0, y + 0.112, z - 0.28), (0.005, 0.014, 0.008), "amber")
+    for s in (-1, 1):
+        c.box((s * 0.02, y + 0.07, z + 0.2), (0.006, 0.016, 0.012), "dark")
+    c.tube((0, y - 0.034, z + 0.07), (0, y - 0.034, z + 0.21), 0.084, "olive", inner=0.02)
+    for i in range(5):
+        a = np.radians(i * 72 + 90 + pump * 72)
+        x, dy = np.cos(a) * 0.056, np.sin(a) * 0.056
+        c.tube((x, y - 0.034 + dy, z + 0.2), (x, y - 0.034 + dy, z + 0.222), 0.023, "brass")
+        c.ball((x, y - 0.034 + dy, z + 0.222), 0.011, "amber", "hard")
+        c.limb((x * 1.62, y - 0.034 + dy * 1.62, z + 0.08), (x * 1.62, y - 0.034 + dy * 1.62, z + 0.2), 0.012, 0.012, "dark", "hard")
+    c.box((0, y - 0.04, z + 0.28), (0.04, 0.04, 0.055), "gun", edge=0.012)
+    c.box((0, y + 0.002, z + 0.28), (0.018, 0.005, 0.045), "dark")
+    c.box((0, y - 0.06, z - 0.08), (0.034, 0.02, 0.07), "wood", edge=0.012)
+    arm(c, (-0.024, y - 0.085, z - 0.06), (-0.18, y - 0.36, z + 0.2), -1)
+    fingers(c, (-0.04, y - 0.066, z - 0.07), -1, 0.027, 0.0155, 0.0)
+    c.box((0, y - 0.09, z + 0.3), (0.02, 0.05, 0.028), "dark", rot=turn("x", -14))
+    arm(c, (0.016, y - 0.098, z + 0.32), (0.18, y - 0.3, z + 0.56), 1)
+    fingers(c, (0.024, y - 0.088, z + 0.31), 1, 0.02, 0.0135, 0.045)
+    return c
+
+
 FIRE = ["ffffff", "fff2a8", "ffc23c", "f07a18"]
 COLD = ["ffffff", "c8ffff", "4fdcec", "1a8aa8"]
 # name: figure, size, where the muzzle is in the picture, its colours, frames: (kick, pump, hot, flash)
@@ -146,6 +176,7 @@ HELD = {
                 [(0, 0, 0, 0), (1.4, 0, 1, 24), (2.4, 0, 1, 15), (1.2, 0.4, 0, 0), (0.6, 1, 0, 0), (0.2, 0.4, 0, 0)]),
     "rifle": (rifle, (144, 104), (72, 21), FIRE, [(0, 0, 0, 0), (0.5, 0, 1, 14), (0.9, 0, 1, 10)]),
     "lance": (lance, (144, 104), (72, 24), COLD, [(0, 0, 0, 0), (0.8, 0, 1, 22), (1.6, 0, 1, 14), (0.8, 0, 2, 0), (0.2, 0, 2, 0)]),
+    "launcher": (launcher, (144, 104), (72, 13), FIRE, [(0, 0, 0, 0), (1.6, 0, 1, 19), (2.8, 0, 1, 12), (1.6, 0.35, 0, 0), (0.7, 0.75, 0, 0)]),
 }
 
 
@@ -226,14 +257,31 @@ def key(color):
     return c
 
 
-def lying(figure):
-    """A weapon on the floor seen from its side."""
-    return figure(0, 0, 0)
+def charge(lit=True):
+    """One charge of the launcher in the air."""
+    c = Clay({"olive": MATS["olive"], "brass": MATS["brass"], "amber": MATS["amber"], "dark": MATS["dark"]})
+    c.tube((0, 0.06, 0), (0, 0.2, 0), 0.075, "olive")
+    c.ball((0, 0.21, 0), (0.07, 0.05, 0.07), "brass", "hard")
+    c.tube((0, 0.1, 0), (0, 0.14, 0), 0.082, "dark")
+    c.ball((0, 0.25, 0), 0.034, "amber" if lit else "dark", "hard")
+    return c
+
+
+def grenades():
+    c = Clay({"olive": MATS["olive"], "brass": MATS["brass"], "amber": MATS["amber"], "box": MATS["wood"], "dark": MATS["dark"]})
+    for i in range(3):
+        x = -0.15 + i * 0.15
+        c.tube((x, 0.08, 0), (x, 0.28, 0), 0.062, "olive")
+        c.ball((x, 0.29, 0), (0.058, 0.045, 0.058), "brass", "hard")
+        c.ball((x, 0.335, 0), 0.024, "amber", "hard")
+    c.box((0, 0.08, 0.02), (0.25, 0.07, 0.1), "box", edge=0.014)
+    c.box((0, 0.08, 0.125), (0.1, 0.03, 0.01), "dark", "paint", edge=0)
+    return c
 
 
 THINGS = {"medkit_small": (lambda: medkit(False), (32, 24)), "medkit": (lambda: medkit(True), (36, 28)), "armor": (armor, (40, 34)),
           "armor_big": (lambda: armor("1c0c06 4a2410 8a4a18 c07a24 e8a83c ffdc80"), (40, 34)),
-          "shells": (shells, (32, 22)), "bullets": (bullets, (28, 24)), "cells": (cell, (20, 28)),
+          "shells": (shells, (32, 22)), "bullets": (bullets, (28, 24)), "cells": (cell, (20, 28)), "grenades": (grenades, (32, 24)),
           "key_red": (lambda: key("red"), (24, 30)), "key_blue": (lambda: key("blue"), (24, 30))}
 
 
@@ -264,7 +312,7 @@ def effects():
 
 def main(names):
     guns = [n for n in HELD if not names or n in names]
-    things = [n for n in [*THINGS, "gun_shotgun", "gun_rifle", "gun_lance"] if not names or n in names]
+    things = [n for n in [*THINGS, "gun_shotgun", "gun_rifle", "gun_lance", "gun_launcher"] if not names or n in names]
     with ProcessPoolExecutor(8) as pool:
         frames = dict(pool.map(held, [(n, i) for n in guns for i in range(len(HELD[n][4]))]))
         for n in guns:
@@ -272,6 +320,7 @@ def main(names):
         for n, img in pool.map(thing, things):
             img.save(ROOT / f"sprites/{n}.png")
     effects()
+    sheet([outline(charge(k).stand(16, 18, 48.0, 25.0, foot=2, pitch=16)) for k in (True, False)]).save(ROOT / "sprites/charge.png")
     print("weapons:", *guns, "\nthings:", *things)
 
 

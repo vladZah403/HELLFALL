@@ -22,6 +22,7 @@ var things: Array = []
 var title := ""
 var music := "dock"
 var pressed: Array[String] = []  # switches
+var seen := PackedByteArray()  # cells the player has seen, for the map
 
 
 class Region:
@@ -77,6 +78,7 @@ func _parse(data: Dictionary) -> void:
 	region.resize(n)
 	floor_h.resize(n)
 	ceil_h.resize(n)
+	seen.resize(n)
 	for z in h:
 		var row: String = rows[z]
 		assert(row.length() == w, "row %d is %d long, not %d" % [z, row.length(), w])
@@ -166,6 +168,12 @@ func cell(x: float, z: float) -> int:
 	var ix := floori(x)
 	var iz := floori(z)
 	return iz * w + ix if ix >= 0 and iz >= 0 and ix < w and iz < h else -1
+
+
+func note(x: float, z: float) -> void:
+	var c := cell(x, z)
+	if c >= 0 and region[c] >= 0:
+		seen[c] = 1
 
 
 func region_at(p: Vector3) -> Region:

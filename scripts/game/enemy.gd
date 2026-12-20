@@ -43,7 +43,7 @@ static func knows(which: String) -> bool:
 
 static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> Enemy:
 	assert(knows(which), "no such monster: " + which)
-	var e: Enemy = Boss.new() if _all[which].has("attacks") else Enemy.new()
+	var e: Enemy = Boss.new() if _all[which].has("attacks") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
 	e.id = which
 	e.def = _all[which]
 	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", COLUMNS)), 1.0, false, 8).glowing(0.75)
@@ -57,6 +57,11 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> 
 	e.angle = deg_to_rad(degrees)
 	e._battle = battle
 	return e
+
+
+## Which map of ways it uses.
+func paths() -> Flow:
+	return _battle.flow
 
 
 func alive() -> bool:
@@ -218,7 +223,7 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 	if not ranged and far < float(def["reach"]) * 0.6 and up < 1.0:
 		_face(to.angle(), dt)
 		return
-	var way := _battle.flow.way(position)
+	var way := paths().way(position)
 	if foe:
 		if _sees():
 			_go(ahead, speed, dt, false)
@@ -267,29 +272,38 @@ func _is_ledge(to: Vector3) -> bool:
 
 
 func _settle(dt: float) -> void:
-	var level := _battle.level
 	if alive():
-		var apart := Vector2.ZERO
-		for e in _battle.enemies:  # they do not stand in each other
-			if e != self and e.alive():
-				var d := Vector2(position.x - e.position.x, position.z - e.position.z)
-				var gap := d.length() - radius - e.radius
-				if gap < 0.0 and d.length() > 0.001 and absf(e.position.y - position.y) < 1.5:
-					apart -= d.normalized() * gap * 0.4
-		apart = apart.limit_length(4.0 * dt)
-		var p := _battle.player
-		var off := Vector2(position.x - p.pos.x, position.z - p.pos.z)
-		var room := off.length() - radius - Player.RADIUS
-		if room < 0.0 and absf(p.pos.y - position.y) < 1.5:  # nor inside the player
-			off = off.normalized() if off.length() > 0.01 else Vector2.from_angle(randf() * TAU)
-			apart += (off * -room).limit_length(9.0 * dt)
-		if apart != Vector2.ZERO:
-			var to := level.slide(position, apart, radius, height, STEP)
-			if not _is_ledge(to):
-				position = to
+		_keep_apart(dt)
 	if _push.length() > 0.05:
-		position = level.slide(position, _push * dt, radius, height, 0.1 if alive() else STEP)
+		position = _battle.level.slide(position, _push * dt, radius, height, 0.1 if alive() else STEP)
 		_push *= exp(-7.0 * dt)
+	_rest_on_floor(dt)
+
+
+func _keep_apart(dt: float) -> void:
+	var level := _battle.level
+	var apart := Vector2.ZERO
+	for e in _battle.enemies:  # they do not stand in each other
+		if e != self and e.alive():
+			var d := Vector2(position.x - e.position.x, position.z - e.position.z)
+			var gap := d.length() - radius - e.radius
+			if gap < 0.0 and d.length() > 0.001 and absf(e.position.y - position.y) < 1.5:
+				apart -= d.normalized() * gap * 0.4
+	apart = apart.limit_length(4.0 * dt)
+	var p := _battle.player
+	var off := Vector2(position.x - p.pos.x, position.z - p.pos.z)
+	var room := off.length() - radius - Player.RADIUS
+	if room < 0.0 and absf(p.pos.y - position.y) < 1.5:  # nor inside the player
+		off = off.normalized() if off.length() > 0.01 else Vector2.from_angle(randf() * TAU)
+		apart += (off * -room).limit_length(9.0 * dt)
+	if apart != Vector2.ZERO:
+		var to := level.slide(position, apart, radius, height, STEP)
+		if not _is_ledge(to):
+			position = to
+
+
+func _rest_on_floor(dt: float) -> void:
+	var level := _battle.level
 	var g := level.ground(position, radius * 0.6, height, STEP)
 	if position.y - g > STEP:
 		_fall += 22.0 * dt

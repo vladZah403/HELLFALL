@@ -35,11 +35,14 @@ func _initialize() -> void:
 		_touch()
 		_switches()
 		_campaign()
+		_launcher()
+		_map()
 	if not args.has("--part=1"):
 		_monsters()
 		_quarrels()
 		_skills()
 		_ambush()
+		_moths()
 		_boss()
 	print("game_check: ", "OK" if bad == 0 else "%d FAILED" % bad)
 	g.free()
@@ -95,11 +98,11 @@ func _canisters() -> void:
 
 
 func _weapons() -> void:
-	for id: String in ["pistol", "shotgun", "rifle", "lance"]:
+	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher"]:
 		fresh(20.0, 28.0, 0)
 		b.arsenal.take_weapon(id)
 		for a: String in b.arsenal.ammo:
-			b.arsenal.ammo[a] = 50
+			b.arsenal.ammo[a] = 12 if a == "grenades" else 50
 		run(0.5)
 		check(b.arsenal.current.id == id, "%s is in hand" % id)
 		var e := add("brute", 26.0, 28.0, 180)
@@ -110,7 +113,7 @@ func _weapons() -> void:
 		run(3.0, true)
 		var rate := (10000.0 - e.hp) / 3.0
 		check(rate > 35.0 and rate < 130.0, "%s: %.0f damage a second at 6 m" % [id, rate])
-		check(id == "pistol" or b.arsenal.left(b.arsenal.current) < 50, "%s uses up its ammunition" % id)
+		check(id == "pistol" or b.arsenal.left(b.arsenal.current) < (12 if id == "launcher" else 50), "%s uses up its ammunition" % id)
 	fresh(20.0, 28.0, 0)
 	b.arsenal.take_weapon("lance")
 	b.arsenal.ammo["cells"] = 2
@@ -313,6 +316,67 @@ func _ambush() -> void:
 	g.level_no = 0
 
 
+func _moths() -> void:
+	visit(1, 22.0, 30.0, 0)
+	var e := add("moth", 28.0, 30.0, 180)  # over the coolant
+	check(e is Flyer, "the moth flies")
+	run(0.1)
+	check(e.position.y > b.level.floor_h[b.level.cell(28.0, 30.0)] + 1.0, "it hangs in the air even asleep: %.1f" % e.position.y)
+	var high := 0.0
+	var dives := 0
+	var was := 0
+	var low_hp := 100.0
+	var out := 0
+	for i in 60 * 12:
+		p.hp = 100.0
+		g.tick(DT, Vector2.ZERO, 0.0, false)
+		low_hp = minf(low_hp, p.hp)
+		if e.state == Enemy.STRIKE and was != Enemy.STRIKE:
+			dives += 1
+		was = e.state
+		high += e.position.y / (60.0 * 12.0)
+		var c := b.level.cell(e.position.x, e.position.z)
+		if b.level.region[c] < 0 or e.position.y < b.level.floor_h[c] - 0.01 or e.position.y + e.height > b.level.ceil_h[c] + 0.01:
+			out += 1
+	check(dives >= 3 and low_hp < 93.0, "it comes over and dives: %d times, a hit takes %.0f" % [dives, 100.0 - low_hp])
+	check(high > 1.0 and out == 0, "between that it stays up: %.1f m, never in a wall" % high)
+	# a step aside is enough
+	var hits := 0
+	dives = 0
+	was = 0
+	for i in 60 * 25:
+		p.pos.x = clampf(p.pos.x, 19.0, 23.5)
+		p.pos.z = clampf(p.pos.z, 22.0, 40.0)
+		var to := Vector2(e.position.x - p.pos.x, e.position.z - p.pos.z)
+		p.angle = to.angle()
+		p.hp = 100.0
+		g.tick(DT, Vector2(1, 0) if e.state == Enemy.STRIKE else Vector2.ZERO, 0.0, false)
+		hits += 1 if p.hp < 100.0 else 0
+		if e.state == Enemy.STRIKE and was != Enemy.STRIKE:
+			dives += 1
+		was = e.state
+	check(dives >= 5 and hits * 3 < dives, "who steps aside is mostly missed: %d hits in %d dives" % [hits, dives])
+	e.hit(999.0)
+	run(1.5)
+	var floor_y := b.level.floor_h[b.level.cell(e.position.x, e.position.z)]
+	check(e.state == Enemy.DEAD and absf(e.position.y - floor_y) < 0.6, "shot down it lies on the floor")
+	visit(2, 44.5, 24.0, 0)  # over the slag, onto the ring above
+	e = add("moth", 59.0, 8.0, 180)
+	e.wake()
+	for i in 60 * 9:
+		p.hp = 100.0
+		g.tick(DT, Vector2.ZERO, 0.0, false)
+	check(b.far(e.position) < 11.0, "it finds the way down from the ring: %.0f m away" % b.far(e.position))
+	visit(0, 20.0, 28.0, 0)
+	p.pos.y = 0.0
+	e = add("moth", 24.0, 28.0, 180)
+	e._placed = true
+	e.position.y = 2.0
+	_hold("shotgun")
+	run(0.05, true)
+	check(e.hp < 40.0, "a shot at the crosshair finds it in the air")
+
+
 func _boss() -> void:
 	g.level_no = 2
 	g.begin()
@@ -337,7 +401,7 @@ func _boss() -> void:
 			seen[w._attack] = true
 		taken[w._attack] += 100.0 - p.hp
 	check(seen.size() == 3, "it has three attacks: %s" % [seen.keys()])
-	check(taken["claws"] > 20.0 and taken["fan"] > 10.0 and taken["stamp"] > 20.0, "and all of them hurt who stands still: %s" % [taken])
+	check(taken["claws"] > 20.0 and taken["fan"] > 10.0 and taken["stamp"] > 10.0, "and all of them hurt who stands still: %s" % [taken])
 	# the wave: in the open, on a plate, behind a pillar
 	var burnt: Array[float] = []
 	for at: Array in [[36.5, 42.0], [24.9, 51.9], [44.9, 45.2]]:
@@ -460,6 +524,7 @@ func _checkpoint() -> void:
 	run(0.1)
 	check(not b.reached.is_empty(), "the hall of the warden is a checkpoint")
 	var left := b.pickups.size()
+	var known: int = b.reached["seen"].count(1)
 	b.arsenal.ammo["bullets"] = 1
 	b.boss.hit(500.0)
 	p.damage(9999.0)
@@ -468,6 +533,7 @@ func _checkpoint() -> void:
 	b = g.battle
 	p = b.player
 	check(p.pos.distance_to(Vector3(37.0, -6.5, 42.4)) < 0.2 and p.hp >= 50.0 and p.armor > 0.0 and b.arsenal.ammo["bullets"] == 55, "after death it goes on there: health %.0f, armour %.0f" % [p.hp, p.armor])
+	check(known > 20 and b.level.seen.count(1) >= known, "the map is remembered: %d cells" % known)
 	check(b.boss.hp == b.boss.full and b.kills == 5 and b.enemies.size() == all and b.enemies.filter(func(e: Enemy) -> bool: return e.alive()).size() == all - 5, "the warden is whole again, the dead stay dead")
 	check("red" in b.arsenal.keys and b.pickups.size() == left and b.pickups.all(func(i: Pickup) -> bool: return i.id != "key_red"), "the card and the rest as they were")
 	run(0.5)
@@ -479,6 +545,101 @@ func _checkpoint() -> void:
 	g.menu.chosen.emit("restart")
 	g.playing = false
 	check(g.battle.player.pos.z < 20.0 and g.battle.kills == 0 and g.battle.arsenal.keys.is_empty() and g.battle.arsenal.ammo["bullets"] == 77, "starting over means the whole level")
+
+
+func _hold(id: String) -> void:
+	b.arsenal.take_weapon(id)
+	b.arsenal.hold(id)
+	b.arsenal.ammo[b.arsenal.current.ammo] = 10
+
+
+func _launcher() -> void:
+	g.level_no = 0
+	for far: float in [3.5, 7.0, 13.0]:  # the arc ends where the crosshair points
+		fresh(20.0, 28.0, 0)
+		_hold("launcher")
+		var e := add("brute", 20.0 + far, 28.0, 180)
+		e.speed = 0.0
+		run(0.04, true)
+		run(1.5)
+		check(e.hp < 130.0, "a charge finds a brute at %.1f m: hp %.0f of 190" % [far, e.hp])
+	fresh(20.0, 30.0, 0)
+	for c in b.canisters:
+		c.queue_free()
+	b.canisters.clear()
+	_hold("launcher")
+	var crowd: Array[Enemy] = []
+	for z: float in [28.8, 30.0, 31.2]:
+		crowd.append(add("shooter", 27.0, z, 180))
+	run(0.04, true)
+	run(1.5)
+	check(crowd.all(func(e: Enemy) -> bool: return e.hp < 55.0), "one charge hurts all three who stand together: %s" % [crowd.map(func(e: Enemy) -> String: return "%.0f at %s" % [e.hp, e.position])])
+	fresh(20.0, 28.0, 180)  # a wall two metres away
+	_hold("launcher")
+	p.pos.x = 19.4
+	run(0.04, true)
+	run(0.2)
+	check(b._charges.size() == 1 and p.hp == 100.0, "a wall throws it back")
+	run(2.0)
+	check(b._charges.is_empty(), "and a moment later it blows up by itself")
+	fresh(20.0, 28.0, 0)
+	_hold("launcher")
+	add("brute", 21.6, 28.0, 180)
+	run(0.04, true)
+	run(0.3)
+	check(p.hp < 70.0 and p.alive, "point-blank it hurts the one who fired too: hp %.0f" % p.hp)
+	var out := 0
+	seed(8)
+	for i in 60:
+		p.angle = randf() * TAU
+		p.hp = 100.0
+		b.arsenal.ammo["grenades"] = 5
+		b.arsenal.current._since = 9.0
+		b._shoot(b.arsenal.current)
+		for j in 12:
+			g.tick(DT, Vector2(0, 1), 0.0, false)
+			for c: Array in b._charges:
+				var at: Vector3 = c[0].position
+				var r := b.level.region_at(at)
+				out += 1 if r == null or at.y < b.level.floor_h[b.level.cell(at.x, at.z)] - 0.01 else 0
+	check(out == 0, "60 charges thrown about never leave the rooms: %d" % out)
+
+
+func _map() -> void:
+	g.level_no = 0
+	g.begin()
+	b = g.battle
+	p = b.player
+	run(1.0)
+	var l := b.level
+	var first := l.seen.count(1)
+	check(first > 8 and first < 200, "the map begins with the first room: %d cells" % first)
+	check(l.seen[l.cell(25.0, 30.0)] == 0, "the hall behind the door is not on it")
+	p.pos = Vector3(20.5, 0.0, 22.5)
+	for i in 120:
+		g.tick(DT, Vector2.ZERO, 0.05, false)
+	check(l.seen.count(1) > first + 250, "one look round the hall adds it: %d cells" % l.seen.count(1))
+	var shut := 0
+	for m in l.movers:
+		if m.secret or m.trap != "":
+			for c in l.regions[m.region].cells:
+				l.seen[c] = 1
+				shut += 0 if Automap.hidden(l, c) else 1
+	check(shut == 0, "secret doors and traps stay hidden on it until they open")
+	g.playing = true
+	g._open_map()
+	var was := b.time
+	g._process(0.1)
+	check(g.map.visible and b.time == was, "the game waits while the map is open")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_TAB
+	key.pressed = true
+	g._input(key)
+	check(not g.map.visible, "any key closes it")
+	g._input(key)
+	check(g.map.visible, "Tab opens it")
+	g.map.visible = false
+	g.playing = false
 
 
 func _campaign() -> void:

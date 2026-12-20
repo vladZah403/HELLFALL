@@ -6,9 +6,11 @@
 "shells":       {"ammo": "shells", "amount": 6, "say": "ДРОБЬ +6"},
 "bullets":      {"ammo": "bullets", "amount": 30, "say": "ПАТРОНЫ +30"},
 "cells":        {"ammo": "cells", "amount": 10, "say": "ЭНЕРГИЯ +10"},
+"grenades":     {"ammo": "grenades", "amount": 3, "say": "ГРАНАТЫ +3"},
 "key_red":      {"key": "red", "say": "КРАСНАЯ КАРТА"},
 "key_blue":     {"key": "blue", "say": "СИНЯЯ КАРТА"},
 "gun_shotgun":  {"weapon": "shotgun", "ammo": "shells", "amount": 10, "say": "ДРОБОВИК!"},
 "gun_rifle":    {"weapon": "rifle", "ammo": "bullets", "amount": 60, "say": "АВТОМАТ!"},
-"gun_lance":    {"weapon": "lance", "ammo": "cells", "amount": 24, "say": "РАЗРЯДНИК!"}
+"gun_lance":    {"weapon": "lance", "ammo": "cells", "amount": 24, "say": "РАЗРЯДНИК!"},
+"gun_launcher": {"weapon": "launcher", "ammo": "grenades", "amount": 4, "say": "ГРАНАТОМЁТ!"}
 }

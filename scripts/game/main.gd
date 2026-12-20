@@ -12,6 +12,7 @@ var battle: Battle
 var sounds := Sounds.new()
 var camera := Camera3D.new()
 var hud := Hud.new()
+var map := Automap.new()
 var touch := TouchPad.new()
 var menu := GameMenu.new()
 var music := Music.new()
@@ -45,7 +46,7 @@ func _ready() -> void:
 	camera.near = 0.05
 	camera.far = 120.0
 	_world.add_child(camera)
-	for c: Node in [hud, touch, menu, sounds, music]:
+	for c: Node in [hud, touch, map, menu, sounds, music]:
 		add_child(c)
 	menu.chosen.connect(_chosen)
 	menu.changed.connect(func(_id: String, _v: float) -> void:
@@ -77,6 +78,7 @@ func _fit() -> void:
 
 
 func begin() -> void:
+	map.visible = false
 	if battle:
 		battle.free_nodes()
 	battle = Battle.new("res://data/levels/%s.json" % LEVELS[level_no], _world, sounds, int(menu.values["skill"]), carry)
@@ -89,7 +91,7 @@ func begin() -> void:
 	p.stepped.connect(func() -> void: sounds.play("step"))
 	battle.said.connect(hud.say)
 	battle.remembered.connect(func() -> void:
-		battle.reached["start"] = carry
+		battle.reached["start"] = carry.get("start", carry)
 		carry = battle.reached
 		_write_run(level_no))
 	battle.shook.connect(func(k: float) -> void: _shake = maxf(_shake, k))
@@ -110,6 +112,7 @@ func to_menu() -> void:
 	touch.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu.saved = int(_saved().get("level", -1)) + 1
+	menu.keyboard = not touch.visible and not DisplayServer.is_touchscreen_available()
 	menu.open("main")
 
 
@@ -174,6 +177,11 @@ func _input(e: InputEvent) -> void:
 			if menu.back():
 				get_viewport().set_input_as_handled()
 		return
+	if map.visible:
+		if e.is_pressed() and not e.is_echo() and not (e is InputEventMouseButton and e.device == InputEvent.DEVICE_ID_EMULATION):
+			map.visible = false
+			sounds.play("click")
+		return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag:
 		if not over():
 			touch.handle(e)
@@ -199,10 +207,19 @@ func _input(e: InputEvent) -> void:
 				stop()
 			KEY_E, KEY_SPACE:
 				battle.use()
-			KEY_1, KEY_2, KEY_3, KEY_4:
+			KEY_TAB, KEY_M:
+				_open_map()
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
 				battle.arsenal.select_slot(e.physical_keycode - KEY_0)
 			KEY_Q:
 				battle.arsenal.cycle(1)
+
+
+func _open_map() -> void:
+	if not over():
+		touch.release_all()
+		sounds.play("click")
+		map.open(battle, hud.k)
 
 
 func _notification(what: int) -> void:
@@ -212,8 +229,10 @@ func _notification(what: int) -> void:
 
 func stop() -> void:
 	playing = false
+	map.visible = false
 	touch.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu.keyboard = not touch.visible
 	menu.open("pause")
 
 
@@ -247,6 +266,9 @@ func _process(dt: float) -> void:
 			camera.position = Vector3(20.6, 3.4, 29.6)
 			camera.rotation = Vector3(-0.12, -0.75 + 0.35 * sin(_idle * 0.12), 0)
 		return
+	if map.visible:
+		_mouse_turn = 0.0
+		return
 	var firing := touch.firing
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		firing = firing or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -261,6 +283,9 @@ func _process(dt: float) -> void:
 	_mouse_turn = 0.0
 	if touch.take_pause():
 		stop()
+		return
+	if touch.take_map():
+		_open_map()
 		return
 	if touch.take_use():
 		battle.use()
@@ -329,7 +354,7 @@ func _saved() -> Dictionary:
 	var level: Variant = f.get_value("run", "level", 0)
 	var had: Variant = f.get_value("run", "carry", {})
 	if not level is int or level < 1 or level >= LEVELS.size() or not had is Dictionary \
-			or (had.has("at") and not had.has_all(["angle", "keys", "time", "secrets", "found", "dead", "left"])):
+			or (had.has("at") and not had.has_all(["angle", "keys", "time", "secrets", "found", "dead", "left", "marks"])):
 		return {}
 	return {"level": level, "skill": clampi(int(f.get_value("run", "skill", 1)), 0, 2), "carry": had}
 

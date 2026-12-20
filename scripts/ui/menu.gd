@@ -12,6 +12,7 @@ const INK := Color("aab4b6")
 
 var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6}
 var page := ""
+var keyboard := true  # tell which keys there are
 var saved := 0  # the level of the saved run, 0 if there is none
 
 var _shade := ColorRect.new()
@@ -79,12 +80,14 @@ func open(which: String) -> void:
 					_store("skill", i)
 					chosen.emit("play"))
 			_button("НАЗАД", back)
+			_keys()
 		"pause":
 			_label("ПАУЗА", RED, "head")
 			_button("ПРОДОЛЖИТЬ", func() -> void: chosen.emit("resume"))
 			_button("ЗАНОВО", func() -> void: chosen.emit("restart"))
 			_button("ПАРАМЕТРЫ", func() -> void: open("pause_options"))
 			_button("В МЕНЮ", func() -> void: chosen.emit("leave"))
+			_keys()
 		_:
 			_label("ПАРАМЕТРЫ", RED, "head")
 			_slider("СКОРОСТЬ ПОВОРОТА", "turn", 0.3, 2.5)
@@ -98,6 +101,12 @@ func open(which: String) -> void:
 	var buttons := _box.get_children().filter(func(c: Node) -> bool: return c is Button)
 	_first = buttons[at]
 	_focus.call_deferred()
+
+
+func _keys() -> void:
+	if keyboard:
+		for line: String in ["WASD ХОДИТЬ   МЫШЬ СТРЕЛЯТЬ", "E ДВЕРИ, ЛИФТЫ, РЫЧАГИ", "1-5 ОРУЖИЕ   TAB КАРТА"]:
+			_label(line, INK, "text")
 
 
 func _focus() -> void:

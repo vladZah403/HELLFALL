@@ -11,6 +11,7 @@ var _turn := 0.0
 var _use := false
 var _pause := false
 var _swap := false
+var _map := false
 var _fingers := {}  # index -> "stick", "look", "fire", "use", "pause"
 var _home := Vector2.ZERO  # where the stick's finger went down
 var _at := Vector2.ZERO
@@ -42,6 +43,10 @@ func _pause_at() -> Vector2:
 	return Vector2(size.x - unit() * 12.0, unit() * 12.0)
 
 
+func _map_at() -> Vector2:
+	return Vector2(size.x - unit() * 32.0, unit() * 12.0)
+
+
 func _home_at() -> Vector2:
 	return Vector2(unit() * 30.0, size.y - unit() * 40.0)
 
@@ -62,6 +67,12 @@ func take_swap() -> bool:
 	var s := _swap
 	_swap = false
 	return s
+
+
+func take_map() -> bool:
+	var m := _map
+	_map = false
+	return m
 
 
 func take_pause() -> bool:
@@ -104,6 +115,9 @@ func _down(i: int, p: Vector2) -> void:
 	if p.distance_to(_pause_at()) < unit() * 11.0:
 		_pause = true
 		_fingers[i] = "pause"
+	elif p.distance_to(_map_at()) < unit() * 9.5:
+		_map = true
+		_fingers[i] = "map"
 	elif p.distance_to(_fire_at()) < unit() * 17.0:
 		firing = true
 		_fingers[i] = "fire"
@@ -158,3 +172,7 @@ func _draw() -> void:
 	var p := _pause_at()
 	for x: float in [-2.2, 0.8]:
 		draw_rect(Rect2(p + Vector2(u * x, -u * 3.0), Vector2(u * 1.5, u * 6.0)), Color(1, 1, 1, 0.6))
+	var m := _map_at()
+	draw_rect(Rect2(m - Vector2(u * 4.0, u * 3.0), Vector2(u * 8.0, u * 6.0)), Color(1, 1, 1, 0.6), false, u * 0.8)
+	for x: float in [-1.4, 1.4]:  # a folded sheet
+		draw_line(m + Vector2(u * x, -u * 3.0), m + Vector2(u * x, u * 3.0), Color(1, 1, 1, 0.6), u * 0.7)

@@ -126,4 +126,11 @@ save("fire", low(noise(0.55), 500 + 2600 * np.exp(-q * 7)) * np.exp(-q * 6) * 2 
 q = t(0.4)
 save("switch", low(noise(0.4), 2400) * (np.exp(-q * 60) + 0.8 * np.exp(-np.abs(q - 0.16) * 70)) * 1.6 + sweep(0.4, 190, 70) * np.exp(-q * 16), 0.6)
 save("click", notes([880], 0.03, 0.6), 0.25)
+# later additions go here: every sound above keeps its own noise
+q = t(0.42)
+save("launcher", low(noise(0.42), 260 + 2400 * np.exp(-q * 30)) * np.exp(-q * 12) * 2.2 + sweep(0.42, 170, 46, 9) * np.exp(-q * 10) * 1.5, 0.85)
+q = t(0.16)
+save("bounce", (np.sin(2 * np.pi * 1320 * q) + 0.6 * np.sin(2 * np.pi * 2090 * q)) * np.exp(-q * 44) + low(noise(0.16), 2600) * np.exp(-q * 70) * 1.2, 0.4)
+for what, k, a, b in (("wake", 1.0, 1.0, 1.25), ("attack", 1.1, 1.2, 1.7), ("pain", 0.5, 1.5, 0.9), ("death", 1.5, 1.2, 0.4)):
+    save(f"flutter_{what}", voice(0.46 * k, 760 * a, 560 * b, 0.6, 0.45, [(1700, 260), (4100, 600)], 0.35, 58), 0.5)
 print(sorted(p.name for p in OUT.glob("*.wav")))

@@ -10,11 +10,15 @@ signal remembered  # the checkpoint is reached, see `reached`
 const AIM := 0.075  # how far beside the crosshair a shot still finds its height
 const SKILLS := ["НОВОБРАНЕЦ", "БОЕЦ", "ВЕТЕРАН"]
 const HURTS := [0.6, 1.0, 1.15]  # how much of a blow the player feels
+const LOB := 15.0  # how fast a charge leaves the launcher
+const FALL := 14.0
+const FUSE := 1.7  # seconds until it blows up by itself
 const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
 
 var level: Level
 var view := LevelView.new()
 var flow: Flow
+var air: AirFlow  # for those that fly
 var player := Player.new()
 var arsenal := Arsenal.new()
 var sounds: Sounds
@@ -32,16 +36,19 @@ var reached := {}  # the run as it was at the checkpoint of this level
 
 var _world: Node
 var _bolts: Array = []  # [Billboard, direction, speed, damage, age, who fired]
+var _charges: Array = []  # [Billboard, velocity, age, weapon]
 var _effects: Array = []  # [Billboard, age, seconds per frame]
 var _waves: Array = []  # [middle, radius, speed, damage, until the next sparks]
 var _later: Array = []  # blasts to come: [seconds, where]
-var _mark: Array = []  # the checkpoint: [where, angle]
+var _aimed := INF  # how far away the last shot found something
+var _marks: Array = []  # checkpoints not reached yet: [where, angle]
 
 
 func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> void:
 	skill = how_hard
 	level = Level.load_file(path)
 	flow = Flow.new(level)
+	air = AirFlow.new(level)
 	sounds = s
 	_world = world
 	world.add_child(view)
@@ -60,7 +67,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 		var at := Vector3(float(t[1]), 0, float(t[2]))
 		at.y = level.floor_h[level.cell(at.x, at.z)]
 		if t[0] == "checkpoint":
-			_mark = [at, deg_to_rad(float(t[3]))]
+			_marks.append([at, deg_to_rad(float(t[3]))])
 		elif t[0] == "canister":
 			canisters.append(Canister.new().place(at))
 			world.add_child(canisters[-1])
@@ -87,7 +94,7 @@ func free_nodes() -> void:
 		for n: Node in list:
 			n.queue_free()
 		list.clear()
-	for list: Array in [_bolts, _effects]:
+	for list: Array in [_bolts, _charges, _effects]:
 		for e: Array in list:
 			(e[0] as Node).queue_free()
 		list.clear()
@@ -110,10 +117,11 @@ func unpack(d: Dictionary) -> void:
 
 
 ## At the checkpoint: what the player has, who is dead, what is left to take.
-func _remember() -> void:
+func _remember(mark: Array) -> void:
+	_marks.erase(mark)
 	reached = pack()
-	reached.merge({"at": _mark[0], "angle": _mark[1], "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets,
-			"found": [], "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position])})
+	reached.merge({"at": mark[0], "angle": mark[1], "marks": _marks.duplicate(), "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets,
+			"seen": level.seen.duplicate(), "found": [], "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position])})
 	reached["hp"] = 100.0  # a new try begins in good health
 	reached["armor"] = maxf(player.armor, 50.0)
 	for i in level.movers.size():
@@ -129,6 +137,7 @@ func _remember() -> void:
 ## The level as it was when the checkpoint was reached.
 func _take_up(d: Dictionary) -> void:
 	reached = d
+	_marks = d["marks"].duplicate()
 	player.pos = d["at"]
 	player.angle = d["angle"]
 	time = d["time"]
@@ -140,6 +149,8 @@ func _take_up(d: Dictionary) -> void:
 	for e: Array in d["dead"]:
 		enemies[e[0]].lie_dead(e[1])
 	kills = d["dead"].size()
+	if d.get("seen") is PackedByteArray and d["seen"].size() == level.seen.size():
+		level.seen = d["seen"].duplicate()
 	for i in pickups:
 		i.queue_free()
 	pickups.clear()
@@ -166,6 +177,9 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		sounds.play("mover_" + n[1], far(_middle(n[0])))
 	player.tick(dt, go, slow, solids)
 	flow.update(player.pos, dt)
+	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.awake()):
+		air.update(player.pos, dt)
+	_look_round()
 	arsenal.tick(dt)
 	if firing and player.alive:
 		if arsenal.can_fire():
@@ -176,17 +190,40 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	for e in enemies:
 		e.tick(dt)
 	_tick_bolts(dt)
+	_tick_charges(dt)
 	_tick_waves(dt)
 	for c: Canister in canisters.duplicate():
 		if c.tick(dt, view):
 			_blow_up(c)
 	_tick_pickups(dt)
 	_tick_effects(dt)
-	if reached.is_empty() and not _mark.is_empty() and player.alive and player.on_floor \
-			and absf(player.pos.y - _mark[0].y) < 0.3 and far(_mark[0]) < 3.0:
-		_remember()
+	for m: Array in _marks.duplicate():
+		if player.alive and player.on_floor and absf(player.pos.y - m[0].y) < 0.3 and far(m[0]) < 3.0:
+			_remember(m)
 	if player.alive and level.def_at(player.pos).has("exit") and player.on_floor:
 		finished = true
+
+
+## For the map: marks what lies ahead and right around the player.
+func _look_round() -> void:
+	if not player.alive:
+		return
+	var eye := player.eye()
+	for i in 4:
+		var a := player.angle + randf_range(-0.85, 0.85)
+		var dir := Vector3(cos(a), 0, sin(a))
+		var wall := level.ray(eye, dir, 24.0)
+		var end: float = wall.get("t", 24.0)
+		var t := 0.0
+		while t < end:
+			level.note(eye.x + dir.x * t, eye.z + dir.z * t)
+			t += 0.6
+		if wall.has("cell"):
+			var c: int = wall["cell"]
+			level.note(c % level.w + 0.5, c / level.w + 0.5)
+	for z in [-1, 0, 1]:
+		for x in [-1, 0, 1]:
+			level.note(player.pos.x + x, player.pos.z + z)
 
 
 func _middle(m: Level.Mover) -> Vector3:
@@ -260,11 +297,16 @@ func _shoot(w: Weapon) -> void:
 	sounds.play(w.id)
 	view.muzzle_flash(w.light)
 	player.vel -= player.forward() * w.kick
+	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.state == Enemy.SLEEP):
+		air.update(player.pos, 1.0)
 	for e in enemies:
-		if e.state == Enemy.SLEEP and not e.waits and flow.steps_from(e.position) < w.noise:
+		if e.state == Enemy.SLEEP and not e.waits and e.paths().steps_from(e.position) < w.noise:
 			e.wake()
 	var from := player.eye() - Vector3(0, 0.12, 0)
 	var f := player.forward()
+	if w.lobs:
+		_lob(w, from, f)
+		return
 	var aim := Vector3(f.x, _find_height(from, f), f.y).normalized()
 	for i in w.pellets:
 		var dir := aim.rotated(Vector3.UP, randf_range(-1, 1) * w.spread)
@@ -313,6 +355,7 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 func _find_height(from: Vector3, f: Vector2) -> float:
 	var best := INF
 	var slope := 0.0
+	_aimed = INF
 	for t in _targets():
 		var d := Vector2(t.position.x - from.x, t.position.z - from.z)
 		var ahead := d.dot(f)
@@ -323,9 +366,55 @@ func _find_height(from: Vector3, f: Vector2) -> float:
 			var up := (mark.y - from.y) / ahead
 			if (absf(up) < 0.85 or ahead < 1.6) and level.sees(from, mark):
 				best = ahead
+				_aimed = ahead
 				slope = up
 				break
 	return slope
+
+
+## A charge flies in an arc to what is ahead, or lands some ten metres away.
+func _lob(w: Weapon, from: Vector3, f: Vector2) -> void:
+	var up := _find_height(from, f) * LOB
+	up = up + 0.5 * FALL * minf(_aimed, 20.0) / LOB if _aimed < INF else 3.0
+	var ahead := Vector3(f.x, 0, f.y)
+	var out := level.ray(from, ahead, 0.5)
+	var b := Billboard.new().setup("res://assets/sprites/charge.png", 2, 32.0 / 48.0, true).glowing(0.8)
+	b.position = from + ahead * maxf(0.0, float(out.get("t", 0.5)) - 0.08) - Vector3(0, 0.1, 0)
+	_world.add_child(b)
+	_charges.append([b, ahead * LOB + Vector3(0, up, 0), 0.0, w])
+
+
+func _tick_charges(dt: float) -> void:
+	for c: Array in _charges.duplicate():
+		var s: Billboard = c[0]
+		var v: Vector3 = c[1]
+		c[2] += dt
+		v.y -= FALL * dt
+		var step := v.length() * dt
+		var wall := level.ray(s.position, v.normalized(), step) if step > 0.0 else {}
+		if wall.is_empty():
+			s.position += v * dt
+		else:
+			s.position = wall["pos"] + wall["normal"] * 0.04
+			if v.length() > 2.5:
+				sounds.play("bounce", far(s.position))
+			v = v.bounce(wall["normal"]) * 0.5
+			if wall["what"] == "floor" and v.y < 1.2:
+				v.y = 0.0
+		var here := level.cell(s.position.x, s.position.z)
+		if here >= 0 and level.region[here] >= 0:
+			s.position.y = maxf(s.position.y, level.floor_h[here] + 0.04)  # a lift comes up under it
+		c[1] = v
+		s.show_frame(0 if fmod(c[2], 0.2) < 0.12 else 1)
+		s.lit(view.light_at(s.position), view.muzzle())
+		var boom: bool = c[2] > FUSE
+		for t in _targets():
+			var d := s.position - t.position
+			boom = boom or (Vector2(d.x, d.z).length() < t.radius + 0.32 and d.y > -0.2 and d.y < t.height + 0.2)
+		if boom:
+			_charges.erase(c)
+			s.queue_free()
+			_blast(s.position + Vector3(0, 0.15, 0), (c[3] as Weapon).damage, (c[3] as Weapon).blast)
 
 
 # ---------- monsters ----------
@@ -442,8 +531,11 @@ func boss_died(b: Boss) -> void:
 
 func _blow_up(c: Canister) -> void:
 	canisters.erase(c)
-	var mid := c.position + Vector3(0, 0.6, 0)
 	c.queue_free()
+	_blast(c.position + Vector3(0, 0.6, 0), Canister.POWER, Canister.BLAST)
+
+
+func _blast(mid: Vector3, power: float, reach: float) -> void:
 	var near := mid.distance_to(player.pos + Vector3(0, 0.9, 0))
 	sounds.play("boom", near * 0.6)
 	_effect("explosion", 6, mid, 1.5, 0.075)
@@ -452,15 +544,15 @@ func _blow_up(c: Canister) -> void:
 	for t in _targets():
 		var at := t.position + Vector3(0, minf(0.9, t.height * 0.6), 0)
 		var d := at.distance_to(mid)
-		if d < Canister.BLAST and level.sees(mid, at):
-			var k := 1.0 - d / Canister.BLAST
+		if d < reach and level.sees(mid, at):
+			var k := 1.0 - d / reach
 			if t is Enemy:
 				(t as Enemy).throw(Vector2(at.x - mid.x, at.z - mid.z).normalized() * 14.0 * k)
-				k = minf(1.0, k * 1.5)
-			t.hit(Canister.POWER * k, 0.06 + d * 0.06)
-	if near < Canister.BLAST and level.sees(mid, player.pos + Vector3(0, 0.9, 0)):
-		var k := 1.0 - near / Canister.BLAST
-		player.damage(Canister.POWER * 0.85 * k)
+				k = minf(1.0, k * 1.5) * float((t as Enemy).def.get("blast", 1.0))
+			t.hit(power * k, 0.06 + d * 0.06)
+	if near < reach and level.sees(mid, player.pos + Vector3(0, 0.9, 0)):
+		var k := 1.0 - near / reach
+		player.damage(minf(power, Canister.POWER) * 0.85 * k)
 		player.vel += Vector2(player.pos.x - mid.x, player.pos.z - mid.z).normalized() * 16.0 * k
 
 

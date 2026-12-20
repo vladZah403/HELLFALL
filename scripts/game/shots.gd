@@ -45,10 +45,10 @@ func take(game: Variant, to: String) -> void:
 
 
 func _arm() -> void:
-	for w: String in ["shotgun", "rifle", "lance"]:
+	for w: String in ["shotgun", "rifle", "lance", "launcher"]:
 		g.battle.arsenal.take_weapon(w)
 	for a: String in g.battle.arsenal.ammo:
-		g.battle.arsenal.ammo[a] = 40
+		g.battle.arsenal.ammo[a] = 12 if a == "grenades" else 40
 
 
 func _menus() -> void:
@@ -81,7 +81,7 @@ func _views(views: Dictionary) -> void:
 	for id: String in views:
 		var v: Array = views[id]
 		_stand(v[0], v[1], v[2])
-		g.battle.arsenal.select_slot(1 + n % 4)
+		g.battle.arsenal.select_slot(1 + n % 5)
 		n += 1
 		_run(25)
 		_calm()
@@ -131,6 +131,44 @@ func _lab() -> void:
 	_run(20)
 	_calm()
 	await _shot("bridge")
+	_clear()  # moths: hanging, winding up, diving
+	g.battle.arsenal.select_slot(5)
+	_stand(21.0, 30.0, 0)
+	for i in 4:
+		var m := _add("moth", 25.0 + i * 1.6, 27.6 + [1.0, 4.4, 0.0, 3.0][i], 180)
+		m.wake()
+	_run(34)
+	for i in 4:
+		g.battle.enemies[i]._rest = 9.0
+	_calm()
+	await _shot("moths")
+	var first: Flyer = g.battle.enemies[0]
+	first.position = Vector3(25.0, 1.9, 30.2)
+	first._set_state(Enemy.WIND)
+	_run(26)
+	_calm()
+	await _shot("moth_dive")
+	_clear()
+	_stand(53.4, 34.2, 0)
+	for i in 3:
+		_add("shooter", 60.4 + i % 2 * 0.5, 33.3 + i * 0.8, 180).hp = 55.0
+	_run(30)
+	_run(14, 0, func() -> bool: return g.battle.arsenal.current.frame() == 1)
+	await _shot("launcher1")
+	_run(12)
+	await _shot("launcher2")
+	_run(60, 1 << 20, func() -> bool: return g.battle._charges.is_empty())
+	_run(5)
+	await _shot("launcher3")
+	for at: Vector2 in [Vector2(4, 28), Vector2(13, 28), Vector2(20, 24), Vector2(20, 38), Vector2(43, 24), Vector2(43, 38), Vector2(24, 44), Vector2(40, 44),
+			Vector2(18.5, 48.5), Vector2(32, 48), Vector2(43, 48.5), Vector2(13, 21.5), Vector2(10.5, 13)]:  # a look round from each room
+		_stand(at.x, at.y, 0)
+		for i in 90:
+			g.tick(0.016, Vector2.ZERO, 0.08, false)
+	g.map.open(g.battle, g.hud.k)
+	await g.get_tree().process_frame
+	await _shot("map")
+	g.map.visible = false
 
 
 func _forge() -> void:

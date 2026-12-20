@@ -276,7 +276,52 @@ def warden(act, k):
     return c
 
 
+def moth(act, k):
+    """A dried husk under four torn wings; circles overhead and dives claws first."""
+    c = Clay({"husk": "0d0a08 2b2018 523d2c 7d6046 a88862 d0b48a", "wing": "120a10 30192a 57304a 84506a b3808c dcb4a8", "bone": BONE,
+              "eye": ("glow", "2a9a20 7cf04a e8ffc0"), "vein": "0a0608 1c0f18 341a2a 4c2a3c"})
+    flap = {WIND: 62, STRIKE: 22, PAIN: -38}.get(act, [48, 8, -34, 4][k % 4])
+    dive = act == STRIKE
+    y = 0.62 + (0.05 if act == WIND else 0) - (flap * 0.0012 if act < STEPS else 0)
+    # the belly hangs when it hovers and trails when it dives
+    tail = [(0, y - 0.12, -0.2), (0, y - 0.3, -0.3), (0, y - 0.46, -0.24)] if not dive else [(0, y + 0.04, -0.28), (0, y + 0.08, -0.5), (0, y + 0.1, -0.7)]
+    for (p, q), r in zip(zip([(0, y, -0.06)] + tail, tail), (0.14, 0.12, 0.085)):
+        c.limb(p, q, r, r * 0.8, "husk")
+    for p in tail:
+        c.ball(p, (0.125, 0.05, 0.1), "vein", "hard")
+    c.limb(tail[-1], np.array(tail[-1]) + ((0, -0.14, 0.1) if not dive else (0, 0.0, -0.2)), 0.04, 0.008, "bone", "hard")
+    c.ball((0, y + 0.02, 0.02), (0.17, 0.17, 0.2), "husk")
+    both(lambda s: c.ball((s * 0.07, y + 0.15, -0.04), (0.09, 0.07, 0.14), "bone", "hard", turn("z", -s * 24)))
+    head = np.array((0, y + (0.06 if not dive else -0.04), 0.24))
+    c.ball(head, (0.12, 0.12, 0.13), "bone", "hard")
+    both(lambda s: c.ball(head + (s * 0.07, 0.03, 0.08), (0.055, 0.065, 0.05), "eye", "hard", turn("z", s * 20)))
+    both(lambda s: c.limb(head + (s * 0.04, 0.1, 0.02), head + (s * 0.16, 0.3, 0.02), 0.018, 0.008, "vein", "hard"))
+    gape = 0.07 if act in (WIND, STRIKE, PAIN) else 0.02
+    both(lambda s: c.limb(head + (s * 0.05, -0.08, 0.08), head + (s * (0.02 + gape), -0.2, 0.15), 0.028, 0.008, "bone", "hard"))
+    for s in (-1, 1):
+        a = np.radians(flap)
+        for length, width, z, lag in ((0.44, 0.21, 0.0, 0.0), (0.33, 0.17, -0.16, -0.5)):
+            b = a + lag * (1 if flap > 0 else -0.6)
+            root = np.array((s * 0.1, y + 0.12, z))
+            out = np.array((s * cos(b), sin(b), -0.16 if not dive else -0.5))
+            c.ball(root + out * length, (length, 0.016, width), "wing", "hard", turn("z", s * np.degrees(b)) @ turn("x", -48))
+            c.limb(root, root + out * length * 1.85 + (0, 0, 0.06), 0.026, 0.01, "vein", "hard")
+            c.limb(root + out * length * 0.7, root + out * length * 1.5 - (0, width * 0.6, width * 0.5), 0.014, 0.006, "vein", "hard")
+        for n, z in enumerate((0.1, -0.04)):
+            hip = (s * 0.1, y - 0.1, z)
+            if dive:
+                knee, claw = (s * 0.2, y - 0.16, z + 0.26), (s * 0.1, y - 0.18, z + 0.52)
+            elif act == WIND:
+                knee, claw = (s * 0.26, y - 0.1, z + 0.14), (s * 0.24, y + 0.08, z + 0.34)
+            else:
+                knee, claw = (s * 0.2, y - 0.26, z + 0.08), (s * 0.12, y - 0.46, z + 0.02)
+            c.limb(hip, knee, 0.035, 0.026, "husk", "hard")
+            c.limb(knee, claw, 0.026, 0.008, "bone", "hard")
+    return c
+
+
 MONSTERS = {  # figure, picture size, the way it falls
+    "moth": (moth, (72, 52), "over"),
     "warden": (warden, (136, 136), "back"),
     "crawler": (crawler, (52, 42), "over"), "shooter": (shooter, (60, 68), "back"),
     "hunter": (hunter, (64, 74), "back"), "brute": (brute, (88, 92), "back"),

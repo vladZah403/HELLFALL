@@ -11,7 +11,7 @@ const INK := Color("aab4b6")
 const PANEL := 30  # height in hud pixels
 const WIDTH := 304.0  # and the width its boxes need
 
-const AMMO_NAMES := {"": "ЗАРЯД", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ"}
+const AMMO_NAMES := {"": "ЗАРЯД", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ"}
 const KEY_COLORS := {"red": Color("ff4a2a"), "blue": Color("4a90ff")}
 
 var battle: Battle
@@ -170,10 +170,10 @@ func _draw_panel(top: float) -> void:
 			draw_arc(Vector2(mid + (54 + x) * k, top + 20 * k), 3.2 * k, 0, TAU, 12, Color("f0b64a"), 1.4 * k)
 	else:
 		var left := a.left(w)
-		_text(str(left), Vector2(mid + 70 * k, top + 17 * k), 1, Color("ff5a36") if left < w.cost * 5 else Color("f0b64a"), 1)
+		_text(str(left), Vector2(mid + 70 * k, top + 17 * k), 1, Color("ff5a36") if left < w.cost * (3 if w.lobs else 5) else Color("f0b64a"), 1)
 	for o in a.weapons:
 		var color := Color("f0b64a") if o == w else (INK if o.ammo == "" or a.left(o) >= o.cost else Color("4a5054"))
-		_text(str(o.slot), Vector2(mid + (94 + o.slot * 10) * k, top + 7 * k), 1, color, 1)
+		_text(str(o.slot), Vector2(mid + (88 + o.slot * 10) * k, top + 7 * k), 1, color, 1)
 	for i in a.keys.size():
 		draw_rect(Rect2(mid + (106 + i * 12) * k, top + 17 * k, 8 * k, 8 * k), KEY_COLORS[a.keys[i]])
 		draw_rect(Rect2(mid + (108 + i * 12) * k, top + 22 * k, 4 * k, k), DARK)

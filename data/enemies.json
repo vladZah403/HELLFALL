@@ -3,7 +3,8 @@
 "shooter": {"hp": 55, "speed": 3.3, "radius": 0.36, "height": 1.8, "reach": 20, "damage": 12, "bolt": 12.0, "keep": 5.5, "wind": 0.5, "strike": 0.3, "rest": 1.3, "sight": 26, "pain": 0.8, "weave": 0.0, "pitch": 1.1, "drop": "bullets", "voice": "static"},
 "hunter":  {"hp": 75, "speed": 6.3, "radius": 0.38, "height": 1.75, "reach": 1.9, "damage": 14, "wind": 0.34, "strike": 0.26, "rest": 0.45, "lunge": 5.0, "sight": 24, "pain": 0.55, "weave": 0.9, "pitch": 1.2, "drop": "medkit_small", "voice": "shriek"},
 "brute":   {"hp": 190, "speed": 2.7, "radius": 0.55, "height": 2.2, "reach": 2.3, "damage": 28, "wind": 0.6, "strike": 0.4, "rest": 0.7, "lunge": 4.0, "sight": 26, "pain": 0.15, "weave": 0.0, "pitch": 0.75, "drop": "shells", "voice": "roar"},
-"warden":  {"hp": 1400, "speed": 3.6, "radius": 0.85, "height": 3.3, "reach": 3.2, "damage": 30, "wind": 0.6, "strike": 0.45, "rest": 1.2, "sight": 60, "pain": 0.0, "weave": 0.0, "fall": 0.28, "columns": 14, "drop": "", "voice": "warden",
+"moth":    {"hp": 40, "speed": 5.2, "radius": 0.36, "height": 0.95, "reach": 8.5, "damage": 11, "dive": 12.5, "wind": 0.5, "strike": 0.75, "rest": 1.3, "sight": 26, "pain": 0.9, "weave": 0.3, "drop": "cells", "voice": "flutter"},
+"warden":  {"hp": 1400, "speed": 3.6, "radius": 0.85, "height": 3.3, "reach": 3.2, "damage": 30, "wind": 0.6, "strike": 0.45, "rest": 1.2, "sight": 60, "pain": 0.0, "weave": 0.0, "fall": 0.28, "columns": 14, "blast": 0.8, "drop": "", "voice": "warden",
 	"attacks": {
 		"claws": {"wind": 0.5, "reach": 3.5, "damage": 15},
 		"fan":   {"wind": 0.65, "damage": 7, "speed": 11.5, "count": 5, "gap": 0.17},
