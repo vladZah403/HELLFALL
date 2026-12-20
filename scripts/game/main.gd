@@ -88,6 +88,10 @@ func begin() -> void:
 	p.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))
 	p.stepped.connect(func() -> void: sounds.play("step"))
 	battle.said.connect(hud.say)
+	battle.remembered.connect(func() -> void:
+		battle.reached["start"] = carry
+		carry = battle.reached
+		_write_run(level_no))
 	battle.shook.connect(func(k: float) -> void: _shake = maxf(_shake, k))
 	hud.setup(battle)
 	hud.level_no = level_no
@@ -124,7 +128,10 @@ func _chosen(action: String) -> void:
 			menu.values["skill"] = float(s["skill"])
 			begin()
 			resume()
-		"restart":
+		"restart":  # the whole level, also after its checkpoint
+			if carry.has("start"):
+				carry = carry["start"]
+				_write_run(level_no)
 			begin()
 			resume()
 		"resume":
@@ -142,7 +149,8 @@ func _toggle_screen() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
-## After the end: the next level or the menu; after death the same level once more.
+## After the end: the next level or the menu; after death the same level once more,
+## from its checkpoint if that was reached.
 func _go_on() -> void:
 	if battle.finished and level_no + 1 >= LEVELS.size():
 		to_menu()
@@ -313,14 +321,15 @@ func _save() -> void:
 	f.save(files + "settings.cfg")
 
 
-## The run as it was at the start of its level: {level, skill, carry} or {}.
+## The run as it was at the start of its level or at a checkpoint: {level, skill, carry} or {}.
 func _saved() -> Dictionary:
 	var f := ConfigFile.new()
 	if f.load(files + "save.cfg") != OK:
 		return {}
 	var level: Variant = f.get_value("run", "level", 0)
 	var had: Variant = f.get_value("run", "carry", {})
-	if not level is int or level < 1 or level >= LEVELS.size() or not had is Dictionary:
+	if not level is int or level < 1 or level >= LEVELS.size() or not had is Dictionary \
+			or (had.has("at") and not had.has_all(["angle", "keys", "time", "secrets", "found", "dead", "left"])):
 		return {}
 	return {"level": level, "skill": clampi(int(f.get_value("run", "skill", 1)), 0, 2), "carry": had}
 
@@ -331,8 +340,12 @@ func _write_down() -> void:
 		DirAccess.remove_absolute(files + "save.cfg")
 		return
 	carry = battle.pack()
+	_write_run(level_no + 1)
+
+
+func _write_run(level: int) -> void:
 	var f := ConfigFile.new()
-	f.set_value("run", "level", level_no + 1)
+	f.set_value("run", "level", level)
 	f.set_value("run", "skill", battle.skill)
 	f.set_value("run", "carry", carry)
 	f.save(files + "save.cfg")

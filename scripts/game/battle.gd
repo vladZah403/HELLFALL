@@ -5,10 +5,11 @@ extends RefCounted
 
 signal said(text: String, seconds: float)
 signal shook(power: float)
+signal remembered  # the checkpoint is reached, see `reached`
 
 const AIM := 0.075  # how far beside the crosshair a shot still finds its height
 const SKILLS := ["НОВОБРАНЕЦ", "БОЕЦ", "ВЕТЕРАН"]
-const HURTS := [0.6, 1.0, 1.25]  # how much of a blow the player feels
+const HURTS := [0.6, 1.0, 1.15]  # how much of a blow the player feels
 const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
 
 var level: Level
@@ -27,12 +28,14 @@ var time := 0.0
 var finished := false
 var skill := 1
 var boss: Boss = null
+var reached := {}  # the run as it was at the checkpoint of this level
 
 var _world: Node
 var _bolts: Array = []  # [Billboard, direction, speed, damage, age, who fired]
 var _effects: Array = []  # [Billboard, age, seconds per frame]
 var _waves: Array = []  # [middle, radius, speed, damage, until the next sparks]
 var _later: Array = []  # blasts to come: [seconds, where]
+var _mark: Array = []  # the checkpoint: [where, angle]
 
 
 func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> void:
@@ -56,7 +59,9 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 			continue
 		var at := Vector3(float(t[1]), 0, float(t[2]))
 		at.y = level.floor_h[level.cell(at.x, at.z)]
-		if t[0] == "canister":
+		if t[0] == "checkpoint":
+			_mark = [at, deg_to_rad(float(t[3]))]
+		elif t[0] == "canister":
 			canisters.append(Canister.new().place(at))
 			world.add_child(canisters[-1])
 		elif Enemy.knows(t[0]):
@@ -67,6 +72,8 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 				boss = enemies[-1]
 		else:
 			_put(t[0], at)
+	if carry.get("at") is Vector3:
+		_take_up(carry)
 
 
 func _put(id: String, at: Vector3) -> void:
@@ -100,6 +107,44 @@ func unpack(d: Dictionary) -> void:
 	for kind: String in arsenal.ammo:
 		arsenal.ammo[kind] = clampi(int(d.get("ammo", {}).get(kind, 0)), 0, Arsenal.MOST[kind])
 	arsenal.hold(d.get("current", "pistol"))
+
+
+## At the checkpoint: what the player has, who is dead, what is left to take.
+func _remember() -> void:
+	reached = pack()
+	reached.merge({"at": _mark[0], "angle": _mark[1], "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets,
+			"found": [], "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position])})
+	reached["hp"] = 100.0  # a new try begins in good health
+	reached["armor"] = maxf(player.armor, 50.0)
+	for i in level.movers.size():
+		if level.movers[i].found:
+			reached["found"].append(i)
+	for i in enemies.size():
+		if not enemies[i].alive():
+			reached["dead"].append([i, enemies[i].position])
+	said.emit("ПРОГРЕСС ЗАПИСАН", 2.5)
+	remembered.emit()
+
+
+## The level as it was when the checkpoint was reached.
+func _take_up(d: Dictionary) -> void:
+	reached = d
+	player.pos = d["at"]
+	player.angle = d["angle"]
+	time = d["time"]
+	secrets = d["secrets"]
+	for k: String in d["keys"]:
+		arsenal.keys.append(k)
+	for i: int in d["found"]:
+		level.movers[i].found = true
+	for e: Array in d["dead"]:
+		enemies[e[0]].lie_dead(e[1])
+	kills = d["dead"].size()
+	for i in pickups:
+		i.queue_free()
+	pickups.clear()
+	for i: Array in d["left"]:
+		_put(i[0], i[1])
 
 
 func far(p: Vector3) -> float:
@@ -137,6 +182,9 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 			_blow_up(c)
 	_tick_pickups(dt)
 	_tick_effects(dt)
+	if reached.is_empty() and not _mark.is_empty() and player.alive and player.on_floor \
+			and absf(player.pos.y - _mark[0].y) < 0.3 and far(_mark[0]) < 3.0:
+		_remember()
 	if player.alive and level.def_at(player.pos).has("exit") and player.on_floor:
 		finished = true
 

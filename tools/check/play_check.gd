@@ -5,7 +5,7 @@ extends SceneTree
 ## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1] [--seed=1]
 
 const DT := 1.0 / 40.0
-const LIMIT := 300.0  # seconds of the game
+const LIMIT := 420.0  # seconds of the game
 const LIVES := 8
 
 ## The bot's plan for each level: what to walk to, in this order.
@@ -59,6 +59,7 @@ var deaths: Array[String] = []
 var taken := 0.0
 var rooms := {}  # where the health went
 var _last_hp := 100.0
+var _clock := 0.0  # over all lives
 var _side := 1.0
 var _side_for := 0.0
 var _stuck := 0.0
@@ -83,19 +84,25 @@ func _initialize() -> void:
 	g = load("res://scenes/main.tscn").instantiate()
 	root.add_child(g)
 	no = _arg("level", 1) - 1
+	await process_frame  # _ready has set the files by now
 	g.files = "user://bot%d_%d_%d_" % [no, skill, _arg("seed", 1)]
-	await process_frame
 	g.playing = false
 	g.menu.values["skill"] = float(skill)
 	g.level_no = no
 	g.carry = GEAR if no > 0 else {}
 	g.begin()
-	b = g.battle
-	p = b.player
-	flow = BotFlow.new(b.level)
+	_take_over()
+	if _arg("duels", 0) > 0:
+		_duels(_arg("duels", 0), skill)
+		return
 	var step := 0
 	var plan: Array = PLANS[no]
-	while step < plan.size() and b.time < LIMIT and deaths.size() < LIVES and not b.finished:
+	while step < plan.size() and _clock < LIMIT and deaths.size() < LIVES and not b.finished:
+		_clock += DT
+		if not p.alive:  # like a player: the level again, or on from its checkpoint
+			g._go_on()
+			_take_over()
+			step = 0
 		var goal := _goal(plan[step])
 		if goal == Vector3.INF:
 			step += 1
@@ -183,7 +190,14 @@ func _play(goal: Vector3, press := false) -> void:
 		look = to.angle() + (sin(b.time * 2.3) + sin(b.time * 5.1)) * 0.06  # an unsteady hand
 		var ahead := to.normalized()
 		var far := to.length()
-		go = Vector2(-ahead.y, ahead.x) * _side + ahead * (-1.0 if far < 4.5 else (0.5 if far > 12.0 else 0.0))
+		for s: Array in b._bolts:  # steps out of the way of what flies at it
+			var d := Vector2(p.pos.x - s[0].position.x, p.pos.z - s[0].position.z)
+			var v := Vector2(s[1].x, s[1].z).normalized()
+			if d.length() < 6.0 and d.dot(v) > 0.0 and absf(d.cross(v)) < 0.9:
+				_side = 1.0 if Vector2(-ahead.y, ahead.x).dot(d - v * d.dot(v)) > 0.0 else -1.0
+				_side_for = 0.25
+				break
+		go = Vector2(-ahead.y, ahead.x) * _side + ahead * (-1.0 if far < (8.0 if foe is Boss else 4.5) else (0.5 if far > 12.0 else 0.0))
 		if _falls(go):
 			go = dir * 0.5
 		fire = _seen_for > 0.35 and absf(angle_difference(p.angle, to.angle())) < 0.14
@@ -229,12 +243,39 @@ func _play(goal: Vector3, press := false) -> void:
 		var at := _place()
 		rooms[at] = int(rooms.get(at, 0)) + int(_last_hp - p.hp)
 	_last_hp = p.hp
-	if not p.alive:  # counts and goes on, to see the rest
+	if not p.alive:
 		deaths.append(_place())
-		p.alive = true
-		p.hp = 100.0
-		_last_hp = 100.0
-		g._over_for = 0.0
+
+
+## Only the warden, many times, as after its checkpoint: how often the bot wins.
+func _duels(n: int, skill: int) -> void:
+	b.arsenal.keys.append("red")
+	p.armor += 50.0  # it lies in the armoury, right before the cage
+	p.pos = Vector3(37.0, -6.5, 42.4)
+	g.tick(DT, Vector2.ZERO, 0.0, false)
+	var won := 0
+	var times := []
+	var left := []
+	for i in n:
+		g.begin()
+		_take_over()
+		_clock = 0.0
+		while b.boss.alive() and p.alive and _clock < 100.0:
+			_clock += DT
+			_play(b.boss.position)
+		won += 0 if b.boss.alive() else 1
+		times.append(int(_clock))
+		left.append(int(100.0 * maxf(b.boss.hp, 0.0) / b.boss.full))
+		print("duels %s: won %d of %d, seconds %s, warden had left %s %%" % [Battle.SKILLS[skill], won, i + 1, times, left])
+	quit()
+
+
+func _take_over() -> void:
+	b = g.battle
+	p = b.player
+	flow = BotFlow.new(b.level)
+	_last_hp = p.hp
+	_foe = null
 
 
 func _place() -> String:

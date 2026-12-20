@@ -16,6 +16,7 @@ var saved := 0  # the level of the saved run, 0 if there is none
 
 var _shade := ColorRect.new()
 var _box := VBoxContainer.new()
+var _first: Button  # takes the focus when the page opens
 var _sized: Array = []  # [control, what it is]
 
 
@@ -95,10 +96,13 @@ func open(which: String) -> void:
 	_fit()
 	var at := 1 if which == "skill" else 0
 	var buttons := _box.get_children().filter(func(c: Node) -> bool: return c is Button)
-	var first: Button = buttons[at]
-	(func() -> void:
-		if is_instance_valid(first) and first.is_inside_tree():
-			first.grab_focus()).call_deferred()
+	_first = buttons[at]
+	_focus.call_deferred()
+
+
+func _focus() -> void:
+	if is_instance_valid(_first) and _first.is_inside_tree():
+		_first.grab_focus()
 
 
 func _store(id: String, value: float) -> void:

@@ -7,7 +7,7 @@ All levels, art and sounds are original.
 loading dock, the laboratories, the foundry) with their own look and music, a
 boss with three attacks, four monsters that also fight each other, four
 weapons, key cards, switches, traps, 12 secrets and three skills. Weapons carry
-over, and a finished level is saved.
+over, a finished level is saved, and there is a checkpoint before the boss.
 
 ## Controls
 
@@ -37,6 +37,8 @@ There is no looking up and down: shots find the height of the target.
   and `game_check.gd`
 - A bot that plays a level from start to exit:
   `godot --headless --path . -s res://tools/check/play_check.gd -- --level=1 --skill=1`
+  It dies like a player does; `--level=3 --duels=5` fights only the boss and
+  prints how often it wins
 - Pictures of a level: `godot --path . -- --shots=DIR --level=1` (add `--touch`
   for the phone controls)
 

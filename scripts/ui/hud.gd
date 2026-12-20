@@ -79,7 +79,7 @@ func _draw() -> void:
 	if not player.alive:
 		draw_rect(Rect2(0, 0, size.x, top), Color(0.2, 0.0, 0.0, 0.45))
 		_text("СИГНАЛ ПОТЕРЯН", Vector2(size.x / 2, size.y * 0.36), 2, Color("ff4a2a"), 0)
-		_text("нажми, чтобы начать заново", Vector2(size.x / 2, size.y * 0.36 + 26 * k), 1, INK, 0)
+		_text("нажми, чтобы начать заново" if battle.reached.is_empty() else "нажми, чтобы вернуться к бою", Vector2(size.x / 2, size.y * 0.36 + 26 * k), 1, INK, 0)
 
 
 func _draw_gun(top: float) -> void:

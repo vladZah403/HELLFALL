@@ -100,6 +100,13 @@ func hit(damage: float, _delay := 0.0) -> void:
 		_battle.voice(self, "pain")
 
 
+## Killed before the checkpoint.
+func lie_dead(at: Vector3) -> void:
+	position = at
+	hp = 0.0
+	_set_state(DEAD)
+
+
 ## Hurt by another monster: turns on it, unless it is of the same kind.
 func provoke(by: Enemy) -> void:
 	if alive() and by.alive() and by.id != id:

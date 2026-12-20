@@ -49,7 +49,7 @@ func tick(dt: float) -> void:
 
 func _part(what: String) -> float:
 	var own: Dictionary = def["attacks"][_attack]
-	return float(own.get(what, def[what])) / (1.0 + stage * 0.18)
+	return float(own.get(what, def[what])) / (1.0 + stage * 0.12)
 
 
 func _chase(to: Vector2, far: float, dt: float) -> void:

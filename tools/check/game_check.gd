@@ -21,8 +21,8 @@ func _initialize() -> void:
 	seed(3)
 	g = load("res://scenes/main.tscn").instantiate()
 	root.add_child(g)
-	g.files = "user://check_"  # never the player's own save
-	await process_frame
+	await process_frame  # _ready has set the files by now
+	g.files = "user://game_check%d_" % int(OS.get_cmdline_user_args().has("--part=2"))  # never the player's own save
 	g.playing = false  # only the steps below move the game
 	var args := OS.get_cmdline_user_args()
 	if not args.has("--part=2"):
@@ -442,8 +442,47 @@ func _switches() -> void:
 
 
 ## The next level keeps what one had; the menu goes on from there.
+func _checkpoint() -> void:
+	b = g.battle
+	p = b.player
+	var all := b.enemies.size()
+	for i in 5:
+		b.enemies[i].hit(9999.0)
+	for i in b.pickups.duplicate():
+		if i.id == "key_red":
+			p.pos = i.position
+	run(0.3)
+	check("red" in b.arsenal.keys, "the red card is taken")
+	b.arsenal.ammo["bullets"] = 55
+	p.armor = 33.0
+	p.hp = 80.0
+	p.pos = Vector3(37.0, -6.5, 40.6)
+	run(0.1)
+	check(not b.reached.is_empty(), "the hall of the warden is a checkpoint")
+	var left := b.pickups.size()
+	b.arsenal.ammo["bullets"] = 1
+	b.boss.hit(500.0)
+	p.damage(9999.0)
+	run(0.1)
+	g._go_on()
+	b = g.battle
+	p = b.player
+	check(p.pos.distance_to(Vector3(37.0, -6.5, 42.4)) < 0.2 and p.hp >= 50.0 and p.armor > 0.0 and b.arsenal.ammo["bullets"] == 55, "after death it goes on there: health %.0f, armour %.0f" % [p.hp, p.armor])
+	check(b.boss.hp == b.boss.full and b.kills == 5 and b.enemies.size() == all and b.enemies.filter(func(e: Enemy) -> bool: return e.alive()).size() == all - 5, "the warden is whole again, the dead stay dead")
+	check("red" in b.arsenal.keys and b.pickups.size() == left and b.pickups.all(func(i: Pickup) -> bool: return i.id != "key_red"), "the card and the rest as they were")
+	run(0.5)
+	g.to_menu()
+	check(g.menu.saved == 3, "the menu offers level 3")
+	g.menu.chosen.emit("continue")
+	g.playing = false
+	check(g.battle.player.pos.z > 40.0 and g.battle.kills == 5, "and goes on at the checkpoint from the file")
+	g.menu.chosen.emit("restart")
+	g.playing = false
+	check(g.battle.player.pos.z < 20.0 and g.battle.kills == 0 and g.battle.arsenal.keys.is_empty() and g.battle.arsenal.ammo["bullets"] == 77, "starting over means the whole level")
+
+
 func _campaign() -> void:
-	DirAccess.remove_absolute("user://check_save.cfg")
+	DirAccess.remove_absolute(g.files + "save.cfg")
 	g.to_menu()
 	check(g.menu.saved == 0, "nothing to continue yet")
 	g.menu.values["skill"] = 2.0
@@ -479,16 +518,17 @@ func _campaign() -> void:
 	run(0.1)
 	g._go_on()
 	check(g.level_no == 2 and g.battle.boss != null, "then the third")
+	_checkpoint()
 	g.battle.finished = true
 	run(0.1)
 	g._go_on()
 	check(g.menu.page == "main" and g.menu.saved == 0 and g.level_no == 0, "after the last one back to the menu, nothing left to continue")
 	g.menu.close()
-	var f := FileAccess.open("user://check_save.cfg", FileAccess.WRITE)
+	var f := FileAccess.open(g.files + "save.cfg", FileAccess.WRITE)
 	f.store_string("[run]\nlevel=99\ncarry=5\n")
 	f.close()
 	check(g._saved().is_empty(), "a broken save is not offered")
-	DirAccess.remove_absolute("user://check_save.cfg")
+	DirAccess.remove_absolute(g.files + "save.cfg")
 	g.menu.values["skill"] = 1.0
 
 
