@@ -1,0 +1,35 @@
+class_name Target
+extends Billboard
+## Something a shot can hit: an upright cylinder with health.
+
+var radius := 0.3
+var height := 1.0
+var hp := 1.0
+
+
+func hit(_damage: float, _delay := 0.0) -> void:
+	pass
+
+
+func flash_white(k: float) -> void:
+	mat.set_shader_parameter("white", k)
+
+
+func fade_white(dt: float) -> void:
+	mat.set_shader_parameter("white", maxf(0.0, float(mat.get_shader_parameter("white")) - dt * 6.0))
+
+
+## Where a ray meets it, or -1.
+func ray_hit(from: Vector3, dir: Vector3) -> float:
+	var d := Vector2(dir.x, dir.z)
+	var o := Vector2(from.x - position.x, from.z - position.z)
+	var a := d.length_squared()
+	if a < 1e-6:
+		return -1.0
+	var b := o.dot(d)
+	var disc := b * b - a * (o.length_squared() - radius * radius)
+	if disc < 0.0:
+		return -1.0
+	var t := (-b - sqrt(disc)) / a
+	var y := from.y + dir.y * t - position.y
+	return t if t > 0.0 and y >= -0.05 and y <= height + 0.05 else -1.0

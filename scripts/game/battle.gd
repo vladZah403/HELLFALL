@@ -1,0 +1,314 @@
+class_name Battle
+extends RefCounted
+## Everything that happens in a level: monsters, shots, blasts, things to take,
+## doors, secrets and the way out. One call of tick() is one step of the game.
+
+signal said(text: String, seconds: float)
+signal shook(power: float)
+
+const AIM := 0.075  # how far beside the crosshair a shot still finds its height
+const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
+
+var level: Level
+var view := LevelView.new()
+var flow: Flow
+var player := Player.new()
+var arsenal := Arsenal.new()
+var sounds: Sounds
+var canisters: Array[Canister] = []
+var enemies: Array[Enemy] = []
+var pickups: Array[Pickup] = []
+var kills := 0
+var secrets := 0
+var all_secrets := 0
+var time := 0.0
+var finished := false
+
+var _world: Node
+var _bolts: Array = []  # [Billboard, direction, speed, damage, age]
+var _effects: Array = []  # [Billboard, age, seconds per frame]
+
+
+func _init(path: String, world: Node, s: Sounds) -> void:
+	level = Level.load_file(path)
+	flow = Flow.new(level)
+	sounds = s
+	_world = world
+	world.add_child(view)
+	view.setup(level)
+	player.spawn(level)
+	for m in level.movers:
+		all_secrets += 1 if m.secret else 0
+	for t: Array in level.things:
+		var at := Vector3(float(t[1]), 0, float(t[2]))
+		at.y = level.floor_h[level.cell(at.x, at.z)]
+		if t[0] == "canister":
+			canisters.append(Canister.new().place(at))
+			world.add_child(canisters[-1])
+		elif t.size() > 3:
+			enemies.append(Enemy.make(t[0], at, float(t[3]), self))
+			world.add_child(enemies[-1])
+		else:
+			_put(t[0], at)
+
+
+func _put(id: String, at: Vector3) -> void:
+	pickups.append(Pickup.make(id, at))
+	_world.add_child(pickups[-1])
+
+
+func free_nodes() -> void:
+	view.queue_free()
+	for list: Array in [canisters, enemies, pickups]:
+		for n: Node in list:
+			n.queue_free()
+		list.clear()
+	for list: Array in [_bolts, _effects]:
+		for e: Array in list:
+			(e[0] as Node).queue_free()
+		list.clear()
+
+
+func far(p: Vector3) -> float:
+	return p.distance_to(player.pos)
+
+
+func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
+	time += dt
+	var solids := []
+	var bodies := [[player.pos, Player.RADIUS, Player.TALL]]
+	for c in canisters:
+		solids.append([c.position, c.radius, c.height])
+	for e in enemies:
+		if e.alive():
+			solids.append([e.position, e.radius, e.height])
+			if e.state != Enemy.SLEEP:
+				bodies.append([e.position, e.radius, e.height])
+	for n: Array in level.move(dt, bodies):
+		sounds.play("mover_" + n[1], far(_middle(n[0])))
+	player.tick(dt, go, slow, solids)
+	flow.update(player.pos, dt)
+	arsenal.tick(dt)
+	if firing and player.alive:
+		if arsenal.can_fire():
+			_shoot(arsenal.current)
+		elif arsenal.dry():
+			sounds.play("denied")
+			arsenal.select_best()
+	for e in enemies:
+		e.tick(dt)
+	_tick_bolts(dt)
+	for c: Canister in canisters.duplicate():
+		if c.tick(dt, view):
+			_blow_up(c)
+	_tick_pickups(dt)
+	_tick_effects(dt)
+	if player.alive and level.def_at(player.pos).has("exit") and player.on_floor:
+		finished = true
+
+
+func _middle(m: Level.Mover) -> Vector3:
+	var c := level.regions[m.region].cells[0]
+	return Vector3(c % level.w + 0.5, player.pos.y, c / level.w + 0.5)
+
+
+# ---------- doors and things to take ----------
+
+func use() -> void:
+	if not player.alive:
+		return
+	var m := level.facing(player.pos, player.angle)
+	if m and m.key != "" and not m.key in arsenal.keys:
+		sounds.play("locked")
+		said.emit("НУЖНА %s КАРТА" % KEY_NAMES[m.key], 2.0)
+	elif not m or not level.launch(m):
+		sounds.play("denied")
+	elif m.secret and not m.found:
+		m.found = true
+		secrets += 1
+		sounds.play("secret")
+		said.emit("СЕКРЕТ НАЙДЕН!", 2.5)
+
+
+func _tick_pickups(dt: float) -> void:
+	for p: Pickup in pickups.duplicate():
+		p.tick(dt, view)
+		var d := p.position - player.pos
+		if player.alive and Vector2(d.x, d.z).length() < 0.85 and absf(d.y) < 1.2 and p.give(player, arsenal):
+			sounds.play("key" if p.data.has("key") or p.data.has("weapon") else "pickup")
+			said.emit(p.data["say"], 1.8)
+			pickups.erase(p)
+			p.queue_free()
+
+
+# ---------- the player's shots ----------
+
+func _shoot(w: Weapon) -> void:
+	arsenal.spend()
+	sounds.play(w.id)
+	view.muzzle_flash(w.light)
+	player.vel -= player.forward() * w.kick
+	for e in enemies:
+		if e.state == Enemy.SLEEP and flow.steps_from(e.position) < w.noise:
+			e.wake()
+	var from := player.eye() - Vector3(0, 0.12, 0)
+	var f := player.forward()
+	var aim := Vector3(f.x, _find_height(from, f), f.y).normalized()
+	for i in w.pellets:
+		var dir := aim.rotated(Vector3.UP, randf_range(-1, 1) * w.spread)
+		dir.y += randf_range(-1, 1) * w.spread * 0.6
+		_trace(w, from, dir.normalized())
+
+
+func _targets() -> Array[Target]:
+	var all: Array[Target] = []
+	all.assign(canisters)
+	for e in enemies:
+		if e.alive():
+			all.append(e)
+	return all
+
+
+func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
+	var wall := level.ray(from, dir, w.reach)
+	var end: float = wall.get("t", w.reach)
+	var met := []
+	for t in _targets():
+		var at := t.ray_hit(from, dir)
+		if at > 0.0 and at < end:
+			met.append([at, t])
+	met.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	if not w.pierce and met.size() > 1:
+		met.resize(1)
+	for m: Array in met:
+		var t: Target = m[1]
+		t.hit(w.roll_damage())
+		var at := from + dir * (float(m[0]) - 0.05)
+		if t is Enemy:
+			_effect("blood", 4, at, 0.9, 0.06, 0.0)
+		else:
+			_effect("puff", 4, at, 0.8, 0.055)
+	if w.pierce:
+		for i in mini(16, int(end / 1.1)):
+			_effect("spark", 4, from + dir * (1.4 + i * 1.1), 0.5, 0.045 + i * 0.002)
+	if not wall.is_empty() and (met.is_empty() or w.pierce):
+		_effect("spark" if w.pierce else "puff", 4, wall["pos"] + wall["normal"] * 0.06, 0.8, 0.055)
+		if randf() < 0.35 / w.pellets:
+			sounds.play("ricochet", end)
+
+
+## There is no looking up or down: a shot finds the height of what is ahead.
+func _find_height(from: Vector3, f: Vector2) -> float:
+	var best := INF
+	var slope := 0.0
+	for t in _targets():
+		var d := Vector2(t.position.x - from.x, t.position.z - from.z)
+		var ahead := d.dot(f)
+		if ahead < 0.3 or ahead > best or absf(d.cross(f)) > t.radius + ahead * AIM:
+			continue
+		for part: float in [0.6, 0.9]:  # the middle, or the top above a ledge
+			var mark := t.position + Vector3(0, t.height * part, 0)
+			var up := (mark.y - from.y) / ahead
+			if absf(up) < 0.85 and level.sees(from, mark):
+				best = ahead
+				slope = up
+				break
+	return slope
+
+
+# ---------- monsters ----------
+
+func voice(e: Enemy, what: String) -> void:
+	sounds.play("%s_%s" % [e.def["voice"], what], far(e.position) * 0.7)
+
+
+func enemy_died(e: Enemy) -> void:
+	kills += 1
+	if e.def["drop"] != "" and randf() < 0.6:
+		_put(e.def["drop"], e.position)
+
+
+func enemy_fires(e: Enemy) -> void:
+	var to := player.pos + Vector3(0, 1.0, 0)
+	var from := e.position + Vector3(0, e.height * 0.7, 0)
+	var dir := (to - from).normalized()
+	from += dir * 0.5
+	var b := Billboard.new().setup("res://assets/sprites/bolt.png", 2, 0.75, true).glowing(1.0)
+	b.position = from
+	_world.add_child(b)
+	_bolts.append([b, dir, float(e.def["bolt"]), float(e.def["damage"]), 0.0])
+	view.flash(from, 4.0, Color(0.3, 0.9, 1.0), 0.18)
+	sounds.play("bolt", far(from) * 0.7)
+
+
+func _tick_bolts(dt: float) -> void:
+	for b: Array in _bolts.duplicate():
+		var s: Billboard = b[0]
+		var dir: Vector3 = b[1]
+		var step: float = b[2] * dt
+		b[4] += dt
+		var wall := level.ray(s.position, dir, step)
+		var gone: bool = not wall.is_empty() or b[4] > 6.0
+		s.position += dir * float(wall.get("t", step))
+		s.show_frame(int(float(b[4]) * 14.0) % 2)
+		s.lit(Color.WHITE)
+		var d := s.position - player.pos
+		if not gone and player.alive and Vector2(d.x, d.z).length() < Player.RADIUS + 0.18 and d.y > -0.1 and d.y < Player.TALL + 0.1:
+			player.damage(float(b[3]) * randf_range(0.8, 1.2))
+			gone = true
+		for c in canisters:
+			var e := s.position - c.position
+			if not gone and Vector2(e.x, e.z).length() < c.radius + 0.12 and e.y > 0.0 and e.y < c.height:
+				c.hit(float(b[3]))
+				gone = true
+		if gone:
+			_effect("spark", 4, s.position - dir * 0.1, 0.9, 0.05)
+			_bolts.erase(b)
+			s.queue_free()
+
+
+# ---------- blasts and other pictures ----------
+
+func _blow_up(c: Canister) -> void:
+	canisters.erase(c)
+	var mid := c.position + Vector3(0, 0.6, 0)
+	c.queue_free()
+	var near := mid.distance_to(player.pos + Vector3(0, 0.9, 0))
+	sounds.play("boom", near * 0.6)
+	_effect("explosion", 6, mid, 1.5, 0.075)
+	view.flash(mid, 9.0, Color(1.9, 1.05, 0.45), 0.5)
+	shook.emit(1.0 - near / 14.0)
+	for t in _targets():
+		var at := t.position + Vector3(0, minf(0.9, t.height * 0.6), 0)
+		var d := at.distance_to(mid)
+		if d < Canister.BLAST and level.sees(mid, at):
+			var k := 1.0 - d / Canister.BLAST
+			if t is Enemy:
+				(t as Enemy).throw(Vector2(at.x - mid.x, at.z - mid.z).normalized() * 14.0 * k)
+				k = minf(1.0, k * 1.5)
+			t.hit(Canister.POWER * k, 0.06 + d * 0.06)
+	if near < Canister.BLAST and level.sees(mid, player.pos + Vector3(0, 0.9, 0)):
+		var k := 1.0 - near / Canister.BLAST
+		player.damage(Canister.POWER * 0.85 * k)
+		player.vel += Vector2(player.pos.x - mid.x, player.pos.z - mid.z).normalized() * 16.0 * k
+
+
+func _effect(id: String, frames: int, at: Vector3, zoom: float, each: float, glow := 1.0) -> void:
+	var b := Billboard.new().setup("res://assets/sprites/%s.png" % id, frames, zoom, true).glowing(glow)
+	b.position = at
+	b.lit(view.light_at(at), view.muzzle())
+	_world.add_child(b)
+	_effects.append([b, 0.0, each])
+
+
+func _tick_effects(dt: float) -> void:
+	for e: Array in _effects:
+		var b: Billboard = e[0]
+		e[1] += dt
+		var i := int(float(e[1]) / float(e[2]))
+		if i >= b.frames:
+			b.queue_free()
+		else:
+			b.show_frame(i)
+			b.lit(view.light_at(b.position), view.muzzle())
+	_effects = _effects.filter(func(e: Array) -> bool: return not (e[0] as Node).is_queued_for_deletion())

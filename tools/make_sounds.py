@@ -62,4 +62,58 @@ save("hurt", low(noise(0.22), 1200) * np.exp(-q * 18) + sweep(0.22, 240, 105) * 
 q = t(0.09)
 save("step", low(noise(0.09), 520) * np.exp(-q * 48), 0.3)
 save("denied", np.sign(np.sin(2 * np.pi * 92 * t(0.16))) * 0.5 * np.exp(-t(0.16) * 8), 0.3)
+q = t(0.62)
+save("shotgun", low(noise(0.62), 500 + 6500 * np.exp(-q * 14)) * np.exp(-q * 8) * 2.4 + sweep(0.62, 260, 40, 8) * np.exp(-q * 9) * 1.3, 0.95)
+q = t(0.16)
+save("rifle", low(noise(0.16), 1300 + 7000 * np.exp(-q * 40)) * np.exp(-q * 30) * 1.8 + sweep(0.16, 330, 90, 8) * np.exp(-q * 30), 0.7)
+q = t(0.5)
+save("lance", (np.sign(sweep(0.5, 1900, 130, 7)) * 0.4 + sweep(0.5, 950, 64, 6) + low(noise(0.5), 5200) * np.exp(-q * 22)) * np.exp(-q * 8), 0.75)
+q = t(0.3)
+save("bolt", (sweep(0.3, 1250, 320, 5) + 0.4 * np.sign(sweep(0.3, 620, 170, 5))) * np.exp(-q * 11), 0.5)
+
+
+def notes(freqs, each, shape=0.35):
+    x = np.zeros(int(SR * (each * len(freqs) + 0.14)))
+    for i, f in enumerate(freqs):
+        n = t(each + 0.12)
+        tone = (np.sin(2 * np.pi * f * n) + shape * np.sign(np.sin(2 * np.pi * f * n))) * np.exp(-n * 13)
+        a = int(SR * each * i)
+        x[a:a + len(tone)] += tone
+    return x
+
+
+save("pickup", notes([660, 990], 0.055), 0.35)
+save("key", notes([523, 659, 988], 0.08), 0.42)
+save("secret", notes([392, 494, 587, 784, 988], 0.1, 0.2), 0.45)
+save("locked", notes([150, 112], 0.11, 0.9), 0.4)
+
+
+def voice(seconds, f0, f1, rough, grit, formants, wobble=0.0, rate=0.0):
+    """A throat: a buzzing tone with noise, shaped by two resonances."""
+    q = t(seconds)
+    f = np.interp(q / seconds, [0, 0.25, 1], [f0, max(f0, f1) * 1.08, f1]) * (1 + wobble * np.sin(2 * np.pi * rate * q))
+    phase = 2 * np.pi * np.cumsum(f * (1 + rough * low(noise(seconds), 60))) / SR
+    x = ((phase / np.pi) % 2 - 1) * (1 - grit) + noise(seconds) * grit
+    y = np.zeros_like(x)
+    for hz, width in formants:
+        r = np.exp(-np.pi * width / SR)
+        a, b = 2 * r * np.cos(2 * np.pi * hz / SR), -r * r
+        u = v = 0.0
+        out = np.empty_like(x)
+        for i in range(len(x)):
+            u, v = x[i] + a * u + b * v, u
+            out[i] = u
+        y += out / np.max(np.abs(out))
+    return y * np.minimum(1, q * 40) * np.minimum(1, (seconds - q) / (seconds * 0.45))
+
+
+VOICES = {  # length, pitch from and to, roughness, noise, resonances, trembling
+    "hiss": ((0.45, 210, 130), 0.5, 0.75, [(1900, 420), (3600, 700)], 0.3, 31),
+    "static": ((0.5, 120, 95), 1.2, 0.5, [(620, 160), (1500, 260)], 0.25, 47),
+    "shriek": ((0.6, 520, 330), 0.7, 0.35, [(1150, 180), (2600, 340)], 0.12, 17),
+    "roar": ((0.95, 78, 52), 1.6, 0.4, [(310, 120), (780, 200)], 0.16, 21),
+}
+for name, ((n, f0, f1), rough, grit, formants, wobble, rate) in VOICES.items():
+    for what, k, a, b in (("wake", 1.0, 1.0, 1.15), ("attack", 0.6, 1.3, 1.0), ("pain", 0.45, 1.5, 0.9), ("death", 1.35, 1.15, 0.45)):
+        save(f"{name}_{what}", voice(n * k, f0 * a, f1 * b, rough, grit, formants, wobble, rate), 0.6)
 print(sorted(p.name for p in OUT.glob("*.wav")))

@@ -46,6 +46,9 @@ class Mover:
 	var timer := 0.0
 	var armed := true  # a lift takes a passenger again only after they stepped off
 	var moved := false
+	var key := ""  # the card that opens it
+	var secret := false
+	var found := false
 
 
 static func load_file(path: String) -> Level:
@@ -131,6 +134,8 @@ func _set_up(r: Region, id: int) -> void:
 		m.pos = m.home
 		m.speed = float(d.get("speed", 2.5))
 		m.wait = float(d.get("wait", 3.0))
+		m.key = d.get("key", "")
+		m.secret = d.get("secret", false)
 		r.mover = m
 		movers.append(m)
 		_apply(m)
@@ -284,17 +289,22 @@ func sees(a: Vector3, b: Vector3) -> bool:
 
 # ---------- lifts, doors, light ----------
 
-## The player presses "use": the first lift or door in front of them.
-func use(p: Vector3, angle: float) -> Mover:
+## The player presses "use": starts the first lift or door in front of them.
+func use(p: Vector3, angle: float, keys: Array = []) -> Mover:
+	var m := facing(p, angle)
+	return m if m and (m.key == "" or m.key in keys) and launch(m) else null
+
+
+## The first lift or door in front of someone.
+func facing(p: Vector3, angle: float) -> Mover:
 	var dir := Vector2(cos(angle), sin(angle))
 	for i in range(0, 9):
 		var at := Vector2(p.x, p.z) + dir * (i * 0.2)
 		var c := cell(at.x, at.y)
 		if c < 0 or region[c] < 0:
 			return null
-		var m := regions[region[c]].mover
-		if m:
-			return m if launch(m) else null
+		if regions[region[c]].mover:
+			return regions[region[c]].mover
 	return null
 
 

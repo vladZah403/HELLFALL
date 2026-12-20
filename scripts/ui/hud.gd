@@ -11,12 +11,14 @@ const INK := Color("aab4b6")
 const PANEL := 30  # height in hud pixels
 const WIDTH := 304.0  # and the width its boxes need
 
+const AMMO_NAMES := {"": "ЗАРЯД", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ"}
+const KEY_COLORS := {"red": Color("ff4a2a"), "blue": Color("4a90ff")}
+
+var battle: Battle
 var player: Player
-var weapon: Weapon
-var view: LevelView
 var k := 2
 
-var _gun: Texture2D
+var _guns := {}  # weapon -> its picture
 var _pain := 0.0
 var _beat := 0.0
 var _message := ""
@@ -29,11 +31,10 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
 
 
-func setup(p: Player, w: Weapon, v: LevelView) -> void:
-	player = p
-	weapon = w
-	view = v
-	_gun = load("res://assets/weapons/%s.png" % w.id)
+func setup(b: Battle) -> void:
+	battle = b
+	player = b.player
+	_pain = 0.0
 
 
 func say(text: String, seconds := 2.5) -> void:
@@ -42,7 +43,7 @@ func say(text: String, seconds := 2.5) -> void:
 
 
 func pain(amount: int) -> void:
-	_pain = minf(1.0, _pain + 0.2 + amount * 0.02)
+	_pain = clampf(_pain + 0.2 + amount * 0.02, 0.0, 1.0)
 
 
 func tick(dt: float) -> void:
@@ -57,6 +58,9 @@ func _draw() -> void:
 	if not player:
 		return
 	var top := size.y - PANEL * k
+	if battle.finished:
+		_draw_results()
+		return
 	_draw_gun(top)
 	if player.alive:
 		var c := Vector2(size.x / 2, size.y / 2).floor()
@@ -69,6 +73,7 @@ func _draw() -> void:
 	if _message_for > 0.0:
 		_text(_message, Vector2(size.x / 2, 16 * k), 1, Color(1, 0.86, 0.55, minf(1.0, _message_for * 2.0)), 0)
 	if not player.alive:
+		draw_rect(Rect2(0, 0, size.x, top), Color(0.2, 0.0, 0.0, 0.45))
 		_text("СИГНАЛ ПОТЕРЯН", Vector2(size.x / 2, size.y * 0.36), 2, Color("ff4a2a"), 0)
 		_text("нажми, чтобы начать заново", Vector2(size.x / 2, size.y * 0.36 + 26 * k), 1, INK, 0)
 
@@ -76,21 +81,39 @@ func _draw() -> void:
 func _draw_gun(top: float) -> void:
 	if not player.alive:
 		return
+	var weapon := battle.arsenal.current
+	var view := battle.view
+	if not _guns.has(weapon.id):
+		_guns[weapon.id] = load("res://assets/weapons/%s.png" % weapon.id)
+	var gun: Texture2D = _guns[weapon.id]
 	var f := weapon.frame()
-	var w := _gun.get_width() / 4
-	var h := _gun.get_height()
-	# the sight stays below the crosshair on a low screen too
-	var zoom := minf(k * 1.25, (top - size.y / 2 - 6 * k) / (h - 16))
-	var at := Vector2(size.x / 2 - w * zoom / 2, top - h * zoom + 16 * zoom) + player.sway() * k
-	if f == 1 or f == 2:
-		at.y += 3 * k
+	var w := gun.get_width() / weapon.frames()
+	var h := gun.get_height()
+	var room := top - size.y / 2 - 3 * k  # from the crosshair down to the panel
+	var zoom := maxf(1.0, roundf(room / h))
+	var at := Vector2(size.x / 2 - w * zoom / 2, maxf(size.y / 2 + 3 * k, top - h * zoom))
+	at += player.sway() * zoom + Vector2(0, battle.arsenal.lowered() * h * zoom)
 	var l := view.light_at(player.pos)
 	l = l.lerp(Color(l.v, l.v, l.v), 0.6)  # only a hint of the room's colour
 	var m := view.muzzle()
 	var tint := Color(clampf(l.r + m, 0.3, 1.0), clampf(l.g + m * 0.85, 0.3, 1.0), clampf(l.b + m * 0.6, 0.3, 1.0))
-	# the part behind the panel is cut off
-	var shown := minf(h, (top - at.y) / zoom)
-	draw_texture_rect_region(_gun, Rect2(at.round(), Vector2(w, shown) * zoom), Rect2(f * w, 0, w, shown), tint)
+	var shown := minf(h, (top - at.y) / zoom)  # the part behind the panel is cut off
+	if shown > 0.0:
+		draw_texture_rect_region(gun, Rect2(at.round(), Vector2(w, shown) * zoom), Rect2(f * w, 0, w, shown), tint)
+
+
+func _draw_results() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.02, 0.02, 0.8))
+	var y := size.y * 0.2
+	_text("СЕКТОР ЗАЧИЩЕН", Vector2(size.x / 2, y), 2, Color("7dffb0"), 0)
+	var t := int(battle.time)
+	var rows := [["ПРОТИВНИКИ", "%d/%d" % [battle.kills, battle.enemies.size()]],
+			["СЕКРЕТЫ", "%d/%d" % [battle.secrets, battle.all_secrets]], ["ВРЕМЯ", "%d:%02d" % [t / 60, t % 60]]]
+	for i in rows.size():
+		y += 24 * k
+		_text(rows[i][0], Vector2(size.x / 2 - 84 * k, y + 14 * k), 1, INK, 1)
+		_text(rows[i][1], Vector2(size.x / 2 + 40 * k, y + 14 * k), 1, Color("f0b64a"), 1)
+	_text("нажми, чтобы сыграть ещё", Vector2(size.x / 2, y + 50 * k), 1, INK, 0)
 
 
 func _draw_panel(top: float) -> void:
@@ -108,11 +131,22 @@ func _draw_panel(top: float) -> void:
 	_text("БРОНЯ", Vector2(mid - 50 * k, top + 7 * k), 1, INK, 1)
 	_text(str(ceili(player.armor)), Vector2(mid - 50 * k, top + 17 * k), 1, Color("58b8c8"), 1)
 	_box(Rect2(mid - 2 * k, top + 4 * k, 152 * k, 23 * k))
-	_text(weapon.title, Vector2(mid + 2 * k, top + 7 * k), 1, INK, 1)
-	_text("ЗАРЯД", Vector2(mid + 2 * k, top + 17 * k), 1, INK, 1)
-	var c := Vector2(mid + 54 * k, top + 20 * k)  # the sidearm never runs dry
-	for x: float in [-3.5, 3.5]:
-		draw_arc(c + Vector2(x * k, 0), 3.2 * k, 0, TAU, 12, Color("f0b64a"), 1.4 * k)
+	var a := battle.arsenal
+	var w := a.current
+	_text(w.title, Vector2(mid + 2 * k, top + 7 * k), 1, INK, 1)
+	_text(AMMO_NAMES[w.ammo], Vector2(mid + 2 * k, top + 17 * k), 1, INK, 1)
+	if w.ammo == "":  # the sidearm never runs dry
+		for x: float in [-3.5, 3.5]:
+			draw_arc(Vector2(mid + (54 + x) * k, top + 20 * k), 3.2 * k, 0, TAU, 12, Color("f0b64a"), 1.4 * k)
+	else:
+		var left := a.left(w)
+		_text(str(left), Vector2(mid + 70 * k, top + 17 * k), 1, Color("ff5a36") if left < w.cost * 5 else Color("f0b64a"), 1)
+	for o in a.weapons:
+		var color := Color("f0b64a") if o == w else (INK if o.ammo == "" or a.left(o) >= o.cost else Color("4a5054"))
+		_text(str(o.slot), Vector2(mid + (94 + o.slot * 10) * k, top + 7 * k), 1, color, 1)
+	for i in a.keys.size():
+		draw_rect(Rect2(mid + (106 + i * 12) * k, top + 17 * k, 8 * k, 8 * k), KEY_COLORS[a.keys[i]])
+		draw_rect(Rect2(mid + (108 + i * 12) * k, top + 22 * k, 4 * k, k), DARK)
 
 
 func _box(r: Rect2) -> void:

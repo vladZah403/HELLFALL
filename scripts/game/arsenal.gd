@@ -1,0 +1,98 @@
+class_name Arsenal
+extends RefCounted
+## What the player carries: weapons, ammunition, key cards.
+
+const MOST := {"shells": 50, "bullets": 200, "cells": 80}
+const LOWER := 0.16  # seconds to put a weapon away; as long to raise the next
+
+var weapons: Array[Weapon] = [Weapon.make("pistol")]
+var ammo := {"shells": 0, "bullets": 0, "cells": 0}
+var keys: Array[String] = []
+var current: Weapon = weapons[0]
+
+var _next: Weapon = null
+var _swap := 0.0
+
+
+func tick(dt: float) -> void:
+	current.tick(dt)
+	if _next:
+		_swap += dt / LOWER
+		if _swap >= 1.0:
+			current = _next
+			_next = null
+	else:
+		_swap = maxf(0.0, _swap - dt / LOWER)
+
+
+## 0 in hand, 1 out of sight.
+func lowered() -> float:
+	return clampf(_swap, 0.0, 1.0)
+
+
+func left(w: Weapon) -> int:
+	return int(ammo.get(w.ammo, 0))
+
+
+func can_fire() -> bool:
+	return not _next and _swap < 0.35 and current.ready_to_fire() and (current.ammo == "" or left(current) >= current.cost)
+
+
+func dry() -> bool:
+	return not _next and current.ammo != "" and left(current) < current.cost
+
+
+func spend() -> void:
+	current.fire()
+	if current.ammo != "":
+		ammo[current.ammo] -= current.cost
+
+
+func has(id: String) -> bool:
+	return weapons.any(func(w: Weapon) -> bool: return w.id == id)
+
+
+func take_weapon(id: String) -> void:
+	if not has(id):
+		weapons.append(Weapon.make(id))
+		weapons.sort_custom(func(a: Weapon, b: Weapon) -> bool: return a.slot < b.slot)
+		select(id)
+
+
+## False: no room for more.
+func take_ammo(kind: String, amount: int) -> bool:
+	if ammo[kind] >= MOST[kind]:
+		return false
+	ammo[kind] = mini(MOST[kind], ammo[kind] + amount)
+	return true
+
+
+func select(id: String) -> void:
+	for w in weapons:
+		if w.id == id and w != (_next if _next else current):
+			_next = w
+			_swap = minf(_swap, 0.99)
+
+
+func select_slot(slot: int) -> void:
+	for w in weapons:
+		if w.slot == slot:
+			select(w.id)
+
+
+func cycle(by: int) -> void:
+	var i := weapons.find(_next if _next else current)
+	for n in weapons.size() - 1:
+		i = posmod(i + by, weapons.size())
+		if weapons[i].ammo == "" or left(weapons[i]) >= weapons[i].cost:
+			select(weapons[i].id)
+			return
+
+
+## Out of ammunition: the best of what still fires.
+func select_best() -> void:
+	for id: String in ["shotgun", "rifle", "lance", "pistol"]:
+		for w in weapons:
+			if w.id == id and (w.ammo == "" or left(w) >= w.cost):
+				select(id)
+				return

@@ -5,6 +5,8 @@ render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled;
 uniform sampler2D tex : filter_nearest, repeat_disable;
 uniform float frames = 1.0;
 uniform float frame = 0.0;
+uniform float rows = 1.0;
+uniform float row = 0.0;
 uniform vec3 light = vec3(1.0);
 uniform float glow = 0.0;
 uniform float white = 0.0; // a hit
@@ -14,7 +16,7 @@ void vertex() {
 	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right, 0.0), vec4(0.0, 1.0, 0.0, 0.0),
 			vec4(cross(right, vec3(0.0, 1.0, 0.0)), 0.0), MODEL_MATRIX[3]);
-	UV.x = (UV.x + frame) / frames;
+	UV = vec2((UV.x + frame) / frames, (UV.y + row) / rows);
 }
 
 void fragment() {

@@ -187,7 +187,7 @@ def wall_hazard():
     return a
 
 
-def wall_door():
+def wall_door(lamp="b3211a", lit="ff6a45", stripe=None):
     v = 0.4 + (noise(81, 16) - 0.5) * 0.08
     for y0 in (0, 22, 44):
         bevel(v, 2, y0, 62, min(y0 + 20, 64), 0.18, 0.26)
@@ -195,8 +195,47 @@ def wall_door():
     v[:, 62:] -= 0.25
     a = ramp(["0e0c0d", "2a2122", "51393a", "7c5650", "a98677"], v)
     a[27:37, 6:58] = hazard()[27:37, 6:58]
-    a[8:14, 26:38] = rgb("b3211a")
-    a[9:11, 27:33] = rgb("ff6a45")
+    a[8:14, 26:38] = rgb(lamp)
+    a[9:11, 27:33] = rgb(lit)
+    if stripe:  # the colour of its key
+        on = hazard()[27:37, 6:58].sum(axis=2) > 200
+        a[27:37, 6:58] = np.where(on[..., None], rgb(stripe), rgb("101214"))
+        for x in (5, 56):
+            a[14:52, x:x + 4] = rgb(stripe)
+    return a
+
+
+def wall_door_red():
+    return wall_door("ff4a2a", "ffd0b8", "d8341c")
+
+
+def wall_door_blue():
+    return wall_door("3a80f0", "d0e6ff", "2c68d8")
+
+
+def crate():
+    """A steel-bound box, 1 m: four on the picture."""
+    v = 0.42 + (fractal(161) - 0.5) * 0.3
+    for x in (0, 32):
+        for y in (0, 32):
+            v[y + 5:y + 27, x + 5:x + 27] -= 0.1
+            for k in range(5, 27):
+                v[y + k, x + k] += 0.2
+                v[y + k, x + min(k + 1, 26)] += 0.1
+            bevel(v, x, y, x + 32, y + 32, 0.22, 0.3)
+            bevel(v, x + 5, y + 5, x + 27, y + 27, -0.2, -0.12)
+            for a, b in ((1, 1), (28, 1), (1, 28), (28, 28)):
+                rivet(v, x + a, y + b)
+    return ramp(["0f0c09", "2c241a", "51442f", "7c6a48", "a8946a"], v)
+
+
+def exit_pad():
+    a = floor_lift() * 0.6
+    y, x = np.mgrid[0:N, 0:N] - 31.5
+    d = np.maximum(np.abs(x), np.abs(y))
+    for r in (28, 20, 12):
+        a[np.abs(d - r) < 1.6] = rgb("7dffb0")
+    a[d < 5] = rgb("d8ffe6")
     return a
 
 
@@ -290,7 +329,7 @@ def acid():
     return a
 
 
-TEXTURES = {f.__name__: f for f in (wall_block, wall_metal, wall_tech, wall_pipes, wall_hazard, wall_door, riser,
+TEXTURES = {f.__name__: f for f in (wall_block, wall_metal, wall_tech, wall_pipes, wall_hazard, wall_door, wall_door_red, wall_door_blue, crate, exit_pad, riser,
                                     lift_side, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, acid)}
 
 
@@ -378,61 +417,11 @@ def puff():
 SPRITES = {"canister": lambda: sheet([canister(1.0), canister(1.3)]), "explosion": explosion, "puff": puff}
 
 
-# ---------- the pistol in hand: 112x96, the muzzle up, the player's glove below ----------
-
-def poly(d, pts, color):
-    d.polygon(pts, fill=tuple(int(v) for v in rgb(color)) + (255,))
-
-
-def pistol(flash=0, kick=0):
-    img = Image.new("RGBA", (112, 112))
-    d = ImageDraw.Draw(img)
-    y = kick
-    if flash:
-        fire = blob(48, 15 if flash == 1 else 10, 20 + flash, ["ffffff", "fff2a8", "ffc23c", "f07a18"], 0, 0.9)
-        img.alpha_composite(fire, (32, 2 + y))
-    # sleeve and glove
-    poly(d, [(60, 112), (64, 92 + y), (86, 88 + y), (104, 112)], "3a3f36")
-    poly(d, [(70, 112), (73, 93 + y), (86, 90 + y), (97, 112)], "4d5447")
-    poly(d, [(44, 80 + y), (50, 70 + y), (70, 70 + y), (80, 80 + y), (86, 96 + y), (70, 104 + y), (50, 104 + y), (42, 94 + y)], "3b2b22")
-    for i in range(4):  # fingers round the grip
-        fy = 74 + i * 7 + y
-        poly(d, [(41 + i // 2, fy), (58, fy - 2), (60, fy + 3), (43 + i // 2, fy + 6)], "5c4433")
-        d.line([(42 + i // 2, fy + 6), (59, fy + 4)], fill=(28, 19, 15, 255))
-        d.line([(43 + i // 2, fy), (56, fy - 1)], fill=(124, 94, 70, 255))
-    poly(d, [(66, 72 + y), (76, 74 + y), (84, 88 + y), (74, 94 + y), (64, 84 + y)], "6b5040")
-    d.line([(67, 73 + y), (76, 75 + y), (83, 87 + y)], fill=(134, 102, 78, 255))
-    # the slide: far end narrow, near end wide; lit top, dark sides
-    poly(d, [(50, 28 + y), (62, 28 + y), (69, 64 + y), (43, 64 + y)], "2c3237")
-    poly(d, [(52, 28 + y), (60, 28 + y), (64, 62 + y), (48, 62 + y)], "565f66")
-    poly(d, [(53, 28 + y), (56, 28 + y), (55, 62 + y), (50, 62 + y)], "7f8a90")
-    for k in range(5):
-        d.line([(48 - k // 2, 46 + k * 3 + y), (51 - k // 2, 46 + k * 3 + y)], fill=(20, 23, 26, 255))
-        d.line([(62 + k // 2, 46 + k * 3 + y), (65 + k // 2, 46 + k * 3 + y)], fill=(20, 23, 26, 255))
-    d.rectangle([51, 25 + y, 61, 29 + y], fill=(34, 39, 43, 255))
-    d.rectangle([55, 21 + y, 57, 27 + y], fill=(232, 163, 37, 255))
-    # the back plate, the rear sight and the charge light
-    d.rectangle([43, 62 + y, 69, 80 + y], fill=(38, 44, 49, 255))
-    d.rectangle([44, 63 + y, 68, 65 + y], fill=(112, 122, 128, 255))
-    d.rectangle([43, 57 + y, 48, 63 + y], fill=(24, 28, 31, 255))
-    d.rectangle([64, 57 + y, 69, 63 + y], fill=(24, 28, 31, 255))
-    d.rectangle([44, 58 + y, 46, 59 + y], fill=(232, 163, 37, 255))
-    d.rectangle([66, 58 + y, 68, 59 + y], fill=(232, 163, 37, 255))
-    d.rectangle([49, 68 + y, 63, 77 + y], fill=(18, 21, 24, 255))
-    d.rectangle([51, 70 + y, 61, 75 + y], fill=(24, 98, 108, 255))
-    d.rectangle([51, 70 + y, (54 if flash else 61), 72 + y], fill=(96, 226, 226, 255))
-    d.line([(43, 80 + y), (69, 80 + y)], fill=(16, 18, 20, 255))
-    return outline(img)
-
-
-WEAPONS = {"pistol": lambda: sheet([pistol(), pistol(1, 5), pistol(2, 9), pistol(0, 4)])}
-
-
 def main(names):
     for name, f in TEXTURES.items():
         if not names or name in names:
             save(f(), f"textures/{name}.png", 10 if name in ("ceil_lamp", "acid") else 14)
-    for group, folder in ((SPRITES, "sprites"), (WEAPONS, "weapons")):
+    for group, folder in ((SPRITES, "sprites"),):
         for name, f in group.items():
             if not names or name in names:
                 (ROOT / folder).mkdir(parents=True, exist_ok=True)

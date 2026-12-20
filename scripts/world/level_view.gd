@@ -160,8 +160,13 @@ func _wall(faces: Dictionary, c: int, n: int, d: int) -> void:
 		var peg := fl if m and not m.door else 0.0  # the side of a lift moves with it
 		_strip(faces, _tex(n, "riser", wall), c, d, lo, minf(fl, hi), peg)
 	if ce < hi:
-		var peg := ce if m and m.door else 0.0
-		_strip(faces, _tex(n, "header", wall), c, d, maxf(ce, lo), hi, peg, _edge(m.region, d) if m and m.door else 0.0)
+		var from := maxf(ce, lo)
+		if m and m.door:  # one picture for the whole door, the wall goes on above it
+			var top := minf(m.far, hi)
+			_strip(faces, _tex(n, "header", wall), c, d, from, top, ce, _edge(m.region, d), m.far - m.home)
+			_strip(faces, _tex(n, "header", wall) if m.secret else wall, c, d, maxf(top, lo), hi, 0.0)
+		else:
+			_strip(faces, _tex(n, "header", wall), c, d, from, hi, 0.0)
 
 
 ## Where a door begins along its wall: its picture starts there, not at a whole metre of the map.
@@ -172,7 +177,7 @@ func _edge(r: int, d: int) -> float:
 	return least
 
 
-func _strip(faces: Dictionary, tex: String, c: int, d: int, y0: float, y1: float, peg: float, from := 0.0) -> void:
+func _strip(faces: Dictionary, tex: String, c: int, d: int, y0: float, y1: float, peg: float, from := 0.0, tall := M_PER_TEX) -> void:
 	if y1 - y0 < 0.001:
 		return
 	var x := float(c % level.w)
@@ -194,8 +199,8 @@ func _strip(faces: Dictionary, tex: String, c: int, d: int, y0: float, y1: float
 	if d >= 2:  # so that pictures on the wall are not mirrored
 		ua = -ua
 		ub = -ub
-	var t0 := (peg - y0) / M_PER_TEX
-	var t1 := (peg - y1) / M_PER_TEX
+	var t0 := (peg - y0) / tall
+	var t1 := (peg - y1) / tall
 	var at: Array[Vector3] = [Vector3(a.x, y1, a.y), Vector3(b.x, y1, b.y), Vector3(b.x, y0, b.y), Vector3(a.x, y0, a.y)]
 	var uv: Array[Vector2] = [Vector2(ua / M_PER_TEX, t1), Vector2(ub / M_PER_TEX, t1),
 			Vector2(ub / M_PER_TEX, t0), Vector2(ua / M_PER_TEX, t0)]
@@ -239,7 +244,8 @@ func _material(tex: String) -> ShaderMaterial:
 		m.shader = preload("res://shaders/world.gdshader")
 		m.set_shader_parameter("tex", load("res://assets/textures/%s.png" % tex))
 		m.set_shader_parameter("lights", _lights_tex)
-		m.set_shader_parameter("glow", {"ceil_lamp": 1.0, "acid": 0.75, "wall_tech": 0.45}.get(tex, 0.0))
+		m.set_shader_parameter("glow", {"ceil_lamp": 1.0, "acid": 0.75, "wall_tech": 0.45, "exit_pad": 1.0,
+				"wall_door_red": 0.6, "wall_door_blue": 0.6}.get(tex, 0.0))
 		m.set_shader_parameter("flow", 1.0 if tex == "acid" else 0.0)
 		_mats[tex] = m
 	return _mats[tex]

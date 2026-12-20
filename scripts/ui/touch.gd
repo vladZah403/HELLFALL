@@ -10,6 +10,7 @@ var sensitivity := 1.0
 var _turn := 0.0
 var _use := false
 var _pause := false
+var _swap := false
 var _fingers := {}  # index -> "stick", "look", "fire", "use", "pause"
 var _home := Vector2.ZERO  # where the stick's finger went down
 var _at := Vector2.ZERO
@@ -33,6 +34,10 @@ func _use_at() -> Vector2:
 	return Vector2(size.x - unit() * 50.0, size.y - unit() * 27.0)
 
 
+func _swap_at() -> Vector2:
+	return Vector2(size.x - unit() * 50.0, size.y - unit() * 49.0)
+
+
 func _pause_at() -> Vector2:
 	return Vector2(size.x - unit() * 12.0, unit() * 12.0)
 
@@ -51,6 +56,12 @@ func take_use() -> bool:
 	var u := _use
 	_use = false
 	return u
+
+
+func take_swap() -> bool:
+	var s := _swap
+	_swap = false
+	return s
 
 
 func take_pause() -> bool:
@@ -99,6 +110,9 @@ func _down(i: int, p: Vector2) -> void:
 	elif p.distance_to(_use_at()) < unit() * 11.5:
 		_use = true
 		_fingers[i] = "use"
+	elif p.distance_to(_swap_at()) < unit() * 10.0:
+		_swap = true
+		_fingers[i] = "swap"
 	elif p.x < size.x * 0.45:
 		_fingers[i] = "stick"
 		_home = p
@@ -134,6 +148,13 @@ func _draw() -> void:
 	var c := _use_at()
 	draw_rect(Rect2(c - Vector2(u * 3.0, u * 4.2), Vector2(u * 6.0, u * 8.4)), Color(0.8, 1, 1, 0.9), false, u * 0.7)
 	draw_circle(c + Vector2(u * 1.5, 0), u * 0.7, Color(0.8, 1, 1, 0.9))
+	_ring(_swap_at(), u * 8.0, Color(1.0, 0.75, 0.3), _fingers.values().has("swap"))
+	for s: float in [-1.0, 1.0]:  # two arrows past each other
+		var a := _swap_at() + Vector2(-s * u * 4.0, s * u * 1.8)
+		var b := _swap_at() + Vector2(s * u * 4.0, s * u * 1.8)
+		draw_line(a, b, Color(1, 0.9, 0.7, 0.9), u * 0.8)
+		draw_line(b, b + Vector2(-s * u * 2.2, -u * 1.8), Color(1, 0.9, 0.7, 0.9), u * 0.8)
+		draw_line(b, b + Vector2(-s * u * 2.2, u * 1.8), Color(1, 0.9, 0.7, 0.9), u * 0.8)
 	var p := _pause_at()
 	for x: float in [-2.2, 0.8]:
 		draw_rect(Rect2(p + Vector2(u * x, -u * 3.0), Vector2(u * 1.5, u * 6.0)), Color(1, 1, 1, 0.6))

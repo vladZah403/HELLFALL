@@ -8,11 +8,11 @@ var mat := ShaderMaterial.new()
 var frames := 1
 
 
-func setup(path: String, frame_count := 1, zoom := 1.0, centred := false) -> Billboard:
+func setup(path: String, frame_count := 1, zoom := 1.0, centred := false, rows := 1) -> Billboard:
 	var tex: Texture2D = load(path)
 	frames = frame_count
 	var q := QuadMesh.new()
-	q.size = Vector2(float(tex.get_width()) / frame_count, tex.get_height()) / PX_PER_M * zoom
+	q.size = Vector2(float(tex.get_width()) / frame_count, float(tex.get_height()) / rows) / PX_PER_M * zoom
 	if not centred:
 		q.center_offset = Vector3(0, q.size.y / 2, 0)
 	mesh = q
@@ -20,6 +20,7 @@ func setup(path: String, frame_count := 1, zoom := 1.0, centred := false) -> Bil
 	mat.shader = preload("res://shaders/sprite.gdshader")
 	mat.set_shader_parameter("tex", tex)
 	mat.set_shader_parameter("frames", float(frame_count))
+	mat.set_shader_parameter("rows", float(rows))
 	mat.set_shader_parameter("white", 0.0)
 	material_override = mat
 	return self

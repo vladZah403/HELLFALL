@@ -1,36 +1,64 @@
 class_name Weapon
 extends RefCounted
-## The weapon in hand: how often it fires and which frame it shows.
+## One weapon: its numbers from data/weapons.json and what its picture shows now.
 
-var id := "pistol"
-var title := "ПИСТОЛЕТ"
-var damage := 14.0
-var crit := 0.15
-var crit_damage := 2.2
-var pause := 0.28
+static var _all := {}
+
+var id := ""
+var slot := 1
+var title := ""
+var damage := 1.0
+var pellets := 1
+var spread := 0.0
+var pause := 0.3
 var reach := 60.0
-var spread := 0.012
-var frame_times: Array[float] = [0.05, 0.11, 0.2]  # flash, smaller flash, back in place
+var ammo := ""  # empty: never runs dry
+var cost := 1
+var crit := 0.0
+var crit_damage := 1.0
+var pierce := false
+var times: Array = []  # seconds each frame after the shot is shown
+var light := 0.7
+var kick := 0.0
+var noise := 20.0
 
 var _since := 9.0
+
+
+static func make(which: String) -> Weapon:
+	if _all.is_empty():
+		_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/weapons.json"))
+	var w := Weapon.new()
+	w.id = which
+	var d: Dictionary = _all[which]
+	for k: String in d:
+		w.set(k, d[k])
+	return w
 
 
 func tick(dt: float) -> void:
 	_since += dt
 
 
-func fire() -> bool:
-	if _since < pause:
-		return false
+func ready_to_fire() -> bool:
+	return _since >= pause
+
+
+func fire() -> void:
 	_since = 0.0
-	return true
 
 
 func frame() -> int:
-	for i in frame_times.size():
-		if _since < frame_times[i]:
+	var t := _since
+	for i in times.size():
+		t -= float(times[i])
+		if t < 0.0:
 			return i + 1
 	return 0
+
+
+func frames() -> int:
+	return times.size() + 1
 
 
 func roll_damage() -> float:

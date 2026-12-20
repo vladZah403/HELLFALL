@@ -9,6 +9,7 @@ var bad := 0
 
 func _init() -> void:
 	_map()
+	_order()
 	_stairs()
 	_pit()
 	_lift()
@@ -43,9 +44,66 @@ func run(p: Player, seconds: float, go := Vector2(0, 1)) -> void:
 func _map() -> void:
 	var l := Level.load_file("res://data/levels/dock.json")
 	check(l.region_at(l.start) != null, "the start is inside a room")
-	check(l.movers.size() == 4, "2 doors and 2 lifts: %d" % l.movers.size())
+	check(l.movers.size() == 9, "4 doors, 3 secret ones and 2 lifts: %d" % l.movers.size())
 	for t: Array in l.things:
-		check(l.region_at(Vector3(t[1], 0, t[2])) != null, "%s at %s, %s stands in a room" % t)
+		var at := Vector3(t[1], 0, t[2])
+		var r := l.region_at(at)
+		check(r != null and r.mover == null, "%s at %s, %s stands in a room" % t.slice(0, 3))
+		if t.size() > 3:
+			var y := l.floor_h[l.cell(at.x, at.z)]
+			var free := l.slide(Vector3(at.x, y, at.z), Vector2.ZERO, 0.55, 0.5, 0.56)
+			check(Vector2(free.x - at.x, free.z - at.z).length() < 0.3, "%s at %s, %s is not in a wall" % t.slice(0, 3))
+
+
+## Which cells one can get to with these cards; lifts count at both ends.
+func _reach(l: Level, keys: Array, secrets: bool, c0 := -1) -> Dictionary:
+	if c0 < 0:
+		c0 = l.cell(l.start.x, l.start.z)
+	var seen := {c0: true}
+	var todo := [c0]
+	while not todo.is_empty():
+		var a: int = todo.pop_back()
+		for n: int in [a - 1, a + 1, a - l.w, a + l.w]:
+			if n < 0 or n >= l.region.size() or l.region[n] < 0 or seen.has(n):
+				continue
+			var ma := l.regions[l.region[a]].mover
+			var mb := l.regions[l.region[n]].mover
+			if mb and mb.door and ((mb.key != "" and not mb.key in keys) or (mb.secret and not secrets)):
+				continue
+			var from := maxf(ma.home, ma.far) if ma and not ma.door else l.floor_h[a]
+			var to := minf(mb.home, mb.far) if mb and not mb.door else l.floor_h[n]
+			if to <= from + Player.STEP:
+				seen[n] = true
+				todo.append(n)
+	return seen
+
+
+## The level can be finished, and only in the right order.
+func _order() -> void:
+	var l := Level.load_file("res://data/levels/dock.json")
+	var at := {}
+	for t: Array in l.things:
+		if t.size() == 3 and not t[0] in at:
+			at[t[0]] = l.cell(t[1], t[2])
+	var exit := -1
+	for c in l.region.size():
+		if l.region[c] >= 0 and l.legend[l.kind[c]].has("exit"):
+			exit = c
+	var none := _reach(l, [], false)
+	var red := _reach(l, ["red"], false)
+	var both := _reach(l, ["red", "blue"], false)
+	for id: String in ["key_red", "gun_shotgun", "gun_rifle"]:
+		check(none.has(at[id]), "%s can be reached without cards" % id)
+	check(not none.has(at["key_blue"]) and red.has(at["key_blue"]) and red.has(at["gun_lance"]), "the blue card and the lance are behind the red door")
+	check(not red.has(exit) and both.has(exit), "the way out is behind the blue door")
+	var all := _reach(l, ["red", "blue"], true)
+	var stuck := 0
+	for c: int in all:
+		if l.legend[l.kind[c]].has("hurt") or l.regions[l.region[c]].cells[0] == c:
+			stuck += 0 if _reach(l, ["red", "blue"], true, c).has(at["gun_shotgun"]) else 1
+	check(stuck == 0, "nobody gets stuck anywhere: %d" % stuck)
+	for t: Array in l.things:
+		check(t.size() > 3 or t[0] == "canister" or all.has(l.cell(t[1], t[2])), "%s at %s, %s can be taken" % t.slice(0, 3))
 
 
 func _stairs() -> void:

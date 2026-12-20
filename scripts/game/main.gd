@@ -7,34 +7,28 @@ extends Control
 const LEVEL := "res://data/levels/dock.json"
 const ROWS := 330.0  # the 3D picture is about this many pixels high
 const FOV := 64.0
-const AIM := 0.075  # how far beside the crosshair a shot still finds its height
 const SETTINGS := "user://settings.cfg"
 
 const VIEWS := {
-	"start": [3.2, 25.9, 0.0], "door": [7.6, 26.0, 0.0], "hall": [19.0, 24.6, -18.0], "bridge": [23.0, 23.0, 0.0],
-	"stairs": [33.2, 25.4, -62.0], "gallery": [20.2, 11.0, 24.0], "pit": [26.0, 25.3, -8.0], "lift": [21.8, 18.2, -135.0],
-	"alarm": [15.6, 11.0, 168.0],
+	"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
+	"red_door": [33.0, 24.6, 4.0], "storage": [44.2, 25.0, 0.0], "storage2": [57.0, 18.0, 140.0], "blue_door": [24.8, 28.6, 90.0],
+	"arena": [25.5, 37.2, 90.0], "secret": [5.0, 20.4, -90.0],
 }
 
-var level: Level
-var view: LevelView
-var player := Player.new()
-var weapon := Weapon.new()
+var battle: Battle
 var sounds := Sounds.new()
 var camera := Camera3D.new()
 var hud := Hud.new()
 var touch := TouchPad.new()
 var pause := PauseMenu.new()
-var canisters: Array[Canister] = []
 var sensitivity := 1.0
 var playing := true
 
 var _frame := SubViewportContainer.new()
 var _world := SubViewport.new()
-var _effects: Array = []  # [Billboard, age, seconds per frame]
 var _mouse_turn := 0.0
 var _shake := 0.0
-var _dead_for := 0.0
+var _over_for := 0.0  # since the player died or got out
 
 
 func _ready() -> void:
@@ -54,11 +48,6 @@ func _ready() -> void:
 	_world.add_child(camera)
 	for c: Node in [hud, touch, pause, sounds]:
 		add_child(c)
-	player.hurt.connect(func(n: int) -> void:
-		hud.pain(n)
-		sounds.play("hurt"))
-	player.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))
-	player.stepped.connect(func() -> void: sounds.play("step"))
 	pause.resumed.connect(resume)
 	pause.restarted.connect(func() -> void:
 		begin()
@@ -85,30 +74,24 @@ func _fit() -> void:
 
 
 func begin() -> void:
-	for c in canisters:
-		c.queue_free()
-	canisters.clear()
-	for e: Array in _effects:
-		(e[0] as Node).queue_free()
-	_effects.clear()
-	if view:
-		view.queue_free()
-	level = Level.load_file(LEVEL)
-	view = LevelView.new()
-	_world.add_child(view)
-	view.setup(level)
-	player.spawn(level)
-	for t: Array in level.things:
-		if t[0] == "canister":
-			var at := Vector3(float(t[1]), 0, float(t[2]))
-			at.y = level.floor_h[level.cell(at.x, at.z)]
-			var c := Canister.new().place(at)
-			_world.add_child(c)
-			canisters.append(c)
-	weapon = Weapon.new()
-	hud.setup(player, weapon, view)
-	hud.say(level.title, 3.5)
-	_dead_for = 0.0
+	if battle:
+		battle.free_nodes()
+	battle = Battle.new(LEVEL, _world, sounds)
+	var p := battle.player
+	p.hurt.connect(func(n: int) -> void:
+		hud.pain(n)
+		sounds.play("hurt"))
+	p.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))
+	p.stepped.connect(func() -> void: sounds.play("step"))
+	battle.said.connect(hud.say)
+	battle.shook.connect(func(k: float) -> void: _shake = maxf(_shake, k))
+	hud.setup(battle)
+	hud.say(battle.level.title, 3.5)
+	_over_for = 0.0
+
+
+func over() -> bool:
+	return battle.finished or not battle.player.alive
 
 
 # ---------- input ----------
@@ -117,24 +100,33 @@ func _input(e: InputEvent) -> void:
 	if not playing:
 		return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag:
-		if player.alive:
+		if not over():
 			touch.handle(e)
-		elif e is InputEventScreenTouch and e.pressed and _dead_for > 0.8:
+		elif e is InputEventScreenTouch and e.pressed and _over_for > 1.0:
 			begin()
 	elif e.device == InputEvent.DEVICE_ID_EMULATION:
 		return  # the mouse made from a touch
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_mouse_turn += e.relative.x * 0.0024 * sensitivity
 	elif e is InputEventMouseButton and e.pressed:
-		if not player.alive and _dead_for > 0.8:
-			begin()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			battle.arsenal.cycle(-1)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			battle.arsenal.cycle(1)
+		else:
+			if over() and _over_for > 1.0:
+				begin()
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE, KEY_P:
 				stop()
 			KEY_E, KEY_SPACE:
-				use()
+				battle.use()
+			KEY_1, KEY_2, KEY_3, KEY_4:
+				battle.arsenal.select_slot(e.physical_keycode - KEY_0)
+			KEY_Q:
+				battle.arsenal.cycle(1)
 			KEY_F11:
 				var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -172,7 +164,7 @@ func _walk_keys() -> Vector2:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
-	view.set_process(playing)
+	battle.view.set_process(playing)
 	if not playing:
 		return
 	var firing := touch.firing
@@ -191,140 +183,36 @@ func _process(dt: float) -> void:
 		stop()
 		return
 	if touch.take_use():
-		use()
+		battle.use()
+	if touch.take_swap():
+		battle.arsenal.cycle(1)
 	tick(dt, (_walk_keys() + touch.stick).limit_length(1.0), turn, firing, Input.is_physical_key_pressed(KEY_SHIFT))
 
 
 ## One step of the game; the checks call it without any input.
 func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false) -> void:
-	if player.alive:
-		player.angle = fposmod(player.angle + turn, TAU)
+	if over():
+		_over_for += dt
+		go = Vector2.ZERO
+		firing = false
+		touch.release_all()
 	else:
-		_dead_for += dt
-	var solids := []
-	for c in canisters:
-		solids.append([c.position, Canister.RADIUS, Canister.HEIGHT])
-	for n: Array in level.move(dt, [[player.pos, Player.RADIUS, Player.TALL]]):
-		sounds.play("mover_" + n[1], _far_to(n[0]))
-	player.tick(dt, go, slow, solids)
-	weapon.tick(dt)
-	if firing and player.alive and weapon.fire():
-		_shoot()
-	for c: Canister in canisters.duplicate():
-		if c.tick(dt, view):
-			_blow_up(c)
-	_tick_effects(dt)
+		battle.player.angle = fposmod(battle.player.angle + turn, TAU)
+	if not battle.finished:
+		battle.tick(dt, go, firing, slow)
 	_shake = maxf(0.0, _shake - dt * 2.2)
 	_place_camera()
 	hud.tick(dt)
 
 
-func use() -> void:
-	if player.alive and not level.use(player.pos, player.angle):
-		sounds.play("denied")
-
-
-func _far_to(m: Level.Mover) -> float:
-	var c := level.regions[m.region].cells[0]
-	return Vector2(c % level.w + 0.5, c / level.w + 0.5).distance_to(Vector2(player.pos.x, player.pos.z))
-
-
 func _place_camera() -> void:
-	var at := player.eye()
-	if not player.alive:
-		at.y = lerpf(at.y, player.pos.y + 0.3, clampf(_dead_for * 2.5, 0.0, 1.0))
+	var p := battle.player
+	var at := p.eye()
+	var dead := 0.0 if p.alive else _over_for
+	at.y = lerpf(at.y, p.pos.y + 0.3, clampf(dead * 2.5, 0.0, 1.0))
 	var s := _shake * _shake * 0.16
 	camera.position = at + Vector3(randf_range(-s, s), randf_range(-s, s), randf_range(-s, s)) * 0.6
-	camera.rotation = Vector3(0, -player.angle - PI / 2, 0.35 * clampf(_dead_for * 2.0, 0.0, 1.0))
-
-
-func _shoot() -> void:
-	sounds.play("pistol")
-	view.muzzle_flash(0.75)
-	var from := player.eye() - Vector3(0, 0.12, 0)
-	var f := player.forward()
-	var dir := Vector3(f.x, _find_height(from, f), f.y).normalized()
-	dir = dir.rotated(Vector3.UP, randf_range(-1, 1) * weapon.spread)
-	dir.y += randf_range(-1, 1) * weapon.spread * 0.6
-	dir = dir.normalized()
-	var wall := level.ray(from, dir, weapon.reach)
-	var t: float = wall.get("t", weapon.reach)
-	var target: Canister = null
-	for c in canisters:
-		var tc := c.ray_hit(from, dir)
-		if tc > 0.0 and tc < t:
-			t = tc
-			target = c
-	if target:
-		target.hit(weapon.roll_damage())
-		_puff(from + dir * (t - 0.05))
-	elif not wall.is_empty():
-		_puff(wall["pos"] + wall["normal"] * 0.06)
-		if randf() < 0.4:
-			sounds.play("ricochet", t)
-
-
-## There is no looking up or down: a shot finds the height of what is ahead.
-func _find_height(from: Vector3, f: Vector2) -> float:
-	var best := INF
-	var slope := 0.0
-	for c in canisters:
-		var d := Vector2(c.position.x - from.x, c.position.z - from.z)
-		var ahead := d.dot(f)
-		if ahead < 0.3 or ahead > best or absf(d.cross(f)) > Canister.RADIUS + ahead * AIM:
-			continue
-		for part: float in [0.5, 0.88]:  # the middle, or the top above a ledge
-			var mark := c.position + Vector3(0, Canister.HEIGHT * part, 0)
-			var up := (mark.y - from.y) / ahead
-			if absf(up) < 0.75 and level.sees(from, mark):
-				best = ahead
-				slope = up
-				break
-	return slope
-
-
-func _blow_up(c: Canister) -> void:
-	canisters.erase(c)
-	var mid := c.position + Vector3(0, 0.6, 0)
-	c.queue_free()
-	var far := mid.distance_to(player.pos + Vector3(0, 0.9, 0))
-	sounds.play("boom", far * 0.6)
-	_effect("res://assets/sprites/explosion.png", 6, mid, 1.5, 0.075)
-	view.flash(mid, 9.0, Color(1.9, 1.05, 0.45), 0.5)
-	_shake = maxf(_shake, 1.0 - far / 14.0)
-	for other in canisters:
-		var d := other.position.distance_to(c.position)
-		if d < Canister.BLAST and level.sees(mid, other.position + Vector3(0, 0.6, 0)):
-			other.hit(Canister.POWER * (1.0 - d / Canister.BLAST), 0.06 + d * 0.06)
-	if far < Canister.BLAST and level.sees(mid, player.pos + Vector3(0, 0.9, 0)):
-		var k := 1.0 - far / Canister.BLAST
-		player.damage(Canister.POWER * k)
-		var away := Vector2(player.pos.x - mid.x, player.pos.z - mid.z).normalized()
-		player.vel += away * 16.0 * k
-
-
-func _puff(at: Vector3) -> void:
-	_effect("res://assets/sprites/puff.png", 4, at, 0.8, 0.055)
-
-
-func _effect(path: String, frames: int, at: Vector3, zoom: float, each: float) -> void:
-	var b := Billboard.new().setup(path, frames, zoom, true).glowing(1.0)
-	b.position = at
-	_world.add_child(b)
-	_effects.append([b, 0.0, each])
-
-
-func _tick_effects(dt: float) -> void:
-	for e: Array in _effects:
-		var b: Billboard = e[0]
-		e[1] += dt
-		var i := int(float(e[1]) / float(e[2]))
-		if i >= b.frames:
-			b.queue_free()
-		else:
-			b.show_frame(i)
-			b.lit(view.light_at(b.position), view.muzzle())
-	_effects = _effects.filter(func(e: Array) -> bool: return not (e[0] as Node).is_queued_for_deletion())
+	camera.rotation = Vector3(0, -p.angle - PI / 2, 0.35 * clampf(dead * 2.0, 0.0, 1.0))
 
 
 # ---------- settings ----------
@@ -344,26 +232,54 @@ func _save() -> void:
 # ---------- checks ----------
 
 func _take_shots(dir: String) -> void:
+	playing = false
+	for i in 4:
+		await get_tree().process_frame
+	var p := battle.player
+	for w: String in ["shotgun", "rifle", "lance"]:
+		battle.arsenal.take_weapon(w)
+	for a: String in battle.arsenal.ammo:
+		battle.arsenal.ammo[a] = 40
+	var n := 0
 	for id: String in VIEWS:
 		var v: Array = VIEWS[id]
-		player.pos = Vector3(v[0], 0, v[1])
-		player.pos.y = level.floor_h[level.cell(player.pos.x, player.pos.z)]
-		player.angle = deg_to_rad(v[2])
-		player.hp = 100.0
-		for i in 8:
-			await get_tree().process_frame
+		p.pos = Vector3(v[0], 0, v[1])
+		p.pos.y = battle.level.floor_h[battle.level.cell(p.pos.x, p.pos.z)]
+		p.angle = deg_to_rad(v[2])
+		battle.arsenal.select_slot(1 + n % 4)
+		n += 1
+		for i in 25:
+			p.hp = 100.0
+			p.vel = Vector2.ZERO
+			tick(0.016, Vector2.ZERO, 0.0, false)
+		hud.pain(-99)
+		hud.queue_redraw()
 		await _shot(dir, id)
-	player.pos = Vector3(25.5, 0, 29.8)
-	player.angle = 0.0
-	for i in 90:
-		if weapon.fire() and canisters.size() > 11:
-			_shoot()
-		await get_tree().process_frame
-		if canisters.size() < 12:
-			break
-	for i in 12:
-		await get_tree().process_frame
-	await _shot(dir, "blast")
+	for e in battle.enemies:
+		e.queue_free()
+	battle.enemies.clear()
+	for slot: int in [1, 2, 3, 4]:  # one of each monster against each weapon
+		battle.arsenal.select_slot(slot)
+		p.pos = Vector3(25.5, battle.level.floor_h[battle.level.cell(25.5, 37.5)], 37.5)
+		p.angle = PI / 2
+		for i in 4:
+			var id: String = ["crawler", "hunter", "shooter", "brute"][i]
+			var e := Enemy.make(id, Vector3(22.8 + i * 1.8, p.pos.y, 42.0 + i % 2), -90.0, battle)
+			e.hp = 900.0
+			battle.enemies.append(e)
+			_world.add_child(e)
+		for i in 60:
+			p.hp = 100.0
+			tick(0.016, Vector2.ZERO, 0.0, i > 45)
+			if i > 45 and battle.arsenal.current.frame() == 1:
+				break
+		await _shot(dir, "fight%d" % slot)
+		for i in 4:
+			battle.enemies.pop_back().queue_free()
+	battle.finished = true
+	for i in 70:
+		tick(0.016, Vector2.ZERO, 0.0, false)
+	await _shot(dir, "finish")
 	get_tree().quit()
 
 
