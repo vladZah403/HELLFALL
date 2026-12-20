@@ -1,7 +1,7 @@
 # HELLFALL
 
 A fast first-person shooter in the spirit of the nineties, made with Godot 4.6.
-All levels, art and sounds are original.
+All levels, art and sounds are original, except the shotgun model (see below).
 
 **Status:** prototype, stage 5: a short campaign for the PC. Three levels (the
 loading dock, the laboratories, the foundry) with their own look and music, a
@@ -47,3 +47,8 @@ target by itself.
   for the phone controls)
 
 The font is Press Start 2P (SIL Open Font License, see `assets/fonts`).
+The shotgun is drawn from "LowPoly Shotguns Pixel Texture" by Juan Villegas
+(https://juan-villegas.itch.io/lowpoly-shotguns-pixel-texture, see
+`assets/models/CREDITS.md`): `godot --path . -s res://tools/render_gun.gd`
+renders it, then `python tools/make_weapons.py shotgun gun_shotgun` adds the
+hand. Everything else is original.

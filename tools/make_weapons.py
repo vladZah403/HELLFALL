@@ -1,6 +1,7 @@
 """Sculpts and draws the weapons in hand and everything that lies on the floor:
 python tools/make_weapons.py [name ...]
 """
+import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -13,6 +14,7 @@ from clay import Clay, turn  # noqa: E402
 from make_art import blob, outline, sheet  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent / "assets"
+MODELS = Path(__file__).resolve().parent / "models"  # pictures drawn from models by render_gun.gd
 GUN = "08090b 191d21 2c3237 434c52 5f6a71 828f95 a9b5b8"
 MATS = {"gun": GUN, "dark": "050506 0e1012 1a1d20 2a2e32 3e4449", "glove": "120b08 2a1c15 44301f 5f4631 7c6045 9b7c5c",
         "sleeve": "0c0e0a 1d2119 31372b 474f3f 5f6954", "brass": "2c1a06 5f3c0e 96661a c8942a f0c860",
@@ -82,6 +84,22 @@ def shotgun(kick, pump, hot):
     fingers(c, (-0.08, y - 0.05, z + slide + 0.0), -1, 0.03, 0.0165, 0.0)
     c.limb((0, y - 0.03, z + 0.36), (0.05, y - 0.13, z + 0.5), 0.034, 0.044, "wood", "hard")
     arm(c, (0.046, y - 0.092, z + 0.39), (0.2, y - 0.3, z + 0.6), 1)
+    return c
+
+
+def shotgun_hands(i, over):
+    """The left hand on the pump of the model's frame i: the arm under the gun, or the fingers over it."""
+    f = json.loads((MODELS / "shotgun_hands.json").read_text())["frames"][i]
+    palm, side, along = (np.array(f[k], float) for k in ("palm", "side", "along"))
+    c = Clay(MATS)
+    if over:
+        for k in range(4):  # from under the pump up its side
+            a = palm + along * (k - 1.5) * 0.03
+            b = side + along * (k - 1.5) * 0.03
+            c.limb(a + (b - a) * 0.45, a + (b - a) * 0.8, 0.013, 0.012, "glove", "hard")
+    else:
+        arm(c, palm, palm + np.array([-0.17, -0.3, 0.3]), -1)
+        c.limb(palm, palm + (side - palm) * 0.35, 0.03, 0.03, "glove")
     return c
 
 
@@ -172,8 +190,9 @@ COLD = ["ffffff", "c8ffff", "4fdcec", "1a8aa8"]
 # name: figure, size, where the muzzle is in the picture, its colours, frames: (kick, pump, hot, flash)
 HELD = {
     "pistol": (pistol, (120, 104), (60, 20), FIRE, [(0, 0, 0, 0), (1, 0, 1, 15), (1.6, 0, 1, 9), (0.6, 0, 0, 0)]),
-    "shotgun": (shotgun, (144, 104), (72, 24), FIRE,
-                [(0, 0, 0, 0), (1.4, 0, 1, 24), (2.4, 0, 1, 15), (1.2, 0.4, 0, 0), (0.6, 1, 0, 0), (0.2, 0.4, 0, 0)]),
+    # the gun itself comes from tools/models (render_gun.gd draws the same frames), the arm from shotgun_hands
+    "shotgun": (shotgun, (144, 104), (72, 21), FIRE, [(0, 0, 0, 0), (1.4, 0, 1, 24), (2.4, 0, 1, 15), (1.4, 0.15, 0, 0),
+                                                       (0.8, 0.55, 0, 0), (0.5, 1, 0, 0), (0.3, 0.6, 0, 0), (0.1, 0.15, 0, 0)]),
     "rifle": (rifle, (144, 104), (72, 21), FIRE, [(0, 0, 0, 0), (0.5, 0, 1, 14), (0.9, 0, 1, 10)]),
     "lance": (lance, (144, 104), (72, 24), COLD, [(0, 0, 0, 0), (0.8, 0, 1, 22), (1.6, 0, 1, 14), (0.8, 0, 2, 0), (0.2, 0, 2, 0)]),
     "launcher": (launcher, (144, 104), (72, 13), FIRE, [(0, 0, 0, 0), (1.6, 0, 1, 19), (2.8, 0, 1, 12), (1.6, 0.35, 0, 0), (0.7, 0.75, 0, 0)]),
@@ -184,7 +203,13 @@ def held(job):
     name, i = job
     f, (w, h), muzzle, colors, frames = HELD[name]
     kick, pump, hot, flash = frames[i]
-    gun = outline(f(kick, pump, hot).in_hand(w, h, shift=(0, -0.006 * kick, 0.035 * kick)))
+    if name == "shotgun":
+        gun = shotgun_hands(i, False).in_hand(w, h)
+        gun.alpha_composite(Image.open(MODELS / "shotgun_gun.png").convert("RGBA").crop((i * w, 0, i * w + w, h)))
+        gun.alpha_composite(shotgun_hands(i, True).in_hand(w, h))
+        gun = outline(gun)
+    else:
+        gun = outline(f(kick, pump, hot).in_hand(w, h, shift=(0, -0.006 * kick, 0.035 * kick)))
     img = Image.new("RGBA", (w, h))
     if flash:
         fire = blob(56, flash, 20 + i, colors, 0, 0.9)
@@ -297,6 +322,8 @@ def thing(name):
     if name in THINGS:
         f, (w, h) = THINGS[name]
         return name, outline(f().stand(w, h, 48.0, 18.0, foot=2, pitch=16))
+    if name == "gun_shotgun":
+        return name, outline(Image.open(MODELS / "gun_shotgun_side.png").convert("RGBA"))
     return name, outline(side_view(HELD[name[4:]][0]))
 
 
