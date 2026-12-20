@@ -40,6 +40,7 @@ var _charges: Array = []  # [Billboard, velocity, age, weapon]
 var _effects: Array = []  # [Billboard, age, seconds per frame]
 var _waves: Array = []  # [middle, radius, speed, damage, until the next sparks]
 var _later: Array = []  # blasts to come: [seconds, where]
+var free_aim := false  # the mouse aims up and down; otherwise a shot finds the height itself
 var _aimed := INF  # how far away the last shot found something
 var _marks: Array = []  # checkpoints not reached yet: [where, angle]
 
@@ -140,6 +141,7 @@ func _take_up(d: Dictionary) -> void:
 	_marks = d["marks"].duplicate()
 	player.pos = d["at"]
 	player.angle = d["angle"]
+	player.pitch = 0.0
 	time = d["time"]
 	secrets = d["secrets"]
 	for k: String in d["keys"]:
@@ -302,10 +304,16 @@ func _shoot(w: Weapon) -> void:
 	for e in enemies:
 		if e.state == Enemy.SLEEP and not e.waits and e.paths().steps_from(e.position) < w.noise:
 			e.wake()
-	var from := player.eye() - Vector3(0, 0.12, 0)
+	var from := player.eye() if free_aim else player.eye() - Vector3(0, 0.12, 0)
 	var f := player.forward()
 	if w.lobs:
 		_lob(w, from, f)
+		return
+	if free_aim:  # exactly where the crosshair is
+		var look := player.view()
+		for i in w.pellets:
+			var off := Vector3(randf_range(-1, 1) * w.spread, randf_range(-1, 1) * w.spread * 0.6, -1.0)
+			_trace(w, from, (look * off).normalized())
 		return
 	var aim := Vector3(f.x, _find_height(from, f), f.y).normalized()
 	for i in w.pellets:
@@ -351,7 +359,7 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 			sounds.play("ricochet", end)
 
 
-## There is no looking up or down: a shot finds the height of what is ahead.
+## Without the mouse there is no looking up or down: a shot finds the height of what is ahead.
 func _find_height(from: Vector3, f: Vector2) -> float:
 	var best := INF
 	var slope := 0.0
@@ -373,15 +381,19 @@ func _find_height(from: Vector3, f: Vector2) -> float:
 
 
 ## A charge flies in an arc to what is ahead, or lands some ten metres away.
+## With the mouse it leaves along the crosshair, a little upwards.
 func _lob(w: Weapon, from: Vector3, f: Vector2) -> void:
-	var up := _find_height(from, f) * LOB
-	up = up + 0.5 * FALL * minf(_aimed, 20.0) / LOB if _aimed < INF else 3.0
+	var v := player.view() * Vector3(0, 0, -LOB) + Vector3(0, 3.0, 0)
+	if not free_aim:
+		var up := _find_height(from, f) * LOB
+		up = up + 0.5 * FALL * minf(_aimed, 20.0) / LOB if _aimed < INF else 3.0
+		v = Vector3(f.x * LOB, up, f.y * LOB)
 	var ahead := Vector3(f.x, 0, f.y)
 	var out := level.ray(from, ahead, 0.5)
 	var b := Billboard.new().setup("res://assets/sprites/charge.png", 2, 32.0 / 48.0, true).glowing(0.8)
 	b.position = from + ahead * maxf(0.0, float(out.get("t", 0.5)) - 0.08) - Vector3(0, 0.1, 0)
 	_world.add_child(b)
-	_charges.append([b, ahead * LOB + Vector3(0, up, 0), 0.0, w])
+	_charges.append([b, v, 0.0, w])
 
 
 func _tick_charges(dt: float) -> void:

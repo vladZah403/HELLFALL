@@ -13,10 +13,12 @@ const STEP := 0.56  # the highest step taken without a lift
 const SPEED := 7.6
 const SLOW := 4.0
 const GRAVITY := 22.0
+const LOOK := 1.25  # how far up or down the mouse can look
 
 var level: Level
 var pos := Vector3.ZERO
 var angle := 0.0  # 0 looks along +x, grows clockwise seen from above
+var pitch := 0.0  # up is more; only the mouse moves it
 var vel := Vector2.ZERO
 var fall := 0.0
 var on_floor := true
@@ -36,6 +38,7 @@ func spawn(l: Level) -> void:
 	level = l
 	pos = l.start
 	angle = l.start_angle
+	pitch = 0.0
 	vel = Vector2.ZERO
 	fall = 0.0
 	hp = 100.0
@@ -47,6 +50,11 @@ func spawn(l: Level) -> void:
 
 func forward() -> Vector2:
 	return Vector2(cos(angle), sin(angle))
+
+
+## Where the eyes look: -z is straight ahead, as for the camera.
+func view() -> Basis:
+	return Basis.from_euler(Vector3(pitch, -angle - PI / 2, 0))
 
 
 ## `go`: x to the right, y ahead, length up to 1.

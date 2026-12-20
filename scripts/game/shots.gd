@@ -31,6 +31,7 @@ func take(game: Variant, to: String) -> void:
 	g.hud.visible = true
 	_arm()
 	await _views(VIEWS[id])
+	await _looks(VIEWS[id].values()[1])
 	match id:
 		"dock":
 			await _dock()
@@ -88,6 +89,17 @@ func _views(views: Dictionary) -> void:
 		await _shot(id)
 
 
+## The mouse looks up and down.
+func _looks(v: Array) -> void:
+	_stand(v[0], v[1], v[2])
+	for look: Array in [[0.9, "look_up"], [-0.9, "look_down"]]:
+		g.battle.player.pitch = look[0]
+		_run(3)
+		_calm()
+		await _shot(look[1])
+	g.battle.player.pitch = 0.0
+
+
 func _calm() -> void:
 	g.hud.pain(-99)
 	g.hud.queue_redraw()
@@ -142,6 +154,10 @@ func _lab() -> void:
 		g.battle.enemies[i]._rest = 9.0
 	_calm()
 	await _shot("moths")
+	g.battle.player.pitch = 0.3
+	_run(1)
+	await _shot("moths_up")
+	g.battle.player.pitch = 0.0
 	var first: Flyer = g.battle.enemies[0]
 	first.position = Vector3(25.0, 1.9, 30.2)
 	first._set_state(Enemy.WIND)

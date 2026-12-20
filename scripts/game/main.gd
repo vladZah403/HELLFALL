@@ -25,6 +25,8 @@ var _shots: Shots
 var _frame := SubViewportContainer.new()
 var _world := SubViewport.new()
 var _mouse_turn := 0.0
+var _mouse_tilt := 0.0
+var mouse_aim := false  # the mouse has moved the view: shots go where the crosshair is
 var _shake := 0.0
 var _over_for := 0.0  # since the player died or got out
 var _done := false  # the end of the level is written down
@@ -183,6 +185,9 @@ func _input(e: InputEvent) -> void:
 			sounds.play("click")
 		return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		if mouse_aim:
+			mouse_aim = false
+			battle.player.pitch = 0.0
 		if not over():
 			touch.handle(e)
 		elif e is InputEventScreenTouch and e.pressed and _over_for > 1.0:
@@ -191,6 +196,8 @@ func _input(e: InputEvent) -> void:
 		return  # the mouse made from a touch
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_mouse_turn += e.relative.x * 0.0024 * float(menu.values["turn"])
+		_mouse_tilt -= e.relative.y * 0.0024 * float(menu.values["turn"])
+		mouse_aim = true
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			battle.arsenal.cycle(-1)
@@ -268,6 +275,7 @@ func _process(dt: float) -> void:
 		return
 	if map.visible:
 		_mouse_turn = 0.0
+		_mouse_tilt = 0.0
 		return
 	var firing := touch.firing
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -280,7 +288,10 @@ func _process(dt: float) -> void:
 		keys += 1.0
 	touch.sensitivity = menu.values["turn"]
 	var turn := _mouse_turn + touch.take_turn() + keys * 2.6 * dt
+	var tilt := _mouse_tilt
 	_mouse_turn = 0.0
+	_mouse_tilt = 0.0
+	battle.free_aim = mouse_aim
 	if touch.take_pause():
 		stop()
 		return
@@ -291,11 +302,11 @@ func _process(dt: float) -> void:
 		battle.use()
 	if touch.take_swap():
 		battle.arsenal.cycle(1)
-	tick(dt, (_walk_keys() + touch.stick).limit_length(1.0), turn, firing, Input.is_physical_key_pressed(KEY_SHIFT))
+	tick(dt, (_walk_keys() + touch.stick).limit_length(1.0), turn, firing, Input.is_physical_key_pressed(KEY_SHIFT), tilt)
 
 
 ## One step of the game; the checks call it without any input.
-func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false) -> void:
+func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt := 0.0) -> void:
 	if over():
 		_over_for += dt
 		go = Vector2.ZERO
@@ -303,6 +314,7 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false) -> v
 		touch.release_all()
 	else:
 		battle.player.angle = fposmod(battle.player.angle + turn, TAU)
+		battle.player.pitch = clampf(battle.player.pitch + tilt, -Player.LOOK, Player.LOOK)
 	if not battle.finished:
 		battle.tick(dt, go, firing, slow)
 	if battle.finished and not _done:
@@ -320,7 +332,8 @@ func _place_camera() -> void:
 	at.y = lerpf(at.y, p.pos.y + 0.3, clampf(dead * 2.5, 0.0, 1.0))
 	var s := _shake * _shake * 0.16
 	camera.position = at + Vector3(randf_range(-s, s), randf_range(-s, s), randf_range(-s, s)) * 0.6
-	camera.rotation = Vector3(0, -p.angle - PI / 2, 0.35 * clampf(dead * 2.0, 0.0, 1.0))
+	var fall := clampf(dead * 2.0, 0.0, 1.0)
+	camera.rotation = Vector3(p.pitch * (1.0 - fall), -p.angle - PI / 2, 0.35 * fall)
 
 
 # ---------- settings ----------

@@ -36,6 +36,7 @@ func _initialize() -> void:
 		_switches()
 		_campaign()
 		_launcher()
+		_aim()
 		_map()
 	if not args.has("--part=1"):
 		_monsters()
@@ -603,6 +604,43 @@ func _launcher() -> void:
 				var r := b.level.region_at(at)
 				out += 1 if r == null or at.y < b.level.floor_h[b.level.cell(at.x, at.z)] - 0.01 else 0
 	check(out == 0, "60 charges thrown about never leave the rooms: %d" % out)
+
+
+func _aim() -> void:
+	g.level_no = 0
+	fresh(20.0, 28.0, 0)
+	b.free_aim = true
+	_hold("rifle")
+	var hits := []
+	for pitch: float in [0.0, 0.5, -0.5]:  # one standing 8 m ahead
+		var e := add("shooter", 28.0, 28.0, 180)
+		e.speed = 0.0
+		p.pitch = pitch
+		b.arsenal.current._since = 9.0
+		g.tick(DT, Vector2.ZERO, 0.0, true)
+		hits.append(e.hp < 55.0)
+		b.enemies.erase(e)
+		e.queue_free()
+	check(hits == [true, false, false], "with the mouse a shot goes where it looks, ahead, above, below: %s" % [hits])
+	var cam: Camera3D = g.camera
+	var look := -cam.global_transform.basis.z
+	check(look.angle_to(p.view() * Vector3(0, 0, -1)) < 0.02 and absf(look.y - sin(-0.5)) < 0.02, "the camera looks where the shots go")
+	g.tick(DT, Vector2.ZERO, 0.0, false, false, 9.0)
+	check(is_equal_approx(p.pitch, Player.LOOK), "and no further up than %.2f" % Player.LOOK)
+	var m := add("moth", 25.0, 28.0, 180)  # one high above, 5 m ahead
+	m.speed = 0.0
+	m.position.y = 3.2
+	p.pitch = atan2(m.position.y + m.height * 0.5 - p.eye().y, 5.0)
+	b.arsenal.current._since = 9.0
+	g.tick(DT, Vector2.ZERO, 0.0, true)
+	check(m.hp < 40.0, "a moth above is hit when the crosshair is on it: hp %.0f" % m.hp)
+	_hold("launcher")
+	p.pitch = 0.0
+	run(0.04, true)
+	run(0.3)
+	var c: Billboard = b._charges[0][0] if not b._charges.is_empty() else null
+	check(c != null and c.position.x > 23.0 and c.position.y > p.pos.y + 0.8, "a charge flies ahead in an arc: %s" % [c.position if c else null])
+	b.free_aim = false
 
 
 func _map() -> void:

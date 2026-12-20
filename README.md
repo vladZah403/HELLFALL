@@ -15,7 +15,7 @@ levels and at checkpoints.
 | | Keyboard and mouse | Phone |
 |---|---|---|
 | Walk | WASD | left half of the screen |
-| Turn | mouse, left and right arrows | right half of the screen |
+| Look and aim | mouse (also up and down), left and right arrows | right half of the screen |
 | Fire | left button, Ctrl | red button (drag it to turn while firing) |
 | Choose a weapon | 1 to 5, wheel, Q | button with two arrows |
 | Open a door, call a lift, pull a switch | E, Space | door button |
@@ -24,7 +24,9 @@ levels and at checkpoints.
 | Pause | Esc, P | top right corner |
 | Full screen | F11 | |
 
-There is no looking up and down: shots find the height of the target.
+With the mouse a shot goes exactly where the crosshair is. With the arrow keys
+or on a phone there is no looking up and down: a shot finds the height of the
+target by itself.
 
 ## Development
 
