@@ -79,7 +79,8 @@ func _draw_gun(top: float) -> void:
 	var f := weapon.frame()
 	var w := _gun.get_width() / 4
 	var h := _gun.get_height()
-	var zoom := float(k) * 1.25
+	# the sight stays below the crosshair on a low screen too
+	var zoom := minf(k * 1.25, (top - size.y / 2 - 6 * k) / (h - 16))
 	var at := Vector2(size.x / 2 - w * zoom / 2, top - h * zoom + 16 * zoom) + player.sway() * k
 	if f == 1 or f == 2:
 		at.y += 3 * k
