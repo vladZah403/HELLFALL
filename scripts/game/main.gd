@@ -204,6 +204,7 @@ func _walk_keys() -> Vector2:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
+	touch.modulate.a = 0.0 if menu.visible else 1.0
 	battle.view.set_process(playing or menu.page in ["main", "skill", "options"])
 	music.follow(playing and battle.in_danger(), dt)
 	if not playing:
