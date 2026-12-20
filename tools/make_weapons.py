@@ -175,8 +175,8 @@ def medkit(big):
     return c
 
 
-def armor():
-    c = Clay({"plate": "0c1618 1c3438 2f585e 4a838a 74b0b4 aadcdc", "dark": "08090a 16191b 2a2f32", "glow": ("glow", "2fc0cc 9af6f6")})
+def armor(plate="0c1618 1c3438 2f585e 4a838a 74b0b4 aadcdc"):
+    c = Clay({"plate": plate, "dark": "08090a 16191b 2a2f32", "glow": ("glow", "2fc0cc 9af6f6")})
     c.box((0, 0.24, 0), (0.2, 0.22, 0.1), "plate", edge=0.07)
     c.box((0, 0.1, 0), (0.21, 0.025, 0.11), "dark", edge=0.02)
     for s in (-1, 1):
@@ -232,6 +232,7 @@ def lying(figure):
 
 
 THINGS = {"medkit_small": (lambda: medkit(False), (32, 24)), "medkit": (lambda: medkit(True), (36, 28)), "armor": (armor, (40, 34)),
+          "armor_big": (lambda: armor("1c0c06 4a2410 8a4a18 c07a24 e8a83c ffdc80"), (40, 34)),
           "shells": (shells, (32, 22)), "bullets": (bullets, (28, 24)), "cells": (cell, (20, 28)),
           "key_red": (lambda: key("red"), (24, 30)), "key_blue": (lambda: key("blue"), (24, 30))}
 

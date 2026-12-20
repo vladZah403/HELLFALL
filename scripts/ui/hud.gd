@@ -104,16 +104,17 @@ func _draw_gun(top: float) -> void:
 
 func _draw_results() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.02, 0.02, 0.8))
-	var y := size.y * 0.2
+	var y := size.y * 0.14
 	_text("СЕКТОР ЗАЧИЩЕН", Vector2(size.x / 2, y), 2, Color("7dffb0"), 0)
 	var t := int(battle.time)
 	var rows := [["ПРОТИВНИКИ", "%d/%d" % [battle.kills, battle.enemies.size()]],
-			["СЕКРЕТЫ", "%d/%d" % [battle.secrets, battle.all_secrets]], ["ВРЕМЯ", "%d:%02d" % [t / 60, t % 60]]]
+			["СЕКРЕТЫ", "%d/%d" % [battle.secrets, battle.all_secrets]], ["ВРЕМЯ", "%d:%02d" % [t / 60, t % 60]],
+			["СЛОЖНОСТЬ", Battle.SKILLS[battle.skill]]]
 	for i in rows.size():
 		y += 24 * k
 		_text(rows[i][0], Vector2(size.x / 2 - 84 * k, y + 14 * k), 1, INK, 1)
 		_text(rows[i][1], Vector2(size.x / 2 + 40 * k, y + 14 * k), 1, Color("f0b64a"), 1)
-	_text("нажми, чтобы сыграть ещё", Vector2(size.x / 2, y + 50 * k), 1, INK, 0)
+	_text("нажми, чтобы вернуться в меню", Vector2(size.x / 2, y + 50 * k), 1, INK, 0)
 
 
 func _draw_panel(top: float) -> void:

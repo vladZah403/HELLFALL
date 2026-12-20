@@ -164,7 +164,7 @@ func _wall(faces: Dictionary, c: int, n: int, d: int) -> void:
 		if m and m.door:  # one picture for the whole door, the wall goes on above it
 			var top := minf(m.far, hi)
 			_strip(faces, _tex(n, "header", wall), c, d, from, top, ce, _edge(m.region, d), m.far - m.home)
-			_strip(faces, _tex(n, "header", wall) if m.secret else wall, c, d, maxf(top, lo), hi, 0.0)
+			_strip(faces, _tex(n, "header", wall) if m.secret or m.trap != "" else wall, c, d, maxf(top, lo), hi, 0.0)
 		else:
 			_strip(faces, _tex(n, "header", wall), c, d, from, hi, 0.0)
 

@@ -7,6 +7,8 @@ signal said(text: String, seconds: float)
 signal shook(power: float)
 
 const AIM := 0.075  # how far beside the crosshair a shot still finds its height
+const SKILLS := ["НОВОБРАНЕЦ", "БОЕЦ", "ВЕТЕРАН"]
+const HURTS := [0.6, 1.0, 1.25]  # how much of a blow the player feels
 const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
 
 var level: Level
@@ -23,13 +25,15 @@ var secrets := 0
 var all_secrets := 0
 var time := 0.0
 var finished := false
+var skill := 1
 
 var _world: Node
-var _bolts: Array = []  # [Billboard, direction, speed, damage, age]
+var _bolts: Array = []  # [Billboard, direction, speed, damage, age, who fired]
 var _effects: Array = []  # [Billboard, age, seconds per frame]
 
 
-func _init(path: String, world: Node, s: Sounds) -> void:
+func _init(path: String, world: Node, s: Sounds, how_hard := 1) -> void:
+	skill = how_hard
 	level = Level.load_file(path)
 	flow = Flow.new(level)
 	sounds = s
@@ -37,15 +41,18 @@ func _init(path: String, world: Node, s: Sounds) -> void:
 	world.add_child(view)
 	view.setup(level)
 	player.spawn(level)
+	player.toughness = HURTS[skill]
 	for m in level.movers:
 		all_secrets += 1 if m.secret else 0
 	for t: Array in level.things:
+		if t[-1] is String and t.size() > 1 and not str(skill + 1) in t[-1]:
+			continue  # "23" at the end: only for the second and third skill
 		var at := Vector3(float(t[1]), 0, float(t[2]))
 		at.y = level.floor_h[level.cell(at.x, at.z)]
 		if t[0] == "canister":
 			canisters.append(Canister.new().place(at))
 			world.add_child(canisters[-1])
-		elif t.size() > 3:
+		elif Enemy.knows(t[0]):
 			enemies.append(Enemy.make(t[0], at, float(t[3]), self))
 			world.add_child(enemies[-1])
 		else:
@@ -121,7 +128,7 @@ func use() -> void:
 	if m and m.key != "" and not m.key in arsenal.keys:
 		sounds.play("locked")
 		said.emit("НУЖНА %s КАРТА" % KEY_NAMES[m.key], 2.0)
-	elif not m or not level.launch(m):
+	elif not m or m.trap != "" or not level.launch(m):
 		sounds.play("denied")
 	elif m.secret and not m.found:
 		m.found = true
@@ -137,8 +144,30 @@ func _tick_pickups(dt: float) -> void:
 		if player.alive and Vector2(d.x, d.z).length() < 0.85 and absf(d.y) < 1.2 and p.give(player, arsenal):
 			sounds.play("key" if p.data.has("key") or p.data.has("weapon") else "pickup")
 			said.emit(p.data["say"], 1.8)
+			_spring(p.id)
 			pickups.erase(p)
 			p.queue_free()
+
+
+## Taking a thing can open walls with monsters behind them.
+func _spring(id: String) -> void:
+	for m in level.movers:
+		if m.trap != id or m.state != Level.Mover.REST:
+			continue
+		level.launch(m)
+		sounds.play("alarm")
+		shook.emit(0.35)
+		var here := level.region_at(player.pos)
+		if here and here.fx != "strobe":
+			here.fx = "strobe"
+		for e in enemies:
+			if e.state == Enemy.SLEEP and e.position.distance_to(_middle(m)) < 7.0:
+				e.wake()
+
+
+## Somebody awake and after the player: the music follows this.
+func in_danger() -> bool:
+	return player.alive and enemies.any(func(e: Enemy) -> bool: return e.awake() and far(e.position) < 26.0)
 
 
 # ---------- the player's shots ----------
@@ -229,14 +258,14 @@ func enemy_died(e: Enemy) -> void:
 
 
 func enemy_fires(e: Enemy) -> void:
-	var to := player.pos + Vector3(0, 1.0, 0)
+	var to := e.foe.chest() if e.foe else player.pos + Vector3(0, 1.0, 0)
 	var from := e.position + Vector3(0, e.height * 0.7, 0)
 	var dir := (to - from).normalized()
 	from += dir * 0.5
 	var b := Billboard.new().setup("res://assets/sprites/bolt.png", 2, 0.75, true).glowing(1.0)
 	b.position = from
 	_world.add_child(b)
-	_bolts.append([b, dir, float(e.def["bolt"]), float(e.def["damage"]), 0.0])
+	_bolts.append([b, dir, float(e.def["bolt"]), float(e.def["damage"]), 0.0, e])
 	view.flash(from, 4.0, Color(0.3, 0.9, 1.0), 0.18)
 	sounds.play("bolt", far(from) * 0.7)
 
@@ -256,11 +285,16 @@ func _tick_bolts(dt: float) -> void:
 		if not gone and player.alive and Vector2(d.x, d.z).length() < Player.RADIUS + 0.18 and d.y > -0.1 and d.y < Player.TALL + 0.1:
 			player.damage(float(b[3]) * randf_range(0.8, 1.2))
 			gone = true
-		for c in canisters:
-			var e := s.position - c.position
-			if not gone and Vector2(e.x, e.z).length() < c.radius + 0.12 and e.y > 0.0 and e.y < c.height:
-				c.hit(float(b[3]))
-				gone = true
+		for t in _targets():
+			var e := s.position - t.position
+			if gone or t == b[5] or Vector2(e.x, e.z).length() > t.radius + 0.12 or e.y < 0.0 or e.y > t.height:
+				continue
+			gone = true
+			if t is Canister:
+				t.hit(float(b[3]))
+			elif (t as Enemy).id != (b[5] as Enemy).id:  # its own kind does not mind
+				(t as Enemy).provoke(b[5])
+				t.hit(float(b[3]) * 1.5)
 		if gone:
 			_effect("spark", 4, s.position - dir * 0.1, 0.9, 0.05)
 			_bolts.erase(b)

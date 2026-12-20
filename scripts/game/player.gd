@@ -23,6 +23,7 @@ var on_floor := true
 var hp := 100.0
 var armor := 0.0
 var alive := true
+var toughness := 1.0  # times every blow
 
 var _lag := 0.0  # the eyes follow a step smoothly
 var _dip := 0.0  # the knees bend after a fall
@@ -118,6 +119,7 @@ func _floor_hurts(dt: float) -> void:
 func damage(amount: float) -> void:
 	if not alive:
 		return
+	amount *= toughness
 	var kept := minf(armor, amount * 0.4)
 	armor -= kept
 	hp = maxf(0.0, hp - (amount - kept))

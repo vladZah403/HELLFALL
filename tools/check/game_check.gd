@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays the real scene without a window: weapons, monsters, blasts, cards,
 ## secrets, death and the way out.
-## godot --headless --path . -s res://tools/check/game_check.gd
+## godot --headless --path . -s res://tools/check/game_check.gd [-- --part=1 or 2]
 
 const DT := 1.0 / 60.0
 
@@ -23,12 +23,19 @@ func _initialize() -> void:
 	root.add_child(g)
 	await process_frame
 	g.playing = false  # only the steps below move the game
-	_canisters()
-	_weapons()
-	_monsters()
-	_cards_and_secrets()
-	_end()
-	_touch()
+	var args := OS.get_cmdline_user_args()
+	if not args.has("--part=2"):
+		_canisters()
+		_weapons()
+		_cards_and_secrets()
+		_trap()
+		_end()
+		_menu()
+		_touch()
+	if not args.has("--part=1"):
+		_monsters()
+		_quarrels()
+		_skills()
 	print("game_check: ", "OK" if bad == 0 else "%d FAILED" % bad)
 	g.free()
 	quit(1 if bad else 0)
@@ -128,6 +135,14 @@ func _monsters() -> void:
 		e.hit(5000.0)
 		run(1.0)
 		check(e.state == Enemy.DEAD and b.kills == 1, "%s dies" % id)
+	# right up against the player it can still be shot, and it does not stay inside them
+	fresh(2.5, 29.5, 135)
+	var pest := add("crawler", 2.55, 29.45, 0)
+	pest.wake()
+	run(0.5)
+	check(pest.position.distance_to(p.pos) > 0.6, "a monster does not stand inside the player: %.2f" % pest.position.distance_to(p.pos))
+	pest.position = p.pos + Vector3(0.05, 0, 0.05)
+	check(pest.ray_hit(p.eye(), Vector3(1, 0, 0)) > 0.0, "point-blank a shot still hits")
 	# asleep behind a wall, woken by the shot, opens the door and comes
 	fresh(4.0, 26.0, 0)
 	var e := add("hunter", 20.0, 26.0, 0)
@@ -181,17 +196,106 @@ func _cards_and_secrets() -> void:
 	b.use()
 	run(1.0)
 	check(red.pos > 2.5, "with the card the door opens")
-	check(b.all_secrets == 3, "3 secrets in the level: %d" % b.all_secrets)
-	for s: Array in [[5.9, 22.6, -90.0], [36.8, 28.0, 0.0], [48.0, 33.2, 90.0]]:
-		p.pos = Vector3(s[0], 0, s[1])
+	check(b.all_secrets == 4, "4 secrets in the level: %d" % b.all_secrets)
+	for s: Array in [[5.9, 22.6, -90.0], [36.8, 28.0, 0.0], [48.0, 33.2, 90.0], [28.0, 9.4, -90.0]]:
+		p.pos = Vector3(s[0], b.level.floor_h[b.level.cell(s[0], s[1])], s[1])
 		p.angle = deg_to_rad(s[2])
 		b.use()
 		run(0.1)
-	check(b.secrets == 3, "all three open: %d" % b.secrets)
+	check(b.secrets == 4, "all four open: %d" % b.secrets)
 	p.hp = 40.0
 	p.pos = Vector3(24.0, 3.2, 9.8)
 	run(0.1)
 	check(p.hp == 75.0, "a medkit heals: %.0f" % p.hp)
+
+
+func _trap() -> void:
+	fresh(14.5, 10.5, 180, true)
+	var doors := b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "key_red")
+	var inside := b.enemies.filter(func(e: Enemy) -> bool: return e.position.x < 9.0 or e.position.z < 7.0)
+	run(0.2)
+	b.use()
+	check(doors.size() == 2 and doors.all(func(m: Level.Mover) -> bool: return m.pos == m.home), "the trap waits: 2 walls")
+	check(inside.size() >= 3 and inside.all(func(e: Enemy) -> bool: return not e.awake()), "%d monsters asleep behind them" % inside.size())
+	p.pos = Vector3(11.0, 3.2, 10.5)
+	run(1.2)
+	check(doors.all(func(m: Level.Mover) -> bool: return m.pos > m.far - 0.1), "the red card opens both")
+	check(inside.all(func(e: Enemy) -> bool: return e.awake()), "and wakes everybody there")
+	fresh(25.5, 41.0, 90)
+	run(0.8, false, Vector2(0, 1))
+	var back := b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "armor_big")
+	run(1.0)
+	check(p.armor == 100.0 and back.size() == 2 and back.all(func(m: Level.Mover) -> bool: return m.pos > m.far - 0.1), "the bait in the last hall opens its walls too")
+
+
+## A bolt that hits another kind starts a quarrel; its own kind does not mind.
+func _quarrels() -> void:
+	fresh(19.0, 28.0, 0)
+	var s := add("shooter", 31.0, 28.0, 180)
+	var h := add("brute", 26.5, 28.0, 180)
+	h.def = h.def.duplicate()
+	h.def["pain"] = 0.0
+	h.speed = 0.0
+	s.speed = 0.0
+	var quarrel := false
+	for i in 60 * 6:
+		p.hp = 100.0
+		g.tick(DT, Vector2.ZERO, 0.0, false)
+		quarrel = quarrel or h.foe == s
+	check(quarrel and h.hp < 190.0, "a bolt in the back: the brute turns on the shooter")
+	h.speed = 4.0
+	h.foe = s
+	h._foe_for = 20.0
+	for i in 60 * 10:
+		p.hp = 100.0
+		g.tick(DT, Vector2.ZERO, 0.0, false)
+	check(not s.alive() or s.hp < 55.0, "and gets it: shooter hp %.0f" % s.hp)
+	fresh(19.0, 28.0, 0)
+	var far := add("shooter", 31.0, 28.0, 180)
+	var near := add("shooter", 25.0, 28.0, 180)
+	far.speed = 0.0
+	near.speed = 0.0
+	run(5.0)
+	check(near.hp == 55.0 and not near.foe and not far.foe, "two shooters do not quarrel")
+
+
+func _skills() -> void:
+	var n: Array[int] = []
+	for i in 3:
+		g.menu.values["skill"] = float(i)
+		g.begin()
+		n.append(g.battle.enemies.size())
+	check(n[0] < n[1] and n[1] < n[2], "more monsters on each skill: %s" % [n])
+	var hurt: Array[float] = []
+	for i in 3:
+		g.menu.values["skill"] = float(i)
+		g.begin()
+		g.battle.player.damage(20)
+		hurt.append(100.0 - g.battle.player.hp)
+	check(hurt[0] < hurt[1] and hurt[1] < hurt[2], "and harder blows: %s" % [hurt])
+	g.menu.values["skill"] = 1.0
+
+
+func _menu() -> void:
+	g.to_menu()
+	check(g.menu.page == "main" and not g.playing and not g.hud.visible, "the game starts in the menu")
+	g.menu.open("skill")
+	check(g.menu.back() and g.menu.page == "main" and not g.menu.back(), "escape goes one page back")
+	g.menu.open("skill")
+	g.menu.chosen.emit("play")
+	check(g.playing and not g.menu.visible and g.hud.visible, "a skill starts the game")
+	g.stop()
+	check(not g.playing and g.menu.page == "pause", "escape pauses")
+	g.menu.back()
+	check(g.playing, "and once more goes on")
+	g.playing = false
+	var m: Music = g.music
+	m.follow(true, 2.0)
+	var loud := m._both.get_sync_stream_volume(Music.FIGHT)
+	m.follow(false, 9.0)
+	m.follow(false, 9.0)
+	check(loud > -1.0 and m._both.get_sync_stream_volume(Music.FIGHT) < -40.0, "the music follows the fight")
+	check(m.playing and m.stream.get_sync_stream(0).loop_end > 1400000, "and plays in a loop")
 
 
 func _end() -> void:

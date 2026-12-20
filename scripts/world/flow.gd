@@ -58,7 +58,7 @@ func passes(a: int, b: int) -> bool:
 		return false
 	for c: int in [a, b]:
 		var m := level.regions[level.region[c]].mover
-		if m and m.door and (m.key != "" or m.secret) and m.pos < m.far - 0.5:
+		if m and m.door and (m.key != "" or m.secret or m.trap != "") and m.pos < m.far - 0.5:
 			return false  # only the player opens those
 	return true
 

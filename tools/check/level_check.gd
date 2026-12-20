@@ -44,12 +44,12 @@ func run(p: Player, seconds: float, go := Vector2(0, 1)) -> void:
 func _map() -> void:
 	var l := Level.load_file("res://data/levels/dock.json")
 	check(l.region_at(l.start) != null, "the start is inside a room")
-	check(l.movers.size() == 9, "4 doors, 3 secret ones and 2 lifts: %d" % l.movers.size())
+	check(l.movers.size() == 14, "4 doors, 4 secret ones, 4 traps and 2 lifts: %d" % l.movers.size())
 	for t: Array in l.things:
 		var at := Vector3(t[1], 0, t[2])
 		var r := l.region_at(at)
 		check(r != null and r.mover == null, "%s at %s, %s stands in a room" % t.slice(0, 3))
-		if t.size() > 3:
+		if Enemy.knows(t[0]):
 			var y := l.floor_h[l.cell(at.x, at.z)]
 			var free := l.slide(Vector3(at.x, y, at.z), Vector2.ZERO, 0.55, 0.5, 0.56)
 			check(Vector2(free.x - at.x, free.z - at.z).length() < 0.3, "%s at %s, %s is not in a wall" % t.slice(0, 3))
@@ -83,7 +83,7 @@ func _order() -> void:
 	var l := Level.load_file("res://data/levels/dock.json")
 	var at := {}
 	for t: Array in l.things:
-		if t.size() == 3 and not t[0] in at:
+		if not Enemy.knows(t[0]) and not t[0] in at:
 			at[t[0]] = l.cell(t[1], t[2])
 	var exit := -1
 	for c in l.region.size():
@@ -96,6 +96,9 @@ func _order() -> void:
 		check(none.has(at[id]), "%s can be reached without cards" % id)
 	check(not none.has(at["key_blue"]) and red.has(at["key_blue"]) and red.has(at["gun_lance"]), "the blue card and the lance are behind the red door")
 	check(not red.has(exit) and both.has(exit), "the way out is behind the blue door")
+	var foot := Vector3(25.0, -0.5, 37.4)
+	var bait := Vector3(25.5, -0.6, 43.4)
+	check(not l.sees(foot, bait), "the last hall is not seen from the steps")
 	var all := _reach(l, ["red", "blue"], true)
 	var stuck := 0
 	for c: int in all:
@@ -103,7 +106,7 @@ func _order() -> void:
 			stuck += 0 if _reach(l, ["red", "blue"], true, c).has(at["gun_shotgun"]) else 1
 	check(stuck == 0, "nobody gets stuck anywhere: %d" % stuck)
 	for t: Array in l.things:
-		check(t.size() > 3 or t[0] == "canister" or all.has(l.cell(t[1], t[2])), "%s at %s, %s can be taken" % t.slice(0, 3))
+		check(Enemy.knows(t[0]) or t[0] == "canister" or all.has(l.cell(t[1], t[2])), "%s at %s, %s can be taken" % t.slice(0, 3))
 
 
 func _stairs() -> void:

@@ -20,7 +20,10 @@ var state := SLEEP
 var angle := 0.0
 var speed := 4.0
 
+var foe: Enemy = null  # another monster that hurt it; otherwise it is after the player
+
 var _battle: Battle
+var _foe_for := 0.0
 var _t := 0.0
 var _rest := 0.0  # until the next blow
 var _walk := randf() * 4.0
@@ -31,9 +34,14 @@ var _side_for := 1.0
 var _look := randf() * 0.2
 
 
-static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> Enemy:
+static func knows(which: String) -> bool:
 	if _all.is_empty():
 		_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/enemies.json"))
+	return _all.has(which)
+
+
+static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> Enemy:
+	assert(knows(which), "no such monster: " + which)
 	var e := Enemy.new()
 	e.id = which
 	e.def = _all[which]
@@ -89,6 +97,24 @@ func hit(damage: float, _delay := 0.0) -> void:
 		_battle.voice(self, "pain")
 
 
+## Hurt by another monster: turns on it, unless it is of the same kind.
+func provoke(by: Enemy) -> void:
+	if alive() and by.alive() and by.id != id:
+		foe = by
+		_foe_for = 9.0
+		if state == SLEEP:
+			wake()
+
+
+## Where the one it is after stands.
+func prey() -> Vector3:
+	return foe.position if foe else _battle.player.pos
+
+
+func _prey_alive() -> bool:
+	return foe != null or _battle.player.alive
+
+
 func throw(by: Vector2) -> void:
 	_push += by
 
@@ -96,13 +122,17 @@ func throw(by: Vector2) -> void:
 func tick(dt: float) -> void:
 	_t += dt
 	_rest -= dt
-	var p := _battle.player
-	var to := Vector2(p.pos.x - position.x, p.pos.z - position.z)
+	if foe:
+		_foe_for -= dt
+		if not foe.alive() or _foe_for <= 0.0:
+			foe = null
+	var at := prey()
+	var to := Vector2(at.x - position.x, at.z - position.z)
 	var far := to.length()
 	match state:
 		SLEEP:
 			_look -= dt
-			if _look <= 0.0 and p.alive:
+			if _look <= 0.0 and _battle.player.alive:
 				_look = 0.15
 				if far < float(def["sight"]) and (far < 3.0 or Vector2(cos(angle), sin(angle)).dot(to / far) > -0.1) and _sees():
 					wake()
@@ -111,7 +141,7 @@ func tick(dt: float) -> void:
 			if _t > 0.3:
 				_set_state(CHASE)
 		CHASE:
-			if p.alive:
+			if _prey_alive():
 				_chase(to, far, dt)
 		WIND:
 			_face(to.angle(), dt)
@@ -129,12 +159,12 @@ func tick(dt: float) -> void:
 			if _t > 0.5:
 				_set_state(DEAD)
 	_settle(dt)
-	_show(to)
+	_show()
 	fade_white(dt)
 
 
 func _sees() -> bool:
-	return _battle.level.sees(chest(), _battle.player.eye())
+	return _battle.level.sees(chest(), foe.chest() if foe else _battle.player.eye())
 
 
 func _face(to: float, dt: float) -> void:
@@ -143,7 +173,7 @@ func _face(to: float, dt: float) -> void:
 
 func _chase(to: Vector2, far: float, dt: float) -> void:
 	_look -= dt
-	var up := absf(_battle.player.pos.y - position.y)
+	var up := absf(prey().y - position.y)
 	var ranged := def.has("bolt")
 	var reach := float(def["reach"])
 	if _rest <= 0.0 and far < reach and (ranged or up < 1.3) and _look <= 0.0:
@@ -168,7 +198,12 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 		_face(to.angle(), dt)
 		return
 	var way := _battle.flow.way(position)
-	if far < 2.6 and up < 0.5 and _sees():
+	if foe:
+		if _sees():
+			_go(ahead, speed, dt, false)
+		else:
+			foe = null  # lost it: back to the player
+	elif far < 2.6 and up < 0.5 and _sees():
 		_go(ahead, speed, dt, false)
 	elif way.is_empty():
 		_face(to.angle(), dt)  # no way there: waits below
@@ -215,8 +250,15 @@ func _settle(dt: float) -> void:
 				var gap := d.length() - radius - e.radius
 				if gap < 0.0 and d.length() > 0.001 and absf(e.position.y - position.y) < 1.5:
 					apart -= d.normalized() * gap * 0.4
+		apart = apart.limit_length(4.0 * dt)
+		var p := _battle.player
+		var off := Vector2(position.x - p.pos.x, position.z - p.pos.z)
+		var room := off.length() - radius - Player.RADIUS
+		if room < 0.0 and absf(p.pos.y - position.y) < 1.5:  # nor inside the player
+			off = off.normalized() if off.length() > 0.01 else Vector2.from_angle(randf() * TAU)
+			apart += (off * -room).limit_length(9.0 * dt)
 		if apart != Vector2.ZERO:
-			var to := level.slide(position, apart.limit_length(4.0 * dt), radius, height, STEP)
+			var to := level.slide(position, apart, radius, height, STEP)
 			if not _is_ledge(to):
 				position = to
 	if _push.length() > 0.05:
@@ -236,12 +278,19 @@ func _strike(to: Vector2, far: float) -> void:
 		_battle.enemy_fires(self)
 		return
 	_push += to.normalized() * float(def.get("lunge", 0.0))
-	if far < float(def["reach"]) + 0.35 and absf(_battle.player.pos.y - position.y) < 1.5 and _sees():
-		_battle.player.damage(float(def["damage"]) * randf_range(0.8, 1.2))
+	if far < float(def["reach"]) + 0.35 and absf(prey().y - position.y) < 1.5 and _sees():
+		var d := float(def["damage"]) * randf_range(0.8, 1.2)
+		if foe:
+			foe.provoke(self)
+			foe.hit(d * 1.5)
+		else:
+			_battle.player.damage(d)
 
 
-func _show(to: Vector2) -> void:
+func _show() -> void:
 	var view := _battle.view
+	var eye := _battle.player.pos  # the picture is turned to the viewer, whoever it fights
+	var to := Vector2(eye.x - position.x, eye.z - position.z)
 	lit(view.light_at(position + Vector3.UP), view.muzzle())
 	var f := 0
 	match state:

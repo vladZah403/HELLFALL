@@ -116,4 +116,7 @@ VOICES = {  # length, pitch from and to, roughness, noise, resonances, trembling
 for name, ((n, f0, f1), rough, grit, formants, wobble, rate) in VOICES.items():
     for what, k, a, b in (("wake", 1.0, 1.0, 1.15), ("attack", 0.6, 1.3, 1.0), ("pain", 0.45, 1.5, 0.9), ("death", 1.35, 1.15, 0.45)):
         save(f"{name}_{what}", voice(n * k, f0 * a, f1 * b, rough, grit, formants, wobble, rate), 0.6)
+q = t(1.5)
+save("alarm", np.tanh(3 * np.sin(2 * np.pi * np.cumsum(470 + 150 * np.sign(np.sin(2 * np.pi * 2.7 * q))) / SR)) * np.minimum(1, (1.5 - q) * 2), 0.4)
+save("click", notes([880], 0.03, 0.6), 0.25)
 print(sorted(p.name for p in OUT.glob("*.wav")))

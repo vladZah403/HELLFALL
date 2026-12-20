@@ -2,6 +2,7 @@
 "medkit_small": {"hp": 15, "say": "+15 ЗДОРОВЬЯ"},
 "medkit":       {"hp": 35, "say": "+35 ЗДОРОВЬЯ"},
 "armor":        {"armor": 50, "say": "+50 БРОНИ"},
+"armor_big":    {"armor": 100, "say": "+100 БРОНИ"},
 "shells":       {"ammo": "shells", "amount": 6, "say": "ДРОБЬ +6"},
 "bullets":      {"ammo": "bullets", "amount": 30, "say": "ПАТРОНЫ +30"},
 "cells":        {"ammo": "cells", "amount": 10, "say": "ЭНЕРГИЯ +10"},

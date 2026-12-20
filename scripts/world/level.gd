@@ -49,6 +49,7 @@ class Mover:
 	var key := ""  # the card that opens it
 	var secret := false
 	var found := false
+	var trap := ""  # opens by itself when this thing is taken
 
 
 static func load_file(path: String) -> Level:
@@ -136,6 +137,7 @@ func _set_up(r: Region, id: int) -> void:
 		m.wait = float(d.get("wait", 3.0))
 		m.key = d.get("key", "")
 		m.secret = d.get("secret", false)
+		m.trap = d.get("trap", "")
 		r.mover = m
 		movers.append(m)
 		_apply(m)
@@ -292,7 +294,7 @@ func sees(a: Vector3, b: Vector3) -> bool:
 ## The player presses "use": starts the first lift or door in front of them.
 func use(p: Vector3, angle: float, keys: Array = []) -> Mover:
 	var m := facing(p, angle)
-	return m if m and (m.key == "" or m.key in keys) and launch(m) else null
+	return m if m and m.trap == "" and (m.key == "" or m.key in keys) and launch(m) else null
 
 
 ## The first lift or door in front of someone.

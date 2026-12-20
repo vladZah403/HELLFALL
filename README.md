@@ -3,9 +3,9 @@
 A fast first-person shooter in the spirit of the nineties, made with Godot 4.6.
 All levels, art and sounds are original.
 
-**Status:** prototype, stage 2: one level from start to exit with four
-monsters, four weapons, red and blue key cards, three secrets, lifts, an acid
-pit and exploding canisters. No main menu or music yet.
+**Status:** prototype, stage 3: one complete level for the PC with four
+monsters that also fight each other, four weapons, red and blue key cards,
+traps, four secrets, three skills, a menu and music that follows the fight.
 
 ## Controls
 
@@ -28,10 +28,12 @@ There is no looking up and down: shots find the height of the target.
 - Walls and floors: `python tools/make_art.py`
 - Monsters, weapons and items are sculpted in code and rendered to pixel
   sheets: `python tools/make_monsters.py`, `python tools/make_weapons.py`
-- Sounds: `python tools/make_sounds.py`
+- Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`
 - Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`
 - Checks: `godot --headless --path . -s res://tools/check/level_check.gd`
   and `game_check.gd`
+- A bot that plays the level from start to exit:
+  `godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1`
 - Pictures of the views: `godot --path . -- --shots=DIR` (add `--touch` for the
   phone controls)
 
