@@ -1,7 +1,8 @@
 class_name Shots
 extends RefCounted
 ## Takes pictures of the game for a look at it without playing:
-## godot --path . -- --shots=DIR [--level=1..4 or --arena] [--touch]
+## godot --path . -- --shots=DIR [--level=1..4 or --arena] [--touch] [--gun=rifle] [--size=1920x1080]
+## --gun: only this weapon, at rest and in every moment of a shot; --size: larger than the desktop lets a window be.
 
 const VIEWS := {
 	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
@@ -25,9 +26,23 @@ func take(game: Variant, to: String) -> void:
 	g = game
 	dir = to
 	g.playing = false
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--size="):  # beside the desktop, so it is in nobody's way
+			var wanted := a.trim_prefix("--size=").split("x")
+			g.get_window().borderless = true
+			g.get_window().size = Vector2i(int(wanted[0]), int(wanted[1]))
+			g.get_window().position = Vector2i(DisplayServer.screen_get_size().x - 2, 0)
 	for i in 4:
 		await g.get_tree().process_frame
 	var id: String = g.ARENA if g.arena else g.LEVELS[g.level_no]
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--gun="):
+			g.menu.close()
+			g.hud.visible = true
+			_arm()
+			await _gun(a.trim_prefix("--gun="), VIEWS[id].values()[1])
+			g.get_tree().quit()
+			return
 	if id == "dock":
 		await _menus()
 	g.menu.close()
@@ -94,6 +109,24 @@ func _views(views: Dictionary) -> void:
 		_run(25)
 		_calm()
 		await _shot(id)
+
+
+## One weapon at rest and through a shot, sixty pictures a second.
+func _gun(id: String, v: Array) -> void:
+	_clear()
+	_stand(v[0], v[1], v[2])
+	g.battle.arsenal.hold(id)
+	_run(230)  # the title of the level has gone
+	_calm()
+	await _shot(id + "_rest")
+	for i in 16:
+		_run(1, 0 if i == 0 else 1 << 20)
+		g.hud.queue_redraw()
+		await _shot("%s_%02d" % [id, i])
+	_run(40)
+	for i in 60:  # a burst and its end
+		_run(1, 0 if i < 34 else 1 << 20)
+		await _shot("%s_burst%02d" % [id, i])
 
 
 ## The mouse looks up and down.

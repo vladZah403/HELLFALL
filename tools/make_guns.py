@@ -1,33 +1,38 @@
-"""The weapons in hand, all made the same way: python tools/make_guns.py [name ... | icons]
+"""The weapons in hand, all made the same way: python tools/make_guns.py [name ... | icons | fire | look name FILE]
 
 1. a weapon and the hands are sculpted from simple 3D shapes in real metres;
-2. one camera sees them all: the player's eye, a little above and behind, the
-   barrel going away towards the middle of the screen;
+2. one camera sees them all, its numbers are in data/config.json, "gun": the
+   middle of the screen is where the crosshair is, the muzzle has its place at
+   the lower right, the barrel is turned to the left and its line, drawn on,
+   goes through the crosshair;
 3. the picture is taken SCALE times too big and made smaller without smoothing;
    only then come the palette, the dither and the outline.
-Frames differ by movement alone: the kick turns the arm about its elbow and the
-hand with the weapon about the wrist, the slide runs back. The light is fixed
-to the weapon, so its colours change only when the shot lights it up.
+Frames differ by movement alone: the bolt runs back, the muzzle climbs a little.
+The push of the recoil, the flash and the flying cases are the hud's. The light
+is fixed to the weapon, so its colours change only when the shot lights it up.
+"fire" makes the flashes and the cartridge case, "look" shows the first frame
+quickly, with the lines it has to keep to.
 """
+import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from clay import BAYER, Clay, turn  # noqa: E402
 from make_art import outline, sheet  # noqa: E402
 
-OUT = Path(__file__).resolve().parent.parent / "assets/weapons"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets/weapons"
 SCALE = 3
 
-# the camera: the same for every weapon and frame
-W, H = 400, 188  # the hud shows the lower 156 rows under the crosshair, the rest is room for the flash
-FOCAL = 420.0  # sprite pixels per metre at one metre
-ROW = 12  # the frame begins this far below the point the barrel goes to
-AIM = 46  # the row of the crosshair in the game
+CONF = json.loads((ROOT / "data/config.json").read_text(encoding="utf-8"))["gun"]
+ROWS = CONF["rows"]  # the screen is so many pixels of these pictures high
+LEFT, TOP, W, H = CONF["canvas"]  # the part of it a picture shows, from the crosshair
+FOCAL = CONF["focal"]  # pixels per metre at one metre
 
 PAINT = {
     "gun": "0b0d0f 191e22 2a3238 3e4951 56636b 72828a 93a3a9 bccace", "shine": "56636b 93a3a9 c4d2d6 eef6f4 ffffff", "black": "030405 07090a 0d1012 15191c 20262a",
@@ -36,10 +41,9 @@ PAINT = {
     "steel": "1c2024 343c41 525d64 74828a 9aa8ad c2cfd1 e8f0ee", "rubber": "070809 101214 1b1f22 292e32 3b4247",
     "wood": "1c0c05 351a0c 552e16 77451f 9a6030 bc8248", "brass": "4a2e0a 7a5216 aa7a22 d4a236 f2cc62", "red": "3c0a08 6c1610 9c261a c4402c",
     "skin": "3a1a12 5c2e1f 7e4631 9e6146 ba7d5d d29b78 e8bd9c", "nail": "7c4a3a a87460 cc9c86 ecc8b4",
-    "cloth": "0c0f08 191e12 282f1c 384228 4b5736 616e48", "cuff": "0d1009 1a2012 29311d 3a4529 4c5936",
+    "seam": "080a05 10140b 191e12 232a18", "cloth": "0c0f08 191e12 282f1c 384228 4b5736 616e48", "cuff": "0d1009 1a2012 29311d 3a4529 4c5936",
     "cyan": ("glow", "0f6f80 2fc0cc 9af6f6 f0ffff"), "lime": ("glow", "3c8a10 8ae02c e4ffa0"),
 }
-SEEN = np.zeros(3)  # the eye in the figure's own space, at rest
 SUN = np.array((-0.5, 0.8, 0.42)) / np.linalg.norm((-0.5, 0.8, 0.42))
 
 
@@ -132,16 +136,26 @@ def right_hand(c, elbow):
     return (0.021, -0.082, 0.026), (0.047, -0.09, 0.053), elbow
 
 
-def left_hand(c, elbow):
-    """Under the fore-end of a long weapon: the palm below, the thumb up its left side."""
-    for i, z in enumerate((-0.327, -0.307, -0.287, -0.268)):
-        k = (0.95, 1.0, 0.97, 0.86)[i]
-        finger(c, [(0.004, -0.053, z), (0.027, -0.045, z), (0.034, -0.022, z), (0.029, 0.0, z - 0.002), (0.02, 0.011, z - 0.003)], 0.0108 * k, 0.0082 * k)
-    c.limb((-0.004, -0.052, -0.322), (-0.004, -0.054, -0.268), 0.0155, 0.017, "skin")
-    c.limb((-0.02, -0.046, -0.31), (-0.017, -0.053, -0.262), 0.013, 0.0165, "skin")
-    finger(c, [(-0.02, -0.052, -0.25), (-0.034, -0.032, -0.272), (-0.0335, -0.011, -0.3), (-0.0285, 0.002, -0.322)], 0.0145, 0.0085,
-           ((-0.0345, 0.0045, -0.32), (0.0045, 0.005, 0.0085)))
-    return (-0.014, -0.058, -0.262), (-0.043, -0.079, -0.226), elbow
+def left_hand(c, z=0.0):
+    """Under the fore-end of a long weapon, its middle at `z`: it comes from the left, the palm below, four fingers
+    up the right side, the thumb ahead along the left side. Returns the palm and the wrist."""
+    def at(*q):
+        return [(x, y, d + z) for x, y, d in q]
+    wrist = (-0.082, -0.0535, 0.045)
+    knuckles = ((-0.0405, -0.0455, -0.037), (-0.0335, -0.052, -0.0155), (-0.0225, -0.053, 0.0055), (-0.016, -0.05, 0.0255))
+    for i, k in enumerate(knuckles):
+        big = (1.0, 1.03, 0.98, 0.86)[i]
+        c.limb(*at((-0.066, -0.0505, 0.034), k), 0.0165, 0.0126 * big, "skin")
+        c.ball(at(k)[0], 0.0134 * big, "skin")
+        d = k[2] - 0.003
+        finger(c, at(k, (0.006, -0.042, d), (0.0275, -0.034, d), (0.0315, -0.012, d - 0.001), (0.026, 0.005, d - 0.002)), 0.0118 * big, 0.0086 * big)
+    # the ball of the thumb, the thumb, its joint, its nail
+    c.limb(*at((-0.066, -0.045, 0.03), (-0.0425, -0.0315, 0.0)), 0.0185, 0.0152, "skin")
+    finger(c, at((-0.0425, -0.0315, 0.0), (-0.0345, -0.0165, -0.0275)), 0.0146, 0.0112)
+    c.ball(at((-0.0347, -0.0155, -0.029))[0], 0.0124, "skin")
+    finger(c, at((-0.0345, -0.0165, -0.0275), (-0.0275, -0.0065, -0.0495), (-0.0245, -0.0025, -0.0645)), 0.0112, 0.0096,
+           (at((-0.0303, 0.0048, -0.0652))[0], (0.0062, 0.0058, 0.0086)))
+    return at((-0.066, -0.0505, 0.034), wrist)
 
 
 def forearm(c, palm, wrist, elbow):
@@ -152,6 +166,7 @@ def forearm(c, palm, wrist, elbow):
     c.limb(wrist, wrist + u * 0.05, 0.0245, 0.029, "skin")
     c.limb(wrist + u * 0.006, wrist + u * 0.021, 0.0365, 0.0375, "cuff", "hard")
     c.limb(wrist + u * 0.019, elbow, 0.035, 0.056, "cloth", "hard")
+    c.tube(wrist + u * 0.0125, wrist + u * 0.0145, 0.05, "seam", "paint")  # the seam of the cuff
     side = np.cross(u, (0, 1, 0))
     for i, at in enumerate((0.045, 0.07, 0.1)):  # folds
         m = wrist + u * at
@@ -160,129 +175,184 @@ def forearm(c, palm, wrist, elbow):
 
 
 def rifle(c, slide):
-    """A short automatic, 57 cm: a shroud with coils, a drum on its left, a counter on its back."""
-    # the barrel, the brake, the shroud
-    c.tube((0, 0.016, -0.47), (0, 0.016, -0.2), 0.0085, "steel")
-    c.box((0, 0.016, -0.448), (0.0135, 0.0125, 0.022), "dark", edge=0.003)
+    """A short automatic: a bare barrel with a tall sight, a shroud with coils, a drum on
+    its left, the counter on the back of its rear sight."""
+    b = 0.016  # the height of the barrel
+    # the brake with its slots, the barrel, the tower of the front sight
+    c.box((0, b, -0.504), (0.0145, 0.0135, 0.02), "gun", edge=0.004)
     for i in range(3):
-        c.box((0, 0.0175, -0.46 + i * 0.012), (0.0141, 0.0075, 0.0026), "steel", edge=0.0008)
-    c.tube((0, 0.016, -0.415), (0, 0.016, -0.2), 0.0195, "gun")
-    for z in (-0.418, -0.222):
-        c.tube((0, 0.016, z), (0, 0.016, z + 0.012), 0.022, "steel")
-    for i in range(6):  # its slots, the coils glint inside
-        z = -0.392 + i * 0.028
-        for x, y in ((-0.0178, 0.0175), (-0.0095, 0.0325), (0.0095, 0.0325)):
-            c.ball((x, y, z), (0.0042, 0.0042, 0.0092), "black", "hard")
-            c.ball((x * 1.03, y + (0.0006 if y > 0.02 else 0), z), (0.0031, 0.0031, 0.0052), "brass", "hard")
-    c.box((0, -0.02, -0.295), (0.0175, 0.019, 0.066), "rubber", edge=0.005)  # the fore-end
-    for i in range(5):
-        c.box((-0.0172, -0.02, -0.345 + i * 0.022), (0.0012, 0.013, 0.004), "black", edge=0.0005)
+        c.box((0, b + 0.0015, -0.5165 + i * 0.0125), (0.03, 0.0078, 0.0031), "black", "paint", edge=0.0008)
+        c.box((-0.0015, b + 0.02, -0.5165 + i * 0.0125), (0.0068, 0.02, 0.0031), "black", "paint", edge=0.0008)
+    c.tube((0, b, -0.5285), (0, b, -0.522), 0.0128, "steel")
+    c.tube((0, b, -0.49), (0, b, -0.23), 0.0095, "steel")
+    c.box((0, b + 0.004, -0.4655), (0.0092, 0.0158, 0.0105), "gun", edge=0.003)
+    for z in (-0.4835, -0.4475):
+        c.limb((0, b + 0.013, z), (0, b + 0.052, -0.4655), 0.0044, 0.0036, "dark", "hard")
+    c.box((0, b + 0.058, -0.4655), (0.0038, 0.0088, 0.005), "dark", edge=0.001)
+    c.ball((0, b + 0.062, -0.4597), 0.0034, "lime", "hard")
+    # the shroud: long slots, coils glint in them
+    c.tube((0, b, -0.424), (0, b, -0.23), 0.0166, "gun")
+    for z in (-0.4305, -0.25):
+        c.tube((0, b, z), (0, b, z + 0.0115), 0.0194, "steel")
+    for i in range(4):
+        z = -0.3975 + i * 0.0395
+        for a in (172, 122, 72):
+            x, y = np.cos(np.radians(a)) * 0.0166, np.sin(np.radians(a)) * 0.0166
+            c.limb((x, b + y, z - 0.0085), (x, b + y, z + 0.0085), 0.0048, 0.0048, "black", "paint")
+            for k in (-0.0075, 0.0, 0.0075):
+                c.ball((x, b + y, z + k), (0.0034, 0.0034, 0.0019), "brass", "paint")
+    # the fore-end
+    c.box((0, -0.012, -0.309), (0.0152, 0.0145, 0.0555), "rubber", edge=0.006)
+    for i in range(6):
+        c.box((-0.0148, -0.011, -0.354 + i * 0.018), (0.0014, 0.0095, 0.0042), "black", edge=0.0008)
     # the receiver
-    c.box((0, 0.013, -0.055), (0.0225, 0.0265, 0.155), "gun", edge=0.004)
-    c.box((0, 0.0395, -0.06), (0.0085, 0.0025, 0.14), "dark", edge=0.001)
-    for i in range(12):  # the rail
-        c.box((0, 0.043, -0.19 + i * 0.0205), (0.0095, 0.0024, 0.0058), "steel", edge=0.0008)
+    c.box((0, 0.013, -0.09), (0.018, 0.0265, 0.15), "gun", edge=0.004)
+    c.box((0, 0.013, -0.2415), (0.0192, 0.028, 0.0055), "steel", edge=0.003)
+    c.box((0, 0.0395, -0.09), (0.0085, 0.0025, 0.146), "dark", edge=0.001)
+    for i in range(17):  # the rail
+        c.box((0, 0.043, -0.226 + i * 0.0165), (0.0092, 0.0026, 0.0048), "steel", edge=0.0008)
     for x in (-1, 1):
-        c.box((x * 0.0205, 0.0375, -0.055), (0.0011, 0.0011, 0.148), "shine", edge=0.0005)
-        c.box((x * 0.0062, 0.0525, 0.065), (0.0028, 0.0085, 0.004), "dark", edge=0.001)  # the rear sight
-        c.ball((x * 0.0062, 0.055, 0.0692), 0.0021, "lime", "hard")
-    c.box((0, 0.043, -0.405), (0.0024, 0.0125, 0.005), "dark", edge=0.0008)  # the front sight
-    c.ball((0, 0.0535, -0.4), 0.0024, "lime", "hard")
-    # its left side: a plate with a groove for the bolt, a lamp, rivets
-    c.box((-0.0225, 0.021, 0.022), (0.0014, 0.0065, 0.048), "black", edge=0.0006)
-    c.box((-0.0255, 0.021, -0.008 + slide), (0.0045, 0.0042, 0.011), "steel", edge=0.0012)
-    c.box((-0.0225, 0.004, 0.022), (0.0012, 0.0017, 0.062), "red", edge=0.0005)
-    for z in (-0.065, 0.075):
-        c.ball((-0.0222, 0.032, z), 0.0025, "steel", "hard")
-        c.ball((-0.0222, -0.004, z), 0.0025, "steel", "hard")
-    c.box((0.009, 0.0385, -0.105), (0.0085, 0.0022, 0.022), "black", edge=0.0006)  # where the cases fly out
-    # the drum, no wider than two hands' fingers, close to the receiver: the left hand is seen before it
-    d = np.array((-0.0475, 0.0135, -0.082))
-    c.box(d + (0.018, 0, 0), (0.012, 0.0125, 0.017), "dark", edge=0.003)
-    c.tube(d + (0, 0, -0.021), d + (0, 0, 0.018), 0.0262, "olive")
-    for z in (-0.024, -0.003, 0.0145):
-        c.tube(d + (0, 0, z), d + (0, 0, z + 0.0055), 0.0276, "dark")
-    c.tube(d + (0, 0, 0.018), d + (0, 0, 0.0222), 0.0155, "steel")
-    c.ball(d + (0, 0, 0.0226), 0.0046, "brass", "hard")
+        c.box((x * 0.0163, 0.0376, -0.09), (0.0014, 0.0014, 0.146), "shine", edge=0.0006)
+    # its left side: a red line under the edge, a groove for the bolt, rivets
+    c.box((-0.018, 0.0305, -0.088), (0.0013, 0.002, 0.142), "red", edge=0.0006)
+    c.box((-0.018, 0.0185, -0.09), (0.0014, 0.0062, 0.058), "black", edge=0.0006)
+    c.box((-0.0215, 0.0185, -0.138 + slide), (0.0052, 0.0045, 0.0085), "steel", edge=0.0014)
+    for z in (-0.226, -0.155, 0.045):
+        c.ball((-0.0178, 0.008, z), 0.0028, "steel", "hard")
+    c.box((0.0115, 0.0385, -0.15), (0.0066, 0.0024, 0.024), "black", edge=0.0006)  # where the cases fly out
+    c.limb((0.018, 0.031, -0.125 + slide), (0.032, 0.032, -0.121 + slide), 0.0042, 0.0052, "steel", "hard")
+    # the drum behind the left hand
+    d = np.array((-0.0405, 0.011, -0.194))
+    c.box(d + (0.018, 0.002, 0), (0.0125, 0.0135, 0.0165), "dark", edge=0.003)
+    c.tube(d + (0, 0, -0.0225), d + (0, 0, 0.0185), 0.0256, "olive")
+    for z in (-0.026, -0.004, 0.0145):
+        c.tube(d + (0, 0, z), d + (0, 0, z + 0.006), 0.0272, "dark")
+    c.tube(d + (0, 0, 0.018), d + (0, 0, 0.0225), 0.0154, "steel")
+    c.ball(d + (0, 0, 0.023), 0.0052, "brass", "hard")
     for i in range(6):
         a = i * np.pi / 3
-        c.ball(d + (np.cos(a) * 0.0213, np.sin(a) * 0.0213, 0.0195), 0.0027, "brass", "hard")
-    # the back with its counter
-    c.box((0, 0.012, 0.101), (0.021, 0.024, 0.004), "dark", edge=0.002)
-    c.box((0, 0.02, 0.1055), (0.0152, 0.0098, 0.0012), "amber", edge=0.0006)
-    for i in range(4):
-        c.box((-0.0096 + i * 0.0064, 0.02, 0.1068), (0.0012, 0.0066, 0.0008), "black", edge=0.0003)
+        c.ball(d + (np.cos(a) * 0.0211, np.sin(a) * 0.0211, 0.02), 0.0032, "brass", "hard")
+    # the rear sight: a block on the rail, two posts, the counter on its back
+    c.box((0, 0.0635, -0.0935), (0.0148, 0.0195, 0.0165), "gun", edge=0.004)
+    c.box((0, 0.064, -0.0768), (0.0132, 0.0168, 0.0016), "dark", edge=0.001)
+    c.box((0, 0.0645, -0.0754), (0.0112, 0.0132, 0.0012), "amber", edge=0.0006)
     for i in range(2):
-        c.box((0, 0.002 - i * 0.0065, 0.1055), (0.0145, 0.0016, 0.001), "steel", edge=0.0004)
-    # the guard, the trigger, the grip as on the pistol
-    ring = [(0, -0.013, -0.1), (0, -0.044, -0.098), (0, -0.05, -0.08), (0, -0.05, -0.056), (0, -0.045, -0.044)]
-    for a, b in zip(ring, ring[1:]):
-        c.limb(a, b, 0.0036, 0.0036, "dark", "hard")
-    c.limb((0, -0.014, -0.07), (0, -0.04, -0.075), 0.003, 0.0026, "steel", "hard")
-    c.box((0, -0.057, -0.022), (0.0132, 0.045, 0.0235), "rubber", edge=0.004, rot=turn("x", -15))
+        c.box((-0.0036 + i * 0.0072, 0.0645, -0.0754), (0.0014, 0.02, 0.004), "black", "paint", edge=0.0003)
+    c.tube((0.0148, 0.0625, -0.0935), (0.0215, 0.0625, -0.0935), 0.0066, "dark")
+    c.tube((0.0215, 0.0625, -0.0935), (0.0325, 0.0625, -0.0935), 0.0098, "steel")
+    for x in (-1, 1):
+        c.box((x * 0.0095, 0.0865, -0.0885), (0.0038, 0.0072, 0.0048), "dark", edge=0.001)
+        c.ball((x * 0.0095, 0.0885, -0.0832), 0.0031, "lime", "hard")
+    # what the edge of the screen hides: the back, the guard, the trigger, the grip
+    c.box((0, 0.012, 0.0635), (0.017, 0.024, 0.004), "dark", edge=0.002)
+    ring = [(0, -0.013, -0.12), (0, -0.044, -0.118), (0, -0.05, -0.1), (0, -0.05, -0.076), (0, -0.045, -0.064)]
+    for m, n in zip(ring, ring[1:]):
+        c.limb(m, n, 0.0036, 0.0036, "dark", "hard")
+    c.limb((0, -0.014, -0.09), (0, -0.04, -0.095), 0.003, 0.0026, "steel", "hard")
+    c.box((0, -0.057, -0.042), (0.0132, 0.045, 0.0235), "rubber", edge=0.004, rot=turn("x", -15))
 
 
-# name: the builder, the hands, how far its zero is from the eye, how far it is turned to the left, the muzzle,
-# the window for the cases, frames of (degrees about the elbow, degrees about the wrist, metres back, slide, flash in pixels, a case flies)
+# name: the builder, the hands (which, where along the weapon, where the forearm goes as the eye sees it), the muzzle, the window for the cases, the butt it turns about,
+# frames of (degrees up, metres back, the bolt's way back, lit by the flash)
 GUNS = {
-    "pistol": (pistol, [(right_hand, (0.2, -0.235, 0.24))], (0.088, -0.15, -0.56), 17.0, (0, 0.0086, -0.252), (0.006, 0.03, -0.1),
-               [(0, 0, 0, 0, 0, False), (0.5, 1.5, 0.006, 0.006, 28, False), (1.5, 7.0, 0.012, 0.044, 0, True), (0.7, 2.5, 0.005, 0.0, 0, False), (0, 0, 0, 0, 0, False)]),
-    "rifle": (rifle, [(right_hand, (0.19, -0.24, 0.26)), (left_hand, (-0.3, -0.3, 0.02))], (0.11, -0.162, -0.62), 8.5, (0, 0.016, -0.47), (0.009, 0.045, -0.105),
-              [(0, 0, 0, 0, 0, False), (0.25, 0.5, 0.008, 0.012, 27, False), (0.4, 1.1, 0.014, 0.046, 0, True), (0.15, 0.4, 0.005, 0.01, 0, False)]),
+    "rifle": (rifle, [(left_hand, -0.322, (-0.78, -0.5, 0.38))], (0, 0.016, -0.5285), (0.0115, 0.041, -0.15), (0, -0.02, 0.14),
+              [(0, 0, 0, False), (0.35, 0.002, 0.016, True), (0.5, 0.003, 0.05, False)]),
 }
 FIRE = ["ffffff", "ffffff", "fff6c0", "ffd860", "ff9a28", "e8601a"]
 WARM = np.array((255, 176, 72), float)
 
 
-def about(rot, pivot):
-    """Turns what was sculpted so far."""
-    pivot = np.array(pivot, float)
-
-    def wrap(f):
-        return lambda p: f((p - pivot) @ rot + pivot)
-    return wrap
-
-
-def look(c, at, rot, pivot, hand, fire):
-    """Every ray's shade and material, -1 where it meets nothing. A coarse look first finds
-    the rays that pass near the weapon."""
-    _s, met, _w = trace(c, at, rot, pivot, hand, fire, 1, None)
-    near = met >= 0
-    for _ in range(3):
-        near[1:] |= near[:-1]
-        near[:-1] |= near[1:]
-        near[:, 1:] |= near[:, :-1]
-        near[:, :-1] |= near[:, 1:]
-    return trace(c, at, rot, pivot, hand, fire, SCALE, np.repeat(np.repeat(near, SCALE, 0), SCALE, 1))
+def place(muzzle):
+    """The turn and the shift that put a weapon before the eye: its muzzle where the config wants it, the line
+    of its barrel through the middle of the screen."""
+    x = (CONF["muzzle"][0] - 0.5) * ROWS * 16 / 9
+    y = (CONF["muzzle"][1] - 0.5) * ROWS
+    up = np.degrees(np.arctan(y / x * np.sin(np.radians(CONF["turn"]))))
+    aim = turn("y", CONF["turn"]) @ turn("x", up)
+    far = CONF["distance"]
+    return aim, np.array((x / FOCAL * far, -y / FOCAL * far, -far)) - aim @ np.array(muzzle)
 
 
-def trace(c, at, rot, pivot, hand, fire, scale, wanted):
-    """`rot` about `pivot` puts the figure before the eye, `hand` = (rotation, pivot) of the wrist,
-    `fire` is where a flash burns, in the figure's own space."""
-    w, h = W * scale, H * scale
+class Pose:
+    """How a shot moves the weapon and the hand on it: up about the butt, and back."""
+
+    def __init__(self, up, back, butt):
+        self.rot, self.butt, self.back = turn("x", up), np.array(butt, float), np.array((0, 0, back), float)
+
+    def to(self, p):
+        return self.rot @ (np.array(p, float) - self.butt) + self.butt + self.back
+
+    def rest(self, p):
+        return (p - self.butt - self.back) @ self.rot + self.butt
+
+
+def tile(job):
+    """A piece of one frame, for one of the workers. A coarse look first finds the rays that pass near the weapon."""
+    name, i, scale, rows, cols = job
+    c, aim, at, pose, fire = sculpt(name, i)
+    keep = []
+    for (middle, radius), part in zip(c.balls, c.parts):  # the parts that can be seen here, or darken what is
+        x, y = seen_at(middle, aim, at)
+        r = (radius + 0.02) * FOCAL * 1.1 / (-(aim @ middle + at)[2] - radius)
+        if cols.start - r < x - LEFT < cols.stop + r and rows.start - r < y - TOP < rows.stop + r:
+            keep.append(part)
+    c.parts = keep
+    if not any(kind != "paint" for _f, _m, kind in keep):
+        size = (len(rows) * scale, len(cols) * scale)
+        return np.zeros(size), np.full(size, -1), np.zeros(size)
+    near = None
+    if scale > 1:
+        wide = range(rows.start - 3, rows.stop + 3), range(cols.start - 3, cols.stop + 3)
+        near = trace(c, aim, at, pose, fire, 1, *wide, sketch=True)
+        for _ in range(3):
+            near[1:] |= near[:-1]
+            near[:-1] |= near[1:]
+            near[:, 1:] |= near[:, :-1]
+            near[:, :-1] |= near[:, 1:]
+        near = np.repeat(np.repeat(near[3:-3, 3:-3], scale, 0), scale, 1).ravel()
+    return trace(c, aim, at, pose, fire, scale, rows, cols, near)
+
+
+def pictures(jobs, scale):
+    """`jobs`: [(name, frame)]; the work is shared out in tiles."""
+    down, across = ([round(size * k / n) for k in range(n + 1)] for size, n in ((H, 5), (W, 10)))
+    tiles = [(range(a, b), range(p, q)) for a, b in zip(down, down[1:]) for p, q in zip(across, across[1:])]
+    with ProcessPoolExecutor(6) as pool:
+        done = iter(pool.map(tile, [(n, i, scale, *t) for n, i in jobs for t in tiles], chunksize=2))
+    out = {}
+    for job in jobs:
+        whole = np.zeros((H * scale, W * scale)), np.full((H * scale, W * scale), -1), np.zeros((H * scale, W * scale))
+        for rows, cols in tiles:
+            for to, piece in zip(whole, next(done)):
+                to[rows.start * scale:rows.stop * scale, cols.start * scale:cols.stop * scale] = piece
+        out[job] = outline(smaller(*whole, Clay(PAINT), scale))
+    return out
+
+
+def trace(c, aim, at, pose, fire, scale, rows, cols, wanted=None, sketch=False):
+    """`fire` is where a flash burns, in the weapon's own space; a sketch tells only which rays meet something."""
+    w, h = len(cols) * scale, len(rows) * scale
     j, i = np.mgrid[0:h, 0:w].reshape(2, -1)
-    v = np.stack([((i + 0.5) / scale - W / 2) / FOCAL, -(ROW + (j + 0.5) / scale) / FOCAL, np.full(len(i), -1.0)], 1)
-    v /= np.linalg.norm(v, axis=1)[:, None]
-    pivot = np.array(pivot, float)
-    # a point p of the weapon is seen at rot (p - pivot) + pivot + at
-    o = np.tile((-np.array(at) - pivot) @ rot + pivot, (len(v), 1))
-    v = v @ rot
-    t = np.full(len(v), 0.12)
+    v = np.stack([(LEFT + cols.start + (i + 0.5) / scale) / FOCAL, -(TOP + rows.start + (j + 0.5) / scale) / FOCAL, np.full(len(i), -1.0)], 1)
+    v = v / np.linalg.norm(v, axis=1)[:, None] @ aim
+    seen = -at @ aim  # the eye in the weapon's space
+    t = np.full(len(v), CONF["distance"] * 0.35)
     mat = np.full(len(v), -1)
     shade = np.zeros(len(v))
     live = np.arange(len(v)) if wanted is None else np.flatnonzero(wanted)
+    end = CONF["distance"] * 1.15
     for _ in range(90):
         if not len(live):
             break
-        d, _m = c.field(o[live] + v[live] * t[live, None], 0.0022)
+        d, _m = c.field(seen + v[live] * t[live, None], 0.0022)
         near = d < 0.0002
         mat[live[near]] = 0
         t[live] += np.where(near, 0, np.maximum(d, 0.0002) * 0.92)
-        live = live[~near & (t[live] < 1.1)]
-    if wanted is None:
-        return shade, mat.reshape(h, w), shade
+        live = live[~near & (t[live] < end)]
+    if sketch:
+        return mat.reshape(h, w) >= 0
     hit = np.flatnonzero(mat == 0)
-    p = o[hit] + v[hit] * t[hit, None]
+    p = seen + v[hit] * t[hit, None]
     d0, m = c.field(p, 0.0022)
     n = np.stack([c.field(p + np.eye(3)[k] * 0.0005, 0.0022)[0] - d0 for k in range(3)], 1)
     n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
@@ -293,10 +363,10 @@ def trace(c, at, rot, pivot, hand, fire, scale, wanted):
         far = np.linalg.norm(to, axis=1)
         warm = np.clip(((n * to).sum(1) / far + 0.75) / 1.75, 0, 1) / (1 + (far / 0.23) ** 2) * 1.35
     room = np.clip(c.field(p + n * 0.012, 0.0022)[0] / 0.012, 0, 1)  # dark where things meet
-    arm = np.isin(m, [c.names.index(x) for x in ("cloth", "cuff")])  # the rest moves with the wrist: its light stays
-    n = np.where(arm[:, None], n, n @ hand[0])
-    p = np.where(arm[:, None], p, (p - hand[1]) @ hand[0] + hand[1])
-    eye = SEEN - p  # as it is at rest
+    arm = np.isin(m, [c.names.index(x) for x in ("cloth", "cuff")])  # the rest moves with the weapon: its light stays
+    n = np.where(arm[:, None], n, n @ pose.rot)
+    p = np.where(arm[:, None], p, pose.rest(p))
+    eye = seen - p
     eye /= np.linalg.norm(eye, axis=1)[:, None]
     facing = np.clip((n * eye).sum(1), 0, 1)
     s = 0.12 + 0.66 * np.clip(n @ SUN, 0, 1) + 0.14 * facing + 0.12 * np.clip(n[:, 1], 0, 1) + 0.12 * np.clip(n[:, 0], 0, 1)
@@ -314,16 +384,16 @@ def trace(c, at, rot, pivot, hand, fire, scale, wanted):
     return shade.reshape(h, w), mat.reshape(h, w), glow.reshape(h, w)
 
 
-def smaller(shade, mat, glow, c):
-    """SCALE x SCALE rays to a pixel. No colours are mixed: a pixel takes the material most of
+def smaller(shade, mat, glow, c, scale=SCALE):
+    """`scale` x `scale` rays to a pixel. No colours are mixed: a pixel takes the material most of
     its rays met, its shade falls on a step of that palette."""
     h, w = H, W
-    m = mat.reshape(h, SCALE, w, SCALE).transpose(0, 2, 1, 3).reshape(h, w, -1)
-    s = shade.reshape(h, SCALE, w, SCALE).transpose(0, 2, 1, 3).reshape(h, w, -1)
+    m = mat.reshape(h, scale, w, scale).transpose(0, 2, 1, 3).reshape(h, w, -1)
+    s = shade.reshape(h, scale, w, scale).transpose(0, 2, 1, 3).reshape(h, w, -1)
     votes = np.stack([(m == k).sum(2) for k in range(-1, len(c.names))], 2)
     best = votes.argmax(2) - 1
     own = m == best[..., None]
-    g = (glow.reshape(h, SCALE, w, SCALE).transpose(0, 2, 1, 3).reshape(h, w, -1) * own).sum(2) / np.maximum(own.sum(2), 1)
+    g = (glow.reshape(h, scale, w, scale).transpose(0, 2, 1, 3).reshape(h, w, -1) * own).sum(2) / np.maximum(own.sum(2), 1)
     mean = (s * own).sum(2) / np.maximum(own.sum(2), 1)
     out = np.zeros((h, w, 4), "uint8")
     dither = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
@@ -331,102 +401,151 @@ def smaller(shade, mat, glow, c):
     for k, ramp in enumerate(c.ramps):
         on = best == k
         v = np.maximum(mean[on], 0.62) if c.glows[k] else mean[on]
-        out[on, :3] = ramp[np.clip(np.floor(v * len(ramp) + dither[on] * 0.55), 0, len(ramp) - 1).astype(int)]
+        out[on, :3] = ramp[np.clip(np.floor(v * len(ramp) + dither[on] * (0.0 if c.glows[k] else 0.55)), 0, len(ramp) - 1).astype(int)]
         out[on, :3] = out[on, :3] * (1 - lit[on, None]) + WARM * lit[on, None]
         out[on, 3] = 255
     return Image.fromarray(out)
 
 
+def sculpt(name, i):
+    """The figure of one frame, where it is and where its flash burns."""
+    gun, hands, muzzle, window, butt, frames = GUNS[name]
+    up, back, slide, lit = frames[i]
+    aim, at = place(muzzle)
+    pose = Pose(up, back, butt)
+    c = Clay(PAINT)
+    gun(c, slide)
+    arms = [(*f(c, z), aim.T @ (np.array(to) / np.linalg.norm(to))) for f, z, to in hands]
+    c.parts = [((lambda f: lambda p: f(pose.rest(p)))(f), m, k) for f, m, k in c.parts]
+    c.balls = [(pose.to(middle), radius) for middle, radius in c.balls]
+    for palm, wrist, to in arms:  # the elbow stays where it is
+        forearm(c, pose.to(palm), pose.to(wrist), np.array(wrist) + to * 0.27)
+    ahead = pose.to(np.array(muzzle) + (0, 0.004, -0.04))
+    return c, aim, at, pose, ahead if lit else None
+
+
+def seen_at(p, aim, at):
+    """Pixels from the crosshair."""
+    q = aim @ np.array(p, float) + at
+    return q[0] / -q[2] * FOCAL, q[1] / q[2] * FOCAL
+
+
 def burst(size, radius, seed):
-    """The flash: a white heart, a few tongues."""
+    """The flash: a white heart, a few tongues of unlike length, sparks round it."""
     y, x = np.mgrid[0:size, 0:size] - size / 2 + 0.5
     r = np.random.default_rng(seed)
     a, d = np.arctan2(y, x), np.hypot(x, y)
-    rim = np.full(a.shape, 0.55)
-    for k in range(7):
-        at = k / 7 * 2 * np.pi + r.uniform(-0.25, 0.25)
+    rim = np.full(a.shape, 0.5)
+    count = 6 + seed % 3
+    for k in range(count):
+        at = (k + r.uniform(-0.25, 0.25)) / count * 2 * np.pi + seed
         off = np.abs((a - at + np.pi) % (2 * np.pi) - np.pi)
-        rim = np.maximum(rim, 0.55 + r.uniform(0.25, 0.45) * np.clip(1 - off / 0.3, 0, 1) ** 1.3)
+        rim = np.maximum(rim, 0.5 + r.uniform(0.2, 0.5) * np.clip(1 - off / r.uniform(0.24, 0.36), 0, 1) ** 1.3)
     v = d / (radius * rim)
     v += (np.tile(BAYER, (size // 4 + 1, size // 4 + 1))[:size, :size]) * 0.13
     colors = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in FIRE])
     out = np.zeros((size, size, 4), "uint8")
     out[..., :3] = colors[np.clip((v * len(colors)).astype(int), 0, len(colors) - 1)]
     out[..., 3] = np.where(v < 1, 255, 0)
+    for _ in range(7):
+        q, w = r.uniform(0, 2 * np.pi), radius * r.uniform(0.86, 1.12)
+        cx, cy = int(size / 2 + np.cos(q) * w), int(size / 2 + np.sin(q) * w)
+        out[cy:cy + 2, cx:cx + 2] = (*colors[r.integers(2, 5)], 255)
     return Image.fromarray(out)
 
 
-def frame(job):
-    global SEEN
-    name, i = job
-    gun, hands, at, left, muzzle, window, frames = GUNS[name]
-    kick, flick, back, slide, flash, case = frames[i]
-    at = np.array(at)
-    # turned to the left until the barrel, drawn on, meets the line of the crosshair
-    far = at[0] / np.tan(np.radians(left))
-    slope = (ROW + AIM) / FOCAL
-    up = np.degrees(np.arctan2(-slope * (far - at[2]) - at[1] - muzzle[1], np.hypot(far, at[0])))
-    aim = turn("y", left) @ turn("x", up)
-    SEEN = -at @ aim
-    c = Clay(PAINT)
-    gun(c, slide)
-    arms = [f(c, elbow) for f, elbow in hands]
-    _p, wrist, elbow = arms[0]  # the right arm leads
-    turned = turn("x", flick)
-    wrap = about(turned, wrist)
-    c.parts = [(wrap(f), m, k) for f, m, k in c.parts]
-    if case:
-        a = np.array(window) + (0.034, 0.05, 0.02)
-        c.tube(a - (0.011, -0.005, 0.004), a + (0.011, -0.005, 0.004), 0.0062, "brass")
-    for a, b, e in arms:
-        forearm(c, turned @ (np.array(a) - wrist) + wrist, turned @ (np.array(b) - wrist) + wrist, e)
-    rot = aim @ turn("x", kick)
-    shift = aim @ np.array(elbow) - np.array(elbow) + at + aim @ np.array((0, 0, back))
-    ahead = turned @ (np.array(muzzle) + (0, 0.004, -0.045) - wrist) + wrist
-    img = outline(smaller(*look(c, shift, rot, elbow, (turned, np.array(wrist)), ahead if flash else None), c))
-    p = rot @ (ahead - elbow) + elbow + shift
-    x, y = W / 2 + p[0] / -p[2] * FOCAL, -p[1] / -p[2] * FOCAL - ROW
-    if flash:  # it burns before the muzzle, so the weapon covers a part of its edge only
-        r = 48
-        fire = Image.new("RGBA", (W + 2 * r, H + 2 * r))
-        fire.alpha_composite(burst(r * 2, flash, 4), (int(x), int(y)))
-        fire = fire.crop((r, r, r + W, r + H))
-        fire.alpha_composite(img)
-        img = fire
-    print(f"{name} {i}: before the muzzle {x:.0f}, {y:.0f}; barrel up {up:.1f}")
-    return img
+def flashes():
+    size = CONF["flash"]["size"]
+    sheet([burst(size, size * 0.42, seed) for seed in (4, 11, 21, 30)]).save(OUT / "flash.png")
+
+
+def cases():
+    """A cartridge case that turns over, once round."""
+    frames = []
+    for k in range(CONF["case"]["frames"]):
+        c = Clay(PAINT)
+        c.tube((-0.5, 0, 0), (0.28, 0, 0), 0.165, "brass")
+        c.limb((0.26, 0, 0), (0.36, 0, 0), 0.15, 0.115, "brass", "hard")
+        c.tube((0.34, 0, 0), (0.52, 0, 0), 0.118, "brass")
+        c.tube((0.515, 0, 0), (0.525, 0, 0), 0.085, "black")
+        c.tube((-0.5, 0, 0), (-0.45, 0, 0), 0.185, "brass")
+        c.tube((-0.435, 0, 0), (-0.41, 0, 0), 0.17, "dark")
+        c.tube((-0.51, 0, 0), (-0.5, 0, 0), 0.06, "steel")
+        spin = turn("z", 360 / CONF["case"]["frames"] * k + 20) @ turn("y", 38)
+        size = CONF["case"]["size"]
+        frames.append(outline(c.stand(size, size, size * 0.72, 0.0, (spin, np.zeros(3)), melt=0.01, pitch=0.0, grain=0.03, foot=size // 2)))
+    sheet(frames).save(OUT / "case.png")
+
+
+def guides(img):
+    """The lines a weapon has to keep to: its box, the place of the muzzle, the line of the barrel."""
+    big = Image.new("RGB", (ROWS * 16 // 9, ROWS), "#4a4f52")
+    cx, cy = big.width // 2, ROWS // 2
+    big.paste(img, (cx + LEFT, cy + TOP), img)
+    d = ImageDraw.Draw(big)
+    for x in (0.6, 0.87):
+        d.line([(x * big.width, ROWS * 0.6), (x * big.width, ROWS)], "#ff40ff")
+    for y in (0.62, 0.7):
+        d.line([(big.width * 0.55, y * ROWS), (big.width * 0.9, y * ROWS)], "#40ffff" if y > 0.65 else "#ff40ff")
+    mx, my = (CONF["muzzle"][0] * big.width, CONF["muzzle"][1] * ROWS)
+    d.line([(cx, cy), (mx, my)], "#ffff40")
+    d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], outline="#ffffff")
+    return big
+
+
+def preview(name, path, i=0):
+    """The first frame quickly: one ray to a pixel."""
+    img = pictures([(name, i)], 1)[name, i]
+    a = np.array(img)[..., 3] > 0
+    ys, xs = np.nonzero(a[: ROWS // 2 - TOP])  # what the screen shows of it
+    wide = ROWS * 16 / 9
+    print(f"{name}: x {0.5 + (LEFT + xs.min()) / wide:.3f}..{0.5 + (LEFT + xs.max() + 1) / wide:.3f}, "
+          f"y {0.5 + (TOP + ys.min()) / ROWS:.3f}..{0.5 + (TOP + ys.max() + 1) / ROWS:.3f} of the screen")
+    guides(img).crop((300, 180, 640, 360)).resize((1360, 720), 0).save(path)
 
 
 # for the panel: which place in the row, pixels per metre, the middle and the lowest point of the weapon
-ICONS = {"pistol": (0, 235, (0, -0.092, -0.12)), "rifle": (2, 205, (0, -0.103, -0.18))}
+SIDES = {"pistol": (pistol, 0, 235, (0, -0.092, -0.12)), "rifle": (rifle, 2, 196, (0, -0.103, -0.23))}
 
 
-def icon(name):
+def icon(name, size=(128, 40), part=1.0):
     """From its right side, the barrel to the right."""
-    _place, scale, middle = ICONS[name]
+    build, _place, scale, middle = SIDES[name]
     c = Clay(PAINT)
-    GUNS[name][0](c, 0)
+    build(c, 0)
     k = 6.0  # the kit's side view is made for things as large as a man
     c.parts = [((lambda f: lambda p: f(p / k) * k)(f), m, kind) for f, m, kind in c.parts]
-    return outline(c.stand(128, 40, scale / k, -90.0, (np.eye(3), -np.array(middle) * k), melt=0.013, pitch=4.0, grain=0.02))
+    return outline(c.stand(*size, scale * part / k, -90.0, (np.eye(3), -np.array(middle) * k), melt=0.013, pitch=4.0, grain=0.02))
 
 
 def icons():
-    path = OUT.parent / "ui/weapons.png"
+    path = ROOT / "assets/ui/weapons.png"
     row = Image.open(path).convert("RGBA")
-    for name, (place, _s, _m) in ICONS.items():
-        row.paste(icon(name), (place * 128, 0))
+    for name, (_b, place_no, _s, _m) in SIDES.items():
+        row.paste(icon(name), (place_no * 128, 0))
     row.save(path)
+    icon("rifle", (64, 26), 0.49).save(ROOT / "assets/sprites/gun_rifle.png")  # as it lies on the floor
 
 
 def main(names):
     if names == ["icons"]:
         return icons()
+    if names == ["fire"]:
+        flashes()
+        return cases()
+    if names[:1] == ["look"]:
+        return preview(names[1], names[2], int((names + [0])[3]))
     jobs = [(n, i) for n in names or GUNS for i in range(len(GUNS[n][-1]))]
-    with ProcessPoolExecutor(6) as pool:
-        done = dict(zip(jobs, pool.map(frame, jobs)))
+    done = pictures(jobs, SCALE)
+    points = ROOT / "data/guns.json"  # where the flash burns and the cases fly out
+    where = json.loads(points.read_text(encoding="utf-8")) if points.exists() else {}
     for n in names or GUNS:
         sheet([done[n, i] for i in range(len(GUNS[n][-1]))]).save(OUT / f"{n}.png")
+        _g, _h, muzzle, window, butt, frames = GUNS[n]
+        aim, at = place(muzzle)
+        shot = Pose(*frames[1][:2], butt)
+        where[n] = {k: [round(float(v), 1) for v in seen_at(shot.to(q), aim, at)] for k, q in (("muzzle", muzzle), ("window", window))}
+    points.write_text(json.dumps(where, indent="\t") + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

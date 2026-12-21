@@ -28,9 +28,11 @@ class Clay:
         self.ramps = [hexes(m[1] if isinstance(m, tuple) else m) for m in materials.values()]
         self.glows = [isinstance(m, tuple) for m in materials.values()]
         self.parts = []  # (distance function, material, kind)
+        self.balls = []  # for each a ball it is inside of: (middle, radius)
 
-    def _add(self, f, mat, kind):
+    def _add(self, f, mat, kind, middle, radius):
         self.parts.append((f, self.names.index(mat), kind))
+        self.balls.append((middle, float(radius)))
         return self
 
     def ball(self, c, r, mat, kind="soft", rot=None):
@@ -43,7 +45,7 @@ class Clay:
             k = np.linalg.norm(q / r, axis=1)
             g = np.linalg.norm(q / (r * r), axis=1)
             return np.where(g > 1e-9, k * (k - 1) / np.maximum(g, 1e-9), -r.min())
-        return self._add(f, mat, kind)
+        return self._add(f, mat, kind, c, r.max())
 
     def limb(self, a, b, ra, rb, mat, kind="soft"):
         a, b = np.array(a, float), np.array(b, float)
@@ -52,7 +54,7 @@ class Clay:
         def f(p):
             t = np.clip(((p - a) @ ab) / n, 0, 1)
             return np.linalg.norm(p - a - t[:, None] * ab, axis=1) - (ra + (rb - ra) * t)
-        return self._add(f, mat, kind)
+        return self._add(f, mat, kind, (a + b) / 2, n ** 0.5 / 2 + max(ra, rb))
 
     def box(self, c, half, mat, kind="hard", edge=0.015, rot=None):
         c, half = np.array(c, float), np.array(half, float) - edge
@@ -63,7 +65,7 @@ class Clay:
                 q = q @ rot
             q = np.abs(q) - half
             return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(axis=1), 0) - edge
-        return self._add(f, mat, kind)
+        return self._add(f, mat, kind, c, np.linalg.norm(half + edge))
 
     def tube(self, a, b, r, mat, kind="hard", inner=0.0):
         """A cylinder with flat ends, hollow if `inner`."""
@@ -78,7 +80,7 @@ class Clay:
             side = d - r if not inner else np.maximum(d - r, inner - d)
             end = np.abs(y - n / 2) - n / 2
             return np.minimum(np.maximum(side, end), 0) + np.hypot(np.maximum(side, 0), np.maximum(end, 0))
-        return self._add(f, mat, kind)
+        return self._add(f, mat, kind, (a + b) / 2, np.hypot(n / 2, r))
 
     def field(self, p, melt):
         """Distance and material. `soft` parts melt together, `paint` only colours what it covers."""

@@ -642,6 +642,7 @@ func _menu() -> void:
 	var still: bool = g.hud._slots_for > 0.0
 	g.hud.tick(0.3)
 	check(still and g.hud._slots_for <= 0.0, "a change of weapon shows them for 2 seconds")
+	_check_hands()
 	g.menu._store("classic", 1.0)
 	var old: bool = g.hud.classic
 	g.menu._store("classic", 0.0)
@@ -971,3 +972,41 @@ func _touch() -> void:
 			for j in i:
 				fit = fit and at.distance_to(rings[j][0]) > r + float(rings[j][1]) * u
 		check(fit, "the buttons fit %s and do not overlap" % s)
+
+
+## The pictures of the weapons in hand were made with the camera of the config, and keep off the crosshair.
+func _check_hands() -> void:
+	var gun := Config.of("gun")
+	var rows := float(gun["rows"])
+	var place := Vector2((float(gun["muzzle"][0]) - 0.5) * rows * 16.0 / 9.0, (float(gun["muzzle"][1]) - 0.5) * rows)
+	var part: Array = gun["canvas"]
+	var reach := float(Config.of("crosshair")["gap"]) + float(Config.of("crosshair")["arm"]) + 2.0  # of the crosshair, larger than it is in these pixels
+	for id: String in g.hud._points:
+		var m: Array = g.hud._points[id]["muzzle"]
+		check(Vector2(m[0], m[1]).distance_to(place) < 6.0, "%s: its muzzle is where the config wants it" % id)
+		var img: Image = load("res://assets/weapons/%s.png" % id).get_image()
+		var w := Weapon.make(id)
+		check(img.get_width() == int(part[2]) * w.frames() and img.get_height() == int(part[3]), "%s: a frame for every time" % id)
+		var near := INF
+		for y in img.get_height():
+			for x in img.get_width():
+				if img.get_pixel(x, y).a > 0.5:
+					near = minf(near, Vector2(x % int(part[2]) + int(part[0]), y + int(part[1])).length())
+		check(near > reach + 22.4 + 4.0, "%s keeps off the crosshair, %d pixels, even when the view turns" % [id, near])
+		check(float(w.times[0]) >= 0.04 and float(w.times[0]) <= 0.05, "%s: the flash burns 40 to 50 ms" % id)
+	g.hud.tick(0.01)
+	g.hud._cases.clear()
+	g.battle.arsenal.current.fire()
+	g.hud.tick(0.016)
+	check(g.hud._cases.size() == 1, "a shot throws out one case")
+	var from: Vector2 = g.hud._cases[0][0]
+	for i in 12:
+		g.battle.arsenal.current.tick(0.016)
+		g.hud.tick(0.016)
+	check(g.hud._cases.size() == 1 and g.hud._cases[0][0].x > from.x + 20.0 and g.hud._cases[0][0].y < from.y - 20.0, "it flies to the right and up")
+	g.battle.arsenal.hold("pistol")
+	g.hud.tick(0.016)
+	g.battle.arsenal.hold("rifle")
+	g.hud._cases.clear()
+	g.hud.tick(0.016)
+	check(g.hud._cases.is_empty(), "a change of weapon throws out none")

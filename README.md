@@ -40,7 +40,11 @@ target by itself.
 - Monsters, weapons and items are sculpted in code and rendered to pixel
   sheets: `python tools/make_monsters.py`, `python tools/make_weapons.py`
 - Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`
-- Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`
+- Weapons in hand: `python tools/make_guns.py rifle` renders one from its 3D
+  model with the camera of `data/config.json`; `look rifle FILE.png` is a quick
+  preview with guides, `icons` updates the panel, `fire` the flashes and cases
+- Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`; sizes
+  and times of the screen: `data/config.json`
 - Checks: `godot --headless --path . -s res://tools/check/level_check.gd`
   and `game_check.gd` (`-- --part=1` to `4` run side by side)
 - What a step of the game costs: `tools/check/speed_check.gd`
@@ -49,10 +53,11 @@ target by itself.
   It dies like a player does; `--level=3 --duels=5` fights only the boss and
   prints how often it wins
 - Pictures of a level: `godot --path . -- --shots=DIR --level=1` or
-  `--arena` (add `--touch` for the phone controls)
+  `--arena` (add `--touch` for the phone controls); `--gun=rifle` takes only
+  that weapon through a shot, `--size=1920x1080` is exact on any desktop
 
 The font is Press Start 2P (SIL Open Font License, see `assets/fonts`).
-The weapons in hand are drawn from 3D models with bare hands on them:
+The shotgun, the lance and the launcher in hand are still the older pictures:
 `godot --path . -s res://tools/render_guns.gd` renders them, then
 `python tools/make_weapons.py` adds the outline and the muzzle flash. The
 shotgun model is "LowPoly Shotguns Pixel Texture" by Juan Villegas

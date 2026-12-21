@@ -25,6 +25,7 @@ var kick := 0.0
 var noise := 20.0
 var jolt := 0.0  # how far the view jumps, radians
 var case := false  # throws out a cartridge case
+var case_from: Array = [0.16, -0.16, -0.45]  # where it appears in the world: metres right, up and back from the eye
 
 var _since := 9.0
 
@@ -42,6 +43,11 @@ static func make(which: String) -> Weapon:
 
 func tick(dt: float) -> void:
 	_since += dt
+
+
+## Seconds since the last shot.
+func since() -> float:
+	return _since
 
 
 func ready_to_fire() -> bool:

@@ -8,5 +8,23 @@
 	"slots_seconds": 2.0,
 	"slots_fade": 0.3,
 	"low_health": 30
+},
+"gun": {
+	"rows": 360,
+	"canvas": [-20, 8, 340, 200],
+	"focal": 900,
+	"muzzle": [0.61, 0.69],
+	"turn": 21,
+	"distance": 1.62,
+	"flash": {"size": 84, "ahead": 9},
+	"recoil": {"push": 8, "seconds": 0.08},
+	"case": {"size": 26, "frames": 10, "speed": [250, -330], "scatter": 0.18, "fall": 1050, "spin": 26, "seconds": 0.8}
+},
+"crosshair": {
+	"gap": 3,
+	"arm": 2,
+	"edge": 0.5,
+	"color": "fff4d8",
+	"edge_color": "0a0806"
 }
 }

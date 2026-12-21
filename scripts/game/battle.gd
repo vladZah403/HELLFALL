@@ -419,7 +419,7 @@ func _shoot(w: Weapon) -> void:
 	view.muzzle_flash(w.light)
 	player.jolt(w.jolt)
 	if w.case:
-		var out := player.view() * Vector3(0.16, -0.16, -0.45)
+		var out := player.view() * Vector3(w.case_from[0], w.case_from[1], w.case_from[2])
 		var side := player.forward()
 		litter.toss(Litter.CASE, player.eye() + out, Vector3(-side.y, 1.1, side.x) * randf_range(1.6, 2.4), 8.0, 0.35)
 	player.vel -= player.forward() * w.kick

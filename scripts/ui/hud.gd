@@ -18,6 +18,9 @@ const PLATE := preload("res://assets/ui/panel.png")  # two pixels to one of the 
 const PLATE_SIDE := preload("res://assets/ui/panel_side.png")
 const FACE := preload("res://assets/ui/face.png")
 const ICONS := preload("res://assets/ui/weapons.png")
+const FLASH := preload("res://assets/weapons/flash.png")  # four of them
+const CASE := preload("res://assets/weapons/case.png")  # once round
+const SHARP := preload("res://shaders/sharp.gdshader")
 enum { AHEAD, LEFT, RIGHT, PAIN, GRIN }  # the columns of the face
 
 const AMMO_NAMES := {"": "ЗАРЯД", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ"}
@@ -33,6 +36,14 @@ var record := 0  # the best time in this level before, in seconds
 var best := 0  # the record of the arena
 
 var _guns := {}  # weapon -> its picture
+var _hands := Control.new()  # the weapon, its flash and cases: under everything else, at any size
+var _gun := Config.of("gun")
+var _cross := Config.of("crosshair")
+var _points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))  # weapon -> {muzzle, window}
+var _shown := ""  # the weapon of the last tick and how long ago it had fired then
+var _since := 0.0
+var _burst := 0  # which flash it was
+var _cases: Array = []  # [pixels from the crosshair, pixels a second, frame, seconds left]
 var _pain := 0.0
 var _beat := 0.0
 var _met := ""  # what the last shot did, see Battle.struck
@@ -53,6 +64,15 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	texture_filter = TEXTURE_FILTER_NEAREST
+	var sharp := ShaderMaterial.new()
+	sharp.shader = SHARP
+	_hands.material = sharp
+	_hands.texture_filter = TEXTURE_FILTER_LINEAR
+	_hands.show_behind_parent = true
+	_hands.mouse_filter = MOUSE_FILTER_IGNORE
+	_hands.draw.connect(_draw_hands)
+	add_child(_hands)
+	_hands.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
 func setup(b: Battle) -> void:
@@ -66,6 +86,8 @@ func setup(b: Battle) -> void:
 	_had = b.arsenal.weapons.size()
 	_held = b.arsenal.current.id
 	_slots_for = 0.0
+	_shown = ""
+	_cases.clear()
 
 
 func say(text: String, seconds := 2.5) -> void:
@@ -125,7 +147,30 @@ func tick(dt: float) -> void:
 		b[1] -= dt * 1.1
 	_blows = _blows.filter(func(b: Array) -> bool: return b[1] > 0.0)
 	_beat += dt * lerpf(2.6, 0.85, player.hp / 100.0)
+	_tick_shot(dt)
 	queue_redraw()
+	_hands.queue_redraw()
+
+
+## A new shot picks its flash and throws out a case; the cases fly to the right and up, then fall.
+func _tick_shot(dt: float) -> void:
+	var w := battle.arsenal.current
+	var own: Dictionary = _gun["case"]
+	for c: Array in _cases:
+		c[1].y += float(own["fall"]) * dt
+		c[0] += c[1] * dt
+		c[2] += float(own["spin"]) * dt
+		c[3] -= dt
+	_cases = _cases.filter(func(c: Array) -> bool: return c[3] > 0.0)
+	if w.id == _shown and w.since() < _since and _points.has(w.id):
+		_burst = (_burst + randi_range(1, 15)) % 16  # never the same twice running
+		if w.case:
+			var loose := float(own["scatter"])
+			var from: Array = _points[w.id]["window"]
+			_cases.append([Vector2(from[0], from[1]), Vector2(own["speed"][0], own["speed"][1]) * Vector2(randf_range(1.0 - loose, 1.0 + loose),
+					randf_range(1.0 - loose, 1.0 + loose)), randf() * 10.0, float(own["seconds"])])
+	_shown = w.id
+	_since = w.since()
 
 
 func _draw() -> void:
@@ -138,9 +183,7 @@ func _draw() -> void:
 	_draw_gun(top)
 	if player.alive:
 		var c := Vector2(size.x / 2, size.y / 2).floor()
-		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			for i: int in [3, 4]:
-				draw_rect(Rect2(c + d * i * k - Vector2(k, k) * 0.5, Vector2(k, k)), Color(1, 0.93, 0.75, 0.9))
+		_draw_cross(c)
 		_draw_met(c)
 		_draw_edge(top)
 	if _pain > 0.0:
@@ -164,6 +207,18 @@ func _draw() -> void:
 			var n := battle.waves.no
 			_text("ВОЛНА %d, %s" % [n, "ЭТО РЕКОРД!" if n > best else "РЕКОРД %d" % best], Vector2(size.x / 2, size.y * 0.36 + 44 * k), 1, Color("f0b64a"), 0)
 		_text("нажми, чтобы начать заново" if battle.reached.is_empty() else "нажми, чтобы вернуться к бою", Vector2(size.x / 2, size.y * 0.36 + 26 * k), 1, INK, 0)
+
+
+## Four light strokes, each with a dark edge: they are seen before a flash and before a dark wall.
+func _draw_cross(c: Vector2) -> void:
+	var edge := maxf(1.0, roundf(float(_cross["edge"]) * k))
+	var gap := (float(_cross["gap"]) - 0.5) * k
+	var arm := float(_cross["arm"]) * k
+	var strokes: Array[Rect2] = [Rect2(-k / 2.0, -gap - arm, k, arm), Rect2(-k / 2.0, gap, k, arm), Rect2(-gap - arm, -k / 2.0, arm, k), Rect2(gap, -k / 2.0, arm, k)]
+	for r in strokes:
+		draw_rect(Rect2(c + r.position, r.size).grow(edge), Color(_cross["edge_color"]))
+	for r in strokes:
+		draw_rect(Rect2(c + r.position, r.size), Color(_cross["color"]))
 
 
 ## A cross at the crosshair: white for a hit, amber for the head, red for a kill.
@@ -199,14 +254,62 @@ func _draw_edge(top: float) -> void:
 		draw_rect(Rect2(size.x - w, 0, w, top), Color(0.7, 0.02, 0.0, a))
 
 
-func _draw_gun(top: float) -> void:
-	if not player.alive:
+## The picture of a weapon: its frames side by side.
+func _picture(id: String) -> Texture2D:
+	if not _guns.has(id):
+		_guns[id] = load("res://assets/weapons/%s.png" % id)
+	return _guns[id]
+
+
+## The light of the place falls on the weapon.
+func _light() -> Color:
+	var l := battle.view.light_at(player.pos)
+	l = l.lerp(Color(l.v, l.v, l.v), 0.6)  # only a hint of the room's colour
+	var m := battle.view.muzzle()
+	return Color(clampf(l.r + m, 0.3, 1.0), clampf(l.g + m * 0.85, 0.3, 1.0), clampf(l.b + m * 0.6, 0.3, 1.0))
+
+
+## A weapon seen by the camera of data/config.json. The pictures are parts of a screen `rows` pixels high,
+## counted from the crosshair, so the weapon has the same place in every wide window.
+func _draw_hands() -> void:
+	if not player or not player.alive or battle.finished or not _points.has(battle.arsenal.current.id):
 		return
+	var w := battle.arsenal.current
+	var half := float(_gun["rows"]) / 2.0
+	var muzzle := Vector2(_points[w.id]["muzzle"][0], _points[w.id]["muzzle"][1])
+	var zoom := (size.y / 2 - (PANEL * k if classic else 0)) / half
+	var base := size / 2
+	if size.x < size.y:  # an upright view: the weapon stands on the lower edge, below the crosshair
+		zoom = size.y / 2 / half * 0.72
+		base = Vector2(size.x * 0.52 - muzzle.x * zoom, base.y + half * (size.y / 2 / half - zoom))
+	var tint := _light()
+	for c: Array in _cases:
+		var n := CASE.get_height()
+		_hands.draw_texture_rect_region(CASE, Rect2(base + (c[0] - Vector2(n, n) / 2) * zoom, Vector2(n, n) * zoom),
+				Rect2(posmod(int(c[2]), CASE.get_width() / n) * n, 0, n, n), tint)
+	var kick: Dictionary = _gun["recoil"]
+	var back := maxf(0.0, 1.0 - w.since() / float(kick["seconds"]))
+	var shift := muzzle.normalized() * float(kick["push"]) * back * back  # along the barrel, away from the crosshair
+	shift += (player.sway() + Vector2(_lag.x, maxf(_lag.y, 0.0))) * 1.6 + Vector2(0, battle.arsenal.lowered() * half + player.recoil * 150.0)
+	var blow := battle.arsenal.thrust()  # the gun comes up big and to the left
+	shift -= Vector2(70, 34) * blow
+	zoom *= 1.0 + 0.34 * blow
+	var f := w.frame()
+	if f == 1:
+		var n := FLASH.get_height()
+		var at := base + (muzzle - muzzle.normalized() * float(_gun["flash"]["ahead"]) + shift - Vector2(n, n) / 2) * zoom
+		_hands.draw_texture_rect_region(FLASH, Rect2(at.round(), Vector2(n, n) * zoom * Vector2(1 if _burst & 4 else -1, 1 if _burst & 8 else -1)), Rect2((_burst & 3) * n, 0, n, n))
+	var part: Array = _gun["canvas"]
+	var whole := Vector2(part[2], part[3])
+	_hands.draw_texture_rect_region(_picture(w.id), Rect2((base + (Vector2(part[0], part[1]) + shift) * zoom).round(), whole * zoom), Rect2(Vector2(f * whole.x, 0), whole), tint)
+
+
+## The weapons that still have their older pictures.
+func _draw_gun(top: float) -> void:
 	var weapon := battle.arsenal.current
-	var view := battle.view
-	if not _guns.has(weapon.id):
-		_guns[weapon.id] = load("res://assets/weapons/%s.png" % weapon.id)
-	var gun: Texture2D = _guns[weapon.id]
+	if not player.alive or _points.has(weapon.id):
+		return
+	var gun := _picture(weapon.id)
 	var f := weapon.frame()
 	var w := gun.get_width() / weapon.frames()
 	var h := gun.get_height()
@@ -219,13 +322,9 @@ func _draw_gun(top: float) -> void:
 	zoom *= 1.0 + 0.34 * push
 	var lag := Vector2(_lag.x, maxf(_lag.y, 0.0))
 	at += (player.sway() + lag) * 1.5 * zoom + Vector2(0, battle.arsenal.lowered() * h * zoom + player.recoil * 180.0 * zoom)
-	var l := view.light_at(player.pos)
-	l = l.lerp(Color(l.v, l.v, l.v), 0.6)  # only a hint of the room's colour
-	var m := view.muzzle()
-	var tint := Color(clampf(l.r + m, 0.3, 1.0), clampf(l.g + m * 0.85, 0.3, 1.0), clampf(l.b + m * 0.6, 0.3, 1.0))
 	var shown := minf(h, (top - at.y) / zoom)  # the part behind the panel is cut off
 	if shown > 0.0:
-		draw_texture_rect_region(gun, Rect2(at.round(), Vector2(w, shown) * zoom), Rect2(f * w, 0, w, shown), tint)
+		draw_texture_rect_region(gun, Rect2(at.round(), Vector2(w, shown) * zoom), Rect2(f * w, 0, w, shown), _light())
 
 
 ## The mark for a level, S to D.
