@@ -195,15 +195,17 @@ def brute(act, k):
     return c
 
 
-def warden(act, k):
+def warden(act, k, ring=True, breath=0.0):
     """The keeper of the core, 3.5 m: bone grown through a broken reactor. A
-    cracked ring stands behind its back, the core burns in a cage of ribs."""
+    cracked ring stands behind its back, the core burns in a cage of ribs.
+    The picture of the menu shows it without the ring, breathing."""
     c = Clay({"hide": "0a0a0c 1d1a20 38303a 5a4a52 85706e b49c8c", "bone": BONE, "steel": STEEL, "dark": DARK,
               "core": ("glow", "d8480f ff9020 ffe27a fffbe0"), "ring": ("glow", "a8340c f07a18 ffd35c")})
     s0 = sin(k * pi / 2) if act < STEPS else 0.4
     bob = abs(cos(k * pi / 2)) * 0.06 if act < STEPS else {WIND: 0.06, STRIKE: -0.3, OPEN: 0.05, PAIN: -0.08}.get(act, 0.0)
+    bob += breath * 0.045
     fwd = {STRIKE: 0.34, PAIN: -0.2, OPEN: -0.14, THROW: 0.16}.get(act, 0.06)
-    wide = {OPEN: 0.15, THROW: 0.17, PAIN: 0.06}.get(act, 0.0)
+    wide = {OPEN: 0.15, THROW: 0.17, PAIN: 0.06}.get(act, 0.0) + breath * 0.045
     for s in (-1, 1):
         z = s * s0 * 0.46
         lift = max(0, cos(k * pi / 2) * s) * 0.2 if act < STEPS else 0
@@ -220,7 +222,7 @@ def warden(act, k):
     c.ball((0, 2.36 + bob, -0.04 + fwd), (0.56, 0.36, 0.34), "hide")
     # the core and its ribs
     core = np.array((0, 2.02 + bob, 0.2 + fwd))
-    c.ball(core, 0.25 if act not in (OPEN, THROW) else 0.33, "core", "hard")
+    c.ball(core, (0.25 if act not in (OPEN, THROW) else 0.33) + breath * 0.035, "core", "hard")
     for n, y in enumerate((-0.26, -0.1, 0.06, 0.22)):
         for s in (-1, 1):
             a, b = core + (s * 0.36, y + 0.08, -0.2), core + (s * (0.34 + wide), y, 0.14)
@@ -228,7 +230,7 @@ def warden(act, k):
             c.limb(b, core + (s * (0.07 + wide * 1.5), y - 0.05, 0.3 - n * 0.015), 0.045, 0.02, "bone", "hard")
     # the ring of the reactor, broken at the top
     mid = np.array((0, 2.5 + bob, -0.46 + fwd * 0.6))
-    for n in range(14):
+    for n in range(14 if ring else 0):
         a0, a1 = np.radians(n * 360 / 14 + 100), np.radians((n + 1) * 360 / 14 + 100)
         if n in (0, 13, 4):
             continue
@@ -237,8 +239,9 @@ def warden(act, k):
         if n % 2:
             c.limb(p + (0, 0, 0.07), q + (0, 0, 0.07), 0.04, 0.04, "ring", "hard")
             c.limb(p - (0, 0, 0.07), q - (0, 0, 0.07), 0.04, 0.04, "ring", "hard")
-    both(lambda s: c.limb((s * 0.3, 2.3 + bob, -0.2 + fwd), mid + (s * 0.86, 0.1, 0), 0.06, 0.05, "steel", "hard"))
-    c.limb((0, 1.8 + bob, -0.2 + fwd), mid + (0, -0.88, 0), 0.06, 0.05, "steel", "hard")
+    if ring:
+        both(lambda s: c.limb((s * 0.3, 2.3 + bob, -0.2 + fwd), mid + (s * 0.86, 0.1, 0), 0.06, 0.05, "steel", "hard"))
+        c.limb((0, 1.8 + bob, -0.2 + fwd), mid + (0, -0.88, 0), 0.06, 0.05, "steel", "hard")
     # a long skull without eyes, a slit of fire in it
     head = np.array((0, 2.78 + bob, 0.34 + fwd * 1.3))
     c.limb((0, 2.5 + bob, 0.1 + fwd), head, 0.17, 0.14, "hide")
@@ -255,7 +258,7 @@ def warden(act, k):
         shoulder = np.array((s * 0.62, 2.52 + bob, fwd))
         c.ball(shoulder + (s * 0.02, 0.06, 0), (0.25, 0.22, 0.25), "bone", "hard", turn("z", -s * 24))
         if act == WIND:
-            elbow, wrist, tip = (s * 0.98, 2.96, 0.0), (s * 0.72, 3.4, 0.16), (s * 0.42, 3.72, 0.62)
+            elbow, wrist, tip = (s * 0.98, 2.96 + breath * 0.03, 0.0), (s * 0.72, 3.4 + breath * 0.02, 0.16), (s * 0.42, 3.72, 0.62)
         elif act == STRIKE:
             elbow, wrist, tip = (s * 0.86, 1.86, 0.62), (s * 0.5, 1.3, 1.0), (s * 0.22, 0.42, 1.36)
         elif act == OPEN:

@@ -8,6 +8,9 @@ signal changed(id: String, value: float)
 
 const FONT := preload("res://assets/fonts/pressstart2p.ttf")
 const SPLASH := preload("res://assets/ui/splash.png")
+const BOSS := preload("res://assets/ui/splash_boss.png")  # four pictures: it breathes in
+const FRONT := preload("res://assets/ui/splash_front.png")
+const GLOW := preload("res://assets/ui/splash_glow.png")
 const LOGO := preload("res://assets/ui/logo.png")
 const PLATE := preload("res://assets/ui/button.png")
 const PLATE_LIT := preload("res://assets/ui/button_lit.png")
@@ -24,6 +27,8 @@ var _mode := "play"  # what the choice of skill begins
 
 var _shade := ColorRect.new()
 var _splash := TextureRect.new()
+var _glow := Control.new()  # the light behind the boss
+var _figures := Control.new()
 var _sparks := Control.new()  # they rise before the picture
 var _embers: Array = []  # [where, 0..1 of the view; speed; size; phase]
 var _centre := CenterContainer.new()
@@ -42,10 +47,16 @@ func _ready() -> void:
 	_splash.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_splash.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_splash)
-	_sparks.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_sparks.mouse_filter = MOUSE_FILTER_IGNORE
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_glow.material = add
+	_glow.draw.connect(_draw_glow)
+	_figures.draw.connect(_draw_figures)
 	_sparks.draw.connect(_draw_sparks)
-	_splash.add_child(_sparks)
+	for layer: Control in [_glow, _figures, _sparks]:
+		layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		layer.mouse_filter = MOUSE_FILTER_IGNORE
+		_splash.add_child(layer)
 	for i in 70:
 		_embers.append([Vector2(randf(), randf()), randf_range(0.03, 0.12), randi_range(1, 2), randf() * TAU])
 	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -67,7 +78,29 @@ func _process(dt: float) -> void:
 		e[0].x += (0.02 + 0.03 * sin(_time * 0.7 + e[3])) * dt
 		if e[0].y < 0.0:
 			e[0] = Vector2(randf(), 1.02)
-	_sparks.queue_redraw()
+	for layer: Control in [_glow, _figures, _sparks]:
+		layer.queue_redraw()
+
+
+## Where the layers of the picture go: as the picture itself, it covers the whole view.
+func _cover() -> Rect2:
+	var full := SPLASH.get_size() * maxf(size.x / SPLASH.get_width(), size.y / SPLASH.get_height())
+	return Rect2((size - full) / 2, full)
+
+
+## The light trembles: slow waves, a quick shiver, now and then a drop.
+func _draw_glow() -> void:
+	var k := 0.5 + 0.16 * sin(_time * 1.7) + 0.1 * sin(_time * 7.3 + 2.0 * sin(_time * 2.1)) + 0.06 * sin(_time * 23.0)
+	if fmod(_time, 5.3) < 0.12:
+		k *= 0.35
+	_glow.draw_texture_rect(GLOW, _cover(), false, Color(k, k, k))
+
+
+func _draw_figures() -> void:
+	var breath := 0.5 - 0.5 * cos(_time * 1.6)
+	var whole := SPLASH.get_size()
+	_figures.draw_texture_rect_region(BOSS, _cover(), Rect2(Vector2(0, whole.y * clampi(int(breath * 4.0), 0, 3)), whole))
+	_figures.draw_texture_rect(FRONT, _cover(), false)
 
 
 func _draw_sparks() -> void:
@@ -173,7 +206,7 @@ func _choose(mode: String) -> void:
 
 func _keys() -> void:
 	if keyboard:
-		for line: String in ["WASD ХОДИТЬ   МЫШЬ СТРЕЛЯТЬ", "E ДВЕРИ, РЫЧАГИ   F УДАР", "1-5 ОРУЖИЕ   TAB КАРТА"]:
+		for line: String in ["WASD ХОДИТЬ   F УДАР", "МЫШЬ СТРЕЛЯТЬ", "E ДВЕРИ, РЫЧАГИ", "1-5 ОРУЖИЕ  TAB КАРТА"]:
 			_label(line, INK, "text")
 
 
@@ -211,6 +244,7 @@ func _button(text: String, action: Callable) -> void:
 		s.texture = PLATE if state == "normal" else PLATE_LIT
 		s.set_texture_margin_all(5)
 		b.add_theme_stylebox_override(state, s)
+	b.size_flags_horizontal = SIZE_SHRINK_CENTER
 	b.mouse_entered.connect(b.grab_focus)
 	b.pressed.connect(action)
 	_box.add_child(b)
@@ -238,7 +272,7 @@ func _slider(text: String, id: String, least: float, most: float) -> void:
 func _fit() -> void:
 	var k := clampi(int(size.x / 264.0), 1, maxi(1, roundi(size.y / 250.0)))
 	_box.add_theme_constant_override("separation", 5 * k)
-	_centre.anchor_right = 0.52 if _splash.visible and size.x > size.y * 1.3 else 1.0  # beside the soldier, not over them
+	_centre.anchor_right = 0.5 if _splash.visible and size.x > size.y * 1.3 else 1.0  # beside the soldier, not over them
 	for e: Array in _sized:
 		var c: Control = e[0]
 		match e[1]:
@@ -251,7 +285,7 @@ func _fit() -> void:
 			"button":
 				c.add_theme_font_size_override("font_size", 8 * k)
 				c.add_theme_constant_override("outline_size", 2 * k)
-				c.custom_minimum_size = Vector2(180 * k, 24 * k)
+				c.custom_minimum_size = Vector2(172 * k, 24 * k)
 			"slider":
 				c.custom_minimum_size = Vector2(180 * k, 12 * k)
 				for part: String in ["slider", "grabber_area", "grabber_area_highlight"]:

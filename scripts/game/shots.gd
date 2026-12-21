@@ -171,6 +171,18 @@ func _mess() -> void:
 	g.battle.player.hp = 12.0
 	g.tick(0.016, Vector2.ZERO, 0.0, false)
 	await _shot("wounded")
+	for i in 6:  # the face in the panel at every state
+		g.battle.player.hp = [100.0, 75.0, 55.0, 35.0, 12.0, 0.0][i]
+		g.battle.player.alive = i < 5
+		for look: int in [Hud.AHEAD, Hud.PAIN, Hud.GRIN] if i < 5 else [Hud.AHEAD]:
+			g.hud.pain(0)
+			g.hud.tick(1.0)
+			g.hud._make_face(look, 9.0)
+			g.hud.tick(0.0)
+			await _shot("face%d%d" % [i, look])
+	g.battle.player.hp = 100.0
+	g.battle.player.alive = true
+	g.hud._make_face(Hud.AHEAD, 0.0)
 	g.battle.free_aim = false
 	g.battle.player.pitch = 0.0
 

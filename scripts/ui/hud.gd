@@ -325,6 +325,7 @@ func _bar(x: float, top: float, part: float, color: Color) -> void:
 func _draw_face(at: Rect2) -> void:
 	var stage := clampi(int((100.0 - player.hp) / 20.0), 0, 4) if player.alive else 5
 	var look := _look if player.alive else AHEAD
+	draw_rect(at, [Color("16302c"), Color("22301c"), Color("3a3012"), Color("44200e"), Color("4c100c"), Color("1a0c0c")][stage])  # greener or redder, as he feels
 	if _look == PAIN and player.alive:
 		draw_rect(at, Color(0.6, 0.06, 0.02, 0.5 * minf(1.0, _look_for * 3.0)))
 	draw_texture_rect_region(FACE, at, Rect2(look * 92, stage * 68, 92, 68))
