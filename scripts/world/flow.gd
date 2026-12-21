@@ -5,51 +5,82 @@ extends RefCounted
 const FAR := 1 << 20
 const STEP := 0.56
 
+const AT_ONCE := 260  # cells looked at in one step of the game: a big level takes a few steps
+
 var level: Level
 var steps := PackedInt32Array()
 var _from := -1
 var _age := 0.0
+var _wet := PackedByteArray()  # cells that hurt
+# the work that goes on: `steps` stays as it was until it is done
+var _new := PackedInt32Array()
+var _new_from := -1
+var _todo := PackedInt32Array()
+var _i := 0
+var _wade := false  # through what hurts, too
 
 
 func _init(l: Level) -> void:
 	level = l
+	_wet.resize(l.w * l.h)
+	for c in _wet.size():
+		_wet[c] = 1 if level.legend[level.kind[c]].has("hurt") else 0
 
 
-## Worked out again when the player changes the cell, and now and then for doors and lifts.
+## Worked out again when the player changes the cell, and now and then for doors and
+## lifts. The first time, or after a second without a look, all in one go.
 func update(p: Vector3, dt: float) -> void:
 	_age += dt
-	var c := level.cell(p.x, p.z)
-	if c < 0 or level.region[c] < 0 or (_age < 0.5 and (c == _from or _age < 0.12)):
-		return
-	_from = c
-	_age = 0.0
-	var wet := _hurts(c)  # the player stands in acid: then they follow there too
-	steps.resize(level.w * level.h)
-	steps.fill(FAR)
-	steps[c] = 0
-	_spread(PackedInt32Array([c]), wet)
-	if not wet:  # whoever fell into the acid finds the way out
-		var dry := PackedInt32Array()
-		for a in steps.size():
-			if steps[a] != FAR and level.region[a] >= 0:
-				dry.append(a)
-		_spread(dry, true)
+	if _new_from < 0:
+		var c := level.cell(p.x, p.z)
+		if c < 0 or level.region[c] < 0 or (_age < 0.5 and (c == _from or _age < 0.12)):
+			return
+		_age = 0.0
+		_new_from = c
+		_wade = _hurts(c)  # the player stands in acid: then they follow there too
+		_new.resize(level.w * level.h)
+		_new.fill(FAR)
+		_new[c] = 0
+		_todo = PackedInt32Array([c])
+		_i = 0
+	_spread(1 << 30 if steps.is_empty() or dt >= 1.0 else AT_ONCE)
 
 
-func _spread(todo: PackedInt32Array, wet: bool) -> void:
-	var i := 0
-	while i < todo.size():
-		var a := todo[i]
-		i += 1
-		for b: int in [a - 1, a + 1, a - level.w, a + level.w]:
-			if b < 0 or b >= steps.size() or steps[b] != FAR or not passes(b, a) or (_hurts(b) and not wet):
-				continue
-			steps[b] = steps[a] + 1
-			todo.append(b)
+func _spread(most: int) -> void:
+	var w := level.w
+	while true:
+		while _i < _todo.size():
+			if most <= 0:
+				return
+			most -= 1
+			var a := _todo[_i]
+			_i += 1
+			var far := _new[a] + 1
+			for b: int in [a - 1, a + 1, a - w, a + w]:
+				if b < 0 or b >= _new.size() or _new[b] != FAR or level.region[b] < 0 or (not _wade and _hurts(b)) or not passes(b, a):
+					continue
+				_new[b] = far
+				_todo.append(b)
+		if _wade:
+			break
+		_wade = true  # whoever fell into the acid finds the way out
+		var shore := PackedInt32Array()
+		for a in _todo:
+			for b: int in [a - 1, a + 1, a - w, a + w]:
+				if b >= 0 and b < _new.size() and _new[b] == FAR and _hurts(b):
+					shore.append(a)
+					break
+		_todo = shore
+		_i = 0
+	var old := steps
+	steps = _new
+	_new = old
+	_from = _new_from
+	_new_from = -1
 
 
 func _hurts(c: int) -> bool:
-	return level.legend[level.kind[c]].has("hurt")
+	return _wet[c] == 1
 
 
 ## Can one walk from cell a to its neighbour b?

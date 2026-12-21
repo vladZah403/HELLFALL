@@ -3,11 +3,13 @@
 A fast first-person shooter in the spirit of the nineties, made with Godot 4.6.
 All levels, art and sounds are original, except the shotgun model (see below).
 
-**Status:** prototype, stage 5: a short campaign for the PC. Three levels (the
-loading dock, the laboratories, the foundry) with their own look and music, a
-boss with three attacks, five monsters that also fight each other (one of them
-flies), five weapons, key cards, switches, traps, 12 secrets, three skills and a
-map of what you have seen. Weapons carry over, and progress is saved between
+**Status:** prototype, stage 6: a short campaign for the PC. Four levels (the
+loading dock, the laboratories, the plateau under a storm sky, the foundry) with
+their own look and music, a boss with three attacks, six monsters that also fight
+each other (one flies, one blows up), five weapons and a blow with the gun, head
+shots, key cards, switches, traps, 16 secrets, three skills, a mark and a best
+time for every level and a map of what you have seen. The arena sends wave after
+wave and remembers how far you got. Weapons carry over, and progress is saved between
 levels and at checkpoints.
 
 ## Controls
@@ -17,6 +19,7 @@ levels and at checkpoints.
 | Walk | WASD | left half of the screen |
 | Look and aim | mouse (also up and down), left and right arrows | right half of the screen |
 | Fire | left button, Ctrl | red button (drag it to turn while firing) |
+| Hit with the gun | right button, F | |
 | Choose a weapon | 1 to 5, wheel, Q | button with two arrows |
 | Open a door, call a lift, pull a switch | E, Space | door button |
 | Map | Tab, M | button with a folded sheet |
@@ -30,7 +33,8 @@ target by itself.
 
 ## Development
 
-- Levels: `python tools/make_dock.py`, `make_lab.py`, `make_forge.py` write
+- Levels: `python tools/make_dock.py`, `make_lab.py`, `make_plateau.py`,
+  `make_forge.py`, `make_arena.py` write
   `data/levels/*.json`; their order is `LEVELS` in `scripts/game/main.gd`
 - Walls and floors: `python tools/make_art.py`
 - Monsters, weapons and items are sculpted in code and rendered to pixel
@@ -38,13 +42,14 @@ target by itself.
 - Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`
 - Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`
 - Checks: `godot --headless --path . -s res://tools/check/level_check.gd`
-  and `game_check.gd`
+  and `game_check.gd` (`-- --part=1` to `4` run side by side)
+- What a step of the game costs: `tools/check/speed_check.gd`
 - A bot that plays a level from start to exit:
   `godot --headless --path . -s res://tools/check/play_check.gd -- --level=1 --skill=1`
   It dies like a player does; `--level=3 --duels=5` fights only the boss and
   prints how often it wins
-- Pictures of a level: `godot --path . -- --shots=DIR --level=1` (add `--touch`
-  for the phone controls)
+- Pictures of a level: `godot --path . -- --shots=DIR --level=1` or
+  `--arena` (add `--touch` for the phone controls)
 
 The font is Press Start 2P (SIL Open Font License, see `assets/fonts`).
 The weapons in hand are drawn from 3D models with bare hands on them:

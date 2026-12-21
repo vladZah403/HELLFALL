@@ -590,6 +590,7 @@ func _boss() -> void:
 	p.hp = 100.0
 	p.alive = true
 	w.hit(99999.0)
+	check(w.visible and not w.burst, "the warden falls whole, whatever hits it")
 	run(3.0)
 	p.hp = 100.0
 	p.alive = true

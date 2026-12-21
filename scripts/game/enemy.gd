@@ -35,6 +35,9 @@ var _push := Vector2.ZERO  # thrown by a blast or its own leap
 var _side := 1.0 if randf() < 0.5 else -1.0
 var _side_for := 1.0
 var _look := randf() * 0.2
+var _eyes := 0.0  # until it looks again whether it sees its prey
+var _seen := false
+var _turn_no := randi() % 4  # what need not be done in every step
 
 
 static func knows(which: String) -> bool:
@@ -126,6 +129,7 @@ func lie_dead(at: Vector3) -> void:
 func provoke(by: Enemy) -> void:
 	if alive() and by.alive() and by.id != id:
 		foe = by
+		_eyes = 0.0
 		_foe_for = 9.0
 		if state == SLEEP:
 			wake()
@@ -154,6 +158,10 @@ func throw(by: Vector2) -> void:
 func tick(dt: float) -> void:
 	_t += dt
 	_rest -= dt
+	_eyes -= dt
+	_turn_no += 1
+	if state == DEAD and _push == Vector2.ZERO and _turn_no % 4 != 0:
+		return
 	if foe:
 		_foe_for -= dt
 		if not foe.alive() or _foe_for <= 0.0:
@@ -202,7 +210,10 @@ func _part(what: String) -> float:
 
 
 func _sees() -> bool:
-	return _battle.level.sees(chest(), foe.chest() if foe else _battle.player.eye())
+	if _eyes <= 0.0:
+		_eyes = randf_range(0.05, 0.09)
+		_seen = _battle.level.sees(chest(), foe.chest() if foe else _battle.player.eye())
+	return _seen
 
 
 func _face(to: float, dt: float) -> void:
@@ -290,9 +301,11 @@ func _is_ledge(to: Vector3) -> bool:
 
 
 func _settle(dt: float) -> void:
-	if alive():
-		_keep_apart(dt)
-	if _push.length() > 0.05:
+	if alive() and _turn_no % 2 == 0:
+		_keep_apart(dt * 2.0)
+	if _push.length() <= 0.05:
+		_push = Vector2.ZERO
+	else:
 		position = _battle.level.slide(position, _push * dt, radius, height, 0.1 if alive() else STEP)
 		_push *= exp(-7.0 * dt)
 	_rest_on_floor(dt)
@@ -302,7 +315,7 @@ func _keep_apart(dt: float) -> void:
 	var level := _battle.level
 	var apart := Vector2.ZERO
 	for e in _battle.enemies:  # they do not stand in each other
-		if e != self and e.alive():
+		if e != self and absf(e.position.x - position.x) < 2.0 and e.alive():
 			var d := Vector2(position.x - e.position.x, position.z - e.position.z)
 			var gap := d.length() - radius - e.radius
 			if gap < 0.0 and d.length() > 0.001 and absf(e.position.y - position.y) < 1.5:
@@ -332,6 +345,7 @@ func _rest_on_floor(dt: float) -> void:
 
 
 func _strike(to: Vector2, far: float) -> void:
+	_eyes = 0.0  # a blow lands only on what is there now
 	if def.has("bolt"):
 		_battle.enemy_fires(self)
 		return

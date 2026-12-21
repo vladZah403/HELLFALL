@@ -181,8 +181,8 @@ things = [
     ["gun_rifle", 52.6, 17.8], ["bullets", 55.4, 22.6], ["shells", 47.8, 15.0], ["grenades", 55.6, 23.6], ["medkit", 47.8, 23.6], ["cells", 50.6, 22.6],
     ["medkit", 59.0, 16.8], ["armor", 60.4, 17.6], ["shells", 60.4, 19.4], ["bullets", 59.0, 19.6],
     # the radio bunker
-    ["brute", 34.6, 48.6, -120], ["shooter", 26.0, 48.8, -60], ["hunter", 36.6, 44.0, 180, "23"], ["crawler", 28.4, 49.4, -90], ["burster", 37.4, 49.0, -120, "3a"],
-    ["medkit", 24.8, 49.8], ["shells", 37.8, 47.0], ["bullets", 24.8, 45.0], ["cells", 32.8, 43.0],
+    ["brute", 34.6, 48.6, -120], ["shooter", 26.0, 48.8, -60], ["hunter", 36.6, 44.0, 180, "23"], ["crawler", 28.4, 49.4, -90], ["checkpoint", 31.0, 43.0, 90],
+    ["medkit", 24.8, 49.8], ["shells", 37.8, 47.0], ["bullets", 24.8, 45.0], ["cells", 32.8, 43.0], ["medkit_small", 37.8, 43.0], ["armor", 24.8, 43.0],
     # after the switch: behind the wall, and at the landing place
     ["hunter", 21.0, 46.0, 0], ["burster", 20.4, 47.4, 0], ["crawler", 21.6, 47.6, 0, "23"],
     ["burster", 15.2, 18.2, 0], ["hunter", 14.4, 19.4, 0], ["crawler", 15.4, 20.0, 0], ["brute", 13.4, 17.6, 0, "23"],
