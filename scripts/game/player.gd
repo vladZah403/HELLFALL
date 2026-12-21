@@ -2,7 +2,7 @@ class_name Player
 extends RefCounted
 ## The player's body and eyes. Fast, no jump, steps up stairs by itself.
 
-signal hurt(amount: int)
+signal hurt(amount: int, from: Vector3)
 signal landed(speed: float)
 signal stepped
 
@@ -26,6 +26,9 @@ var hp := 100.0
 var armor := 0.0
 var alive := true
 var toughness := 1.0  # times every blow
+
+var recoil := 0.0  # the view jumps up after a shot
+var lean := 0.0  # and tilts when stepping sideways
 
 var _lag := 0.0  # the eyes follow a step smoothly
 var _dip := 0.0  # the knees bend after a fall
@@ -76,9 +79,15 @@ func tick(dt: float, go: Vector2, slow: bool, solids: Array) -> void:
 	var real := Vector2(pos.x - was.x, pos.z - was.z) / maxf(dt, 0.0001)
 	if real.length() < vel.length():
 		vel = real  # a wall took the rest
+	recoil *= exp(-13.0 * dt)
+	lean = lerpf(lean, go.x * 0.022, 1.0 - exp(-8.0 * dt))
 	_gravity(dt)
 	_walk(dt, real.length())
 	_floor_hurts(dt)
+
+
+func jolt(power: float) -> void:
+	recoil = minf(recoil + power, 0.09)
 
 
 func _gravity(dt: float) -> void:
@@ -124,7 +133,8 @@ func _floor_hurts(dt: float) -> void:
 		damage(rate * 0.5)
 
 
-func damage(amount: float) -> void:
+## `from`: where the blow came from, if it came from somewhere.
+func damage(amount: float, from := Vector3.INF) -> void:
 	if not alive:
 		return
 	amount *= toughness
@@ -132,7 +142,7 @@ func damage(amount: float) -> void:
 	armor -= kept
 	hp = maxf(0.0, hp - (amount - kept))
 	alive = hp > 0.0
-	hurt.emit(int(amount))
+	hurt.emit(int(amount), from)
 
 
 func eye() -> Vector3:

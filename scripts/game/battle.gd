@@ -5,11 +5,15 @@ extends RefCounted
 
 signal said(text: String, seconds: float)
 signal shook(power: float)
+signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
 signal remembered  # the checkpoint is reached, see `reached`
 
 const AIM := 0.075  # how far beside the crosshair a shot still finds its height
 const SKILLS := ["НОВОБРАНЕЦ", "БОЕЦ", "ВЕТЕРАН"]
 const HURTS := [0.6, 1.0, 1.15]  # how much of a blow the player feels
+const HEAD := 1.5  # a shot into the head, only with the mouse
+const BUTT := 40.0  # damage of a blow with the gun
+const BUTT_REACH := 1.35
 const LOB := 15.0  # how fast a charge leaves the launcher
 const FALL := 14.0
 const FUSE := 1.7  # seconds until it blows up by itself
@@ -17,6 +21,7 @@ const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
 
 var level: Level
 var view := LevelView.new()
+var litter := Litter.new()
 var flow: Flow
 var air: AirFlow  # for those that fly
 var player := Player.new()
@@ -32,10 +37,11 @@ var time := 0.0
 var finished := false
 var skill := 1
 var boss: Boss = null
+var slow_for := 0.0  # the moment the warden falls
 var reached := {}  # the run as it was at the checkpoint of this level
 
 var _world: Node
-var _bolts: Array = []  # [Billboard, direction, speed, damage, age, who fired]
+var _bolts: Array = []  # [Billboard, direction, speed, damage, age, who fired, its picture]
 var _charges: Array = []  # [Billboard, velocity, age, weapon]
 var _effects: Array = []  # [Billboard, age, seconds per frame]
 var _waves: Array = []  # [middle, radius, speed, damage, until the next sparks]
@@ -54,6 +60,13 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	_world = world
 	world.add_child(view)
 	view.setup(level)
+	world.add_child(litter)
+	litter.setup(view)
+	litter.fell.connect(func(kind: int, at: Vector3) -> void:
+		if kind in [Litter.CASE, Litter.SHELL]:
+			noise("casing", at, 2.0)
+		elif randf() < 0.3:
+			noise("splat", at, 2.0))
 	player.spawn(level)
 	player.toughness = HURTS[skill]
 	if not carry.is_empty():
@@ -91,6 +104,7 @@ func _put(id: String, at: Vector3) -> void:
 
 func free_nodes() -> void:
 	view.queue_free()
+	litter.queue_free()
 	for list: Array in [canisters, enemies, pickups]:
 		for n: Node in list:
 			n.queue_free()
@@ -164,6 +178,17 @@ func far(p: Vector3) -> float:
 	return p.distance_to(player.pos)
 
 
+## A sound from somewhere in the level; `dull`: how much faster it fades than usual.
+func noise(id: String, at: Vector3, dull := 1.0, pitch := 1.0) -> void:
+	var d := at - player.pos
+	var away := d.length() * dull
+	if away > 6.0 and not level.sees(player.eye(), at + Vector3(0, 0.5, 0)):
+		away *= 1.35  # behind walls
+	var f := player.forward()
+	var side := Vector2(-f.y, f.x).dot(Vector2(d.x, d.z)) / maxf(d.length(), 0.1) * minf(1.0, d.length() / 1.5)
+	sounds.play(id, away, pitch, side)
+
+
 func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	time += dt
 	var solids := []
@@ -176,7 +201,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 			if e.state != Enemy.SLEEP:
 				bodies.append([e.position, e.radius, e.height])
 	for n: Array in level.move(dt, bodies):
-		sounds.play("mover_" + n[1], far(_middle(n[0])))
+		noise("mover_" + n[1], _middle(n[0]))
 	player.tick(dt, go, slow, solids)
 	flow.update(player.pos, dt)
 	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.awake()):
@@ -189,6 +214,8 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		elif arsenal.dry():
 			sounds.play("denied")
 			arsenal.select_best()
+	if arsenal.lands(dt) and player.alive:
+		_bash()
 	for e in enemies:
 		e.tick(dt)
 	_tick_bolts(dt)
@@ -199,11 +226,46 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 			_blow_up(c)
 	_tick_pickups(dt)
 	_tick_effects(dt)
+	litter.tick(dt)
+	_shade()
+	_light_up()
+	_thunder(dt)
 	for m: Array in _marks.duplicate():
 		if player.alive and player.on_floor and absf(player.pos.y - m[0].y) < 0.3 and far(m[0]) < 3.0:
 			_remember(m)
 	if player.alive and level.def_at(player.pos).has("exit") and player.on_floor:
 		finished = true
+
+
+func _shade() -> void:
+	var all := []
+	for e in enemies:
+		if e.alive():
+			all.append([e.position, e.radius])
+	for c in canisters:
+		all.append([c.position, c.radius])
+	for i in pickups:
+		all.append([i.position, 0.2])
+	for c: Array in _charges:
+		all.append([(c[0] as Node3D).position, 0.12])
+	litter.shade(all, player.pos)
+
+
+## What flies and glows lights the walls on its way.
+func _light_up() -> void:
+	view.steady.clear()
+	for b: Array in _bolts:
+		var s: Billboard = b[0]
+		view.steady.append([s.position, 3.4, Color(0.7, 0.34, 0.1) if b[6] == "fireball" else Color(0.12, 0.6, 0.7), 1.0, 1.0])
+	for c: Array in _charges:
+		view.steady.append([(c[0] as Node3D).position, 2.4, Color(0.6, 0.35, 0.1), 1.0, 1.0])
+	view.steady.sort_custom(func(a: Array, b: Array) -> bool: return far(a[0]) < far(b[0]))
+
+
+## Under the open sky the thunder comes a second after the lightning.
+func _thunder(dt: float) -> void:
+	if level.haze == "sand" and fmod(time, Level.STORM) >= 5.1 and fmod(time - dt, Level.STORM) < 5.1:
+		sounds.play("thunder", 2.0, randf_range(0.8, 1.1), randf_range(-0.6, 0.6))
 
 
 ## For the map: marks what lies ahead and right around the player.
@@ -294,10 +356,51 @@ func in_danger() -> bool:
 
 # ---------- the player's shots ----------
 
+## A blow with the gun, for whoever has come too close.
+func bash() -> void:
+	if player.alive and arsenal.swing():
+		sounds.play("swing")
+
+
+func _bash() -> void:
+	var f := player.forward()
+	var best: Target = null
+	var least := BUTT_REACH
+	for t in _targets():
+		var d := Vector2(t.position.x - player.pos.x, t.position.z - player.pos.z)
+		var gap := d.length() - t.radius
+		if gap < least and (d.normalized().dot(f) > 0.75 or gap < 0.1) and t.position.y < player.pos.y + Player.TALL + 0.6 \
+				and t.position.y + t.height > player.pos.y and level.sees(player.eye(), t.position + Vector3(0, t.height * 0.7, 0)):
+			best = t
+			least = gap
+	if not best:
+		return
+	var at := player.eye().lerp(best.position + Vector3(0, best.height * 0.7, 0), 0.7)
+	sounds.play("smack")
+	shook.emit(0.22)
+	best.hit(BUTT if best is Enemy else BUTT * 0.25)
+	if best is Enemy:
+		(best as Enemy).stagger(f * 10.0)
+		_effect("blood", 4, at, 0.9, 0.06, 0.0)
+		_bleed(at, Vector3(f.x, 0, f.y), 3)
+		struck.emit("hit" if (best as Enemy).alive() else "kill")
+
+
+func _bleed(at: Vector3, dir: Vector3, drops: int) -> void:
+	litter.splash(at, dir)
+	for i in drops:
+		litter.toss(Litter.DROP, at, dir * randf_range(0.5, 3.5) + Vector3(randf_range(-1.5, 1.5), randf_range(0.5, 3.0), randf_range(-1.5, 1.5)), 1.5)
+
+
 func _shoot(w: Weapon) -> void:
 	arsenal.spend()
 	sounds.play(w.id)
 	view.muzzle_flash(w.light)
+	player.jolt(w.jolt)
+	if w.case:
+		var out := player.view() * Vector3(0.16, -0.16, -0.45)
+		var side := player.forward()
+		litter.toss(Litter.CASE, player.eye() + out, Vector3(-side.y, 1.1, side.x) * randf_range(1.6, 2.4), 8.0, 0.35)
 	player.vel -= player.forward() * w.kick
 	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.state == Enemy.SLEEP):
 		air.update(player.pos, 1.0)
@@ -344,19 +447,33 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 		met.resize(1)
 	for m: Array in met:
 		var t: Target = m[1]
-		t.hit(w.roll_damage())
 		var at := from + dir * (float(m[0]) - 0.05)
+		var head: bool = free_aim and t is Enemy and (t as Enemy).def.get("head", false) and at.y > t.position.y + t.height * 0.8
+		if t is Enemy and not (t as Enemy).alive():
+			continue
+		t.hit(w.roll_damage() * (HEAD if head else 1.0))
 		if t is Enemy:
 			_effect("blood", 4, at, 0.9, 0.06, 0.0)
+			if w.pellets == 1 or randf() < 0.4:
+				_bleed(at, dir, 1)
+			struck.emit("kill" if not (t as Enemy).alive() else ("head" if head else "hit"))
+			if head:
+				noise("crack", at, 0.4)
 		else:
 			_effect("puff", 4, at, 0.8, 0.055)
 	if w.pierce:
 		for i in mini(16, int(end / 1.1)):
 			_effect("spark", 4, from + dir * (1.4 + i * 1.1), 0.5, 0.045 + i * 0.002)
 	if not wall.is_empty() and (met.is_empty() or w.pierce):
+		if level.is_sky(wall):
+			return
 		_effect("spark" if w.pierce else "puff", 4, wall["pos"] + wall["normal"] * 0.06, 0.8, 0.055)
+		litter.mark(Litter.SOOT if w.pierce else Litter.HOLE + randi() % 2, wall["pos"], wall["normal"], 0.5 if w.pierce else 0.42)
+		if randf() < 0.5:
+			litter.toss(Litter.SCRAP if randf() < 0.6 else Litter.EMBER, wall["pos"] + wall["normal"] * 0.05,
+					wall["normal"] * randf_range(1.0, 3.0) + Vector3(randf_range(-1.5, 1.5), randf_range(0, 2.5), randf_range(-1.5, 1.5)), 0.8, 1.0, 0.3)
 		if randf() < 0.35 / w.pellets:
-			sounds.play("ricochet", end)
+			noise("ricochet", wall["pos"])
 
 
 ## Without the mouse there is no looking up or down: a shot finds the height of what is ahead.
@@ -404,12 +521,16 @@ func _tick_charges(dt: float) -> void:
 		v.y -= FALL * dt
 		var step := v.length() * dt
 		var wall := level.ray(s.position, v.normalized(), step) if step > 0.0 else {}
+		if not wall.is_empty() and level.is_sky(wall):
+			_charges.erase(c)
+			s.queue_free()
+			continue
 		if wall.is_empty():
 			s.position += v * dt
 		else:
 			s.position = wall["pos"] + wall["normal"] * 0.04
 			if v.length() > 2.5:
-				sounds.play("bounce", far(s.position))
+				noise("bounce", s.position)
 			v = v.bounce(wall["normal"]) * 0.5
 			if wall["what"] == "floor" and v.y < 1.2:
 				v.y = 0.0
@@ -432,13 +553,32 @@ func _tick_charges(dt: float) -> void:
 # ---------- monsters ----------
 
 func voice(e: Enemy, what: String) -> void:
-	sounds.play("%s_%s" % [e.def["voice"], what], far(e.position) * 0.7)
+	noise("%s_%s" % [e.def["voice"], what], e.position, 0.7)
 
 
 func enemy_died(e: Enemy) -> void:
 	kills += 1
+	if e.burst:
+		fell_down(e)
 	if e.def["drop"] != "" and randf() < 0.6:
 		_put(e.def["drop"], e.position)
+
+
+## A body comes to rest, or flies to pieces.
+func fell_down(e: Enemy) -> void:
+	if e is Boss:
+		litter.stain(Litter.SOOT, e.position, 3.4)
+		return
+	litter.stain(Litter.POOL, e.position, clampf(e.radius * 3.2, 0.9, 1.7))
+	if not e.burst:
+		return
+	var mid := e.position + Vector3(0, e.height * 0.55, 0)
+	noise("gib", mid, 0.6)
+	_effect("blood", 4, mid, 2.2, 0.06, 0.0)
+	litter.burst([Litter.MEAT, Litter.MEAT2, Litter.BONE], 7 + int(e.radius * 10), mid, 4.0, 14.0)
+	litter.burst([Litter.DROP], 12, mid, 4.5, 2.0)
+	for i in 5:
+		litter.splash(mid, Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5 + randf()))
 
 
 func enemy_fires(e: Enemy) -> void:
@@ -447,14 +587,14 @@ func enemy_fires(e: Enemy) -> void:
 	var dir := (to - from).normalized()
 	bolt(e, from + dir * 0.5, dir, float(e.def["bolt"]), float(e.def["damage"]), "bolt", 0.75)
 	view.flash(from, 4.0, Color(0.3, 0.9, 1.0), 0.18)
-	sounds.play("bolt", far(from) * 0.7)
+	noise("bolt", from, 0.7)
 
 
 func bolt(e: Enemy, from: Vector3, dir: Vector3, speed: float, damage: float, picture: String, zoom: float) -> void:
 	var b := Billboard.new().setup("res://assets/sprites/%s.png" % picture, 2, zoom, true).glowing(1.0)
 	b.position = from
 	_world.add_child(b)
-	_bolts.append([b, dir, speed, damage, 0.0, e])
+	_bolts.append([b, dir, speed, damage, 0.0, e, picture])
 
 
 func _tick_bolts(dt: float) -> void:
@@ -470,7 +610,7 @@ func _tick_bolts(dt: float) -> void:
 		s.lit(Color.WHITE)
 		var d := s.position - player.pos
 		if not gone and player.alive and Vector2(d.x, d.z).length() < Player.RADIUS + 0.18 and d.y > -0.1 and d.y < Player.TALL + 0.1:
-			player.damage(float(b[3]) * randf_range(0.8, 1.2))
+			player.damage(float(b[3]) * randf_range(0.8, 1.2), s.position - dir * 6.0)
 			gone = true
 		for t in _targets():
 			var e := s.position - t.position
@@ -482,7 +622,12 @@ func _tick_bolts(dt: float) -> void:
 			elif (t as Enemy).id != (b[5] as Enemy).id:  # its own kind does not mind
 				(t as Enemy).provoke(b[5])
 				t.hit(float(b[3]) * 1.5)
-		if gone:
+		if gone and not wall.is_empty() and level.is_sky(wall):
+			_bolts.erase(b)
+			s.queue_free()
+		elif gone:
+			if not wall.is_empty():
+				litter.mark(Litter.SOOT, wall["pos"], wall["normal"], 0.7)
 			_effect("spark", 4, s.position - dir * 0.1, 0.9, 0.05)
 			_bolts.erase(b)
 			s.queue_free()
@@ -494,7 +639,7 @@ func _tick_bolts(dt: float) -> void:
 ## metre higher keep it off.
 func shockwave(at: Vector3, damage: float, speed: float) -> void:
 	_waves.append([at, 1.0, speed, damage, 0.0])
-	sounds.play("slam", far(at) * 0.3)
+	noise("slam", at, 0.3)
 	shook.emit(1.0 - far(at) / 30.0)
 	view.flash(at + Vector3.UP * 0.4, 7.0, Color(1.1, 0.55, 0.2), 0.35)
 
@@ -516,7 +661,7 @@ func _tick_waves(dt: float) -> void:
 		var d := Vector2(player.pos.x - mid.x, player.pos.z - mid.z).length()
 		if w[3] > 0.0 and player.alive and d > was - 0.35 and d < float(w[1]) + 0.35 and absf(player.pos.y - mid.y) < 0.5 \
 				and level.sees(low, player.pos + Vector3(0, 0.3, 0)):
-			player.damage(w[3])
+			player.damage(w[3], mid)
 			player.vel += Vector2(player.pos.x - mid.x, player.pos.z - mid.z).normalized() * 9.0
 			w[3] = 0.0
 		if w[1] > 15.0:
@@ -532,6 +677,7 @@ func boss_died(b: Boss) -> void:
 	for i in 9:
 		_later.append([i * 0.22, b.position + Vector3(randf_range(-1.2, 1.2), randf_range(0.5, 3.0), randf_range(-1.2, 1.2))])
 	_waves.clear()
+	slow_for = 1.1
 	said.emit("СТРАЖ ПОВЕРЖЕН", 4.0)
 	for e in enemies:
 		if e != b and e.awake():
@@ -549,7 +695,10 @@ func _blow_up(c: Canister) -> void:
 
 func _blast(mid: Vector3, power: float, reach: float) -> void:
 	var near := mid.distance_to(player.pos + Vector3(0, 0.9, 0))
-	sounds.play("boom", near * 0.6)
+	noise("boom", mid, 0.6)
+	litter.stain(Litter.SOOT, mid, minf(reach, 4.0) * 0.6)
+	litter.burst([Litter.EMBER], 9, mid, 5.0, 0.8, 1.0, 1.0)
+	litter.burst([Litter.SCRAP], 6, mid, 5.0, 5.0)
 	_effect("explosion", 6, mid, 1.5, 0.075)
 	view.flash(mid, 9.0, Color(1.9, 1.05, 0.45), 0.5)
 	shook.emit(1.0 - near / 14.0)
@@ -561,10 +710,13 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 			if t is Enemy:
 				(t as Enemy).throw(Vector2(at.x - mid.x, at.z - mid.z).normalized() * 14.0 * k)
 				k = minf(1.0, k * 1.5) * float((t as Enemy).def.get("blast", 1.0))
+			var lived: bool = t is Enemy and (t as Enemy).alive()
 			t.hit(power * k, 0.06 + d * 0.06)
+			if lived:
+				struck.emit("hit" if (t as Enemy).alive() else "kill")
 	if near < reach and level.sees(mid, player.pos + Vector3(0, 0.9, 0)):
 		var k := 1.0 - near / reach
-		player.damage(minf(power, Canister.POWER) * 0.85 * k)
+		player.damage(minf(power, Canister.POWER) * 0.85 * k, mid)
 		player.vel += Vector2(player.pos.x - mid.x, player.pos.z - mid.z).normalized() * 16.0 * k
 
 
@@ -583,7 +735,7 @@ func _tick_effects(dt: float) -> void:
 			_later.erase(l)
 			_effect("explosion", 6, l[1], 1.3, 0.075)
 			view.flash(l[1], 9.0, Color(1.9, 1.05, 0.45), 0.4)
-			sounds.play("boom", far(l[1]) * 0.6)
+			noise("boom", l[1], 0.6)
 			shook.emit(0.5)
 	for e: Array in _effects:
 		var b: Billboard = e[0]

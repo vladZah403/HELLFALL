@@ -8,11 +8,11 @@ uniform sampler2D lights : filter_nearest, repeat_disable;
 uniform float muzzle = 0.0;
 uniform float glow = 0.0; // bright pixels shine by themselves
 uniform float flow = 0.0; // a liquid
-uniform vec4 flash_at[4];
-uniform vec3 flash_color[4];
+uniform vec4 flash_at[8];
+uniform vec3 flash_color[8];
 
 varying flat float region;
-varying flat float shade;
+varying float shade;
 varying vec3 at;
 
 void vertex() {
@@ -32,7 +32,7 @@ void fragment() {
 	float far = length(VERTEX);
 	light *= clamp(1.12 - far * 0.026, 0.28, 1.12);
 	light += vec3(1.0, 0.82, 0.5) * muzzle * max(0.0, 1.0 - far / 11.0);
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < 8; i++) {
 		light += flash_color[i] * max(0.0, 1.0 - distance(at, flash_at[i].xyz) / flash_at[i].w);
 	}
 	light = floor(light * 1.2 * 20.0 + 0.5) / 20.0;

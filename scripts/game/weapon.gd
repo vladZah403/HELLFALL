@@ -23,6 +23,8 @@ var times: Array = []  # seconds each frame after the shot is shown
 var light := 0.7
 var kick := 0.0
 var noise := 20.0
+var jolt := 0.0  # how far the view jumps, radians
+var case := false  # throws out a cartridge case
 
 var _since := 9.0
 

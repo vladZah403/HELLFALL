@@ -8,7 +8,6 @@ const F_OPEN := 12
 const F_THROW := 13
 const STAGES: Array[float] = [0.66, 0.33]  # shares of health at which the next one begins
 
-var full := 1.0
 var stage := 0
 
 var _attack := "claws"
@@ -86,7 +85,7 @@ func _strike(to: Vector2, far: float) -> void:
 		"claws":
 			_push += to.normalized() * 6.0
 			if far < float(own["reach"]) and absf(prey().y - position.y) < 1.5 and _sees():
-				_battle.player.damage(float(own["damage"]) * randf_range(0.85, 1.15))
+				_battle.player.damage(float(own["damage"]) * randf_range(0.85, 1.15), position)
 		"fan":
 			_more = stage
 			_fan(0.0)
@@ -103,7 +102,7 @@ func _fan(shift: float) -> void:
 		var d := dir.rotated(Vector3.UP, (i - (n - 1) / 2.0 + shift) * float(own["gap"]))
 		_battle.bolt(self, from + d * 0.9, d, float(own["speed"]), float(own["damage"]), "fireball", 1.0)
 	_battle.view.flash(from, 5.0, Color(0.9, 0.45, 0.16), 0.2)
-	_battle.sounds.play("fire", _battle.far(position) * 0.5)
+	_battle.noise("fire", position, 0.5)
 
 
 func _frame() -> int:

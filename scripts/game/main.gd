@@ -30,6 +30,7 @@ var mouse_aim := false  # the mouse has moved the view: shots go where the cross
 var _shake := 0.0
 var _over_for := 0.0  # since the player died or got out
 var _done := false  # the end of the level is written down
+var _heart := 0.0  # until the next beat that can be heard
 var _idle := 0.0  # the view behind the main menu turns
 
 
@@ -86,12 +87,13 @@ func begin() -> void:
 	battle = Battle.new("res://data/levels/%s.json" % LEVELS[level_no], _world, sounds, int(menu.values["skill"]), carry)
 	music.take(battle.level.music)
 	var p := battle.player
-	p.hurt.connect(func(n: int) -> void:
-		hud.pain(n)
+	p.hurt.connect(func(n: int, from: Vector3) -> void:
+		hud.pain(n, from)
 		sounds.play("hurt"))
 	p.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))
 	p.stepped.connect(func() -> void: sounds.play("step"))
 	battle.said.connect(hud.say)
+	battle.struck.connect(hud.struck)
 	battle.remembered.connect(func() -> void:
 		battle.reached["start"] = carry.get("start", carry)
 		carry = battle.reached
@@ -206,6 +208,8 @@ func _input(e: InputEvent) -> void:
 		else:
 			if over() and _over_for > 1.0:
 				_go_on()
+			if e.button_index == MOUSE_BUTTON_RIGHT:
+				battle.bash()
 			if playing:
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventKey and e.pressed and not e.echo:
@@ -214,6 +218,8 @@ func _input(e: InputEvent) -> void:
 				stop()
 			KEY_E, KEY_SPACE:
 				battle.use()
+			KEY_F:
+				battle.bash()
 			KEY_TAB, KEY_M:
 				_open_map()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
@@ -302,6 +308,9 @@ func _process(dt: float) -> void:
 		battle.use()
 	if touch.take_swap():
 		battle.arsenal.cycle(1)
+	if battle.slow_for > 0.0:
+		battle.slow_for -= dt
+		dt *= 0.3
 	tick(dt, (_walk_keys() + touch.stick).limit_length(1.0), turn, firing, Input.is_physical_key_pressed(KEY_SHIFT), tilt)
 
 
@@ -313,6 +322,7 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 		firing = false
 		touch.release_all()
 	else:
+		hud.turned(turn, tilt)
 		battle.player.angle = fposmod(battle.player.angle + turn, TAU)
 		battle.player.pitch = clampf(battle.player.pitch + tilt, -Player.LOOK, Player.LOOK)
 	if not battle.finished:
@@ -323,6 +333,10 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 	_shake = maxf(0.0, _shake - dt * 2.2)
 	_place_camera()
 	hud.tick(dt)
+	_heart -= dt
+	if _heart <= 0.0 and battle.player.alive and battle.player.hp < 30.0 and not battle.finished:
+		_heart = lerpf(0.55, 1.0, battle.player.hp / 30.0)
+		sounds.play("heart")
 
 
 func _place_camera() -> void:
@@ -333,7 +347,7 @@ func _place_camera() -> void:
 	var s := _shake * _shake * 0.16
 	camera.position = at + Vector3(randf_range(-s, s), randf_range(-s, s), randf_range(-s, s)) * 0.6
 	var fall := clampf(dead * 2.0, 0.0, 1.0)
-	camera.rotation = Vector3(p.pitch * (1.0 - fall), -p.angle - PI / 2, 0.35 * fall)
+	camera.rotation = Vector3((p.pitch + p.recoil) * (1.0 - fall), -p.angle - PI / 2, 0.35 * fall - p.lean)
 
 
 # ---------- settings ----------

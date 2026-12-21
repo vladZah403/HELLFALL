@@ -3,6 +3,8 @@ extends RefCounted
 ## What the player carries: weapons, ammunition, key cards.
 
 const MOST := {"shells": 50, "bullets": 200, "cells": 80, "grenades": 12}
+const BASH := 0.5  # seconds a blow with the butt takes
+const LANDS := 0.13  # when in that time it lands
 const LOWER := 0.16  # seconds to put a weapon away; as long to raise the next
 
 var weapons: Array[Weapon] = [Weapon.make("pistol")]
@@ -12,10 +14,12 @@ var current: Weapon = weapons[0]
 
 var _next: Weapon = null
 var _swap := 0.0
+var _bash := BASH  # since the blow began
 
 
 func tick(dt: float) -> void:
 	current.tick(dt)
+	_bash = minf(BASH, _bash + dt)
 	if _next:
 		_swap += dt / LOWER
 		if _swap >= 1.0:
@@ -30,12 +34,29 @@ func lowered() -> float:
 	return clampf(_swap, 0.0, 1.0)
 
 
+func swing() -> bool:
+	if _bash < BASH or _next or _swap > 0.35:
+		return false
+	_bash = 0.0
+	return true
+
+
+## True once in every blow.
+func lands(dt: float) -> bool:
+	return _bash >= LANDS and _bash - dt < LANDS and _bash < BASH
+
+
+## 0 at rest, 1 the gun is all the way forward.
+func thrust() -> float:
+	return sin(clampf(_bash / LANDS, 0.0, 1.0) * PI / 2) * (1.0 - smoothstep(LANDS, BASH, _bash))
+
+
 func left(w: Weapon) -> int:
 	return int(ammo.get(w.ammo, 0))
 
 
 func can_fire() -> bool:
-	return not _next and _swap < 0.35 and current.ready_to_fire() and (current.ammo == "" or left(current) >= current.cost)
+	return not _next and _bash >= BASH * 0.8 and _swap < 0.35 and current.ready_to_fire() and (current.ammo == "" or left(current) >= current.cost)
 
 
 func dry() -> bool:

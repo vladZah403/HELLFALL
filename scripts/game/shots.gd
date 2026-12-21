@@ -130,9 +130,42 @@ func _dock() -> void:
 		g.battle.arsenal.select_slot(slot)
 		_stand(43.8, 31.4, 0)
 		for i in 4:
+			g.battle.arsenal.hold(["pistol", "shotgun", "rifle", "lance"][slot - 1])
 			_add(["crawler", "hunter", "shooter", "brute"][i], 48.6 + i % 2, 29.4 + i * 1.3, 180)
 		_run(60, 46, func() -> bool: return g.battle.arsenal.current.frame() == 1)
 		await _shot("fight%d" % slot)
+	await _mess()
+
+
+## What a fight leaves behind.
+func _mess() -> void:
+	_clear()
+	g.battle.arsenal.hold("rifle")
+	_stand(44.4, 30.6, 0)
+	for i in 4:
+		_add(["crawler", "hunter", "shooter", "brute"][i], 48.6 + i % 2 * 1.2, 28.8 + i * 1.2, 180)
+	g.battle.player.pitch = -0.2
+	_run(3)
+	await _shot("shadows")
+	for e: Enemy in g.battle.enemies:
+		e.hp = 60.0 if e.id != "shooter" else 5.0
+	g.battle._blast(Vector3(48.6, 0.5, 30.0), 95.0, 3.8)
+	_run(9)
+	await _shot("burst")
+	g.battle.free_aim = true
+	_run(130, 0)
+	_run(20)
+	await _shot("mess")
+	_add("hunter", 45.7, 30.7, 180)
+	g.battle.bash()
+	_run(8)
+	await _shot("butt")
+	g.battle.player.damage(80.0, g.battle.player.pos + Vector3(0, 0, 4))
+	g.battle.player.hp = 12.0
+	g.tick(0.016, Vector2.ZERO, 0.0, false)
+	await _shot("wounded")
+	g.battle.free_aim = false
+	g.battle.player.pitch = 0.0
 
 
 func _lab() -> void:

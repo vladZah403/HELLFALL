@@ -21,6 +21,7 @@ var start_angle := 0.0
 var things: Array = []
 var title := ""
 var music := "dock"
+var haze := "dust"  # what hangs in the air
 var pressed: Array[String] = []  # switches
 var seen := PackedByteArray()  # cells the player has seen, for the map
 
@@ -66,6 +67,7 @@ static func load_file(path: String) -> Level:
 func _parse(data: Dictionary) -> void:
 	title = data.get("title", "")
 	music = data.get("music", "dock")
+	haze = data.get("air", {"lab": "flakes", "forge": "embers"}.get(music, "dust"))
 	var rows: Array = data["rows"]
 	h = rows.size()
 	w = String(rows[0]).length()
@@ -174,6 +176,25 @@ func note(x: float, z: float) -> void:
 	var c := cell(x, z)
 	if c >= 0 and region[c] >= 0:
 		seen[c] = 1
+
+
+## In the air of the level: not in a wall, under a floor or above a ceiling.
+func is_open(p: Vector3) -> bool:
+	var c := cell(p.x, p.z)
+	return c >= 0 and region[c] >= 0 and p.y > floor_h[c] and p.y < ceil_h[c]
+
+
+func sky_over(c: int) -> bool:
+	return c >= 0 and region[c] >= 0 and legend[kind[c]].get("ceil_tex", "") == "sky"
+
+
+## A shot that went off into the sky: `hit` as from ray().
+func is_sky(hit: Dictionary) -> bool:
+	if hit["what"] == "ceil":
+		return sky_over(hit["cell"])
+	if hit["what"] == "wall" and sky_over(hit["cell"]):  # over a lower piece of sky
+		return (hit["pos"] as Vector3).y > ceil_h[hit["cell"]]
+	return false
 
 
 func region_at(p: Vector3) -> Region:
@@ -418,6 +439,17 @@ func _anyone(m: Mover, bodies: Array) -> bool:
 	return false
 
 
+const STORM := 11.0  # seconds from one lightning to the next
+
+
+## 0 dark, 1 the brightest moment of a lightning.
+static func lightning(time: float) -> float:
+	var t := fmod(time, STORM) - 4.0
+	if t < 0.0 or t > 0.62:
+		return 0.0
+	return 1.0 - t / 0.1 if t < 0.1 else (0.8 * (1.0 - (t - 0.2) / 0.42) if t > 0.2 else 0.0)
+
+
 func light_of(r: Region, time: float) -> Color:
 	var k := 1.0
 	match r.fx:
@@ -426,6 +458,8 @@ func light_of(r: Region, time: float) -> Color:
 			k = 0.35 if n > 1.25 else (0.7 if n > 0.9 else 1.0)
 		"pulse":
 			k = 0.72 + 0.28 * sin(time * 2.4 + r.phase)
+		"storm":  # under the open sky
+			k = 1.0 + lightning(time) * 1.3
 		"strobe":
 			k = 1.0 if fmod(time + r.phase, 1.1) < 0.16 else 0.4
 	return r.light * k

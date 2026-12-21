@@ -1,0 +1,175 @@
+class_name Litter
+extends Node3D
+## What a fight leaves behind: holes, blood and soot on the walls, cartridge
+## cases and pieces that fly and fall; also the shadows under everything that
+## stands. Three meshes in all, however much there is.
+
+signal fell(kind: int, at: Vector3)
+
+enum { HOLE, HOLE2, SPLAT, SPLAT2, SPLAT3, POOL, SOOT, SHADOW, CASE, SHELL, MEAT, MEAT2, BONE, EMBER, SCRAP, DROP }
+
+const MARKS := 180
+const BITS := 150
+const SHADOWS := 96
+const NEAR := 24.0  # shadows farther away are not drawn
+const PULL := 17.0
+
+var level: Level
+
+var _marks: MultiMesh
+var _next_mark := 0
+var _shadows: MultiMesh
+var _pieces: MultiMesh
+var _bits: Array = []  # [where, velocity, seconds left, frame, size, glow, lies still]
+
+
+func setup(view: LevelView) -> void:
+	level = view.level
+	var tex: Texture2D = load("res://assets/sprites/litter.png")
+	var flat: ShaderMaterial = view.share("mark", preload("res://shaders/mark.gdshader"), tex)
+	_shadows = _pile(SHADOWS, flat)
+	_marks = _pile(MARKS, flat)
+	_pieces = _pile(BITS, view.share("bit", preload("res://shaders/bit.gdshader"), tex))
+
+
+func _pile(most: int, mat: Material) -> MultiMesh:
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.use_custom_data = true
+	m.mesh = QuadMesh.new()
+	m.instance_count = most
+	m.visible_instance_count = 0
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = m
+	node.material_override = mat
+	node.custom_aabb = AABB(Vector3(-10, -40, -10), Vector3(level.w + 20, 80, level.h + 20))
+	add_child(node)
+	return m
+
+
+# ---------- marks ----------
+
+func marks() -> int:
+	return _marks.visible_instance_count
+
+
+## A mark on the surface at `at`; made smaller or left out where it would stick out over an edge.
+func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0) -> bool:
+	var side := Vector3.UP.cross(normal) if absf(normal.y) < 0.5 else Vector3.RIGHT
+	side = side.rotated(normal, randf() * TAU)
+	var up := normal.cross(side)
+	for attempt in 3:
+		if _fits(at, normal, side * size * 0.4, up * size * 0.4):
+			var lift := 0.012 + 0.0004 * (_next_mark % 12)
+			_marks.set_instance_transform(_next_mark, Transform3D(Basis(side * size, up * size, normal), at + normal * lift))
+			var c := level.cell(at.x + normal.x * 0.1, at.z + normal.z * 0.1)
+			_marks.set_instance_custom_data(_next_mark, Color(frame, level.region[c], opaque))
+			_next_mark = (_next_mark + 1) % MARKS
+			_marks.visible_instance_count = maxi(_marks.visible_instance_count, _next_mark if _next_mark > 0 else MARKS)
+			return true
+		size *= 0.6
+	return false
+
+
+func _fits(at: Vector3, normal: Vector3, side: Vector3, up: Vector3) -> bool:
+	for p: Vector3 in [at + side + up, at + side - up, at - side + up, at - side - up]:
+		if not level.is_open(p + normal * 0.05) or level.is_open(p - normal * 0.05):
+			return false
+		for q: Vector3 in [p + normal * 0.05, p - normal * 0.05]:  # doors and lifts move away from under it
+			var r := level.region_at(q)
+			if r and (r.mover or level.legend[r.kind].has("hurt")):
+				return false
+	return true
+
+
+## Blood that flies on past what was hit.
+func splash(at: Vector3, dir: Vector3, reach := 3.2) -> void:
+	var wall := level.ray(at, (dir + Vector3(randf_range(-0.2, 0.2), randf_range(-0.35, 0.05), randf_range(-0.2, 0.2))).normalized(), reach)
+	if not wall.is_empty() and not level.is_sky(wall):
+		mark(SPLAT + randi() % 3, wall["pos"], wall["normal"], randf_range(0.45, 0.95))
+
+
+## On the floor under `at`.
+func stain(frame: int, at: Vector3, size: float) -> void:
+	var floor_hit := level.ray(at + Vector3(0, 0.2, 0), Vector3.DOWN, 3.5)
+	if not floor_hit.is_empty():
+		mark(frame, floor_hit["pos"], Vector3.UP, size)
+
+
+# ---------- pieces ----------
+
+func bits() -> int:
+	return _bits.size()
+
+
+func toss(frame: int, at: Vector3, v: Vector3, seconds: float, size := 1.0, glow := 0.0) -> void:
+	if _bits.size() >= BITS:
+		_bits.pop_front()
+	_bits.append([at, v, seconds, frame, size, glow, false])
+
+
+func burst(frames: Array, count: int, at: Vector3, speed: float, seconds: float, size := 1.0, glow := 0.0) -> void:
+	for i in count:
+		var v := Vector3(randf_range(-1, 1), randf_range(0.1, 1.3), randf_range(-1, 1)) * speed
+		toss(frames[randi() % frames.size()], at, v, seconds * randf_range(0.6, 1.2), size * randf_range(0.8, 1.2), glow)
+
+
+func tick(dt: float) -> void:
+	for b: Array in _bits:
+		b[2] -= dt
+		if b[6]:
+			continue
+		var v: Vector3 = b[1]
+		v.y -= PULL * dt
+		var step := v.length() * dt
+		if step < 0.00001:
+			continue
+		var wall := level.ray(b[0], v / (step / dt), step)
+		if wall.is_empty():
+			b[0] += v * dt
+		else:
+			b[0] = wall["pos"] + wall["normal"] * 0.03
+			if b[3] == DROP:
+				b[2] = 0.0
+				if randf() < 0.4 and not level.is_sky(wall):
+					mark(SPLAT + randi() % 3, wall["pos"], wall["normal"], randf_range(0.18, 0.4))
+			elif b[3] == EMBER:
+				b[2] = minf(b[2], 0.25)
+			elif v.length() > 1.5:
+				fell.emit(b[3], b[0])
+			v = v.bounce(wall["normal"]) * 0.36
+			if wall["what"] == "floor" and v.length() < 1.0:
+				b[6] = true
+		b[1] = v
+	_bits = _bits.filter(func(b: Array) -> bool: return b[2] > 0.0)
+	for i in _bits.size():
+		var b: Array = _bits[i]
+		var at: Vector3 = b[0]
+		var c := level.cell(at.x, at.z)
+		var r := level.region[c] if c >= 0 else 0
+		if b[6] and r >= 0:
+			at.y = level.floor_h[c] + 0.03  # it rides on lifts
+		_pieces.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(b[4])), at))
+		_pieces.set_instance_custom_data(i, Color(b[3], maxi(r, 0), b[5]))
+	_pieces.visible_instance_count = _bits.size()
+
+
+# ---------- shadows ----------
+
+## `bodies`: [position, radius] of everything that stands or hangs somewhere.
+func shade(bodies: Array, eye: Vector3) -> void:
+	var n := 0
+	for b: Array in bodies:
+		var p: Vector3 = b[0]
+		if n >= SHADOWS or p.distance_to(eye) > NEAR:
+			continue
+		var c := level.cell(p.x, p.z)
+		if c < 0 or level.region[c] < 0 or level.legend[level.kind[c]].has("hurt"):
+			continue
+		var y := level.floor_h[c]
+		var high := clampf((p.y - y) / 4.0, 0.0, 0.75)
+		var size := float(b[1]) * 2.9 * (1.0 - high * 0.5)
+		_shadows.set_instance_transform(n, Transform3D(Basis(Vector3.RIGHT * size, Vector3.FORWARD * size, Vector3.UP), Vector3(p.x, y + 0.01, p.z)))
+		_shadows.set_instance_custom_data(n, Color(SHADOW, level.region[c], 1.0 - high))
+		n += 1
+	_shadows.visible_instance_count = n

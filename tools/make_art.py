@@ -641,7 +641,62 @@ def fireball():
     return sheet([blob(24, r, s, ["fffbe0", "ffe27a", "ffb02e", "f06a14", "a32c0c"], rough=0.5) for r, s in ((8.5, 21), (9.5, 22))])
 
 
-SPRITES = {"fireball": fireball, "canister": lambda: sheet([canister(1.0), canister(1.3)]), "explosion": explosion, "puff": puff}
+def litter():
+    """Marks and pieces, 16 cells of 32 pixels = 1 m; the order is that of scripts/world/litter.gd."""
+    def fade(img, k):
+        a = np.array(img)
+        a[..., 3] = (a[..., 3] * k).astype("uint8")
+        return Image.fromarray(a)
+
+    def cell(pic):
+        out = Image.new("RGBA", (32, 32))
+        out.paste(pic, ((32 - pic.width) // 2, (32 - pic.height) // 2))
+        return out
+
+    def hole(seed):
+        img = blob(12, 3.6, seed, ["0a090a", "0f0d0e", "2a2726", "57514c"], rough=0.8)
+        return cell(img)
+
+    blood = ["7a0f0c", "680c0a", "520908", "3c0606"]
+
+    def splat(seed):
+        img = blob(32, 8, seed, blood, rough=1.0)
+        d, r = ImageDraw.Draw(img), rng(seed + 90)
+        for _ in range(16):
+            a, far = r.uniform(0, 6.3), r.uniform(6, 14.5)
+            x, y, s = 16 + np.cos(a) * far, 16 + np.sin(a) * far, int(r.integers(0, 3 if far < 11 else 2))
+            d.rectangle([x, y, x + s, y + s], fill=tuple(int(v) for v in rgb(blood[int(r.integers(1, 4))])) + (255,))
+        return img
+
+    def shadow():
+        y, x = np.mgrid[0:32, 0:32] - 15.5
+        v = np.clip(1.25 - np.hypot(x, y) / 12.5, 0, 0.75)
+        a = np.zeros((32, 32, 4), "uint8")
+        a[..., 3] = np.round(v * 6) / 6 * 200
+        return Image.fromarray(a)
+
+    def small(rows, colors):
+        img = Image.new("RGBA", (len(rows[0]), len(rows)))
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    img.putpixel((x, y), tuple(int(v) for v in rgb(colors[int(ch)])) + (255,))
+        return cell(img)
+
+    meat = ["2a0605", "6e100c", "a3241a", "cf5a44"]
+    cells = [hole(41), hole(42), splat(51), splat(52), splat(53), blob(32, 14, 54, ["5e0b09", "560a08", "470807", "360605"], rough=0.5),
+             fade(blob(32, 14.5, 61, ["060505", "0b0909", "121010", "1a1716"], rough=0.7), 0.72), shadow(),
+             small(["12", "01"], ["7a5418", "c8942a", "f6d678"]), small(["22", "22", "01"], ["7a5418", "c8942a", "b3281a"]),
+             small([".11.", "1231", "0221", ".00."], meat), small([".1.", "121", "022", ".00"], meat),
+             small(["11..", ".12.", "..11"], ["6a6050", "b8ad96", "e6dcc4"]), small(["11", "11"], ["ff9020", "ffd35c"]),
+             small(["10", ".1"], ["3a3a3c", "77787c"]), small(["1", "0"], ["520908", "8a120e"])]
+    out = Image.new("RGBA", (256, 64))
+    for i, c in enumerate(cells):
+        out.paste(c, (i % 8 * 32, i // 8 * 32))
+    return out
+
+
+SPRITES = {"litter": litter, "fireball": fireball, "canister": lambda: sheet([canister(1.0), canister(1.3)]), "explosion": explosion, "puff": puff}
 
 
 def main(names):

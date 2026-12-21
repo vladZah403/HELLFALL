@@ -1,7 +1,8 @@
 extends SceneTree
 ## Plays the real scene without a window: weapons, monsters, blasts, cards,
 ## secrets, death and the way out.
-## godot --headless --path . -s res://tools/check/game_check.gd [-- --part=1 or 2]
+## godot --headless --path . -s res://tools/check/game_check.gd [-- --part=1..4]
+## The parts do not depend on each other and can run side by side.
 
 const DT := 1.0 / 60.0
 
@@ -22,29 +23,22 @@ func _initialize() -> void:
 	g = load("res://scenes/main.tscn").instantiate()
 	root.add_child(g)
 	await process_frame  # _ready has set the files by now
-	g.files = "user://game_check%d_" % int(OS.get_cmdline_user_args().has("--part=2"))  # never the player's own save
+	var part := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--part="):
+			part = int(a.trim_prefix("--part="))
+	g.files = "user://game_check%d_" % part  # never the player's own save
 	g.playing = false  # only the steps below move the game
-	var args := OS.get_cmdline_user_args()
-	if not args.has("--part=2"):
-		_canisters()
-		_weapons()
-		_cards_and_secrets()
-		_trap()
-		_end()
-		_menu()
-		_touch()
-		_switches()
-		_campaign()
-		_launcher()
-		_aim()
-		_map()
-	if not args.has("--part=1"):
-		_monsters()
-		_quarrels()
-		_skills()
-		_ambush()
-		_moths()
-		_boss()
+	var parts := [
+		[_canisters, _weapons, _cards_and_secrets, _trap],
+		[_blows, _end, _menu, _touch, _switches, _campaign, _launcher, _aim, _map],
+		[_monsters, _quarrels, _skills],
+		[_ambush, _moths, _boss],
+	]
+	for i in parts.size():
+		if part == 0 or part == i + 1:
+			for f: Callable in parts[i]:
+				f.call()
 	print("game_check: ", "OK" if bad == 0 else "%d FAILED" % bad)
 	g.free()
 	quit(1 if bad else 0)
@@ -125,6 +119,54 @@ func _weapons() -> void:
 	check(near.hp < 55.0 and back.hp < 55.0, "the lance goes through two")
 	run(1.5, true)
 	check(b.arsenal.current.id == "pistol", "out of ammunition: the next weapon comes up")
+
+
+func _blows() -> void:
+	var seen := []
+	fresh(20.0, 28.0, 0)
+	b.struck.connect(func(what: String) -> void: seen.append(what))
+	var e := add("hunter", 21.2, 28.0, 180)
+	e.def = e.def.duplicate()
+	e.def["speed"] = 0.0
+	e.speed = 0.0
+	b.bash()
+	b.bash()
+	run(0.3)
+	check(is_equal_approx(e.hp, 75.0 - Battle.BUTT) and e.position.x > 21.5, "a blow with the butt hurts once and throws back: hp %.0f, x %.1f" % [e.hp, e.position.x])
+	check(not b.arsenal.can_fire(), "no shot in the middle of a blow")
+	run(0.4)
+	check(b.arsenal.can_fire(), "and the gun is ready again after it")
+	e.position = Vector3(26.0, 0, 28.0)
+	b.bash()
+	run(0.3)
+	check(is_equal_approx(e.hp, 75.0 - Battle.BUTT), "the butt does not reach six metres")
+	for part: Array in [[0.92, "head"], [0.5, "hit"]]:
+		fresh(20.0, 28.0, 0)
+		b.struck.connect(func(what: String) -> void: seen.append(what))
+		e = add("shooter", 24.0, 28.0, 180)
+		e.hp = 500.0
+		seen.clear()
+		b.free_aim = true
+		p.pitch = atan2(e.height * float(part[0]) - Player.EYE, 4.0)
+		run(0.05, true)
+		check(seen.has(part[1]), "aimed at %.0f %% of its height: %s" % [part[0] * 100.0, seen])
+	fresh(20.0, 28.0, 0)
+	e = add("crawler", 23.0, 28.0, 180)
+	var kills := b.kills
+	e.hit(400.0)
+	run(0.2)
+	check(e.burst and not e.visible and b.kills == kills + 1 and b.litter.bits() > 8, "far too much damage: it flies to pieces, %d of them" % b.litter.bits())
+	check(b.litter.marks() >= 1, "blood stays: %d marks" % b.litter.marks())
+	e = add("crawler", 23.0, 28.0, 180)
+	e.hit(31.0)
+	run(1.0)
+	check(not e.burst and e.visible and e.state == Enemy.DEAD, "just enough damage: a body stays")
+	fresh(20.0, 28.0, 90)
+	b.arsenal.take_weapon("rifle")
+	b.arsenal.ammo["bullets"] = 200
+	run(0.5)
+	run(18.0, true)
+	check(b.litter.marks() <= Litter.MARKS and b.litter.bits() <= Litter.BITS and b.litter.marks() > 60, "the litter has its limits: %d marks, %d bits" % [b.litter.marks(), b.litter.bits()])
 
 
 func _monsters() -> void:

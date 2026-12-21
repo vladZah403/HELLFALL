@@ -78,7 +78,7 @@ func _fly_on(dt: float) -> void:
 			foe.provoke(self)
 			foe.hit(hurt * 1.5)
 		else:
-			_battle.player.damage(hurt)
+			_battle.player.damage(hurt, position)
 	if d.dot(Vector2(_dive.x, _dive.z)) < 0.0:
 		_dive.y = move_toward(_dive.y, 4.0, 30.0 * dt)  # past it and up again
 	if Vector2(position.x - was.x, position.z - was.z).length() < Vector2(_dive.x, _dive.z).length() * dt * 0.4:

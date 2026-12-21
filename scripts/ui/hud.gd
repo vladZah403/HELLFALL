@@ -23,6 +23,10 @@ var levels := 1
 var _guns := {}  # weapon -> its picture
 var _pain := 0.0
 var _beat := 0.0
+var _met := ""  # what the last shot did, see Battle.struck
+var _met_for := 0.0
+var _blows: Array = []  # [where it came from, seconds left]
+var _lag := Vector2.ZERO  # the gun comes after the view
 var _message := ""
 var _message_for := 0.0
 
@@ -37,6 +41,9 @@ func setup(b: Battle) -> void:
 	battle = b
 	player = b.player
 	_pain = 0.0
+	_met_for = 0.0
+	_blows.clear()
+	_lag = Vector2.ZERO
 
 
 func say(text: String, seconds := 2.5) -> void:
@@ -44,7 +51,22 @@ func say(text: String, seconds := 2.5) -> void:
 	_message_for = seconds
 
 
-func pain(amount: int) -> void:
+func struck(what: String) -> void:
+	if _met == "kill" and what != "kill" and _met_for > 0.1:
+		return
+	_met = what
+	_met_for = 0.3 if what == "kill" else 0.16
+
+
+func turned(by: float, tilt: float) -> void:
+	_lag = (_lag + Vector2(-by, tilt) * 55.0).clamp(Vector2(-14, -6), Vector2(14, 8))
+
+
+func pain(amount: int, from := Vector3.INF) -> void:
+	if from.is_finite():
+		_blows.append([from, 1.0])
+		if _blows.size() > 5:
+			_blows.pop_front()
 	_pain = clampf(_pain + 0.2 + amount * 0.02, 0.0, 1.0)
 
 
@@ -52,6 +74,11 @@ func tick(dt: float) -> void:
 	k = clampi(int(size.x / WIDTH), 1, maxi(1, roundi(size.y / 250.0)))
 	_pain = maxf(0.0, _pain - dt * 1.6)
 	_message_for -= dt
+	_met_for -= dt
+	_lag *= exp(-10.0 * dt)
+	for b: Array in _blows:
+		b[1] -= dt * 1.1
+	_blows = _blows.filter(func(b: Array) -> bool: return b[1] > 0.0)
 	_beat += dt * lerpf(2.6, 0.85, player.hp / 100.0)
 	queue_redraw()
 
@@ -69,8 +96,12 @@ func _draw() -> void:
 		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			for i: int in [3, 4]:
 				draw_rect(Rect2(c + d * i * k - Vector2(k, k) * 0.5, Vector2(k, k)), Color(1, 0.93, 0.75, 0.9))
+		_draw_met(c)
+		_draw_edge(top)
 	if _pain > 0.0:
 		draw_rect(Rect2(0, 0, size.x, top), Color(0.75, 0.05, 0.02, _pain * 0.42))
+	if player.alive:
+		_draw_blows(Vector2(size.x / 2, size.y / 2).floor())
 	_draw_panel(top)
 	if _boss_shown():
 		_draw_boss()
@@ -80,6 +111,39 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, size.x, top), Color(0.2, 0.0, 0.0, 0.45))
 		_text("СИГНАЛ ПОТЕРЯН", Vector2(size.x / 2, size.y * 0.36), 2, Color("ff4a2a"), 0)
 		_text("нажми, чтобы начать заново" if battle.reached.is_empty() else "нажми, чтобы вернуться к бою", Vector2(size.x / 2, size.y * 0.36 + 26 * k), 1, INK, 0)
+
+
+## A cross at the crosshair: white for a hit, amber for the head, red for a kill.
+func _draw_met(c: Vector2) -> void:
+	if _met_for <= 0.0:
+		return
+	var color: Color = {"hit": Color("ffffff"), "head": Color("ffc23c"), "kill": Color("ff4a2a")}[_met]
+	color.a = minf(1.0, _met_for * 9.0)
+	for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		for i in range(3, 7 if _met == "kill" else 6):
+			draw_rect(Rect2(c + d * i * k - Vector2(k, k) * 0.5, Vector2(k, k)), color)
+
+
+## Red arcs that point to where the blows came from.
+func _draw_blows(c: Vector2) -> void:
+	for b: Array in _blows:
+		var d: Vector3 = b[0] - player.pos
+		var a := Vector2(d.x, d.z).angle() - player.angle - PI / 2
+		for i in range(-7, 8):
+			var at := c + Vector2.from_angle(a + i * 0.055) * 54 * k
+			var wide := (3 - absi(i) / 3) * k
+			draw_rect(Rect2((at / k).round() * k, Vector2(wide, wide)), Color(1.0, 0.42, 0.24, minf(0.85, float(b[1]))))
+
+
+## Little health left: the edges of the view beat red.
+func _draw_edge(top: float) -> void:
+	if player.hp >= 30.0:
+		return
+	var a := (1.0 - player.hp / 30.0) * 0.16 + 0.05 + 0.05 * sin(_beat * TAU)
+	for i in 6:
+		var w := (6 - i) * 7.0 * k
+		draw_rect(Rect2(0, 0, w, top), Color(0.7, 0.02, 0.0, a))
+		draw_rect(Rect2(size.x - w, 0, w, top), Color(0.7, 0.02, 0.0, a))
 
 
 func _draw_gun(top: float) -> void:
@@ -96,7 +160,11 @@ func _draw_gun(top: float) -> void:
 	var room := top - size.y / 2 - 3 * k  # from the crosshair down to the panel
 	var zoom := maxf(1.0, roundf(room / h))
 	var at := Vector2(size.x / 2 - w * zoom / 2, maxf(size.y / 2 + 3 * k, top - h * zoom))
-	at += player.sway() * zoom + Vector2(0, battle.arsenal.lowered() * h * zoom)
+	var push := battle.arsenal.thrust()  # a blow: the gun comes up big and to the left
+	at -= Vector2(w * 0.4, h * 0.34) * push * zoom
+	zoom *= 1.0 + 0.34 * push
+	var lag := Vector2(_lag.x, maxf(_lag.y, 0.0))
+	at += (player.sway() + lag) * zoom + Vector2(0, battle.arsenal.lowered() * h * zoom + player.recoil * 120.0 * zoom)
 	var l := view.light_at(player.pos)
 	l = l.lerp(Color(l.v, l.v, l.v), 0.6)  # only a hint of the room's colour
 	var m := view.muzzle()

@@ -15,6 +15,8 @@ const STEP := 0.56
 static var _all := {}
 
 var id := ""
+var full := 1.0  # its health when unhurt
+var burst := false  # blown to pieces: nothing is left to see
 var def := {}
 var state := SLEEP
 var angle := 0.0
@@ -48,8 +50,7 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> 
 	e.def = _all[which]
 	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", COLUMNS)), 1.0, false, 8).glowing(0.75)
 	e.hp = float(e.def["hp"])
-	if e is Boss:
-		(e as Boss).full = e.hp
+	e.full = e.hp
 	e.radius = float(e.def["radius"])
 	e.height = float(e.def["height"])
 	e.speed = float(e.def["speed"]) * randf_range(0.92, 1.08)
@@ -95,6 +96,10 @@ func hit(damage: float, _delay := 0.0) -> void:
 	flash_white(0.5)
 	if hp <= 0.0:
 		_set_state(DYING)
+		if hp < -full * float(def.get("tough", 0.4)):
+			_set_state(DEAD)
+			burst = true
+			visible = false
 		_battle.voice(self, "death")
 		_battle.enemy_died(self)
 		return
@@ -128,6 +133,13 @@ func prey() -> Vector3:
 
 func _prey_alive() -> bool:
 	return foe != null or _battle.player.alive
+
+
+## A blow with the butt of a gun: thrown back and out of what it was doing.
+func stagger(by: Vector2) -> void:
+	throw(by)
+	if alive() and float(def["pain"]) > 0.2:
+		_set_state(PAIN)
 
 
 func throw(by: Vector2) -> void:
@@ -173,6 +185,7 @@ func tick(dt: float) -> void:
 		DYING:
 			if _t > 5.0 * float(def.get("fall", 0.1)):
 				_set_state(DEAD)
+				_battle.fell_down(self)
 	_settle(dt)
 	_show()
 	fade_white(dt)
@@ -324,7 +337,7 @@ func _strike(to: Vector2, far: float) -> void:
 			foe.provoke(self)
 			foe.hit(d * 1.5)
 		else:
-			_battle.player.damage(d)
+			_battle.player.damage(d, position)
 
 
 func _show() -> void:
