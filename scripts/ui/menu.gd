@@ -7,6 +7,10 @@ signal chosen(action: String)  # "play", "arena", "continue", "resume", "restart
 signal changed(id: String, value: float)
 
 const FONT := preload("res://assets/fonts/pressstart2p.ttf")
+const SPLASH := preload("res://assets/ui/splash.png")
+const LOGO := preload("res://assets/ui/logo.png")
+const PLATE := preload("res://assets/ui/button.png")
+const PLATE_LIT := preload("res://assets/ui/button_lit.png")
 const RED := Color("ff4a2a")
 const INK := Color("aab4b6")
 
@@ -19,6 +23,11 @@ var best := [0, 0, 0]  # waves held in the arena, for each skill
 var _mode := "play"  # what the choice of skill begins
 
 var _shade := ColorRect.new()
+var _splash := TextureRect.new()
+var _sparks := Control.new()  # they rise before the picture
+var _embers: Array = []  # [where, 0..1 of the view; speed; size; phase]
+var _centre := CenterContainer.new()
+var _time := 0.0
 var _box := VBoxContainer.new()
 var _first: Button  # takes the focus when the page opens
 var _sized: Array = []  # [control, what it is]
@@ -26,15 +35,46 @@ var _sized: Array = []  # [control, what it is]
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	texture_filter = TEXTURE_FILTER_NEAREST
+	_splash.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_splash.texture = SPLASH
+	_splash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_splash.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_splash.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_splash)
+	_sparks.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_sparks.mouse_filter = MOUSE_FILTER_IGNORE
+	_sparks.draw.connect(_draw_sparks)
+	_splash.add_child(_sparks)
+	for i in 70:
+		_embers.append([Vector2(randf(), randf()), randf_range(0.03, 0.12), randi_range(1, 2), randf() * TAU])
 	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_shade.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_shade)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(centre)
-	centre.add_child(_box)
+	_centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_centre)
+	_centre.add_child(_box)
 	resized.connect(_fit)
 	visible = false
+
+
+func _process(dt: float) -> void:
+	if not visible or not _splash.visible:
+		return
+	_time += dt
+	for e: Array in _embers:
+		e[0].y -= e[1] * dt
+		e[0].x += (0.02 + 0.03 * sin(_time * 0.7 + e[3])) * dt
+		if e[0].y < 0.0:
+			e[0] = Vector2(randf(), 1.02)
+	_sparks.queue_redraw()
+
+
+func _draw_sparks() -> void:
+	var px := maxf(1.0, roundf(size.y / 360.0))
+	for e: Array in _embers:
+		var a := (0.55 + 0.45 * sin(_time * 5.0 + e[3])) * minf(1.0, e[0].y * 2.0)
+		_sparks.draw_rect(Rect2((e[0] * size / px).round() * px, Vector2.ONE * px * e[2]), Color(1.0, 0.62, 0.22, a))
 
 
 func close() -> void:
@@ -69,10 +109,16 @@ func open(which: String) -> void:
 		_box.remove_child(c)
 		c.queue_free()
 	_sized.clear()
-	_shade.color = Color(0.01, 0.01, 0.02, 0.35 if which in ["main", "screen", "pause_screen"] else 0.78)
+	_splash.visible = which in ["main", "skill", "options"]  # the brightness is set by the look of the game itself
+	_shade.color = Color(0.01, 0.01, 0.02, 0.0 if which == "main" else (0.35 if which in ["skill", "options", "screen", "pause_screen"] else 0.72))
 	match which:
 		"main":
-			_label("HELLFALL", RED, "title")
+			var logo := TextureRect.new()
+			logo.texture = LOGO
+			logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			logo.size_flags_horizontal = SIZE_SHRINK_CENTER
+			_box.add_child(logo)
+			_sized.append([logo, "logo"])
 			_label("СЕКТОР НОЛЬ", INK, "text")
 			if saved > 0:
 				_button("ПРОДОЛЖИТЬ: УРОВЕНЬ %d" % saved, func() -> void: chosen.emit("continue"))
@@ -156,12 +202,14 @@ func _button(text: String, action: Callable) -> void:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_override("font", FONT)
-	b.add_theme_color_override("font_focus_color", Color("ffe9a0"))
+	b.add_theme_color_override("font_color", Color("c4ced0"))
+	for lit: String in ["font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(lit, Color("fff0b8"))
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	for state: String in ["normal", "hover", "pressed", "focus"]:
-		var s := StyleBoxFlat.new()
-		s.bg_color = {"normal": Color("1b2024"), "hover": Color("2c353b"), "pressed": Color("5a1f14"), "focus": Color(0, 0, 0, 0)}[state]
-		s.border_color = Color("f0b64a") if state == "focus" else Color("59646b")
-		s.set_border_width_all(2)
+		var s := StyleBoxTexture.new()
+		s.texture = PLATE if state == "normal" else PLATE_LIT
+		s.set_texture_margin_all(5)
 		b.add_theme_stylebox_override(state, s)
 	b.mouse_entered.connect(b.grab_focus)
 	b.pressed.connect(action)
@@ -189,19 +237,21 @@ func _slider(text: String, id: String, least: float, most: float) -> void:
 
 func _fit() -> void:
 	var k := clampi(int(size.x / 264.0), 1, maxi(1, roundi(size.y / 250.0)))
-	_box.add_theme_constant_override("separation", 7 * k)
+	_box.add_theme_constant_override("separation", 5 * k)
+	_centre.anchor_right = 0.52 if _splash.visible and size.x > size.y * 1.3 else 1.0  # beside the soldier, not over them
 	for e: Array in _sized:
 		var c: Control = e[0]
 		match e[1]:
-			"title":
-				c.add_theme_font_size_override("font_size", 32 * k)
+			"logo":
+				c.custom_minimum_size = LOGO.get_size() * 0.5 * k
 			"head":
 				c.add_theme_font_size_override("font_size", 16 * k)
 			"text":
 				c.add_theme_font_size_override("font_size", 8 * k)
 			"button":
 				c.add_theme_font_size_override("font_size", 8 * k)
-				c.custom_minimum_size = Vector2(180 * k, 26 * k)
+				c.add_theme_constant_override("outline_size", 2 * k)
+				c.custom_minimum_size = Vector2(180 * k, 24 * k)
 			"slider":
 				c.custom_minimum_size = Vector2(180 * k, 12 * k)
 				for part: String in ["slider", "grabber_area", "grabber_area_highlight"]:

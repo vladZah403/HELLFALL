@@ -166,6 +166,9 @@ def main(names):
             sheet([frames[n, i] for i in range(len(HELD[n][3]))]).save(ROOT / f"weapons/{n}.png")
         for n, img in pool.map(thing, things):
             img.save(ROOT / f"sprites/{n}.png")
+    icons = [outline(Image.open(MODELS / f"{n}_icon.png").convert("RGBA")) for n in HELD]  # for the panel, by their numbers
+    (ROOT / "ui").mkdir(exist_ok=True)
+    sheet(icons).save(ROOT / "ui/weapons.png")
     effects()
     sheet([outline(charge(k).stand(16, 18, 48.0, 25.0, foot=2, pitch=16)) for k in (True, False)]).save(ROOT / "sprites/charge.png")
     print("weapons:", *guns, "\nthings:", *things)

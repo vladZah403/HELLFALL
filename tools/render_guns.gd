@@ -84,7 +84,8 @@ func _initialize() -> void:
 		await _held(name)
 	for name: String in names:
 		if name != "pistol":  # the first gun is never found on the floor
-			await _side(name)
+			await _side(name, Vector2i(64, 26), 62.0, "gun_%s_side")
+		await _side(name, Vector2i(128, 40), 190.0 if name == "pistol" else 138.0, "%s_icon")
 	quit()
 
 
@@ -638,21 +639,21 @@ func _aim(muzzle: Vector3, kick: float, roll: float, lean: float) -> Transform3D
 
 
 ## Lying on the floor: from the right side and a little above, the muzzle to
-## the right, 62 pixels a metre.
-func _side(name: String) -> void:
+## the right, `scale` pixels a metre.
+func _side(name: String, size: Vector2i, scale: float, file: String) -> void:
 	_build(name, 0.0, 0, false)
-	_view.size = Vector2i(64, 26)
+	_view.size = size
 	_gun.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0)), Vector3.ZERO) * _fix
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
-	cam.size = 26.0 / 62.0
+	cam.size = size.y / scale
 	_view.add_child(cam)
 	cam.current = true
 	var mid := _gun.transform * _box().get_center()
 	cam.look_at_from_position(mid + Vector3(0, sin(deg_to_rad(14.0)), cos(deg_to_rad(14.0))) * 2.0, mid)
 	var shot := await _picture()
-	shot.save_png(ProjectSettings.globalize_path("res://tools/models/gun_%s_side.png" % name))
+	shot.save_png(ProjectSettings.globalize_path("res://tools/models/" + file % name + ".png"))
 	cam.free()
 
 

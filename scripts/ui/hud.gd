@@ -4,12 +4,20 @@ extends Control
 ## heartbeat line, armour, ammunition. Drawn in whole pixels of `k`.
 
 const FONT := preload("res://assets/fonts/pressstart2p.ttf")
-const STEEL := Color("2a3034")
 const EDGE := Color("59646b")
 const DARK := Color("0c0e10")
+const AMBER := Color("ffb84a")
+const RED := Color("ff5a36")
+const DIM := Color("7f8b8e")
 const INK := Color("aab4b6")
-const PANEL := 30  # height in hud pixels
-const WIDTH := 304.0  # and the width its boxes need
+const PANEL := 40  # height in hud pixels
+const WIDTH := 316.0  # and the width its boxes need
+
+const PLATE := preload("res://assets/ui/panel.png")  # two pixels to one of the hud's
+const PLATE_SIDE := preload("res://assets/ui/panel_side.png")
+const FACE := preload("res://assets/ui/face.png")
+const ICONS := preload("res://assets/ui/weapons.png")
+enum { AHEAD, LEFT, RIGHT, PAIN, GRIN }  # the columns of the face
 
 const AMMO_NAMES := {"": "ЗАРЯД", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ"}
 const KEY_COLORS := {"red": Color("ff4a2a"), "blue": Color("4a90ff")}
@@ -29,6 +37,9 @@ var _met := ""  # what the last shot did, see Battle.struck
 var _met_for := 0.0
 var _blows: Array = []  # [where it came from, seconds left]
 var _lag := Vector2.ZERO  # the gun comes after the view
+var _look := AHEAD  # what the face does
+var _look_for := 1.0
+var _had := 0  # weapons
 var _message := ""
 var _message_for := 0.0
 
@@ -46,6 +57,8 @@ func setup(b: Battle) -> void:
 	_met_for = 0.0
 	_blows.clear()
 	_lag = Vector2.ZERO
+	_look = AHEAD
+	_had = b.arsenal.weapons.size()
 
 
 func say(text: String, seconds := 2.5) -> void:
@@ -58,13 +71,21 @@ func struck(what: String) -> void:
 		return
 	_met = what
 	_met_for = 0.3 if what == "kill" else 0.16
+	if what == "kill" and _look != PAIN:
+		_make_face(GRIN, 0.7)
 
 
 func turned(by: float, tilt: float) -> void:
 	_lag = (_lag + Vector2(-by, tilt) * 55.0).clamp(Vector2(-14, -6), Vector2(14, 8))
 
 
+func _make_face(look: int, seconds: float) -> void:
+	_look = look
+	_look_for = seconds
+
+
 func pain(amount: int, from := Vector3.INF) -> void:
+	_make_face(PAIN, 0.55)
 	if from.is_finite():
 		_blows.append([from, 1.0])
 		if _blows.size() > 5:
@@ -77,6 +98,17 @@ func tick(dt: float) -> void:
 	_pain = maxf(0.0, _pain - dt * 1.6)
 	_message_for -= dt
 	_met_for -= dt
+	_look_for -= dt
+	if battle.arsenal.weapons.size() > _had:
+		_had = battle.arsenal.weapons.size()
+		_make_face(GRIN, 1.6)
+	if _look_for <= 0.0:
+		if _look == PAIN and not _blows.is_empty():  # then to where it came from
+			var d: Vector3 = _blows[-1][0] - player.pos
+			var side := wrapf(Vector2(d.x, d.z).angle() - player.angle, -PI, PI)
+			_make_face(AHEAD if absf(side) < 0.4 else (RIGHT if side > 0.0 else LEFT), 0.8)
+		else:
+			_make_face([AHEAD, AHEAD, LEFT, RIGHT][randi() % 4], randf_range(0.6, 1.8))
 	_lag *= exp(-10.0 * dt)
 	for b: Array in _blows:
 		b[1] -= dt * 1.1
@@ -236,42 +268,75 @@ func _draw_boss() -> void:
 
 
 func _draw_panel(top: float) -> void:
-	draw_rect(Rect2(0, top, size.x, PANEL * k), STEEL)
-	draw_rect(Rect2(0, top, size.x, k), EDGE)
-	draw_rect(Rect2(0, top + k, size.x, k), DARK)
-	var mid := size.x / 2
-	var hurt := player.hp < 30.0
-	var red := Color("ff5a36") if hurt else Color("f0b64a")
-	_box(Rect2(mid - 150 * k, top + 4 * k, 92 * k, 23 * k))
-	_text("ЗДОРОВЬЕ", Vector2(mid - 146 * k, top + 7 * k), 1, INK, 1)
-	_text(str(ceili(player.hp)), Vector2(mid - 146 * k, top + 17 * k), 1, red, 1)
-	_heart(Rect2(mid - 116 * k, top + 15 * k, 54 * k, 11 * k), red)
-	_box(Rect2(mid - 54 * k, top + 4 * k, 48 * k, 23 * k))
-	_text("БРОНЯ", Vector2(mid - 50 * k, top + 7 * k), 1, INK, 1)
-	_text(str(ceili(player.armor)), Vector2(mid - 50 * k, top + 17 * k), 1, Color("58b8c8"), 1)
-	_box(Rect2(mid - 2 * k, top + 4 * k, 152 * k, 23 * k))
+	var mid := roundf(size.x / 2)
+	var side := Vector2(32, PANEL) * k
+	var x := mid - 160 * k
+	while x > 0.0:
+		x -= side.x
+		draw_texture_rect(PLATE_SIDE, Rect2(Vector2(x, top), side), false)
+	x = mid + 160 * k
+	while x < size.x:
+		draw_texture_rect(PLATE_SIDE, Rect2(Vector2(x, top), side), false)
+		x += side.x
+	draw_texture_rect(PLATE, Rect2(mid - 160 * k, top, 320 * k, PANEL * k), false)
+	var low := player.hp < 30.0
+	var health := RED if low else (AMBER if player.hp < 60.0 else Color("8fe06a"))
+	_heart(Rect2(mid - 154 * k, top + 16 * k, 64 * k, 18 * k), Color(health, 0.42))
+	_number(ceili(player.hp), "ЗДОРОВЬЕ", mid - 122 * k, top, health)
+	_number(ceili(player.armor), "БРОНЯ", mid - 56 * k, top, Color("62c8da") if player.armor > 0.0 else Color("37474b"))
+	_bar(mid - 82 * k, top, player.armor / 100.0, Color("62c8da"))
+	_draw_face(Rect2(mid - 23 * k, top + 3 * k, 46 * k, 34 * k))
 	var a := battle.arsenal
 	var w := a.current
-	_text(w.title, Vector2(mid + 2 * k, top + 7 * k), 1, INK, 1)
-	_text(AMMO_NAMES[w.ammo], Vector2(mid + 2 * k, top + 17 * k), 1, INK, 1)
 	if w.ammo == "":  # the sidearm never runs dry
-		for x: float in [-3.5, 3.5]:
-			draw_arc(Vector2(mid + (54 + x) * k, top + 20 * k), 3.2 * k, 0, TAU, 12, Color("f0b64a"), 1.4 * k)
+		_text(AMMO_NAMES[""], Vector2(mid + 56 * k, top + 6 * k), 1, DIM, 0)
+		for off: float in [-5.5, 5.5]:
+			draw_arc(Vector2(mid + (56 + off) * k, top + 24 * k), 5 * k, 0, TAU, 16, AMBER, 2 * k)
 	else:
 		var left := a.left(w)
-		_text(str(left), Vector2(mid + 70 * k, top + 17 * k), 1, Color("ff5a36") if left < w.cost * (3 if w.lobs else 5) else Color("f0b64a"), 1)
-	for o in a.weapons:
-		var color := Color("f0b64a") if o == w else (INK if o.ammo == "" or a.left(o) >= o.cost else Color("4a5054"))
-		_text(str(o.slot), Vector2(mid + (88 + o.slot * 10) * k, top + 7 * k), 1, color, 1)
+		_number(left, AMMO_NAMES[w.ammo], mid + 56 * k, top, RED if left < w.cost * (3 if w.lobs else 5) else AMBER)
+	draw_texture_rect_region(ICONS, Rect2(mid + 90 * k, top + 5 * k, 64 * k, 20 * k), Rect2((w.slot - 1) * 128, 0, 128, 40))
+	for slot in range(1, 6):  # the numbers of the weapons: lit, ready, empty, not found
+		var at := Vector2(mid + (90 + (slot - 1) * 13) * k, top + 26 * k)
+		var own: Array = a.weapons.filter(func(o: Weapon) -> bool: return o.slot == slot)
+		var color := Color("2c3437")
+		if own:
+			var o: Weapon = own[0]
+			color = DARK if o == w else (INK if o.ammo == "" or a.left(o) >= o.cost else Color("8a3a28"))
+			draw_rect(Rect2(at, Vector2(12, 10) * k), AMBER if o == w else Color("262e32"))
+		draw_string(FONT, (at + Vector2(2, 9.5) * k).round(), str(slot), HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * k, color)
 	for i in a.keys.size():
-		draw_rect(Rect2(mid + (106 + i * 12) * k, top + 17 * k, 8 * k, 8 * k), KEY_COLORS[a.keys[i]])
-		draw_rect(Rect2(mid + (108 + i * 12) * k, top + 22 * k, 4 * k, k), DARK)
+		_draw_key(Vector2(mid + (142 - i * 16) * k, top - 21 * k), KEY_COLORS[a.keys[i]])
 
 
-func _box(r: Rect2) -> void:
-	draw_rect(r, DARK)
-	draw_rect(Rect2(r.position, Vector2(r.size.x, k)), Color("000000"))
-	draw_rect(Rect2(r.position + Vector2(0, r.size.y), Vector2(r.size.x, k)), EDGE)
+## A big number in the middle of its box, its name above.
+func _number(n: int, what: String, x: float, top: float, color: Color) -> void:
+	_text(what, Vector2(x, top + 6 * k), 1, DIM, 0)
+	_text(str(n), Vector2(x + k, top + 17 * k), 2, color, 0)
+
+
+func _bar(x: float, top: float, part: float, color: Color) -> void:
+	for i in 10:
+		draw_rect(Rect2(x + i * 5.3 * k, top + 35 * k, 4 * k, k), color if part * 10.0 > i else Color("1c2427"))
+
+
+func _draw_face(at: Rect2) -> void:
+	var stage := clampi(int((100.0 - player.hp) / 20.0), 0, 4) if player.alive else 5
+	var look := _look if player.alive else AHEAD
+	if _look == PAIN and player.alive:
+		draw_rect(at, Color(0.6, 0.06, 0.02, 0.5 * minf(1.0, _look_for * 3.0)))
+	draw_texture_rect_region(FACE, at, Rect2(look * 92, stage * 68, 92, 68))
+
+
+## A card that was found, in a clip above the panel.
+func _draw_key(at: Vector2, color: Color) -> void:
+	draw_rect(Rect2(at, Vector2(13, 21) * k), DARK)
+	draw_rect(Rect2(at + Vector2(k, k), Vector2(11, 20) * k), EDGE)
+	draw_rect(Rect2(at + Vector2(2, 2) * k, Vector2(9, 15) * k), Color("9fabaf"))
+	draw_rect(Rect2(at + Vector2(3, 3) * k, Vector2(7, 6) * k), color)
+	draw_rect(Rect2(at + Vector2(3, 3) * k, Vector2(7, 1) * k), color.lightened(0.5))
+	for i in 3:
+		draw_rect(Rect2(at + Vector2(3, 11 + i * 2) * k, Vector2([7, 5, 6][i], 1) * k), Color("3a4549"))
 
 
 ## The heartbeat: quicker and redder as the health goes down.
@@ -290,7 +355,7 @@ func _heart(r: Rect2, color: Color) -> void:
 				v = -0.6 + (phase - 0.6) / 0.08 * 0.6
 		var age := fposmod(head - i, float(n)) / n
 		var y := r.position.y + r.size.y * 0.55 - v * r.size.y * 0.45
-		draw_rect(Rect2(r.position.x + i * k, roundf(y / k) * k, k, k), Color(color, maxf(0.08, 1.0 - age * 1.15)))
+		draw_rect(Rect2(r.position.x + i * k, roundf(y / k) * k, k, k), Color(color, color.a * maxf(0.1, 1.0 - age * 1.15)))
 
 
 ## `side`: 1 starts at `at`, 0 is centred on it.
