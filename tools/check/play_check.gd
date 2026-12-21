@@ -4,7 +4,7 @@ extends SceneTree
 ## finished and where it hurts most.
 ## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1..4] [--seed=1]
 
-const DT := 1.0 / 40.0
+var beat := 1.0 / 40.0  # seconds of a step
 const LIMIT := 420.0  # seconds of the game
 const LIVES := 8
 
@@ -104,7 +104,7 @@ func _initialize() -> void:
 	var step := 0
 	var plan: Array = PLANS[no]
 	while step < plan.size() and _clock < LIMIT and deaths.size() < LIVES and not b.finished:
-		_clock += DT
+		_clock += beat
 		if not p.alive:  # like a player: the level again, or on from its checkpoint
 			g._go_on()
 			_take_over()
@@ -115,7 +115,7 @@ func _initialize() -> void:
 			continue
 		_look = LOOKS.get(plan[step], -PI / 2)
 		_play(goal, SWITCHES.has(plan[step]))
-		if OS.get_cmdline_user_args().has("--trace") and int(b.time / 5.0) != int((b.time - DT) / 5.0):
+		if OS.get_cmdline_user_args().has("--trace") and int(b.time / 5.0) != int((b.time - beat) / 5.0):
 			print("%3d s, real %d ms: to %s at %s, hp %.0f, foe %s, way %s" % [b.time, Time.get_ticks_msec(), plan[step], p.pos, p.hp, _foe.id if _foe else "-", flow.way(p.pos)])
 	var ok := b.finished
 	print("play_check %d %s: %s in %d:%02d, killed %d of %d, deaths %d %s, health lost %d, by place %s%s" % [no + 1, Battle.SKILLS[skill],
@@ -174,19 +174,19 @@ func _play(goal: Vector3, press := false) -> void:
 			if i.data.has("ammo") and i.position.distance_to(p.pos) < 7.0 and flow.steps_from(i.position) < Flow.FAR \
 					and int(b.arsenal.ammo[i.data["ammo"]]) < int(Arsenal.MOST[i.data["ammo"]]) and not _enough and b.level.sees(p.eye(), i.position + Vector3(0, 0.4, 0)):
 				goal = i.position
-				_detour += DT
+				_detour += beat
 				_enough = _detour > 4.0
 				break
-	_detour = maxf(0.0, _detour - DT * 0.3)
+	_detour = maxf(0.0, _detour - beat * 0.3)
 	_enough = _enough and _detour > 0.5
-	flow.update(goal, DT)
+	flow.update(goal, beat)
 	var foe := _visible_foe()
-	_seen_for = _seen_for + DT if foe and foe == _foe else 0.0
+	_seen_for = _seen_for + beat if foe and foe == _foe else 0.0
 	_foe = foe
 	var go := Vector2.ZERO
 	var fire := false
 	var look := p.angle
-	_side_for -= DT
+	_side_for -= beat
 	if _side_for <= 0.0:
 		_side_for = randf_range(0.5, 1.3)
 		_side = -_side
@@ -227,7 +227,7 @@ func _play(goal: Vector3, press := false) -> void:
 		go = Vector2(goal.x - p.pos.x, goal.z - p.pos.z)
 		if absf(angle_difference(p.angle, look)) < 0.1:
 			b.use()
-	_stuck += DT
+	_stuck += beat
 	if _stuck > 1.0:
 		if not foe and p.pos.distance_to(_was) < 0.3:
 			_dodge = 0.5
@@ -238,13 +238,13 @@ func _play(goal: Vector3, press := false) -> void:
 		_stuck = 0.0
 		_was = p.pos
 	if _dodge > 0.0:  # something is in the way: shoot it and step aside
-		_dodge -= DT
+		_dodge -= beat
 		go = Vector2(-dir.y, dir.x) * _side - dir * 0.3
 		fire = fire or _dodge > 0.4
-	var turn := clampf(angle_difference(p.angle, look), -4.0 * DT, 4.0 * DT)
+	var turn := clampf(angle_difference(p.angle, look), -4.0 * beat, 4.0 * beat)
 	var f := p.forward()
 	go = go.limit_length(1.0)
-	g.tick(DT, Vector2(go.dot(Vector2(-f.y, f.x)), go.dot(f)), turn, fire)
+	g.tick(beat, Vector2(go.dot(Vector2(-f.y, f.x)), go.dot(f)), turn, fire)
 	if p.hp < _last_hp:
 		taken += _last_hp - p.hp
 		var at := _place()
@@ -259,7 +259,7 @@ func _duels(n: int, skill: int) -> void:
 	b.arsenal.keys.append("red")
 	p.armor += 50.0  # it lies in the armoury, right before the cage
 	p.pos = Vector3(37.0, -6.5, 42.4)
-	g.tick(DT, Vector2.ZERO, 0.0, false)
+	g.tick(beat, Vector2.ZERO, 0.0, false)
 	var won := 0
 	var times := []
 	var left := []
@@ -268,7 +268,7 @@ func _duels(n: int, skill: int) -> void:
 		_take_over()
 		_clock = 0.0
 		while b.boss.alive() and p.alive and _clock < 100.0:
-			_clock += DT
+			_clock += beat
 			_play(b.boss.position)
 		won += 0 if b.boss.alive() else 1
 		times.append(int(_clock))

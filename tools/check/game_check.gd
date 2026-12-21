@@ -986,7 +986,7 @@ func _check_hands() -> void:
 		check(Vector2(m[0], m[1]).distance_to(place) < 6.0, "%s: its muzzle is where the config wants it" % id)
 		var img: Image = load("res://assets/weapons/%s.png" % id).get_image()
 		var w := Weapon.make(id)
-		check(img.get_width() == int(part[2]) * w.frames() and img.get_height() == int(part[3]), "%s: a frame for every time" % id)
+		check(img.get_width() == int(part[2]) * (w.frames() + 1) and img.get_height() == int(part[3]), "%s: a frame for every time, and the light of the flash" % id)
 		var near := INF
 		for y in img.get_height():
 			for x in img.get_width():
@@ -994,6 +994,9 @@ func _check_hands() -> void:
 					near = minf(near, Vector2(x % int(part[2]) + int(part[0]), y + int(part[1])).length())
 		check(near > reach + 22.4 + 4.0, "%s keeps off the crosshair, %d pixels, even when the view turns" % [id, near])
 		check(float(w.times[0]) >= 0.04 and float(w.times[0]) <= 0.05, "%s: the flash burns 40 to 50 ms" % id)
+		if w.case:
+			var out := Vector3(w.case_from[0], w.case_from[1], w.case_from[2])
+			check(out.length() > 0.7 and out.y < -0.5, "%s: the case that falls in the level starts out of sight" % id)
 	g.hud.tick(0.01)
 	g.hud._cases.clear()
 	g.battle.arsenal.current.fire()

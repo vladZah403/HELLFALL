@@ -13,6 +13,7 @@ varying flat vec3 own;
 void vertex() {
 	own = INSTANCE_CUSTOM.xyz;
 	float size = length(MODEL_MATRIX[0].xyz);
+	size *= smoothstep(0.25, 0.6, distance(MODEL_MATRIX[3].xyz, INV_VIEW_MATRIX[3].xyz));  // right before the eye it would be a square of colour
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * size, INV_VIEW_MATRIX[1] * size, INV_VIEW_MATRIX[2] * size, MODEL_MATRIX[3]);
 	UV = (UV * 0.998 + 0.001 + vec2(mod(own.x, cells.x), floor(own.x / cells.x))) / cells;
 }

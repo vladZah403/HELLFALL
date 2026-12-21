@@ -1,7 +1,7 @@
 {
 "pistol":  {"slot": 1, "title": "ПИСТОЛЕТ", "damage": 14, "pellets": 1, "spread": 0.012, "pause": 0.28, "reach": 60, "ammo": "", "cost": 0, "crit": 0.15, "crit_damage": 2.2, "times": [0.05, 0.07, 0.09, 0.07], "light": 0.75, "kick": 0.0, "noise": 22, "jolt": 0.008, "case": true},
 "shotgun": {"slot": 2, "title": "ДРОБОВИК", "damage": 9, "pellets": 7, "spread": 0.075, "pause": 0.85, "reach": 34, "ammo": "shells", "cost": 1, "crit": 0.0, "crit_damage": 1, "times": [0.05, 0.08, 0.1, 0.1, 0.12, 0.1, 0.1], "light": 1.1, "kick": 1.6, "noise": 30, "jolt": 0.045},
-"rifle":   {"slot": 3, "title": "АВТОМАТ", "damage": 11, "pellets": 1, "spread": 0.03, "pause": 0.1, "reach": 60, "ammo": "bullets", "cost": 1, "crit": 0.12, "crit_damage": 2, "times": [0.045, 0.035], "light": 0.7, "kick": 0.12, "noise": 28, "jolt": 0.0045, "case": true, "case_from": [0.5, -0.2, -0.2]},
+"rifle":   {"slot": 3, "title": "АВТОМАТ", "damage": 11, "pellets": 1, "spread": 0.03, "pause": 0.1, "reach": 60, "ammo": "bullets", "cost": 1, "crit": 0.12, "crit_damage": 2, "times": [0.045, 0.035], "light": 0.7, "kick": 0.12, "noise": 28, "jolt": 0.0045, "case": true, "case_from": [0.45, -0.75, -0.1]},
 "lance":   {"slot": 4, "title": "РАЗРЯДНИК", "damage": 46, "pellets": 1, "spread": 0.0, "pause": 0.6, "reach": 60, "ammo": "cells", "cost": 2, "crit": 0.0, "crit_damage": 1, "pierce": true, "times": [0.07, 0.1, 0.18, 0.2], "light": 1.0, "kick": 0.8, "noise": 24, "jolt": 0.03},
 "launcher": {"slot": 5, "title": "ГРАНАТОМЁТ", "damage": 95, "blast": 3.8, "pellets": 1, "spread": 0.0, "pause": 0.95, "reach": 60, "ammo": "grenades", "cost": 1, "crit": 0.0, "crit_damage": 1, "lobs": true, "times": [0.07, 0.11, 0.2, 0.22], "light": 0.8, "kick": 2.0, "noise": 30, "jolt": 0.04}
 }

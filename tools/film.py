@@ -1,0 +1,58 @@
+"""Films the bot at play with a weapon: python tools/film.py GODOT OUT.mp4 --gun=rifle --level=1 --from=20 --seconds=10
+
+The game writes every frame and the sound itself (sixty a second however slow the computer is),
+PyAV (pip install av) makes a small file of it. The options are those of tools/check/film.gd.
+"""
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import av
+
+ROOT = Path(__file__).resolve().parent.parent
+SKIP = 0.2  # seconds at the start: the game is still loading
+
+
+def shoot(godot, options, avi):
+    quiet = ROOT / "override.cfg"  # the window takes no focus: somebody may be at the computer
+    quiet.write_text("[display]\n\nwindow/size/no_focus=true\n", encoding="utf-8")
+    try:
+        subprocess.run([godot, "--path", str(ROOT), "--resolution", "1280x720", "--position", "4000,0", "--disable-vsync", "--fixed-fps", "60", "--write-movie", str(avi),
+                        "-s", "res://tools/check/film.gd", "--", *options], check=True, stdout=subprocess.DEVNULL, timeout=150)
+    finally:
+        quiet.unlink()
+
+
+def small(avi, out):
+    with av.open(str(avi)) as film, av.open(str(out), "w", options={"movflags": "faststart"}) as to:
+        seen = film.streams.video[0]
+        picture = to.add_stream("libx264", 60, options={"crf": "28", "preset": "fast"})
+        picture.width, picture.height, picture.pix_fmt = seen.width, seen.height, "yuv420p"
+        voice = to.add_stream("aac", 48000)
+        voice.layout = "stereo"
+        turn = av.AudioResampler("fltp", "stereo", 48000)
+        n = 0
+        for packet in film.demux():
+            for frame in packet.decode():
+                if frame.time is None or frame.time < SKIP:
+                    continue
+                if isinstance(frame, av.VideoFrame):
+                    frame = frame.reformat(format="yuv420p")
+                    frame.pts, frame.time_base = n, picture.codec_context.time_base
+                    n += 1
+                    to.mux(picture.encode(frame))
+                else:
+                    for part in turn.resample(frame):
+                        part.pts = None
+                        to.mux(voice.encode(part))
+        to.mux(picture.encode())
+        to.mux(voice.encode())
+    print(f"{out}: {n / 60:.1f} s, {Path(out).stat().st_size / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as d:
+        avi = Path(d) / "film.avi"
+        shoot(sys.argv[1], sys.argv[3:], avi)
+        small(avi, sys.argv[2])

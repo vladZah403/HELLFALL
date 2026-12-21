@@ -52,6 +52,8 @@ target by itself.
   `godot --headless --path . -s res://tools/check/play_check.gd -- --level=1 --skill=1`
   It dies like a player does; `--level=3 --duels=5` fights only the boss and
   prints how often it wins
+- A film of the bot at play with a weapon: `python tools/film.py GODOT OUT.mp4
+  --gun=rifle --level=2 --from=11 --seconds=10` (needs `pip install av`)
 - Pictures of a level: `godot --path . -- --shots=DIR --level=1` or
   `--arena` (add `--touch` for the phone controls); `--gun=rifle` takes only
   that weapon through a shot, `--size=1920x1080` is exact on any desktop

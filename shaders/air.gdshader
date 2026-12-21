@@ -10,6 +10,7 @@ uniform float wind = 0.3;
 uniform float glimmer = 0.0;
 
 const float BOX = 15.0;
+const float SPECK = 0.0042;  // of the distance: some four pixels on a screen of 1080 rows
 varying flat float shine;
 
 void vertex() {
@@ -20,7 +21,7 @@ void vertex() {
 	p = mod(p - eye, BOX) - BOX * 0.5 + eye;
 	shine = mix(1.0, 0.5 + 0.5 * sin(TIME * 9.0 + own.x * 90.0), glimmer);
 	float near = smoothstep(0.5, 1.4, distance(p, eye));
-	float s = size * (0.6 + own.z * 0.8) * near;
+	float s = min(size * (0.6 + own.z * 0.8), distance(p, eye) * SPECK) * near;  // close to the eye it stays a speck
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s, INV_VIEW_MATRIX[2] * s, vec4(p, 1.0));
 }
 

@@ -261,11 +261,10 @@ func _picture(id: String) -> Texture2D:
 	return _guns[id]
 
 
-## The light of the place falls on the weapon.
-func _light() -> Color:
+## The light of the place falls on the weapon, `m` is what a shot adds.
+func _light(m := 0.0) -> Color:
 	var l := battle.view.light_at(player.pos)
 	l = l.lerp(Color(l.v, l.v, l.v), 0.6)  # only a hint of the room's colour
-	var m := battle.view.muzzle()
 	return Color(clampf(l.r + m, 0.3, 1.0), clampf(l.g + m * 0.85, 0.3, 1.0), clampf(l.b + m * 0.6, 0.3, 1.0))
 
 
@@ -301,7 +300,10 @@ func _draw_hands() -> void:
 		_hands.draw_texture_rect_region(FLASH, Rect2(at.round(), Vector2(n, n) * zoom * Vector2(1 if _burst & 4 else -1, 1 if _burst & 8 else -1)), Rect2((_burst & 3) * n, 0, n, n))
 	var part: Array = _gun["canvas"]
 	var whole := Vector2(part[2], part[3])
-	_hands.draw_texture_rect_region(_picture(w.id), Rect2((base + (Vector2(part[0], part[1]) + shift) * zoom).round(), whole * zoom), Rect2(Vector2(f * whole.x, 0), whole), tint)
+	var where := Rect2((base + (Vector2(part[0], part[1]) + shift) * zoom).round(), whole * zoom)
+	_hands.draw_texture_rect_region(_picture(w.id), where, Rect2(Vector2(f * whole.x, 0), whole), tint)
+	if f == 1:  # the last picture: the front of the barrel in the light of the flash, however dark the place is
+		_hands.draw_texture_rect_region(_picture(w.id), where, Rect2(Vector2(w.frames() * whole.x, 0), whole))
 
 
 ## The weapons that still have their older pictures.
@@ -324,7 +326,7 @@ func _draw_gun(top: float) -> void:
 	at += (player.sway() + lag) * 1.5 * zoom + Vector2(0, battle.arsenal.lowered() * h * zoom + player.recoil * 180.0 * zoom)
 	var shown := minf(h, (top - at.y) / zoom)  # the part behind the panel is cut off
 	if shown > 0.0:
-		draw_texture_rect_region(gun, Rect2(at.round(), Vector2(w, shown) * zoom), Rect2(f * w, 0, w, shown), _light())
+		draw_texture_rect_region(gun, Rect2(at.round(), Vector2(w, shown) * zoom), Rect2(f * w, 0, w, shown), _light(battle.view.muzzle()))
 
 
 ## The mark for a level, S to D.
@@ -389,6 +391,7 @@ func _draw_plate() -> void:
 	var big := 8 * maxi(2, int(h * 0.36 / 8.0))
 	var gap := roundf(h * float(_own["gap"]))
 	var edge := roundf(size.y * float(_own["margin"]))
+	var between := roundf(h * float(_own["cell_gap"]))
 	var a := battle.arsenal
 	var w := a.current
 	var low := player.hp < float(_own["low_health"])
@@ -401,12 +404,13 @@ func _draw_plate() -> void:
 	cells.append(["ПАТРОНЫ" if endless else AMMO_NAMES[w.ammo], "" if endless else str(left),
 			AMBER if endless or left >= w.cost * (3 if w.lobs else 5) else RED])
 	var icon := Vector2(128, 40) * (zoom if size.x > size.y else 0.5)
-	var wide := 92 * zoom + gap
+	var wide := 92 * zoom + gap * 2 + icon.x
 	var widths: Array[float] = []
 	for c: Array in cells:
 		widths.append(maxf(_width(c[0], small), _width("000", big)))
-		wide += widths[-1] + gap
-	wide += icon.x + gap
+		wide += widths[-1]
+	between = clampf((size.x - edge * 2 - wide) / cells.size(), 2.0, between)  # an upright view has less room
+	wide += between * cells.size()
 	var at := Vector2(edge, size.y - edge - h)
 	var back: Array = _own["back"]
 	draw_rect(Rect2(at, Vector2(wide, h)), Color(back[0], back[1], back[2], back[3]))
@@ -422,7 +426,7 @@ func _draw_plate() -> void:
 				draw_arc(Vector2(mid + off * big * 0.36, y + small + gap * 0.7 + big * 0.5), big * 0.34, 0, TAU, 20, AMBER, big * 0.15)
 		else:
 			_line(c[1], Vector2(mid - _width(c[1], big) / 2, y + small + gap * 0.7), big, c[2])
-		x += widths[i] + gap
+		x += widths[i] + between
 	var numbers := _slots_for > 0.0
 	draw_texture_rect_region(ICONS, Rect2(Vector2(x, at.y + roundf((h - icon.y - (small + gap * 0.6 if numbers else 0.0)) / 2)), icon), Rect2((w.slot - 1) * 128, 0, 128, 40))
 	if numbers:
