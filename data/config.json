@@ -1,0 +1,12 @@
+{
+"hud": {
+	"height": 0.11,
+	"height_by_width": 0.16,
+	"margin": 0.012,
+	"gap": 0.16,
+	"back": [0.02, 0.03, 0.035, 0.55],
+	"slots_seconds": 2.0,
+	"slots_fade": 0.3,
+	"low_health": 30
+}
+}

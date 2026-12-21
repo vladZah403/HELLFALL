@@ -389,6 +389,8 @@ func _load() -> void:
 
 func _apply() -> void:
 	menu.values["skill"] = clampf(menu.values["skill"], 0, 2)
+	hud.classic = menu.values["classic"] > 0.5
+	hud.queue_redraw()
 	sounds.volume = minf(menu.values["sound"], 1.0)
 	music.loudness = minf(menu.values["music"], 1.0)
 	camera.fov = FOV * clampf(menu.values["view"], 0.85, 1.45)

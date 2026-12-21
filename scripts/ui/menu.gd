@@ -17,7 +17,7 @@ const PLATE_LIT := preload("res://assets/ui/button_lit.png")
 const RED := Color("ff4a2a")
 const INK := Color("aab4b6")
 
-var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0}
+var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0, "classic": 0.0}
 var page := ""
 var keyboard := true  # tell which keys there are
 var saved := 0  # the level of the saved run, 0 if there is none
@@ -182,6 +182,9 @@ func open(which: String) -> void:
 			_slider("ЯРКОСТЬ", "bright", 0.7, 1.8)
 			_slider("ЧЁТКОСТЬ", "sharp", 0.7, 2.5)
 			_slider("ТРЯСКА ЭКРАНА", "shake", 0.0, 1.0)
+			_button("ПАНЕЛЬ: КЛАССИЧЕСКАЯ" if values["classic"] > 0.5 else "ПАНЕЛЬ: НОВАЯ", func() -> void:
+				_store("classic", 0.0 if values["classic"] > 0.5 else 1.0)
+				open(which))
 			if not OS.has_feature("web") and not OS.has_feature("mobile"):
 				_button("ВО ВЕСЬ ЭКРАН / ОКНО", func() -> void: chosen.emit("screen"))
 			_button("НАЗАД", back)
@@ -299,3 +302,6 @@ func _fit() -> void:
 		if c is Label:
 			c.add_theme_constant_override("shadow_offset_x", k)
 			c.add_theme_constant_override("shadow_offset_y", k)
+	var over := _box.get_combined_minimum_size().y - size.y * 0.96
+	if over > 0.0:  # a long page: the rows move closer
+		_box.add_theme_constant_override("separation", maxi(0, 5 * k - ceili(over / maxi(1, _box.get_child_count() - 1))))

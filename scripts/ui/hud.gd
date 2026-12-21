@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
-## The weapon in hand, the crosshair and the panel below: health with a
-## heartbeat line, armour, ammunition. Drawn in whole pixels of `k`.
+## The weapon in hand, the crosshair and what the player has: a small plate at the
+## lower left, or the classic panel over the whole width. Drawn in whole pixels of `k`.
 
 const FONT := preload("res://assets/fonts/pressstart2p.ttf")
 const EDGE := Color("59646b")
@@ -23,6 +23,7 @@ enum { AHEAD, LEFT, RIGHT, PAIN, GRIN }  # the columns of the face
 const AMMO_NAMES := {"": "ЗАРЯД", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ"}
 const KEY_COLORS := {"red": Color("ff4a2a"), "blue": Color("4a90ff")}
 
+var classic := false  # the old panel
 var battle: Battle
 var player: Player
 var k := 2
@@ -41,6 +42,9 @@ var _lag := Vector2.ZERO  # the gun comes after the view
 var _look := AHEAD  # what the face does
 var _look_for := 1.0
 var _had := 0  # weapons
+var _held := ""  # the weapon seen last
+var _slots_for := 0.0  # how long the numbers of the weapons are still shown
+var _own := Config.of("hud")
 var _message := ""
 var _message_for := 0.0
 
@@ -60,6 +64,8 @@ func setup(b: Battle) -> void:
 	_lag = Vector2.ZERO
 	_look = AHEAD
 	_had = b.arsenal.weapons.size()
+	_held = b.arsenal.current.id
+	_slots_for = 0.0
 
 
 func say(text: String, seconds := 2.5) -> void:
@@ -100,6 +106,10 @@ func tick(dt: float) -> void:
 	_message_for -= dt
 	_met_for -= dt
 	_look_for -= dt
+	_slots_for -= dt
+	if battle.arsenal.current.id != _held:
+		_held = battle.arsenal.current.id
+		_slots_for = float(_own["slots_seconds"])
 	if battle.arsenal.weapons.size() > _had:
 		_had = battle.arsenal.weapons.size()
 		_make_face(GRIN, 1.6)
@@ -121,7 +131,7 @@ func tick(dt: float) -> void:
 func _draw() -> void:
 	if not player:
 		return
-	var top := size.y - PANEL * k
+	var top := size.y - (PANEL * k if classic else 0)
 	if battle.finished:
 		_draw_results()
 		return
@@ -137,7 +147,10 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, size.x, top), Color(0.75, 0.05, 0.02, _pain * 0.42))
 	if player.alive:
 		_draw_blows(Vector2(size.x / 2, size.y / 2).floor())
-	_draw_panel(top)
+	if classic:
+		_draw_panel(top)
+	else:
+		_draw_plate()
 	if _boss_shown():
 		_draw_boss()
 	if battle.waves and battle.waves.no > 0 and not _boss_shown():
@@ -177,7 +190,7 @@ func _draw_blows(c: Vector2) -> void:
 
 ## Little health left: the edges of the view beat red.
 func _draw_edge(top: float) -> void:
-	if player.hp >= 30.0:
+	if player.hp >= float(_own["low_health"]):
 		return
 	var a := (1.0 - player.hp / 30.0) * 0.16 + 0.05 + 0.05 * sin(_beat * TAU)
 	for i in 6:
@@ -269,6 +282,75 @@ func _draw_boss() -> void:
 		draw_rect(Rect2(at + Vector2(w * s, 0), Vector2(k, 6 * k)), DARK)
 
 
+## Face, health, armour, ammunition, weapon: a dark see-through plate at the lower left.
+func _draw_plate() -> void:
+	var h := floorf(minf(size.y * float(_own["height"]), size.x * float(_own["height_by_width"])))
+	var zoom := maxf(1.0, floorf(h / 62.0 * 2.0) / 2.0)  # of the pictures: the face is 62 pixels high without its lowest rows
+	var small := 8 * maxi(1, roundi(h / 45.0))
+	var big := 8 * maxi(2, int(h * 0.36 / 8.0))
+	var gap := roundf(h * float(_own["gap"]))
+	var edge := roundf(size.y * float(_own["margin"]))
+	var a := battle.arsenal
+	var w := a.current
+	var low := player.hp < float(_own["low_health"])
+	var health := RED if low else (AMBER if player.hp < 60.0 else Color("8fe06a"))
+	var left := a.left(w)
+	var endless := w.ammo == ""
+	var cells := [["ЗДОРОВЬЕ", str(ceili(player.hp)), health]]
+	if player.armor > 0.0:
+		cells.append(["БРОНЯ", str(ceili(player.armor)), Color("62c8da")])
+	cells.append(["ПАТРОНЫ" if endless else AMMO_NAMES[w.ammo], "" if endless else str(left),
+			AMBER if endless or left >= w.cost * (3 if w.lobs else 5) else RED])
+	var icon := Vector2(128, 40) * (zoom if size.x > size.y else 0.5)
+	var wide := 92 * zoom + gap
+	var widths: Array[float] = []
+	for c: Array in cells:
+		widths.append(maxf(_width(c[0], small), _width("000", big)))
+		wide += widths[-1] + gap
+	wide += icon.x + gap
+	var at := Vector2(edge, size.y - edge - h)
+	var back: Array = _own["back"]
+	draw_rect(Rect2(at, Vector2(wide, h)), Color(back[0], back[1], back[2], back[3]))
+	_draw_face(Rect2(at + Vector2(0, h - 62 * zoom), Vector2(92, 62) * zoom), 62)
+	var x := at.x + 92 * zoom + gap
+	var y := at.y + roundf((h - small - big - gap * 0.7) / 2)
+	for i in cells.size():
+		var c: Array = cells[i]
+		var mid := x + widths[i] / 2
+		_line(c[0], Vector2(mid - _width(c[0], small) / 2, y), small, DIM)
+		if c[1] == "":
+			for off: float in [-1.0, 1.0]:
+				draw_arc(Vector2(mid + off * big * 0.36, y + small + gap * 0.7 + big * 0.5), big * 0.34, 0, TAU, 20, AMBER, big * 0.15)
+		else:
+			_line(c[1], Vector2(mid - _width(c[1], big) / 2, y + small + gap * 0.7), big, c[2])
+		x += widths[i] + gap
+	var numbers := _slots_for > 0.0
+	draw_texture_rect_region(ICONS, Rect2(Vector2(x, at.y + roundf((h - icon.y - (small + gap * 0.6 if numbers else 0.0)) / 2)), icon), Rect2((w.slot - 1) * 128, 0, 128, 40))
+	if numbers:
+		var see := clampf(_slots_for / float(_own["slots_fade"]), 0.0, 1.0)
+		for slot in range(1, 6):
+			var own: Array = a.weapons.filter(func(o: Weapon) -> bool: return o.slot == slot)
+			var color := Color("4a5458")
+			if own:
+				color = AMBER if own[0] == w else (INK if own[0].ammo == "" or a.left(own[0]) >= own[0].cost else Color("a04a34"))
+			_line(str(slot), Vector2(x + icon.x * (slot - 0.5) / 5.0 - small / 2.0, at.y + h - small - gap * 0.6), small, Color(color, see))
+	var unit := maxi(1, small / 8)
+	for i in a.keys.size():
+		_draw_key(at + Vector2(i * 16 * unit, -24 * unit), KEY_COLORS[a.keys[i]], unit)
+
+
+func _width(text: String, px: int) -> float:
+	return FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
+## Letters `px` high, from their upper left corner.
+func _line(text: String, at: Vector2, px: int, color: Color) -> void:
+	at = (at + Vector2(0, px)).round()
+	var off := Vector2.ONE * maxf(1.0, px / 8.0)
+	draw_string(FONT, at + off, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0, 0, 0, color.a * 0.85))
+	draw_string(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+
 func _draw_panel(top: float) -> void:
 	var mid := roundf(size.x / 2)
 	var side := Vector2(32, PANEL) * k
@@ -308,7 +390,7 @@ func _draw_panel(top: float) -> void:
 			draw_rect(Rect2(at, Vector2(12, 10) * k), AMBER if o == w else Color("262e32"))
 		draw_string(FONT, (at + Vector2(2, 9.5) * k).round(), str(slot), HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * k, color)
 	for i in a.keys.size():
-		_draw_key(Vector2(mid + (142 - i * 16) * k, top - 21 * k), KEY_COLORS[a.keys[i]])
+		_draw_key(Vector2(mid + (142 - i * 16) * k, top - 21 * k), KEY_COLORS[a.keys[i]], k)
 
 
 ## A big number in the middle of its box, its name above.
@@ -322,17 +404,17 @@ func _bar(x: float, top: float, part: float, color: Color) -> void:
 		draw_rect(Rect2(x + i * 5.3 * k, top + 35 * k, 4 * k, k), color if part * 10.0 > i else Color("1c2427"))
 
 
-func _draw_face(at: Rect2) -> void:
+func _draw_face(at: Rect2, rows := 68) -> void:
 	var stage := clampi(int((100.0 - player.hp) / 20.0), 0, 4) if player.alive else 5
 	var look := _look if player.alive else AHEAD
 	draw_rect(at, [Color("16302c"), Color("22301c"), Color("3a3012"), Color("44200e"), Color("4c100c"), Color("1a0c0c")][stage])  # greener or redder, as he feels
 	if _look == PAIN and player.alive:
 		draw_rect(at, Color(0.6, 0.06, 0.02, 0.5 * minf(1.0, _look_for * 3.0)))
-	draw_texture_rect_region(FACE, at, Rect2(look * 92, stage * 68, 92, 68))
+	draw_texture_rect_region(FACE, at, Rect2(look * 92, stage * 68, 92, rows))
 
 
-## A card that was found, in a clip above the panel.
-func _draw_key(at: Vector2, color: Color) -> void:
+## A card that was found, in a clip above the panel, `k` pixels to one of its own.
+func _draw_key(at: Vector2, color: Color, k: int) -> void:
 	draw_rect(Rect2(at, Vector2(13, 21) * k), DARK)
 	draw_rect(Rect2(at + Vector2(k, k), Vector2(11, 20) * k), EDGE)
 	draw_rect(Rect2(at + Vector2(2, 2) * k, Vector2(9, 15) * k), Color("9fabaf"))

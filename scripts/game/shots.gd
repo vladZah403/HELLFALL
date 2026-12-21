@@ -109,6 +109,7 @@ func _looks(v: Array) -> void:
 
 func _calm() -> void:
 	g.hud.pain(-99)
+	g.hud._make_face(Hud.AHEAD, 1.0)
 	g.hud.queue_redraw()
 
 
@@ -180,8 +181,21 @@ func _mess() -> void:
 			g.hud._make_face(look, 9.0)
 			g.hud.tick(0.0)
 			await _shot("face%d%d" % [i, look])
-	g.battle.player.hp = 100.0
 	g.battle.player.alive = true
+	g.battle.player.hp = 72.0  # the plate with everything on it, then the classic panel
+	g.battle.player.armor = 45.0
+	g.battle.arsenal.keys.assign(["red", "blue"])
+	for slot in range(1, 6):
+		g.battle.arsenal.select_slot(slot)
+		_run(40)
+		await _shot("plate%d" % slot)
+	g.hud.classic = true
+	g.hud.tick(0.0)
+	await _shot("classic")
+	g.hud.classic = false
+	g.battle.arsenal.keys.clear()
+	g.battle.player.armor = 0.0
+	g.battle.player.hp = 100.0
 	g.hud._make_face(Hud.AHEAD, 0.0)
 	g.battle.free_aim = false
 	g.battle.player.pitch = 0.0
