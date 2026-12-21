@@ -171,7 +171,7 @@ func _draw_gun(top: float) -> void:
 	at -= Vector2(w * 0.4, h * 0.34) * push * zoom
 	zoom *= 1.0 + 0.34 * push
 	var lag := Vector2(_lag.x, maxf(_lag.y, 0.0))
-	at += (player.sway() + lag) * zoom + Vector2(0, battle.arsenal.lowered() * h * zoom + player.recoil * 120.0 * zoom)
+	at += (player.sway() + lag) * 1.5 * zoom + Vector2(0, battle.arsenal.lowered() * h * zoom + player.recoil * 180.0 * zoom)
 	var l := view.light_at(player.pos)
 	l = l.lerp(Color(l.v, l.v, l.v), 0.6)  # only a hint of the room's colour
 	var m := view.muzzle()

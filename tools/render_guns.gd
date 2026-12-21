@@ -6,58 +6,52 @@ extends SceneTree
 ##   godot --path . --position -4000,-4000 -s res://tools/render_guns.gd [-- name ...]
 ## Writes tools/models/<name>_gun.png (the frames in a row) and
 ## gun_<name>_side.png; `make_weapons.py` adds the outline and the flash.
-## The shotgun is a model from assets/models; the others are built here from
-## simple shapes after the old clay sculptures, and shaded in steps of their
-## palettes as the clay was.
+## The guns are built here from simple shapes and shaded in steps of their palettes.
 
-const H := 104  # one frame is as tall as the other weapon pictures
-const F := 205.0  # pixels per unit at one metre, as in clay.in_hand
+const H := 156  # one frame is as tall as the other weapon pictures
+const F := 307.5  # pixels per unit at one metre
+const VIEW := 336  # the whole picture the frame is cut from
+const TOP := 178  # and where the cut begins
 const AIM := Vector3(0, 0, -25)  # the barrel points here, far behind the crosshair
 
 ## name: [frame width, where the muzzle is, frames of (kick, pump, hot, roll, lean)];
 ## roll turns the gun about its barrel, lean tips it to the left (degrees).
 ## make_weapons.py lists the same frames with their flashes.
 const GUNS := {
-	"pistol": [120, Vector3(0, -0.12, -0.84), [[0, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1.6, 0, 0, 0, 0], [0.6, 0, 0, 0, 0]]],
-	"shotgun": [144, Vector3(0, -0.11, -0.8), [[0, 0, 0, 0, 0], [1.4, 0, 0, 0, 0], [2.4, 0, 0, 0, 0], [1.2, 0.1, 0, -12, 6],
+	"pistol": [180, Vector3(0, -0.12, -0.84), [[0, 0, 0, 0, 0], [1, 0.8, 0, 0, 0], [1.6, 1, 0, 0, 0], [0.6, 0.3, 0, 0, 0]]],
+	"shotgun": [216, Vector3(0, -0.11, -0.8), [[0, 0, 0, 0, 0], [1.4, 0, 0, 0, 0], [2.4, 0, 0, 0, 0], [1.2, 0.1, 0, -12, 6],
 			[0.6, 0.5, 0, -28, 12], [0.4, 1.0, 0, -34, 14], [0.2, 0.6, 0, -26, 10], [0.1, 0.15, 0, -10, 4]]],
-	"rifle": [144, Vector3(0, -0.16, -1.0), [[0, 0, 0, 0, 0], [0.5, 0, 0, 0, 0], [0.9, 0, 0, 0, 0]]],
-	"lance": [144, Vector3(0, -0.16, -1.05), [[0, 0, 0, 0, 0], [0.8, 0, 1, 0, 0], [1.6, 0, 1, 0, 0], [0.8, 0, 2, 0, 0],
+	"rifle": [216, Vector3(0, -0.16, -1.0), [[0, 0, 0, 0, 0], [0.5, 1, 0, 0, 0], [0.9, 0.5, 0, 0, 0]]],
+	"lance": [216, Vector3(0, -0.16, -1.05), [[0, 0, 0, 0, 0], [0.8, 0, 1, 0, 0], [1.6, 0, 1, 0, 0], [0.8, 0, 2, 0, 0],
 			[0.2, 0, 2, 0, 0]]],
-	"launcher": [144, Vector3(0, -0.11, -0.9), [[0, 0, 0, 0, 0], [1.6, 0, 0, 0, 0], [2.8, 0, 0, 0, 0], [1.6, 0.35, 0, 0, 0],
+	"launcher": [216, Vector3(0, -0.11, -0.9), [[0, 0, 0, 0, 0], [1.6, 0, 0, 0, 0], [2.8, 0, 0, 0, 0], [1.6, 0.35, 0, 0, 0],
 			[0.7, 0.75, 0, 0, 0]]],
 }
 ## The clay palettes of make_weapons.py, dark to light
 const PAINT := {
-	"gun": "08090b 191d21 2c3237 434c52 5f6a71 828f95 a9b5b8", "dark": "050506 0e1012 1a1d20 2a2e32 3e4449",
-	"brass": "2c1a06 5f3c0e 96661a c8942a f0c860", "olive": "0b0f06 1f2912 38481f 566a2e 7a8f46 a3b56c",
-	"red": "200606 4c100c 821f16 b8382a e0694a", "wood": "140a06 301a0e 55301a 7c4c2a a06c40",
-	"cyan": "0f6f80 2fc0cc 9af6f6 f0ffff", "amber": "a05010 ffb02e ffe9a0",
+	"gun": "07080a 13161a 20262b 303940 434e56 5a6770 76858e 98a6ac c4d0d2", "dark": "040405 0a0c0e 121518 1c2024 292e33 3a4147 535c62",
+	"steel": "16191c 2b3135 454e54 65727a 8a989e b2bfc2 dfe8e6",
+	"brass": "241404 4a2e0a 7a5216 aa7a22 d4a236 f2cc62 fff0a8", "olive": "080b05 161e0d 27321a 3a4a22 52662e 6d843e 8ea356 b4c47c",
+	"red": "1a0404 3c0a08 641410 902219 ba3a28 dc6444 f29a74", "wood": "140904 2a150a 452412 63371c 83502a a46e3e c4925c",
+	"walnut": "0c0502 1a0c05 2c160a 432411 5c3519", "bone": "3c362c 6c6250 9c907a c8bca2 ece4cc",
+	"rubber": "050506 0d0e10 17191c 24272b 343940", "skin": "3a1a12 5c2e1f 7e4631 9e6146 ba7d5d d29b78 e8bd9c", "nail": "7c4a3a a87460 cc9c86 ecc8b4",
+	"cloth": "0c0f08 191e12 282f1c 384228 4b5736 616e48", "cuff": "0a0d06 151a0e 222816 313a20",
+	"cyan": "0f6f80 2fc0cc 9af6f6 f0ffff", "amber": "a05010 ffb02e ffe9a0", "lime": "3c8a10 8ae02c e4ffa0",
 }
-const GLOWS := ["cyan", "amber"]
+const GLOWS := ["cyan", "amber", "lime"]
+const METAL := ["gun", "dark", "steel", "brass", "olive", "red"]  # these shine and are worn at the edges
 
-## The shotgun model
-const MODEL := "res://assets/models/shotgun02.fbx"
-const SKIN := "res://assets/models/shotgun02_texture.png"
-const PUMP_SKIN := "res://assets/models/recharge02_texture.png"
-const AXIS := 0.565  # the height of the barrel's middle in the model
-const TILT := 12.0  # degrees: the model's barrel rises along +x
 const STROKE := 0.11  # how far the pump goes back
-## The pump in the model's own frame, turned by TILT: half its length, height, width
-const FOREND := Vector3(0.092, 0.037, 0.0425)
+## The pump: half its length, height, width
+const FOREND := Vector3(0.085, 0.036, 0.036)
 
-const FLESH := ["8a5d40", "966648", "966648", "966648", "a06e4e"]
-const SLEEVE := ["3b422c", "3f4630", "3f4630", "3f4630", "444b34"]
-const CUFF := ["2c3121", "343a28", "394029"]  # the rolled-up edge of the sleeve
-const NAIL := ["b48670", "c0927a", "c0927a"]
 ## A hand under a bar: x along it to the muzzle, y up, z to the right
 const SUPPORT := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 
 var _view := SubViewport.new()
 var _gun: Node3D
 var _fix := Transform3D.IDENTITY  # from the gun's own frame to the one with the muzzle at 0 and the barrel along -z
-var _pump: MeshInstance3D
-var _pump_at := Vector3.ZERO
+var _pump: Node3D
 var _paints := {}
 var _skin: Material
 var _nail: Material
@@ -80,8 +74,8 @@ func _initialize() -> void:
 	sun.light_energy = 1.0
 	_view.add_child(sun)
 	sun.look_at_from_position(Vector3(-0.45, 0.85, 0.5), Vector3.ZERO)
-	_skin = _stuff(FLESH, 1)
-	_nail = _stuff(NAIL, 5)
+	_skin = _paint("skin")
+	_nail = _paint("nail")
 	var names := Array(OS.get_cmdline_user_args())
 	if names.is_empty():
 		names = GUNS.keys()
@@ -99,10 +93,10 @@ func _held(name: String) -> void:
 	var w: int = spec[0]
 	var muzzle: Vector3 = spec[1]
 	var frames: Array = spec[2]
-	_view.size = Vector2i(w, 224)
+	_view.size = Vector2i(w, VIEW)
 	var cam := Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
-	cam.fov = rad_to_deg(2.0 * atan(112.0 / F))
+	cam.fov = rad_to_deg(2.0 * atan(VIEW / 2.0 / F))
 	cam.near = 0.02
 	_view.add_child(cam)
 	cam.current = true
@@ -113,10 +107,10 @@ func _held(name: String) -> void:
 		_gun.transform = _aim(muzzle, f[0], f[3], f[4]) * _fix
 		var shell := _shell(i) if name == "shotgun" else null
 		var shot := await _picture(_aim(muzzle, 0.0, 0.0, 0.0) * _fix)
-		strip.blit_rect(shot, Rect2i(0, 119, w, H), Vector2i(w * i, 0))
+		strip.blit_rect(shot, Rect2i(0, TOP, w, H), Vector2i(w * i, 0))
 		if shell:
 			shell.free()
-	print("%s: muzzle at %s in a frame" % [name, (cam.unproject_position(muzzle) - Vector2(0, 119)).round()])
+	print("%s: muzzle at %s in a frame" % [name, (cam.unproject_position(muzzle) - Vector2(0, TOP)).round()])
 	strip.save_png(ProjectSettings.globalize_path("res://tools/models/%s_gun.png" % name))
 	cam.free()
 
@@ -127,12 +121,9 @@ func _build(name: String, pump: float, hot: int, hands: bool) -> void:
 	if _gun:
 		_gun.free()
 	_fix = Transform3D.IDENTITY
-	if name == "shotgun":
-		_shotgun(pump)
-	else:
-		_gun = Node3D.new()
-		_view.add_child(_gun)
-		call("_" + name, pump, hot)
+	_gun = Node3D.new()
+	_view.add_child(_gun)
+	call("_" + name, pump, hot)
 	if not hands:
 		return
 	var spec: Array = GUNS[name]
@@ -141,8 +132,7 @@ func _build(name: String, pump: float, hot: int, hands: bool) -> void:
 		"shotgun":
 			var grip := Node3D.new()
 			_pump.add_child(grip)
-			grip.position = _pump.get_aabb().get_center()
-			grip.rotation_degrees = Vector3(0, 0, TILT)
+			grip.basis = SUPPORT
 			_hand(grip, FOREND, 1.0, Vector3(0.04, -0.32, 0.22))
 		"pistol":  # the right hand round the grip: the palm on its right, the thumb along the left of the frame
 			var up := Basis(Vector3.RIGHT, deg_to_rad(-14.0)) * Basis(Vector3.BACK, deg_to_rad(90.0))
@@ -177,118 +167,217 @@ func _grip(at: Vector3, basis: Basis) -> Node3D:
 
 # ---------- the guns, in their own frame: the muzzle at 0, the barrel along -z ----------
 
-func _shotgun(pump: float) -> void:
-	_gun = (load(MODEL) as PackedScene).instantiate()
-	_view.add_child(_gun)
-	var sh := Shader.new()  # its texture made a little lighter, so its parts show
-	sh.code = """shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
-uniform sampler2D tex : source_color, filter_nearest;
-void fragment() {
-	ALBEDO = texture(tex, UV).rgb * 1.6;
-	ROUGHNESS = 1.0;
-}"""
-	for mi: MeshInstance3D in _gun.find_children("*", "MeshInstance3D", true, false):
-		var mat := ShaderMaterial.new()
-		mat.shader = sh
-		var moving := String(mi.name).begins_with("recharge")
-		mat.set_shader_parameter("tex", load(PUMP_SKIN if moving else SKIN))
-		mi.material_override = mat
-		if moving:
-			_pump = mi
-			_pump_at = mi.position
-	var along := Vector3(cos(deg_to_rad(TILT)), sin(deg_to_rad(TILT)), 0)
-	_pump.position = _pump_at - along * STROKE * pump
-	var b := Basis(Vector3.UP, deg_to_rad(90.0)) * Basis(Vector3.BACK, -deg_to_rad(TILT))
-	_fix = Transform3D(b, -(b * Vector3(_box().end.x, AXIS, 0)))
+## A pump gun: a barrel in a shield with holes, a tube under it, shells on its side.
+func _shotgun(pump: float, _hot: int) -> void:
+	_pipe(Vector3.ZERO, Vector3(0, 0, 0.5), 0.021, "gun")
+	_pipe(Vector3(0, 0, -0.004), Vector3(0, 0, 0.034), 0.025, "steel")
+	_pipe(Vector3(0, 0, 0.07), Vector3(0, 0, 0.47), 0.0285, "gun")  # the shield
+	for zz: float in [0.066, 0.45]:
+		_pipe(Vector3(0, 0, zz), Vector3(0, 0, zz + 0.018), 0.031, "steel")
+	for i in 7:
+		for sd: float in [-1.0, 1.0]:
+			_oval(Vector3(sd * 0.0175, 0.0205, 0.115 + i * 0.05), Vector3(0.0085, 0.0085, 0.016), "dark")
+	_block(Vector3(0, 0.0315, 0.26), Vector3(0.0048, 0.0045, 0.2), "dark")  # the rib
+	_knob(Vector3(0, 0.038, 0.02), 0.0075, "amber")
+	_block(Vector3(0, 0.029, 0.02), Vector3(0.0045, 0.008, 0.012), "dark")
+	_pipe(Vector3(0, -0.05, 0.02), Vector3(0, -0.05, 0.5), 0.019, "dark")  # the tube
+	_pipe(Vector3(0, -0.05, 0.005), Vector3(0, -0.05, 0.04), 0.0225, "steel")
+	_block(Vector3(0, -0.026, 0.085), Vector3(0.012, 0.03, 0.011), "steel")
+	_pump = Node3D.new()
+	_gun.add_child(_pump)
+	_pump.position = Vector3(0, -0.05, 0.26 + STROKE * pump)
+	_pipe(Vector3(0, 0, -0.088), Vector3(0, 0, 0.088), 0.035, "wood", _pump)
+	for i in 8:
+		_pipe(Vector3(0, 0, -0.074 + i * 0.02), Vector3(0, 0, -0.066 + i * 0.02), 0.0372, "walnut", _pump)
+	_block(Vector3(0, -0.018, 0.59), Vector3(0.036, 0.047, 0.105), "gun")  # the receiver
+	_block(Vector3(0, 0.03, 0.59), Vector3(0.024, 0.006, 0.1), "steel")
+	_block(Vector3(0, 0.036, 0.6), Vector3(0.011, 0.005, 0.085), "dark")
+	for i in 8:
+		_block(Vector3(0, 0.042, 0.525 + i * 0.021), Vector3(0.0125, 0.003, 0.006), "gun")
+	_block(Vector3(0.0345, 0.008, 0.575), Vector3(0.004, 0.018, 0.045), "dark")  # where the shells fly out
+	_pipe(Vector3(0.034, 0.008, 0.54 + 0.05 * pump), Vector3(0.034, 0.008, 0.59 + 0.05 * pump), 0.0125, "steel")
+	_block(Vector3(-0.039, -0.012, 0.585), Vector3(0.005, 0.03, 0.085), "rubber")  # the spare shells
+	for i in 5:
+		var z := 0.519 + i * 0.033
+		_pipe(Vector3(-0.052, -0.048, z), Vector3(-0.052, 0.012, z), 0.0125, "red")
+		_pipe(Vector3(-0.052, 0.012, z), Vector3(-0.052, 0.026, z), 0.0135, "brass")
+		_pipe(Vector3(-0.052, 0.026, z), Vector3(-0.052, 0.0275, z), 0.005, "steel")
+	_block(Vector3(-0.056, -0.012, 0.585), Vector3(0.011, 0.007, 0.086), "rubber")
+	for sd: float in [-1.0, 1.0]:
+		for z: float in [0.51, 0.67]:
+			_knob(Vector3(sd * 0.018, 0.0365, z), 0.0042, "dark")
+	_rod(Vector3(0, -0.03, 0.69), Vector3(0, -0.075, 0.86), 0.031, 0.036, "wood")
 
 
-func _pistol(_pump_by: float, _hot: int) -> void:
-	_block(Vector3(0, 0, 0.22), Vector3(0.027, 0.026, 0.2), "gun")  # the slide
-	_block(Vector3(0, 0.027, 0.22), Vector3(0.014, 0.004, 0.2), "dark")
-	_block(Vector3(0, 0.036, 0.04), Vector3(0.005, 0.012, 0.012), "amber")  # the front sight
-	for s: float in [-1.0, 1.0]:
-		_block(Vector3(s * 0.016, 0.034, 0.4), Vector3(0.007, 0.012, 0.012), "dark")  # the rear sight
-		_knob(Vector3(s * 0.016, 0.037, 0.414), 0.0045, "amber")
-		for i in 5:  # the grooves to pull the slide by
-			_block(Vector3(s * 0.029, 0, 0.32 + i * 0.018), Vector3(0.004, 0.02, 0.004), "dark")
-	_pipe(Vector3.ZERO, Vector3(0, 0, 0.03), 0.016, "dark")
-	_block(Vector3(0, -0.004, 0.42), Vector3(0.02, 0.018, 0.006), "dark")
-	_block(Vector3(0, -0.003, 0.427), Vector3(0.013, 0.009, 0.003), "cyan")
-	_block(Vector3(0, -0.033, 0.29), Vector3(0.006, 0.01, 0.03), "dark")  # the trigger guard
-	_block(Vector3(0, -0.07, 0.35), Vector3(0.022, 0.06, 0.035), "dark", -14.0)  # the grip
+func _pistol(pump: float, _hot: int) -> void:
+	var back := pump * 0.055
+	_pipe(Vector3.ZERO, Vector3(0, 0, 0.2), 0.0145, "steel")
+	_pipe(Vector3(0, 0, -0.002), Vector3(0, 0, 0.0), 0.009, "dark")
+	_block(Vector3(0, -0.026, 0.22), Vector3(0.0215, 0.012, 0.19), "dark")  # the frame
+	_block(Vector3(0, -0.04, 0.1), Vector3(0.015, 0.009, 0.05), "rubber")
+	_block(Vector3(0, 0, 0.225 + back), Vector3(0.027, 0.024, 0.2), "gun")  # the slide
+	_block(Vector3(0, 0.0225, 0.215 + back), Vector3(0.0165, 0.0055, 0.19), "steel")
+	for i in 3:  # windows in the slide: the barrel shows
+		_block(Vector3(0, 0.0275, 0.075 + i * 0.034 + back), Vector3(0.0085, 0.0015, 0.011), "dark")
+		_block(Vector3(0, 0.0282, 0.075 + i * 0.034 + back), Vector3(0.0045, 0.0014, 0.009), "brass")
+	_block(Vector3(0.0125, 0.0225, 0.225 + back), Vector3(0.0125, 0.0065, 0.036), "dark")
+	_pipe(Vector3(0.011, 0.0235, 0.198), Vector3(0.011, 0.0235, 0.25), 0.0062, "brass")
+	for i in 7:  # the grooves to pull it by
+		_block(Vector3(0, 0.0005, 0.315 + i * 0.0135 + back), Vector3(0.0283, 0.0245, 0.0028), "dark")
+	for sd: float in [-1.0, 1.0]:
+		_block(Vector3(sd * 0.0275, 0.004, 0.15 + back), Vector3(0.0015, 0.004, 0.08), "red")
+		_block(Vector3(sd * 0.0155, 0.034, 0.405 + back), Vector3(0.0075, 0.011, 0.012), "dark")  # the rear sight
+		_knob(Vector3(sd * 0.0155, 0.0375, 0.4175 + back), 0.0042, "lime")
+		_block(Vector3(sd * 0.0215, -0.078, 0.353), Vector3(0.0045, 0.045, 0.028), "wood", -14.0)
+		_knob(Vector3(sd * 0.0265, -0.05, 0.345), 0.0042, "steel")
+	_block(Vector3(0, 0.034, 0.035 + back), Vector3(0.0045, 0.011, 0.012), "dark")
+	_knob(Vector3(0, 0.0405, 0.0455 + back), 0.0042, "lime")
+	_block(Vector3(0, -0.002, 0.426 + back), Vector3(0.021, 0.0185, 0.004), "dark")  # the back with its charge meter
+	_block(Vector3(0, -0.005, 0.431 + back), Vector3(0.0145, 0.0105, 0.0025), "cyan")
+	for i in 3:
+		_block(Vector3(-0.0072 + i * 0.0072, -0.005, 0.434 + back), Vector3(0.0007, 0.0105, 0.001), "dark")
+	_block(Vector3(0, 0.016, 0.438), Vector3(0.0055, 0.0085, 0.007), "steel", 20.0)  # the hammer
+	_block(Vector3(0, -0.037, 0.4), Vector3(0.017, 0.006, 0.028), "dark", 12.0)
+	_block(Vector3(0, -0.033, 0.29), Vector3(0.006, 0.01, 0.03), "dark")
+	_block(Vector3(0, -0.076, 0.352), Vector3(0.0205, 0.062, 0.035), "rubber", -14.0)  # the grip
+	_block(Vector3(0, -0.142, 0.37), Vector3(0.025, 0.009, 0.04), "steel", -14.0)
 
 
-## A stubby automatic with a coil shroud, a drum on its left and a counter on its back.
-func _rifle(_pump_by: float, _hot: int) -> void:
-	_pipe(Vector3.ZERO, Vector3(0, 0, 0.36), 0.014, "dark")
-	_pipe(Vector3(0, 0, 0.03), Vector3(0, 0, 0.34), 0.026, "gun")
+## A stubby automatic: a brake at the muzzle, a shroud with slots, a drum on
+## its left, a counter on its back.
+func _rifle(pump: float, _hot: int) -> void:
+	_pipe(Vector3.ZERO, Vector3(0, 0, 0.36), 0.013, "steel")
+	_block(Vector3(0, 0, 0.028), Vector3(0.021, 0.019, 0.03), "dark")  # the brake
+	for i in 3:
+		_block(Vector3(0, 0.001, 0.01 + i * 0.017), Vector3(0.0218, 0.0125, 0.0035), "steel")
+	_pipe(Vector3(0, 0, 0.075), Vector3(0, 0, 0.35), 0.0265, "gun")
 	for i in 6:
-		_pipe(Vector3(0, 0, 0.05 + i * 0.05), Vector3(0, 0, 0.067 + i * 0.05), 0.0315, "dark")
-	_block(Vector3(0, -0.028, 0.51), Vector3(0.042, 0.044, 0.17), "gun")
-	_block(Vector3(0, 0.024, 0.5), Vector3(0.012, 0.012, 0.13), "dark")  # the rail
-	_block(Vector3(0, 0.03, 0.63), Vector3(0.03, 0.02, 0.006), "dark", -55.0)  # the counter, turned to the eye
-	_block(Vector3(0, 0.031, 0.634), Vector3(0.022, 0.013, 0.003), "amber", -55.0)
-	for s: float in [-1.0, 1.0]:
-		_block(Vector3(s * 0.043, -0.016, 0.48), Vector3(0.006, 0.012, 0.12), "dark")
-		_block(Vector3(s * 0.046, -0.046, 0.52), Vector3(0.005, 0.006, 0.09), "amber")
-	_block(Vector3(0, 0.04, 0.04), Vector3(0.004, 0.01, 0.008), "amber")  # the front sight
-	_block(Vector3(0, 0.002, 0.685), Vector3(0.032, 0.026, 0.006), "dark")
-	_block(Vector3(0, 0.006, 0.694), Vector3(0.024, 0.015, 0.003), "amber")  # the counter
-	_block(Vector3(-0.066, -0.03, 0.49), Vector3(0.035, 0.03, 0.045), "brass")  # the drum
-	_block(Vector3(0, -0.054, 0.3), Vector3(0.03, 0.016, 0.08), "dark")  # the fore-end
-	_block(Vector3(0, -0.084, 0.6), Vector3(0.02, 0.05, 0.028), "dark", -14.0)
+		for sd: float in [-1.0, 1.0]:
+			_block(Vector3(sd * 0.0155, 0.02, 0.105 + i * 0.041), Vector3(0.006, 0.006, 0.013), "dark")
+			_block(Vector3(sd * 0.026, 0.0, 0.105 + i * 0.041), Vector3(0.003, 0.008, 0.013), "brass")  # the coils inside
+	_pipe(Vector3(0, 0, 0.07), Vector3(0, 0, 0.086), 0.0305, "steel")
+	_pipe(Vector3(0, 0, 0.33), Vector3(0, 0, 0.352), 0.034, "dark")
+	_block(Vector3(0, -0.028, 0.51), Vector3(0.043, 0.041, 0.165), "gun")
+	_block(Vector3(0, 0.0125, 0.43), Vector3(0.031, 0.007, 0.075), "steel")
+	_block(Vector3(0, 0.021, 0.49), Vector3(0.0125, 0.008, 0.135), "dark")  # the rail
+	for i in 9:
+		_block(Vector3(0, 0.03, 0.37 + i * 0.022), Vector3(0.0145, 0.003, 0.0065), "gun")
+	for sd: float in [-1.0, 1.0]:
+		_block(Vector3(sd * 0.0435, -0.012, 0.46), Vector3(0.0045, 0.012, 0.1), "dark")
+		for i in 5:
+			_block(Vector3(sd * 0.045, -0.012, 0.385 + i * 0.026), Vector3(0.0045, 0.0085, 0.005), "steel")
+		_block(Vector3(sd * 0.046, -0.044, 0.52), Vector3(0.0045, 0.0045, 0.09), "amber")
+		for z: float in [0.36, 0.6]:
+			_knob(Vector3(sd * 0.034, 0.0135, z), 0.0048, "steel")
+		_block(Vector3(sd * 0.0145, 0.05, 0.585), Vector3(0.003, 0.014, 0.008), "dark")  # the rear sight
+	_block(Vector3(0, 0.03, 0.04), Vector3(0.004, 0.014, 0.008), "dark")  # the front sight
+	_knob(Vector3(0, 0.044, 0.045), 0.005, "amber")
+	_block(Vector3(0.05, 0.004, 0.41 + pump * 0.055), Vector3(0.016, 0.0055, 0.007), "steel")  # the bolt
+	_block(Vector3(0, 0.032, 0.635), Vector3(0.033, 0.021, 0.006), "dark", -55.0)  # the counter, turned to the eye
+	_block(Vector3(0, 0.034, 0.639), Vector3(0.024, 0.0135, 0.003), "amber", -55.0)
+	for i in 4:
+		_block(Vector3(-0.0145 + i * 0.0097, 0.0355, 0.6405), Vector3(0.0018, 0.0095, 0.002), "dark", -55.0)
+	_pipe(Vector3(-0.078, -0.045, 0.435), Vector3(-0.078, -0.045, 0.535), 0.05, "olive")  # the drum
+	for z: float in [0.43, 0.48, 0.525]:
+		_pipe(Vector3(-0.078, -0.045, z), Vector3(-0.078, -0.045, z + 0.012), 0.053, "dark")
+	_pipe(Vector3(-0.078, -0.045, 0.537), Vector3(-0.078, -0.045, 0.545), 0.032, "steel")
+	_knob(Vector3(-0.078, -0.045, 0.546), 0.011, "brass")
+	for i in 6:
+		var a := i * TAU / 6.0
+		_knob(Vector3(-0.078 + cos(a) * 0.041, -0.045 + sin(a) * 0.041, 0.537), 0.0062, "brass")
+	for i in 4:  # rounds on their way in
+		_pipe(Vector3(-0.05 + i * 0.008, 0.004 - i * 0.001, 0.45), Vector3(-0.05 + i * 0.008, 0.004 - i * 0.001, 0.505), 0.0068, "brass")
+	_rod(Vector3(0.03, 0.006, 0.36), Vector3(0.036, 0.012, 0.58), 0.0052, 0.0052, "red")  # a cable
+	_block(Vector3(0, -0.054, 0.3), Vector3(0.03, 0.016, 0.08), "rubber")
+	_block(Vector3(0, -0.004, 0.685), Vector3(0.036, 0.024, 0.006), "dark")
+	for i in 4:
+		_block(Vector3(0, 0.012 - i * 0.01, 0.691), Vector3(0.026, 0.0026, 0.002), "steel")
+	_block(Vector3(0, -0.084, 0.6), Vector3(0.02, 0.05, 0.028), "rubber", -14.0)
 	_block(Vector3(0.056, -0.04, 0.4), Vector3(0.016, 0.01, 0.016), "dark")  # the side handle
-	_block(Vector3(0.078, -0.072, 0.4), Vector3(0.014, 0.045, 0.019), "dark", -10.0)
+	_block(Vector3(0.078, -0.072, 0.4), Vector3(0.014, 0.045, 0.019), "rubber", -10.0)
 
 
 ## The volt lance: two prongs with a caged discharge between them; `hot` is
 ## idle, charged or spent.
 func _lance(_pump_by: float, hot: int) -> void:
-	for s: float in [-1.0, 1.0]:
-		var bend := Vector3(s * 0.068, 0, 0.24)
-		_rod(Vector3(s * 0.05, -0.012, 0.52), bend, 0.02, 0.017, "gun")
-		_rod(bend, Vector3(s * 0.03, 0.008, 0), 0.017, 0.006, "gun")
-		for i in 4:
-			_knob(Vector3(s * (0.054 + i * 0.004), -0.008, 0.46 - i * 0.06), 0.0255, "brass")
-		_rod(Vector3(s * 0.078, -0.022, 0.52), Vector3(s * 0.084, -0.032, 0.7), 0.014, 0.014, "red")  # the tanks
-	var r: float = [0.02, 0.034, 0.014][hot]
+	for sd: float in [-1.0, 1.0]:
+		var bend := Vector3(sd * 0.068, 0, 0.24)
+		_rod(Vector3(sd * 0.05, -0.012, 0.52), bend, 0.02, 0.0165, "steel")
+		_rod(bend, Vector3(sd * 0.03, 0.008, 0), 0.0165, 0.0045, "steel")
+		_knob(bend, 0.019, "gun")
+		_knob(Vector3(sd * 0.03, 0.008, 0), 0.0075, "cyan")
+		for i in 9:  # the windings
+			_pipe(Vector3(sd * (0.0545 + i * 0.0014), -0.0085 + i * 0.0006, 0.462 - i * 0.021), Vector3(sd * (0.0552 + i * 0.0014), -0.008 + i * 0.0006, 0.451 - i * 0.021),
+					0.0262, "brass" if i % 3 != 2 else "dark")
+		_rod(Vector3(sd * 0.08, -0.022, 0.5), Vector3(sd * 0.085, -0.03, 0.7), 0.0165, 0.0165, "red")  # the tanks
+		_knob(Vector3(sd * 0.08, -0.022, 0.5), 0.017, "steel")
+		for z: float in [0.54, 0.62]:
+			_pipe(Vector3(sd * 0.0815, -0.0245, z), Vector3(sd * 0.082, -0.025, z + 0.014), 0.019, "dark")
+		_rod(Vector3(sd * 0.078, -0.008, 0.49), Vector3(sd * 0.05, 0.02, 0.44), 0.0055, 0.0055, "rubber")  # hoses
+		_rod(Vector3(sd * 0.05, 0.02, 0.44), Vector3(sd * 0.034, 0.03, 0.53), 0.0055, 0.0055, "rubber")
+		_block(Vector3(sd * 0.052, 0.0265, 0.62), Vector3(0.011, 0.0045, 0.09), "steel")
+		for z: float in [0.545, 0.62, 0.695]:
+			_knob(Vector3(sd * 0.052, 0.032, z), 0.0052, "dark")
+	var glow: float = [0.02, 0.034, 0.013][hot]
 	for i in 4:
-		_knob(Vector3(0, 0, 0.12 + i * 0.1), r * (0.7 + 0.15 * i), "cyan")
-	_rod(Vector3(0, 0, 0.12), Vector3(0, 0, 0.5), r * 0.4, r * 0.5, "cyan")
-	_block(Vector3(0, -0.016, 0.62), Vector3(0.07, 0.046, 0.12), "gun")
-	_block(Vector3(0, 0.028, 0.62), Vector3(0.034, 0.012, 0.1), "dark")
-	for i in 3:
-		_block(Vector3(0, 0.038, 0.56 + i * 0.06), Vector3(0.026, 0.006, 0.016), "cyan")
+		_knob(Vector3(0, 0, 0.12 + i * 0.1), glow * (0.7 + 0.15 * i), "cyan")
+	_rod(Vector3(0, 0, 0.12), Vector3(0, 0, 0.5), glow * 0.4, glow * 0.5, "cyan")
+	for i in 3:  # the cage
+		_block(Vector3(0, -0.006, 0.27 + i * 0.075), Vector3(0.058, 0.0045, 0.0045), "dark")
+	_block(Vector3(0, -0.018, 0.62), Vector3(0.07, 0.044, 0.12), "gun")
+	_block(Vector3(0, 0.028, 0.61), Vector3(0.036, 0.01, 0.1), "dark")
+	for i in 5:
+		_block(Vector3(0, 0.0365, 0.533 + i * 0.03), Vector3(0.0265, 0.005, 0.0085), "cyan")
+	_block(Vector3(0, 0.036, 0.692), Vector3(0.03, 0.004, 0.012), "steel")
+	_knob(Vector3(-0.016, 0.041, 0.692), 0.0055, "red")
+	_knob(Vector3(0.0, 0.041, 0.692), 0.0055, "lime")
+	_knob(Vector3(0.016, 0.041, 0.692), 0.0055, "amber")
 	_block(Vector3(0, -0.012, 0.74), Vector3(0.05, 0.034, 0.012), "dark")
 	_pipe(Vector3(0, -0.012, 0.745), Vector3(0, -0.012, 0.756), 0.024, "cyan")
 	_block(Vector3(-0.078, -0.03, 0.58), Vector3(0.012, 0.01, 0.016), "dark")  # the side handle
-	_block(Vector3(-0.104, -0.07, 0.58), Vector3(0.014, 0.045, 0.019), "dark", -10.0)
+	_block(Vector3(-0.104, -0.07, 0.58), Vector3(0.014, 0.045, 0.019), "rubber", -10.0)
 
 
 ## A short wide barrel over a drum of five charges; pumping turns the drum.
 func _launcher(pump: float, _hot: int) -> void:
-	_pipe(Vector3.ZERO, Vector3(0, 0, 0.4), 0.054, "gun")
-	_pipe(Vector3(0, 0, 0.4), Vector3(0, 0, 0.402), 0.04, "dark")  # the bore, seen from behind
-	for zz: float in [-0.005, 0.16, 0.32]:
-		_pipe(Vector3(0, 0, zz), Vector3(0, 0, zz + 0.035), 0.06, "dark")
-	_pipe(Vector3(0, 0, 0.24), Vector3(0, 0, 0.265), 0.0545, "olive")
-	_block(Vector3(0, 0.064, 0.02), Vector3(0.005, 0.014, 0.008), "amber")
-	for s: float in [-1.0, 1.0]:
-		_block(Vector3(s * 0.02, 0.022, 0.5), Vector3(0.006, 0.016, 0.012), "dark")
+	_pipe(Vector3.ZERO, Vector3(0, 0, 0.4), 0.052, "gun")
+	_pipe(Vector3(0, 0, 0.4), Vector3(0, 0, 0.402), 0.04, "dark")
+	for zz: float in [-0.005, 0.15, 0.33]:
+		_pipe(Vector3(0, 0, zz), Vector3(0, 0, zz + 0.03), 0.059, "steel")
+		_pipe(Vector3(0, 0, zz + 0.01), Vector3(0, 0, zz + 0.02), 0.0605, "dark")
+	_pipe(Vector3(0, 0, 0.05), Vector3(0, 0, 0.125), 0.0545, "olive")
+	_pipe(Vector3(0, 0, 0.2), Vector3(0, 0, 0.31), 0.0545, "olive")
+	for i in 5:  # a stripe of warning round the barrel
+		var a := deg_to_rad(30.0 + i * 30.0)
+		_block(Vector3(cos(a) * 0.0525, sin(a) * 0.0525, 0.255), Vector3(0.006, 0.006, 0.02), "amber" if i % 2 == 0 else "dark")
+	_block(Vector3(0, 0.057, 0.24), Vector3(0.007, 0.006, 0.13), "dark")  # the rib
+	_block(Vector3(0, 0.064, 0.02), Vector3(0.004, 0.012, 0.008), "dark")
+	_knob(Vector3(0, 0.076, 0.024), 0.006, "amber")
+	for sd: float in [-1.0, 1.0]:  # the ladder of the rear sight
+		_block(Vector3(sd * 0.0215, 0.066, 0.37), Vector3(0.004, 0.022, 0.005), "steel")
+		for z: float in [0.045, 0.135, 0.32]:
+			_knob(Vector3(sd * 0.03, 0.0475, z), 0.0052, "steel")
+	_block(Vector3(0, 0.0465, 0.37), Vector3(0.024, 0.0035, 0.007), "dark")
 	_pipe(Vector3(0, -0.082, 0.37), Vector3(0, -0.082, 0.51), 0.084, "olive")
+	for z: float in [0.366, 0.492]:
+		_pipe(Vector3(0, -0.082, z), Vector3(0, -0.082, z + 0.014), 0.0865, "gun")
 	for i in 5:
 		var a := deg_to_rad(i * 72.0 + 90.0 + pump * 72.0)
 		var x := cos(a) * 0.056
 		var y := -0.082 + sin(a) * 0.056
-		_pipe(Vector3(x, y, 0.5), Vector3(x, y, 0.522), 0.023, "brass")
-		_knob(Vector3(x, y, 0.522), 0.011, "amber")
-		_pipe(Vector3(x * 1.62, -0.082 + (y + 0.082) * 1.62, 0.38), Vector3(x * 1.62, -0.082 + (y + 0.082) * 1.62, 0.5), 0.012, "dark")
-	_block(Vector3(0, -0.088, 0.58), Vector3(0.04, 0.04, 0.055), "gun")
-	_block(Vector3(0, -0.046, 0.58), Vector3(0.018, 0.005, 0.045), "dark")
-	_block(Vector3(-0.05, -0.03, 0.2), Vector3(0.016, 0.012, 0.016), "dark")  # the side handle
+		_pipe(Vector3(x, y, 0.5), Vector3(x, y, 0.518), 0.0245, "dark")
+		_pipe(Vector3(x, y, 0.5), Vector3(x, y, 0.523), 0.021, "brass")
+		_pipe(Vector3(x, y, 0.523), Vector3(x, y, 0.5245), 0.0125, "red")
+		_knob(Vector3(x, y, 0.5245), 0.0062, "steel")
+		var m := a + deg_to_rad(36.0)
+		_pipe(Vector3(cos(m) * 0.082, -0.082 + sin(m) * 0.082, 0.385), Vector3(cos(m) * 0.082, -0.082 + sin(m) * 0.082, 0.488), 0.0105, "dark")
+		_knob(Vector3(cos(m) * 0.07, -0.082 + sin(m) * 0.07, 0.507), 0.0052, "steel")
+	_pipe(Vector3(0, -0.082, 0.5), Vector3(0, -0.082, 0.535), 0.017, "steel")
+	_block(Vector3(0, -0.095, 0.58), Vector3(0.036, 0.034, 0.05), "gun")
+	_block(Vector3(0, -0.06, 0.58), Vector3(0.016, 0.005, 0.042), "dark")
+	_block(Vector3(-0.05, -0.03, 0.2), Vector3(0.016, 0.012, 0.016), "steel")  # the side handle
 	_block(Vector3(-0.078, -0.07, 0.2), Vector3(0.014, 0.045, 0.019), "wood", -10.0)
-	_block(Vector3(0, -0.138, 0.6), Vector3(0.02, 0.05, 0.028), "dark", -14.0)
+	_block(Vector3(0, -0.138, 0.6), Vector3(0.02, 0.05, 0.028), "rubber", -14.0)
 
 
 ## The spent shell flying out of the shotgun to the right while it is pumped.
@@ -296,11 +385,12 @@ func _shell(frame: int) -> Node3D:
 	var path := {4: [Vector3(0.03, 0.025, 0.0), 60.0], 5: [Vector3(0.075, 0.045, 0.01), 80.0], 6: [Vector3(0.14, 0.06, 0.03), 140.0]}
 	if not path.has(frame):
 		return null
-	var port := _gun.global_transform * (_fix.affine_inverse() * Vector3(0.03, 0.0, 0.5))
+	var port := _gun.global_transform * (_fix.affine_inverse() * Vector3(0.036, 0.008, 0.56))
 	var step: Array = path[frame]
 	var shell := Node3D.new()
 	_view.add_child(shell)
-	shell.position = port + (step[0] as Vector3)
+	shell.position = port + (step[0] as Vector3) + Vector3(0, 0, -0.12)
+	shell.scale = Vector3.ONE * 0.8
 	shell.rotation_degrees = Vector3(0, 70, -float(step[1]))
 	_pipe(Vector3(0, -0.022, 0), Vector3(0, 0.014, 0), 0.0105, "red", shell)
 	_pipe(Vector3(0, 0.014, 0), Vector3(0, 0.026, 0), 0.0112, "brass", shell)
@@ -346,32 +436,8 @@ func _hand(grip: Node3D, half: Vector3, side: float, elbow_by: Vector3, thumb :=
 	var elbow := eye.affine_inverse() * (eye * wrist + elbow_by)
 	var along := (elbow - wrist).normalized()
 	_bone(grip, wrist - along * 0.02, wrist + along * 0.1, 0.029, _skin, 0.034)  # the forearm
-	_bone(grip, wrist + along * 0.09, wrist + along * 0.13, 0.04, _stuff(CUFF, 3), 0.042)  # the rolled edge
-	_bone(grip, wrist + along * 0.12, elbow, 0.039, _stuff(SLEEVE, 4), 0.05)  # the sleeve
-
-
-## A material with a little pixel grain, from a few colours. Its edges turn
-## dark, so fingers lying side by side still read as fingers.
-func _stuff(colors: Array, seed_no: int) -> ShaderMaterial:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_no
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	for y in 16:
-		for x in 16:
-			img.set_pixel(x, y, Color(colors[rng.randi_range(0, colors.size() - 1)]))
-	var sh := Shader.new()
-	sh.code = """shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
-uniform sampler2D tex : filter_nearest;
-void fragment() {
-	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	ALBEDO = texture(tex, UV).rgb * mix(1.0, 0.6, smoothstep(0.6, 0.98, edge));
-	ROUGHNESS = 1.0;
-}"""
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	mat.set_shader_parameter("tex", ImageTexture.create_from_image(img))
-	return mat
+	_bone(grip, wrist + along * 0.09, wrist + along * 0.13, 0.04, _paint("cuff"), 0.042)  # the rolled edge
+	_bone(grip, wrist + along * 0.12, elbow, 0.039, _paint("cloth"), 0.05)  # the sleeve
 
 
 ## A rounded piece from a to b: a capsule, or a cone of a sleeve if `far` is given.
@@ -383,15 +449,15 @@ func _bone(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: Material, far 
 		m.bottom_radius = r
 		m.top_radius = far
 		m.height = length
-		m.radial_segments = 12
+		m.radial_segments = 18
 		m.rings = 1
 		mi.mesh = m
 	else:
 		var m := CapsuleMesh.new()
 		m.radius = r
 		m.height = length + 2.0 * r
-		m.radial_segments = 10
-		m.rings = 3
+		m.radial_segments = 16
+		m.rings = 5
 		mi.mesh = m
 	mi.material_override = mat
 	mi.transform = Transform3D(_along(b - a), (a + b) / 2.0)
@@ -404,7 +470,7 @@ func _lump(parent: Node3D, at: Vector3, size: Vector3, mat: Material, turned := 
 	var m := SphereMesh.new()
 	m.radius = 0.5
 	m.height = 1.0
-	m.radial_segments = 12
+	m.radial_segments = 18
 	m.rings = 6
 	mi.mesh = m
 	mi.material_override = mat
@@ -455,7 +521,7 @@ func _rod(a: Vector3, b: Vector3, ra: float, rb: float, paint: String, parent: N
 	m.bottom_radius = ra
 	m.top_radius = rb
 	m.height = a.distance_to(b)
-	m.radial_segments = 16
+	m.radial_segments = 28
 	m.rings = 1
 	_put(m, Transform3D(_along(b - a), (a + b) / 2.0), paint, parent if parent else _gun)
 
@@ -464,9 +530,19 @@ func _knob(at: Vector3, r: float, paint: String) -> void:
 	var m := SphereMesh.new()
 	m.radius = r
 	m.height = 2.0 * r
+	m.radial_segments = 18
+	m.rings = 9
+	_put(m, Transform3D(Basis.IDENTITY, at), paint, _gun)
+
+
+## A ball drawn out: `half` its size each way.
+func _oval(at: Vector3, half: Vector3, paint: String) -> void:
+	var m := SphereMesh.new()
+	m.radius = 1.0
+	m.height = 2.0
 	m.radial_segments = 14
 	m.rings = 7
-	_put(m, Transform3D(Basis.IDENTITY, at), paint, _gun)
+	_put(m, Transform3D(Basis.from_scale(half), at), paint, _gun)
 
 
 func _put(mesh: Mesh, t: Transform3D, paint: String, parent: Node3D) -> void:
@@ -496,6 +572,8 @@ render_mode unshaded;
 uniform sampler2D ramp : source_color, filter_nearest;
 uniform float steps = 5.0;
 uniform bool glow = false;
+uniform bool metal = false;
+uniform bool wood = false;
 uniform mat4 to_gun;  // from the eye's space to the gun's own frame
 uniform mat4 rest;  // from the gun's own frame to the eye's space, as the gun is at rest
 uniform bool held;
@@ -508,8 +586,18 @@ void fragment() {
 	vec3 seen = held ? normalize(-(rest * vec4(p, 1.0)).xyz) : (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	float facing = clamp(dot(w, seen), 0.0, 1.0);
 	float shade = 0.1 + 0.72 * clamp(dot(w, normalize(vec3(-0.45, 0.85, 0.5))), 0.0, 1.0) + 0.14 * facing + 0.1 * clamp(w.y, 0.0, 1.0);
+	shade += 0.24 * clamp(dot(w, normalize(vec3(0.85, 0.05, 0.4))), 0.0, 1.0);  // a weak light from the right
 	shade += 0.04 * sin(p.x * 41.0 + 2.0 * sin(p.y * 23.0)) * sin(p.y * 37.0 + 2.0 * sin(p.z * 29.0)) * sin(p.z * 43.0 + p.x * 17.0);
 	shade -= 0.12 * smoothstep(0.6, 0.95, 1.0 - facing);
+	if (metal) {  // a shine, and scratches along the gun
+		vec3 sun = normalize(vec3(-0.45, 0.85, 0.5));
+		shade += 0.42 * pow(max(dot(w, normalize(sun + seen)), 0.0), 26.0);
+		float line = fract(sin(dot(floor(vec2(p.x + p.y * 0.7, p.z * 0.09) * 520.0), vec2(12.9898, 78.233))) * 43758.5453);
+		shade += (line > 0.93 ? 0.1 : 0.0) - (line < 0.06 ? 0.07 : 0.0);
+	}
+	if (wood) {
+		shade += 0.09 * sin((p.x * 1.3 + p.y) * 420.0 + 3.0 * sin(p.z * 31.0) + 2.0 * sin(p.z * 77.0 + p.x * 90.0));
+	}
 	ivec2 q = ivec2(FRAGCOORD.xy) % 4;
 	float d = (BAYER[q.y * 4 + q.x] + 0.5) / 16.0 - 0.5;
 	if (glow) {
@@ -527,6 +615,8 @@ void fragment() {
 	mat.set_shader_parameter("ramp", ImageTexture.create_from_image(img))
 	mat.set_shader_parameter("steps", float(colors.size()))
 	mat.set_shader_parameter("glow", name in GLOWS)
+	mat.set_shader_parameter("metal", name in METAL)
+	mat.set_shader_parameter("wood", name in ["wood", "walnut"])
 	_paints[name] = mat
 	return mat
 

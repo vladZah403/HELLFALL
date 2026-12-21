@@ -27,11 +27,11 @@ COLD = ["ffffff", "c8ffff", "4fdcec", "1a8aa8"]
 # name: size, where the muzzle is in the picture, the flash's colours, frames: (kick, flash size).
 # The guns and hands are drawn from 3D models by render_guns.gd, frame by frame as listed there.
 HELD = {
-    "pistol": ((120, 104), (60, 20), FIRE, [(0, 0), (1, 15), (1.6, 9), (0.6, 0)]),
-    "shotgun": ((144, 104), (72, 19), FIRE, [(0, 0), (1.4, 24), (2.4, 15), (1.2, 0), (0.6, 0), (0.4, 0), (0.2, 0), (0.1, 0)]),
-    "rifle": ((144, 104), (72, 24), FIRE, [(0, 0), (0.5, 14), (0.9, 10)]),
-    "lance": ((144, 104), (72, 22), COLD, [(0, 0), (0.8, 22), (1.6, 14), (0.8, 0), (0.2, 0)]),
-    "launcher": ((144, 104), (72, 16), FIRE, [(0, 0), (1.6, 19), (2.8, 12), (1.6, 0), (0.7, 0)]),
+    "pistol": ((180, 156), (90, 31), FIRE, [(0, 0), (1, 23), (1.6, 13), (0.6, 0)]),
+    "shotgun": ((216, 156), (108, 29), FIRE, [(0, 0), (1.4, 36), (2.4, 22), (1.2, 0), (0.6, 0), (0.4, 0), (0.2, 0), (0.1, 0)]),
+    "rifle": ((216, 156), (108, 36), FIRE, [(0, 0), (0.5, 21), (0.9, 15)]),
+    "lance": ((216, 156), (108, 33), COLD, [(0, 0), (0.8, 33), (1.6, 21), (0.8, 0), (0.2, 0)]),
+    "launcher": ((216, 156), (108, 24), FIRE, [(0, 0), (1.6, 28), (2.8, 18), (1.6, 0), (0.7, 0)]),
 }
 
 
@@ -42,9 +42,9 @@ def held(job):
     gun = outline(Image.open(MODELS / f"{name}_gun.png").convert("RGBA").crop((i * w, 0, i * w + w, h)))
     img = Image.new("RGBA", (w, h))
     if flash:
-        fire = blob(56, flash, 20 + i, colors, 0, 0.9)
-        x, y = muzzle[0] - 28, muzzle[1] - 28 + int(kick * 2)
-        img.alpha_composite(fire.crop((0, max(0, -y), 56, 56)), (x, max(0, y)))
+        fire = blob(84, flash, 20 + i, colors, 0, 0.9)
+        x, y = muzzle[0] - 42, muzzle[1] - 42 + int(kick * 3)
+        img.alpha_composite(fire.crop((0, max(0, -y), 84, 84)), (x, max(0, y)))
     img.alpha_composite(gun)
     return job, img
 
