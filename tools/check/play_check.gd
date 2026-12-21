@@ -2,7 +2,7 @@ extends SceneTree
 ## A bot plays the whole level by the same rules as the player: finds the cards,
 ## opens the doors, fights, heals and leaves. Shows that the level can be
 ## finished and where it hurts most.
-## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1] [--seed=1]
+## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1..4] [--seed=1]
 
 const DT := 1.0 / 40.0
 const LIMIT := 420.0  # seconds of the game
@@ -12,17 +12,20 @@ const LIVES := 8
 const PLANS := [
 	["gun_shotgun", "key_red", "gun_rifle", "gun_lance", "key_blue", "armor_big", "exit"],
 	["key_blue", "bridge", "key_red", "lift", "exit"],
+	["gun_rifle", "key_blue", "gate", "shaft", "exit"],
 	["key_red", "boss", "exit"],
 ]
-const SWITCHES := {"bridge": Vector3(31.5, 3, 14.2), "lift": Vector3(58.5, 1.5, 14.2)}
+const SWITCHES := {"bridge": Vector3(31.5, 3, 14.2), "lift": Vector3(58.5, 1.5, 14.2), "gate": Vector3(31.5, 0, 50.7), "shaft": Vector3(78.5, 0, 20.3)}
+const LOOKS := {"gate": PI / 2}  # the others are to the north
 const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
 	[["last hall", 0, 32.5, 42, 99], ["store", 42, 0, 99, 99], ["red card", 0, 0, 17, 16], ["hall", 17.5, 14, 42, 32.5], ["gallery", 17, 0, 42, 14], ["start", 0, 0, 99, 99]],
 	[["last hall", 51, 0, 99, 99], ["labs", 0, 42, 51, 99], ["cryo hall", 17, 20, 47, 42], ["balcony", 16, 0, 47, 20], ["machines", 0, 0, 17, 23], ["start", 0, 0, 99, 99]],
+	[["last field", 63.5, 0, 99, 99], ["pass", 46.5, 25, 63.5, 40], ["store", 46.5, 13, 63, 25], ["bunker", 18, 41, 46, 99], ["ridge", 0, 0, 46.5, 15.5], ["landing place", 17.5, 15, 46.5, 41], ["start", 0, 0, 99, 99]],
 	[["warden", 0, 38, 99, 99], ["armoury", 20, 26, 44, 38], ["cooling", 42, 0, 99, 38], ["casting", 12, 0, 42, 26], ["start", 0, 0, 99, 99]],
 ]
 ## What one usually has by then.
 const GEAR := {"hp": 85.0, "armor": 30.0, "weapons": ["shotgun", "rifle", "lance"], "ammo": {"shells": 24, "bullets": 100, "cells": 30}, "current": "shotgun"}
-## And what the bot itself brings from the second level to the third (--gear prints it).
+## And what the bot itself brings to the last level (--gear prints it).
 const GEAR3 := {"hp": 85.0, "armor": 10.0, "weapons": ["shotgun", "rifle", "lance", "launcher"], "ammo": {"shells": 14, "bullets": 180, "cells": 40, "grenades": 7}, "current": "shotgun"}
 
 
@@ -69,6 +72,7 @@ var _was := Vector3.ZERO
 var _dodge := 0.0
 var _foe: Enemy = null
 var _detour := 0.0
+var _look := 0.0  # where the switch is
 var _enough := false  # time to go on
 var _seen_for := 0.0  # it takes a moment to notice a monster
 
@@ -91,7 +95,7 @@ func _initialize() -> void:
 	g.playing = false
 	g.menu.values["skill"] = float(skill)
 	g.level_no = no
-	g.carry = [{}, GEAR, GEAR3][no]
+	g.carry = [{}, GEAR, GEAR3, GEAR3][no]
 	g.begin()
 	_take_over()
 	if _arg("duels", 0) > 0:
@@ -109,13 +113,14 @@ func _initialize() -> void:
 		if goal == Vector3.INF:
 			step += 1
 			continue
+		_look = LOOKS.get(plan[step], -PI / 2)
 		_play(goal, SWITCHES.has(plan[step]))
 		if OS.get_cmdline_user_args().has("--trace") and int(b.time / 5.0) != int((b.time - DT) / 5.0):
 			print("%3d s, real %d ms: to %s at %s, hp %.0f, foe %s, way %s" % [b.time, Time.get_ticks_msec(), plan[step], p.pos, p.hp, _foe.id if _foe else "-", flow.way(p.pos)])
 	var ok := b.finished
 	print("play_check %d %s: %s in %d:%02d, killed %d of %d, deaths %d %s, health lost %d, by place %s%s" % [no + 1, Battle.SKILLS[skill],
 			"OK" if ok else "FAILED at " + str(plan[mini(step, plan.size() - 1)]), int(b.time) / 60, int(b.time) % 60,
-			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms, ", warden in %d s" % int(boss_to - boss_from) if no == 2 else ""])
+			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms, ", warden in %d s" % int(boss_to - boss_from) if no == 3 else ""])
 	if ok and OS.get_cmdline_user_args().has("--gear"):
 		print("  takes along %s" % [b.pack()])
 	if not ok:
@@ -218,7 +223,7 @@ func _play(goal: Vector3, press := false) -> void:
 					b.use()
 				go = dir * 0.2
 	if press and not foe and Vector2(goal.x - p.pos.x, goal.z - p.pos.z).length() < 0.9 and absf(goal.y - p.pos.y) < 0.6:
-		look = -PI / 2
+		look = _look
 		go = Vector2(goal.x - p.pos.x, goal.z - p.pos.z)
 		if absf(angle_difference(p.angle, look)) < 0.1:
 			b.use()

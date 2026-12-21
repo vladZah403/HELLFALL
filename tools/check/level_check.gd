@@ -9,10 +9,12 @@ var bad := 0
 
 
 func _init() -> void:
-	for id: String in ["dock", "lab", "forge"]:
+	for id: String in ["dock", "lab", "plateau", "forge", "arena"]:
 		_map(id)
 	_order()
 	_order_lab()
+	_order_plateau()
+	_order_arena()
 	_order_forge()
 	_stairs()
 	_pit()
@@ -49,7 +51,7 @@ func _map(id: String) -> void:
 	var l := Level.load_file("res://data/levels/%s.json" % id)
 	check(l.region_at(l.start) != null, "%s: the start is inside a room" % id)
 	var secret := l.movers.filter(func(m: Level.Mover) -> bool: return m.secret).size()
-	check(secret == 4, "%s: 4 secrets: %d" % [id, secret])
+	check(secret == (0 if id == "arena" else 4), "%s: secrets: %d" % [id, secret])
 	for m in l.movers:
 		check(m.trap == "" or m.trap == "boss_1" or m.trap == "boss_2" or m.trap == "boss_dead" or _has(l, m.trap), "%s: something opens the trap %s" % [id, m.trap])
 	for t: Array in l.things:
@@ -183,6 +185,43 @@ func _order_forge() -> void:
 	check(not l.sees(Vector3(36.9, -1.0, 37.5), Vector3(36.5, -4.5, 58.6)), "forge: the warden is not seen from the armoury")
 	_nobody_stuck(l, at["exit"])
 	_everything(l)
+
+
+func _order_plateau() -> void:
+	var l := Level.load_file("res://data/levels/plateau.json")
+	var bare := _reach(l, [], false, -1, [])
+	check(_there(l, bare, "key_blue") and _there(l, bare, "gun_rifle") and not bare.has(l.cell(30.5, 44.5)), "plateau: the card can be reached, the bunker not without it")
+	var card := _reach(l, ["blue"], false, -1, ["key_blue"])
+	check(card.has(l.cell(31.5, 50.5)) and not card.has(l.cell(49.5, 33.5)), "plateau: the card leads to the switch, the gate is shut")
+	var gate := _reach(l, ["blue"], false, -1, ["key_blue", "gate"])
+	check(gate.has(l.cell(78.5, 20.5)) and not gate.has(l.cell(83.5, 32.5)), "plateau: the gate leads to the second switch, the shaft is shut")
+	var all := _reach(l, ["blue"], true, -1, ["key_blue", "gate", "shaft"])
+	check(all.has(l.cell(85.5, 32.5)), "plateau: then to the way out")
+	for t: Array in l.things:
+		check(all.has(l.cell(t[1], t[2])), "plateau: one can get to %s at %s, %s" % t.slice(0, 3))
+	_ways_out(l, all)
+
+
+func _order_arena() -> void:
+	var l := Level.load_file("res://data/levels/arena.json")
+	var all := _reach(l, [], false)
+	for t: Array in l.things:
+		check(all.has(l.cell(t[1], t[2])), "arena: one can get to %s at %s, %s" % t.slice(0, 3))
+	_ways_out(l, all)
+
+
+## From everything that burns one can walk out again.
+func _ways_out(l: Level, all: Dictionary) -> void:
+	var stuck := 0
+	for c: int in all:
+		if l.legend[l.kind[c]].has("hurt"):
+			var out := _reach(l, [], false, c)
+			stuck += 0 if out.keys().any(func(n: int) -> bool: return not l.legend[l.kind[n]].has("hurt") and l.floor_h[n] >= 0.0) else 1
+	check(stuck == 0, "%s: no trap without a way out: %d cells" % [l.title, stuck])
+
+
+func _there(l: Level, cells: Dictionary, id: String) -> bool:
+	return l.things.any(func(t: Array) -> bool: return t[0] == id and cells.has(l.cell(t[1], t[2])))
 
 
 func _stairs() -> void:

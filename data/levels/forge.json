@@ -1,4 +1,4 @@
-{"title": "Сектор Ноль: ядро", "music": "forge", "start": [4.2, 13.9, 0],
+{"title": "Сектор Ноль: ядро", "music": "forge", "start": [4.2, 13.9, 0], "par": 420,
 "legend": {
   "#": {"solid": true},
   "F": {"solid": true, "wall": "wall_furnace"},

@@ -33,7 +33,7 @@ func _initialize() -> void:
 		[_canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _touch, _switches, _campaign, _launcher, _aim, _map],
 		[_monsters, _quarrels, _skills],
-		[_ambush, _moths, _boss],
+		[_ambush, _moths, _boss, _bursters, _plateau, _arena, _records],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -403,7 +403,7 @@ func _moths() -> void:
 	run(1.5)
 	var floor_y := b.level.floor_h[b.level.cell(e.position.x, e.position.z)]
 	check(e.state == Enemy.DEAD and absf(e.position.y - floor_y) < 0.6, "shot down it lies on the floor")
-	visit(2, 44.5, 24.0, 0)  # over the slag, onto the ring above
+	visit(3, 44.5, 24.0, 0)  # over the slag, onto the ring above
 	e = add("moth", 59.0, 8.0, 180)
 	e.wake()
 	for i in 60 * 9:
@@ -420,8 +420,121 @@ func _moths() -> void:
 	check(e.hp < 40.0, "a shot at the crosshair finds it in the air")
 
 
+func _records() -> void:
+	g.records = {}
+	fresh(20.0, 28.0, 0)
+	b.time = 200.0
+	b.finished = true
+	run(0.05)
+	check(g.records.get("dock1") == 200 and g.hud.record == 0, "the first time is a record")
+	fresh(20.0, 28.0, 0)
+	b.time = 250.0
+	b.finished = true
+	run(0.05)
+	check(g.records.get("dock1") == 200 and g.hud.record == 200, "a slower one is not")
+	check(Hud.rank(1.0, 1.0, true) == "S" and Hud.rank(1.0, 0.5, true) == "A" and Hud.rank(0.2, 0.0, false) == "D", "the marks go from S to D")
+	g.records = {}
+	for id: String in ["view", "bright", "sharp", "shake"]:
+		check(g.menu.values.has(id), "an option: " + id)
+	g.menu.values["view"] = 1.3
+	g._apply()
+	check(g.camera.fov > 80.0, "a wide view: %.0f degrees" % g.camera.fov)
+	g.menu.values["view"] = 1.0
+	g._apply()
+
+
+func _bursters() -> void:
+	fresh(20.0, 28.0, 0)
+	var e := add("burster", 27.0, 28.0, 180)
+	var by := add("crawler", 28.0, 28.4, 180)
+	by.speed = 0.0
+	e.speed = 0.0
+	e.hit(50.0)
+	run(0.3)
+	check(not e.alive() and not by.alive() and p.hp == 100.0, "shot from afar it takes along its neighbour, not the player")
+	fresh(20.0, 28.0, 0)
+	e = add("burster", 25.0, 28.0, 180)
+	run(4.0)
+	check(not e.alive() and p.hp < 80.0 and p.alive, "who waits for it is hurt, but lives: hp %.0f" % p.hp)
+	fresh(20.0, 28.0, 0)
+	e = add("burster", 25.0, 28.0, 180)
+	for i in 60 * 5:
+		g.tick(DT, Vector2(0, -1) if e.state == Enemy.WIND else Vector2.ZERO, 0.0, false)
+	check(not e.alive() and p.hp > 75.0, "who steps back in time gets little: hp %.0f" % p.hp)
+
+
+func _plateau() -> void:
+	g.carry = {}
+	visit(2, 31.5, 50.2, 90)
+	check(b.level.sky_over(b.level.cell(20.0, 30.0)) and not b.level.sky_over(b.level.cell(5.0, 28.0)), "the sky is over the plateau, not over the cage")
+	b.use()
+	run(0.2)
+	check("gate" in b.level.pressed, "the switch in the bunker")
+	run(4.0)
+	p.pos = Vector3(61.4, 0, 32.6)
+	run(0.2)
+	check(not b.reached.is_empty(), "the checkpoint after the gate")
+	p.damage(9999.0)
+	run(0.1)
+	g._go_on()
+	b = g.battle
+	p = b.player
+	run(4.0)
+	check("gate" in b.level.pressed and b.level.is_open(Vector3(46.5, 2.0, 32.5)), "after death the gate is still open")
+	g.carry = {}
+	visit(2, 78.5, 20.6, -90)
+	b.use()
+	run(3.0)
+	check(b.level.is_open(Vector3(81.5, 1.5, 32.5)), "the last switch opens the shaft")
+	p.pos = Vector3(85.0, 0, 32.5)
+	run(0.1)
+	check(b.finished and b.level.after.size() == 2, "and there is the way out")
+	g.level_no = 0
+
+
+func _arena() -> void:
+	g.best = [0, 0, 0]
+	g.menu.chosen.emit("arena")
+	g.playing = false
+	b = g.battle
+	p = b.player
+	check(b.waves != null and b.waves.gates.size() == 8 and b.enemies.is_empty(), "the arena is empty at first")
+	run(3.5)
+	check(b.waves.no == 1 and not b.enemies.is_empty(), "then the first wave comes")
+	check(b.pickups.any(func(i: Pickup) -> bool: return i.id == "gun_shotgun"), "with a shotgun to take")
+	for wave in 9:
+		var most := 0
+		for i in 60 * 90:
+			p.hp = 100.0
+			if i % 40 == 0:
+				for e: Enemy in b.enemies.duplicate():
+					if e.alive() and b.enemies.size() > 2:
+						e.hit(9999.0)
+						break
+					elif e.alive():
+						e.hit(9999.0)
+			g.tick(DT, Vector2.ZERO, 0.0, false)
+			p.vel = Vector2.ZERO
+			most = maxi(most, b.enemies.filter(func(e: Enemy) -> bool: return e.alive()).size())
+			if b.waves.rest > 0.0:
+				break
+		check(b.waves.rest > 0.0 and most <= Waves.MOST + 1, "wave %d is held, %d at once at most" % [b.waves.no, most])
+		run(Waves.BREATH + 0.3)
+	check(b.waves.budget(9) > b.waves.budget(1) * 3.0, "later waves are dearer: %.0f and %.0f" % [b.waves.budget(1), b.waves.budget(9)])
+	check(b.enemies.size() < 60, "old bodies are cleared away: %d left" % b.enemies.size())
+	p.hp = 1.0
+	p.damage(9999.0)
+	run(0.2)
+	check(g.best[b.skill] == b.waves.no, "the record is written down: %s" % [g.best])
+	g._go_on()
+	check(g.battle.waves.no == 0 and g.battle.player.alive, "and it starts anew")
+	g.to_menu()
+	check(not g.arena and g.battle.waves == null, "the menu leads back to the levels")
+	g.menu.close()
+
+
 func _boss() -> void:
-	g.level_no = 2
+	g.level_no = 3
 	g.begin()
 	b = g.battle
 	p = b.player
@@ -581,7 +694,7 @@ func _checkpoint() -> void:
 	check("red" in b.arsenal.keys and b.pickups.size() == left and b.pickups.all(func(i: Pickup) -> bool: return i.id != "key_red"), "the card and the rest as they were")
 	run(0.5)
 	g.to_menu()
-	check(g.menu.saved == 3, "the menu offers level 3")
+	check(g.menu.saved == 4, "the menu offers level 4")
 	g.menu.chosen.emit("continue")
 	g.playing = false
 	check(g.battle.player.pos.z > 40.0 and g.battle.kills == 5, "and goes on at the checkpoint from the file")
@@ -758,13 +871,22 @@ func _campaign() -> void:
 	g.battle.finished = true
 	run(0.1)
 	g._go_on()
-	check(g.level_no == 2 and g.battle.boss != null, "then the third")
+	check(g.level_no == 2 and g.music.title == "plateau", "then the third")
+	g.battle.finished = true
+	run(0.1)
+	g._go_on()
+	check(g.level_no == 3 and g.battle.boss != null, "then the fourth")
 	_checkpoint()
 	g.battle.finished = true
 	run(0.1)
 	g._go_on()
 	check(g.menu.page == "main" and g.menu.saved == 0 and g.level_no == 0, "after the last one back to the menu, nothing left to continue")
 	g.menu.close()
+	var old := ConfigFile.new()
+	old.set_value("run", "level", 2)
+	old.set_value("run", "carry", {})
+	old.save(g.files + "save.cfg")
+	check(g._saved().get("level") == 3, "a save from before the plateau still leads to the core")
 	var f := FileAccess.open(g.files + "save.cfg", FileAccess.WRITE)
 	f.store_string("[run]\nlevel=99\ncarry=5\n")
 	f.close()

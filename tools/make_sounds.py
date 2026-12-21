@@ -133,6 +133,8 @@ q = t(0.16)
 save("bounce", (np.sin(2 * np.pi * 1320 * q) + 0.6 * np.sin(2 * np.pi * 2090 * q)) * np.exp(-q * 44) + low(noise(0.16), 2600) * np.exp(-q * 70) * 1.2, 0.4)
 for what, k, a, b in (("wake", 1.0, 1.0, 1.25), ("attack", 1.1, 1.2, 1.7), ("pain", 0.5, 1.5, 0.9), ("death", 1.5, 1.2, 0.4)):
     save(f"flutter_{what}", voice(0.46 * k, 760 * a, 560 * b, 0.6, 0.45, [(1700, 260), (4100, 600)], 0.35, 58), 0.5)
+for what, k, a, b in (("wake", 1.0, 1.0, 1.3), ("attack", 1.2, 0.9, 2.2), ("pain", 0.5, 1.4, 0.8), ("death", 0.7, 1.6, 0.5)):
+    save(f"gurgle_{what}", voice(0.62 * k, 130 * a, 95 * b, 1.4, 0.3, [(420, 90), (980, 180)], 0.5, 12), 0.6)
 q = t(0.12)
 save("casing", (np.sin(2 * np.pi * 3900 * q) + 0.7 * np.sin(2 * np.pi * 5700 * q)) * (np.exp(-q * 70) + 0.5 * np.exp(-np.abs(q - 0.055) * 130)), 0.22)
 q = t(0.24)

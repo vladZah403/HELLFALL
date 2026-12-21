@@ -191,4 +191,4 @@ things = [
     ["medkit", 16.8, 44.2], ["medkit", 56.8, 60.6],
 ]
 
-m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things)
+m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things, par=420)

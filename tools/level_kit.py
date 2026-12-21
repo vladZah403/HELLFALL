@@ -16,11 +16,12 @@ class Map:
             for x in range(x0, x1 + 1):
                 self.grid[z][x] = letter
 
-    def save(self, name, title, music, start, legend, things):
+    def save(self, name, title, music, start, legend, things, **more):
+        """more: air="sand" and so on, "after": the lines shown when the level is done."""
         rows = ["".join(r) for r in self.grid]
         missing = {c for r in rows for c in r} - set(legend)
         assert not missing, f"not in the legend: {missing}"
-        text = json.dumps({"title": title, "music": music, "start": start}, ensure_ascii=False)[:-1]
+        text = json.dumps({"title": title, "music": music, "start": start, **more}, ensure_ascii=False)[:-1]
         text += ',\n"legend": {\n' + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in legend.items()) + "\n},\n"
         text += '"rows": [\n' + ",\n".join("  " + json.dumps(r) for r in rows) + "\n],\n"
         text += '"things": [\n' + ",\n".join("  " + json.dumps(t) for t in things) + "\n]}\n"

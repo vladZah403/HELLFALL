@@ -195,10 +195,12 @@ things = [
     ["shells", 43.8, 32.8], ["bullets", 50.6, 16.0], ["cells", 57.8, 24.0], ["medkit_small", 43.8, 15.8], ["shells", 55.6, 37.8],
     ["medkit", 44.0, 27.0, "1"], ["armor", 47.0, 36.8], ["medkit", 49.6, 36.8], ["cells", 48.4, 36.8],
     # the last fight: shooters on the ledges, the bait in the middle, company behind the walls
+    ["checkpoint", 24.8, 37.6, 90],
     ["shooter", 15.8, 44.0, -20], ["shooter", 35.2, 44.0, -160], ["crawler", 20.0, 44.6, -90], ["crawler", 31.0, 44.6, -90, "23"],
     ["brute", 25.5, 46.0, -90], ["hunter", 24.0, 45.6, -90, "3"], ["armor_big", 25.5, 43.4], ["cells", 23.8, 43.4], ["shells", 27.2, 43.4],
     ["hunter", 12.0, 38.4, 0], ["crawler", 11.4, 39.4, 0, "23"], ["hunter", 38.8, 38.4, 180], ["shooter", 39.6, 39.4, 180, "3"],
     ["medkit", 18.0, 37.8], ["medkit", 33.0, 37.8], ["bullets", 17.0, 40.2], ["cells", 33.4, 40.2], ["medkit_small", 25.5, 40.6, "12"],
 ]
 
-m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 25.8, 0], legend, things)
+m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 25.8, 0], legend, things,
+       par=300, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])

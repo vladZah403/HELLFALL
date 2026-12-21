@@ -3,17 +3,20 @@ extends Control
 ## The main menu, the choice of skill, the options and the pause: pages of one
 ## column. Works with the mouse, the arrow keys and touch.
 
-signal chosen(action: String)  # "play", "continue", "resume", "restart", "leave", "screen", "quit"
+signal chosen(action: String)  # "play", "arena", "continue", "resume", "restart", "leave", "screen", "quit"
 signal changed(id: String, value: float)
 
 const FONT := preload("res://assets/fonts/pressstart2p.ttf")
 const RED := Color("ff4a2a")
 const INK := Color("aab4b6")
 
-var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6}
+var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0}
 var page := ""
 var keyboard := true  # tell which keys there are
 var saved := 0  # the level of the saved run, 0 if there is none
+var best := [0, 0, 0]  # waves held in the arena, for each skill
+
+var _mode := "play"  # what the choice of skill begins
 
 var _shade := ColorRect.new()
 var _box := VBoxContainer.new()
@@ -48,6 +51,10 @@ func back() -> bool:
 			open("main")
 		"pause_options":
 			open("pause")
+		"screen":
+			open("options")
+		"pause_screen":
+			open("pause_options")
 		"pause":
 			chosen.emit("resume")
 		_:
@@ -62,23 +69,25 @@ func open(which: String) -> void:
 		_box.remove_child(c)
 		c.queue_free()
 	_sized.clear()
-	_shade.color = Color(0.01, 0.01, 0.02, 0.35 if which == "main" else 0.78)
+	_shade.color = Color(0.01, 0.01, 0.02, 0.35 if which in ["main", "screen", "pause_screen"] else 0.78)
 	match which:
 		"main":
 			_label("HELLFALL", RED, "title")
 			_label("СЕКТОР НОЛЬ", INK, "text")
 			if saved > 0:
 				_button("ПРОДОЛЖИТЬ: УРОВЕНЬ %d" % saved, func() -> void: chosen.emit("continue"))
-			_button("НОВАЯ ИГРА" if saved > 0 else "ИГРАТЬ", func() -> void: open("skill"))
+			_button("НОВАЯ ИГРА" if saved > 0 else "ИГРАТЬ", func() -> void: _choose("play"))
+			_button("АРЕНА", func() -> void: _choose("arena"))
 			_button("ПАРАМЕТРЫ", func() -> void: open("options"))
 			if not OS.has_feature("web") and not OS.has_feature("mobile"):
 				_button("ВЫХОД", func() -> void: chosen.emit("quit"))
 		"skill":
-			_label("СЛОЖНОСТЬ", RED, "head")
+			_label("СЛОЖНОСТЬ" if _mode == "play" else "АРЕНА", RED, "head")
 			for i in Battle.SKILLS.size():
-				_button(Battle.SKILLS[i], func() -> void:
+				var held := "   ВОЛНА %d" % best[i] if _mode == "arena" and int(best[i]) > 0 else ""
+				_button(Battle.SKILLS[i] + held, func() -> void:
 					_store("skill", i)
-					chosen.emit("play"))
+					chosen.emit(_mode))
 			_button("НАЗАД", back)
 			_keys()
 		"pause":
@@ -88,13 +97,21 @@ func open(which: String) -> void:
 			_button("ПАРАМЕТРЫ", func() -> void: open("pause_options"))
 			_button("В МЕНЮ", func() -> void: chosen.emit("leave"))
 			_keys()
+		"screen", "pause_screen":
+			_label("ЭКРАН", RED, "head")
+			_slider("ШИРИНА ОБЗОРА", "view", 0.85, 1.45)
+			_slider("ЯРКОСТЬ", "bright", 0.7, 1.8)
+			_slider("ЧЁТКОСТЬ", "sharp", 0.7, 2.5)
+			_slider("ТРЯСКА ЭКРАНА", "shake", 0.0, 1.0)
+			if not OS.has_feature("web") and not OS.has_feature("mobile"):
+				_button("ВО ВЕСЬ ЭКРАН / ОКНО", func() -> void: chosen.emit("screen"))
+			_button("НАЗАД", back)
 		_:
 			_label("ПАРАМЕТРЫ", RED, "head")
 			_slider("СКОРОСТЬ ПОВОРОТА", "turn", 0.3, 2.5)
 			_slider("ЗВУКИ", "sound", 0.0, 1.0)
 			_slider("МУЗЫКА", "music", 0.0, 1.0)
-			if not OS.has_feature("web") and not OS.has_feature("mobile"):
-				_button("ВО ВЕСЬ ЭКРАН / ОКНО", func() -> void: chosen.emit("screen"))
+			_button("ЭКРАН", func() -> void: open("pause_screen" if which == "pause_options" else "screen"))
 			_button("НАЗАД", back)
 	_fit()
 	var at := 1 if which == "skill" else 0
@@ -103,9 +120,14 @@ func open(which: String) -> void:
 	_focus.call_deferred()
 
 
+func _choose(mode: String) -> void:
+	_mode = mode
+	open("skill")
+
+
 func _keys() -> void:
 	if keyboard:
-		for line: String in ["WASD ХОДИТЬ   МЫШЬ СТРЕЛЯТЬ", "E ДВЕРИ, ЛИФТЫ, РЫЧАГИ", "1-5 ОРУЖИЕ   TAB КАРТА"]:
+		for line: String in ["WASD ХОДИТЬ   МЫШЬ СТРЕЛЯТЬ", "E ДВЕРИ, РЫЧАГИ   F УДАР", "1-5 ОРУЖИЕ   TAB КАРТА"]:
 			_label(line, INK, "text")
 
 

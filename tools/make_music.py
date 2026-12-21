@@ -1,4 +1,4 @@
-"""Composes and synthesizes HELLFALL's own music: python tools/make_music.py [dock lab forge]
+"""Composes and synthesizes HELLFALL's own music: python tools/make_music.py [dock lab plateau forge]
 
 Every level has two loops of the same length and tempo, played together: "calm"
 while nobody is after the player, "fight" as soon as someone is. The game fades
@@ -102,10 +102,15 @@ RIFF_F = [[(i, 0, 1, 1) for i in (0, 2, 3, 4, 6, 7)] + [(8, 6, 2, 0), (10, 0, 1,
           [(i, 0, 1, 1) for i in (0, 2, 3, 4, 6, 7)] + [(8, 8, 2, 0), (10, 0, 1, 1), (11, 0, 1, 1), (12, 3, 1.5, 0), (14, 6, 2, 0)]]
 RIFF_G = [[(0, 1, 4, 0), (4, 1, 1, 1), (5, 1, 1, 1), (6, 1, 1, 1), (8, 6, 4, 0), (12, 4, 4, 0)], [(0, 0, 4, 0), (4, 0, 1, 1), (5, 0, 1, 1), (6, 0, 1, 1), (8, 3, 3, 0), (11, 1, 5, 0)]]
 RIFF_H = [[(i, n, 1, 1) for i, n in enumerate((0, 12, 0, 11, 0, 12, 0, 8, 0, 12, 0, 6, 0, 8, 5, 1))]]
+# the plateau: rides through the storm on two chords
+RIFF_I = [[(0, 0, 1, 1), (2, 0, 1, 1), (3, 0, 1, 1), (4, 3, 2, 0), (6, 0, 1, 1), (8, 0, 1, 1), (10, 0, 1, 1), (11, 0, 1, 1), (12, 5, 2, 0), (14, 3, 2, 0)],
+          [(0, -2, 1, 1), (2, -2, 1, 1), (3, -2, 1, 1), (4, 1, 2, 0), (6, -2, 1, 1), (8, -4, 3, 0), (11, -4, 1, 1), (12, -2, 4, 0)]]
+RIFF_J = [[(0, 0, 6, 0), (6, 3, 2, 0), (8, 7, 5, 0), (13, 5, 3, 0)], [(0, -4, 6, 0), (6, -2, 2, 0), (8, 3, 5, 0), (13, 2, 3, 0)]]
 HALF = (RIFF_B, RIFF_E)
 SONGS = {  # beats a minute, the plan of the fight, how far the calm one is shifted, bells in it
     "dock": (126, [RIFF_A] * 8 + [RIFF_B] * 4 + [RIFF_A] * 4 + [RIFF_C] * 4 + [RIFF_B] * 4, 0, ()),
     "lab": (104, [RIFF_D] * 8 + [RIFF_E] * 4 + [RIFF_D] * 4 + [RIFF_E] * 4, -2, (0, 7, 8, 12, 15, 12, 8, 3)),
+    "plateau": (138, [RIFF_I] * 8 + [RIFF_J] * 4 + [RIFF_I] * 4 + [RIFF_C] * 2 + [RIFF_J] * 4 + [RIFF_I] * 2, -1, (0, 3, 7, 10, 12, 10, 7, 3)),
     "forge": (152, [RIFF_F] * 8 + [RIFF_G] * 4 + [RIFF_F] * 4 + [RIFF_H] * 4 + [RIFF_G] * 4 + [RIFF_F] * 4 + [RIFF_H] * 4, 1, ()),
 }
 

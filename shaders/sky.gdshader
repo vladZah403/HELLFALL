@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled;
 // that surface is. Its lower half is the horizon.
 
 uniform sampler2D tex : filter_nearest, repeat_enable;
+uniform sampler2D ridge : filter_nearest, repeat_enable;
 uniform float bolt = 0.0; // lightning
 
 void fragment() {
@@ -11,6 +12,8 @@ void fragment() {
 	float up = asin(clamp(dir.y, -1.0, 1.0)) / 1.2;
 	float around = atan(dir.z, dir.x) / 6.2831853;
 	vec2 uv = vec2(around * 2.0, clamp(0.94 - up * 0.92, 0.01, 0.99));
-	vec3 c = textureLod(tex, uv, 0.0).rgb;
-	ALBEDO = min(floor(c * (1.0 + bolt * 1.6) * 24.0 + 0.5) / 24.0 + bolt * vec3(0.10, 0.10, 0.14), vec3(1.0));
+	vec3 c = textureLod(tex, uv + vec2(floor(TIME * 1.6) / 512.0, 0.0), 0.0).rgb;
+	c = c * (1.0 + bolt * 1.6) + bolt * vec3(0.10, 0.10, 0.14);
+	vec4 far = textureLod(ridge, uv, 0.0); // stands still before the clouds
+	ALBEDO = min(mix(c, far.rgb, step(0.5, far.a)), vec3(1.0));
 }

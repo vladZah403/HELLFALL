@@ -423,6 +423,93 @@ def wall_girder():
     return a * (1 - rust * 0.6) + rgb("7a3210") * rust * 0.6
 
 
+# ---------- the plateau: open air ----------
+
+def wall_rock():
+    """Layers of red stone, worn by the wind."""
+    y, x = np.mgrid[0:N, 0:N]
+    bend = (fractal(501) - 0.5) * 16
+    layers = noise(505, 16)[(y + bend).astype(int) % N, 3]
+    v = 0.36 + (layers - 0.5) * 0.42 + (fractal(509) - 0.5) * 0.4 + (noise(513, 32) - 0.5) * 0.16
+    lip = layers - np.roll(layers, 1, axis=0)
+    v += np.clip(lip * 3, -0.2, 0.14)
+    split = np.abs(noise(517, 4) - 0.5) + np.abs(noise(518, 16) - 0.5) * 0.3
+    v -= np.clip(0.07 - split, 0, 1) * 4
+    return ramp(["140b0b", "35201c", "5e382c", "8a5640", "b27c5c", "d0a27c"], v)
+
+
+def floor_sand():
+    y, x = np.mgrid[0:N, 0:N]
+    wave_ = np.sin(2 * np.pi * (y * 6 / N + 0.9 * noise(521, 4) + x / N))
+    v = 0.44 + wave_ * 0.07 + (fractal(525) - 0.5) * 0.3 + (noise(529, 32) - 0.5) * 0.14
+    r = rng(530)
+    for _ in range(26):
+        px, py = r.integers(0, N, 2)
+        v[py, px] += 0.22
+        v[(py + 1) % N, px] -= 0.25
+    return ramp(["1e1210", "42291f", "6a4531", "8f6446", "b28860"], v)
+
+
+def wall_bunker():
+    """Poured concrete: seams of the boards, bolts, water stains."""
+    v = 0.5 + (fractal(541) - 0.5) * 0.28
+    for y in range(0, N, 16):
+        v[y] -= 0.16
+        v[y + 1] += 0.06
+    for y in (0, 32):
+        bevel(v, 0, y, N, y + 32, 0.1, 0.2)
+        for x in (6, 26, 38, 58):
+            for dy in (7, 24):
+                v[y + dy:y + dy + 2, x:x + 2] -= 0.3
+    v[:, 32] -= 0.2
+    stain = np.clip(noise(545, 16)[5][None, :] * 1.6 - 0.75, 0, 1) * np.linspace(0.2, 1, N)[:, None]
+    a = ramp(["121212", "33312f", "5a5651", "827c74", "aaa296"], v - stain * 0.24)
+    a[44:48] = a[44:48] * 0.35 + rgb("b07a1c") * 0.65 * (0.6 + 0.4 * fractal(549)[44:48, :, None])
+    return a
+
+
+def sky():
+    """Storm clouds, 512 x 128, seamless from side to side; goes twice round the horizon."""
+    def wide(seed, cells, rows):
+        g = rng(seed).random((rows + 1, cells))
+        u, w = np.arange(512) * cells / 512, np.arange(128) * rows / 128
+        i, f, j, k = u.astype(int), u % 1, w.astype(int), (w % 1)[:, None]
+        f, k = f * f * (3 - 2 * f), k * k * (3 - 2 * k)
+        row = g[:, i] * (1 - f) + g[:, (i + 1) % cells] * f
+        return row[j] * (1 - k) + row[j + 1] * k
+    n = 0.5 * wide(601, 6, 6) + 0.28 * wide(602, 14, 12) + 0.14 * wide(603, 32, 26) + 0.08 * wide(604, 80, 60)
+    y = np.linspace(0, 1, 128)[:, None]
+    n = np.clip((n - 0.5) * 2.3 + 0.5, 0, 1)
+    base = ramp(["1a1020", "38202a", "6e3030", "b4502c", "f08a3c", "ffc870"], np.repeat(y ** 1.25, 512, 1))
+    dark = ramp(["0a080e", "160f17", "2a161c", "4a2422", "74382a"], np.repeat(y ** 1.3, 512, 1))
+    k = np.clip(n * 2.4 - 0.75, 0, 1)[..., None]
+    return base * (1 - k) + dark * k + (np.clip(n - 0.62, 0, 1) * 60)[..., None] * rgb("8a5a5a") / 255
+
+
+def ridge():
+    """What stands on the horizon: two rows of mountains and the towers of the sector; clear above."""
+    a = np.zeros((128, 512, 4), "uint8")
+    x = np.arange(512)
+    for seed, base, tall, color in ((611, 108, 24, "38191a"), (612, 116, 17, "1a0c0f")):
+        r = rng(seed)
+        line = sum(np.sin(2 * np.pi * x * k / 512 + r.uniform(0, 6.3)) * r.uniform(0.4, 1) / k ** 0.8 for k in (3, 5, 9, 14, 23, 41))
+        line = base - tall * (np.clip(line / 2.2, -1, 1) * 0.5 + 0.5)
+        for i in x:
+            a[int(line[i]):, i, :3] = rgb(color)
+            a[int(line[i]):, i, 3] = 255
+            if seed == 611:
+                a[int(line[i]):int(line[i]) + 1, i, :3] = rgb("6a2f26")
+    for at, wide, top in ((70, 9, 62), (82, 5, 78), (300, 13, 70), (318, 4, 54), (326, 7, 84)):
+        a[top:, at:at + wide, :3] = rgb("0e0709")
+        a[top:, at:at + wide, 3] = 255
+        a[top:top + 1, at:at + wide, :3] = rgb("4a2220")
+        a[top + 3:top + 4, at + wide // 2, :3] = rgb("ff4a2a")
+        for y in range(top + 8, 104, 6):
+            if (y * 7 + at) % 5 < 3:
+                a[y, at + 1 + (y + at) % max(1, wide - 2), :3] = rgb("e8a040")
+    return Image.fromarray(a)
+
+
 # ---------- floors and ceilings ----------
 
 def floor_slab():
@@ -552,7 +639,7 @@ def acid():
 TEXTURES = {f.__name__: f for f in (wall_block, wall_metal, wall_tech, wall_pipes, wall_hazard, wall_door, wall_door_red, wall_door_blue, crate, exit_pad, riser,
                                     lift_side, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, acid,
                                     wall_lab, wall_lab_dark, wall_cryo, wall_rack, wall_switch, wall_switch_on, wall_basalt, wall_furnace, wall_girder,
-                                    floor_tile, floor_iron, ceil_lab, ceil_lab_lamp, coolant, slag)}
+                                    wall_rock, wall_bunker, floor_sand, sky, floor_tile, floor_iron, ceil_lab, ceil_lab_lamp, coolant, slag)}
 
 
 # ---------- sprites ----------
@@ -696,7 +783,7 @@ def litter():
     return out
 
 
-SPRITES = {"litter": litter, "fireball": fireball, "canister": lambda: sheet([canister(1.0), canister(1.3)]), "explosion": explosion, "puff": puff}
+SPRITES = {"litter": litter, "ridge": ridge, "fireball": fireball, "canister": lambda: sheet([canister(1.0), canister(1.3)]), "explosion": explosion, "puff": puff}
 
 
 def main(names):

@@ -2,9 +2,11 @@ extends Control
 ## The game: the 3D picture in few pixels, the player, shots, and what blows up.
 ##
 ## For checks (after `--`): --shots=DIR saves pictures (see shots.gd) and quits,
-## --level=2 begins there, --touch shows the phone controls.
+## --level=2 begins there, --arena in the arena, --touch shows the phone controls.
 
-const LEVELS: Array[String] = ["dock", "lab", "forge"]
+const LEVELS: Array[String] = ["dock", "lab", "plateau", "forge"]
+const OLD: Array[String] = ["dock", "lab", "forge"]  # what the numbers in the first saves meant
+const ARENA := "arena"
 const ROWS := 330.0  # the 3D picture is about this many pixels high
 const FOV := 64.0
 
@@ -18,6 +20,9 @@ var menu := GameMenu.new()
 var music := Music.new()
 var playing := false
 var level_no := 0
+var arena := false  # waves without an end instead of the levels
+var records := {}  # level and skill, "dock1" -> seconds
+var best := [0, 0, 0]  # the last wave reached there, for each skill
 var carry := {}  # what the player had at the start of this level
 var files := "user://"  # settings.cfg and save.cfg; the checks use their own
 
@@ -64,6 +69,9 @@ func _ready() -> void:
 	to_menu()
 	if args.has("--touch"):
 		touch.visible = true
+	if args.has("--arena"):
+		arena = true
+		begin()
 	for a in args:
 		if a.begins_with("--level="):
 			level_no = clampi(int(a.trim_prefix("--level=")) - 1, 0, LEVELS.size() - 1)
@@ -76,7 +84,7 @@ func _ready() -> void:
 
 func _fit() -> void:
 	var s := get_window().size
-	_frame.stretch_shrink = maxi(1, roundi(minf(s.y, s.x) / ROWS))
+	_frame.stretch_shrink = maxi(1, roundi(minf(s.y, s.x) / (ROWS * float(menu.values["sharp"]))))
 	camera.keep_aspect = Camera3D.KEEP_WIDTH if s.x < s.y else Camera3D.KEEP_HEIGHT
 
 
@@ -84,7 +92,7 @@ func begin() -> void:
 	map.visible = false
 	if battle:
 		battle.free_nodes()
-	battle = Battle.new("res://data/levels/%s.json" % LEVELS[level_no], _world, sounds, int(menu.values["skill"]), carry)
+	battle = Battle.new("res://data/levels/%s.json" % (ARENA if arena else LEVELS[level_no]), _world, sounds, int(menu.values["skill"]), carry)
 	music.take(battle.level.music)
 	var p := battle.player
 	p.hurt.connect(func(n: int, from: Vector3) -> void:
@@ -102,12 +110,15 @@ func begin() -> void:
 	hud.setup(battle)
 	hud.level_no = level_no
 	hud.levels = LEVELS.size()
+	hud.best = best[battle.skill]
 	hud.say(battle.level.title, 3.5)
 	_over_for = 0.0
 	_done = false
 
 
 func to_menu() -> void:
+	_note_wave()
+	arena = false
 	level_no = 0
 	carry = {}
 	begin()
@@ -116,6 +127,7 @@ func to_menu() -> void:
 	touch.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu.saved = int(_saved().get("level", -1)) + 1
+	menu.best = best
 	menu.keyboard = not touch.visible and not DisplayServer.is_touchscreen_available()
 	menu.open("main")
 
@@ -123,19 +135,22 @@ func to_menu() -> void:
 func _chosen(action: String) -> void:
 	sounds.play("click")
 	match action:
-		"play":
+		"play", "arena":
+			arena = action == "arena"
 			level_no = 0
 			carry = {}
 			begin()
 			resume()
 		"continue":
 			var s := _saved()
+			arena = false
 			level_no = s["level"]
 			carry = s["carry"]
 			menu.values["skill"] = float(s["skill"])
 			begin()
 			resume()
 		"restart":  # the whole level, also after its checkpoint
+			_note_wave()
 			if carry.has("start"):
 				carry = carry["start"]
 				_write_run(level_no)
@@ -159,6 +174,9 @@ func _toggle_screen() -> void:
 ## After the end: the next level or the menu; after death the same level once more,
 ## from its checkpoint if that was reached.
 func _go_on() -> void:
+	if arena:
+		begin()
+		return
 	if battle.finished and level_no + 1 >= LEVELS.size():
 		to_menu()
 		return
@@ -271,7 +289,7 @@ func _walk_keys() -> Vector2:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	touch.modulate.a = 0.0 if menu.visible else 1.0
-	battle.view.set_process(playing or menu.page in ["main", "skill", "options"])
+	battle.view.set_process(playing or menu.page in ["main", "skill", "options", "screen"])
 	music.follow(playing and battle.in_danger(), dt)
 	if not playing:
 		if not hud.visible:  # behind the main menu: a slow look round the hall
@@ -330,6 +348,9 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 	if battle.finished and not _done:
 		_done = true
 		_write_down()
+	if not battle.player.alive and not _done:
+		_done = true
+		_note_wave()
 	_shake = maxf(0.0, _shake - dt * 2.2)
 	_place_camera()
 	hud.tick(dt)
@@ -344,10 +365,10 @@ func _place_camera() -> void:
 	var at := p.eye()
 	var dead := 0.0 if p.alive else _over_for
 	at.y = lerpf(at.y, p.pos.y + 0.3, clampf(dead * 2.5, 0.0, 1.0))
-	var s := _shake * _shake * 0.16
+	var s := _shake * _shake * 0.16 * minf(1.0, menu.values["shake"])
 	camera.position = at + Vector3(randf_range(-s, s), randf_range(-s, s), randf_range(-s, s)) * 0.6
 	var fall := clampf(dead * 2.0, 0.0, 1.0)
-	camera.rotation = Vector3((p.pitch + p.recoil) * (1.0 - fall), -p.angle - PI / 2, 0.35 * fall - p.lean)
+	camera.rotation = Vector3((p.pitch + p.recoil * minf(1.0, menu.values["shake"])) * (1.0 - fall), -p.angle - PI / 2, 0.35 * fall - p.lean)
 
 
 # ---------- settings ----------
@@ -357,6 +378,12 @@ func _load() -> void:
 	if f.load(files + "settings.cfg") == OK:
 		for id: String in menu.values:
 			menu.values[id] = clampf(float(f.get_value("game", id, menu.values[id])), 0.0, 2.5)
+		var times: Variant = f.get_value("levels", "records", {})
+		if times is Dictionary:
+			records = times
+		var had: Variant = f.get_value("arena", "best", best)
+		if had is Array and had.size() == 3:
+			best = had.map(func(n: Variant) -> int: return clampi(int(n), 0, 9999))
 	_apply()
 
 
@@ -364,13 +391,26 @@ func _apply() -> void:
 	menu.values["skill"] = clampf(menu.values["skill"], 0, 2)
 	sounds.volume = minf(menu.values["sound"], 1.0)
 	music.loudness = minf(menu.values["music"], 1.0)
+	camera.fov = FOV * clampf(menu.values["view"], 0.85, 1.45)
+	var light := clampf(menu.values["bright"], 0.7, 1.8)
+	_frame.self_modulate = Color(light, light, light)
+	_fit()
 
 
 func _save() -> void:
 	var f := ConfigFile.new()
 	for id: String in menu.values:
 		f.set_value("game", id, menu.values[id])
+	f.set_value("arena", "best", best)
+	f.set_value("levels", "records", records)
 	f.save(files + "settings.cfg")
+
+
+## The arena has no end: what counts is how far one got.
+func _note_wave() -> void:
+	if arena and battle and battle.waves and battle.waves.no > int(best[battle.skill]):
+		best[battle.skill] = battle.waves.no
+		_save()
 
 
 ## The run as it was at the start of its level or at a checkpoint: {level, skill, carry} or {}.
@@ -379,8 +419,12 @@ func _saved() -> Dictionary:
 	if f.load(files + "save.cfg") != OK:
 		return {}
 	var level: Variant = f.get_value("run", "level", 0)
+	if level is int and f.has_section_key("run", "map"):
+		level = LEVELS.find(str(f.get_value("run", "map")))
+	elif level is int and level >= 0 and level < OLD.size():
+		level = LEVELS.find(OLD[level])
 	var had: Variant = f.get_value("run", "carry", {})
-	if not level is int or level < 1 or level >= LEVELS.size() or not had is Dictionary \
+	if not level is int or level < 0 or (level == 0 and not (had is Dictionary and had.has("at"))) or level >= LEVELS.size() or not had is Dictionary \
 			or (had.has("at") and not had.has_all(["angle", "keys", "time", "secrets", "found", "dead", "left", "marks"])):
 		return {}
 	return {"level": level, "skill": clampi(int(f.get_value("run", "skill", 1)), 0, 2), "carry": had}
@@ -388,6 +432,11 @@ func _saved() -> Dictionary:
 
 ## A level is done: the next one can be continued from the menu; after the last there is nothing to continue.
 func _write_down() -> void:
+	var id := "%s%d" % [LEVELS[level_no], battle.skill]
+	hud.record = int(records.get(id, 0))
+	if hud.record == 0 or battle.time < hud.record:
+		records[id] = int(battle.time)
+		_save()
 	if level_no + 1 >= LEVELS.size():
 		DirAccess.remove_absolute(files + "save.cfg")
 		return
@@ -398,6 +447,7 @@ func _write_down() -> void:
 func _write_run(level: int) -> void:
 	var f := ConfigFile.new()
 	f.set_value("run", "level", level)
+	f.set_value("run", "map", LEVELS[level])
 	f.set_value("run", "skill", battle.skill)
 	f.set_value("run", "carry", carry)
 	f.save(files + "save.cfg")

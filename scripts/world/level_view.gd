@@ -23,6 +23,7 @@ var _lights: Image
 var _lights_tex: ImageTexture
 var _flashes: Array = []  # [position, radius, colour, life, full life]
 var steady: Array = []  # lights that move, set anew every step: [position, radius, colour, 1, 1]
+var air: MultiMeshInstance3D
 var _muzzle := 0.0
 
 
@@ -56,6 +57,7 @@ func _fill_air(what: String) -> void:
 	node.material_override = mat
 	node.custom_aabb = AABB(Vector3(-50, -50, -50), Vector3(level.w + 100, 100, level.h + 100))
 	add_child(node)
+	air = node
 
 
 ## A material that is lit like the walls, for others who draw on them.
@@ -90,6 +92,9 @@ func _process(dt: float) -> void:
 	for m in level.movers:
 		if m.moved:
 			(_moving[m] as MeshInstance3D).mesh = _mesh(_mover_faces(m))
+	if level.haze == "sand":  # the wind does not blow indoors
+		var cam := get_viewport().get_camera_3d()
+		air.visible = cam != null and level.sky_over(level.cell(cam.position.x, cam.position.z))
 	_muzzle = move_toward(_muzzle, 0.0, dt * 7.0)
 	for f: Array in _flashes:
 		f[3] -= dt
@@ -227,8 +232,13 @@ func _wall(faces: Dictionary, c: int, n: int, d: int) -> void:
 	var wall := _tex(c, "wall", "wall_block")
 	if n < 0 or level.region[n] < 0:
 		if n >= 0:
+			if level.legend[level.kind[n]].has("switch"):  # one picture, the wall goes on above it
+				var top := minf(lo + M_PER_TEX, hi)
+				_strip(faces, _tex(n, "wall", wall), c, d, lo, top, lo)
+				_strip(faces, wall, c, d, top, hi, 0.0)
+				return
 			wall = _tex(n, "wall", wall)  # a wall letter with its own look
-		_strip(faces, wall, c, d, lo, hi, lo if n >= 0 and level.legend[level.kind[n]].has("switch") else 0.0)
+		_strip(faces, wall, c, d, lo, hi, 0.0)
 		return
 	var fl := level.floor_h[n]
 	var ce := level.ceil_h[n]
@@ -243,7 +253,7 @@ func _wall(faces: Dictionary, c: int, n: int, d: int) -> void:
 		if m and m.door:  # one picture for the whole door, the wall goes on above it
 			var top := minf(m.far, hi)
 			_strip(faces, _tex(n, "header", wall), c, d, from, top, ce, _edge(m.region, d), m.far - m.home)
-			_strip(faces, _tex(n, "header", wall) if m.secret or m.trap != "" else wall, c, d, maxf(top, lo), hi, 0.0)
+			_strip(faces, _tex(n, "header", wall) if m.secret or (m.trap != "" and not m.shown) else wall, c, d, maxf(top, lo), hi, 0.0)
 		else:
 			_strip(faces, _tex(n, "header", wall), c, d, from, hi, 0.0)
 
@@ -344,6 +354,7 @@ func _material(tex: String) -> ShaderMaterial:
 		if tex == "sky":
 			m.shader = preload("res://shaders/sky.gdshader")
 			m.set_shader_parameter("tex", load("res://assets/textures/sky.png"))
+			m.set_shader_parameter("ridge", load("res://assets/sprites/ridge.png"))
 			_mats[tex] = m
 			return m
 		m.shader = preload("res://shaders/world.gdshader")

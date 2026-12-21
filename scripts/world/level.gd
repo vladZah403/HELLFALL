@@ -21,6 +21,8 @@ var start_angle := 0.0
 var things: Array = []
 var title := ""
 var music := "dock"
+var par := 0  # seconds a quick player needs
+var after: Array = []  # the lines shown when it is done
 var haze := "dust"  # what hangs in the air
 var pressed: Array[String] = []  # switches
 var seen := PackedByteArray()  # cells the player has seen, for the map
@@ -53,6 +55,7 @@ class Mover:
 	var key := ""  # the card that opens it
 	var secret := false
 	var found := false
+	var shown := false  # a gate that is no secret: the wall goes on above it
 	var trap := ""  # opens by itself when this thing is taken
 
 
@@ -67,6 +70,8 @@ static func load_file(path: String) -> Level:
 func _parse(data: Dictionary) -> void:
 	title = data.get("title", "")
 	music = data.get("music", "dock")
+	par = int(data.get("par", 0))
+	after = data.get("after", [])
 	haze = data.get("air", {"lab": "flakes", "forge": "embers"}.get(music, "dust"))
 	var rows: Array = data["rows"]
 	h = rows.size()
@@ -145,6 +150,7 @@ func _set_up(r: Region, id: int) -> void:
 		m.key = d.get("key", "")
 		m.secret = d.get("secret", false)
 		m.trap = d.get("trap", "")
+		m.shown = d.get("shown", false)
 		r.mover = m
 		movers.append(m)
 		_apply(m)

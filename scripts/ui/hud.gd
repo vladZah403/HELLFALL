@@ -19,6 +19,8 @@ var player: Player
 var k := 2
 var level_no := 0
 var levels := 1
+var record := 0  # the best time in this level before, in seconds
+var best := 0  # the record of the arena
 
 var _guns := {}  # weapon -> its picture
 var _pain := 0.0
@@ -105,11 +107,16 @@ func _draw() -> void:
 	_draw_panel(top)
 	if _boss_shown():
 		_draw_boss()
+	if battle.waves and battle.waves.no > 0 and not _boss_shown():
+		_text("ВОЛНА %d   ОСТАЛОСЬ %d" % [battle.waves.no, battle.waves.left()], Vector2(size.x / 2, 6 * k), 1, INK, 0)
 	if _message_for > 0.0:
 		_text(_message, Vector2(size.x / 2, (34 if _boss_shown() else 16) * k), 1, Color(1, 0.86, 0.55, minf(1.0, _message_for * 2.0)), 0)
 	if not player.alive:
 		draw_rect(Rect2(0, 0, size.x, top), Color(0.2, 0.0, 0.0, 0.45))
 		_text("СИГНАЛ ПОТЕРЯН", Vector2(size.x / 2, size.y * 0.36), 2, Color("ff4a2a"), 0)
+		if battle.waves:
+			var n := battle.waves.no
+			_text("ВОЛНА %d, %s" % [n, "ЭТО РЕКОРД!" if n > best else "РЕКОРД %d" % best], Vector2(size.x / 2, size.y * 0.36 + 44 * k), 1, Color("f0b64a"), 0)
 		_text("нажми, чтобы начать заново" if battle.reached.is_empty() else "нажми, чтобы вернуться к бою", Vector2(size.x / 2, size.y * 0.36 + 26 * k), 1, INK, 0)
 
 
@@ -174,6 +181,16 @@ func _draw_gun(top: float) -> void:
 		draw_texture_rect_region(gun, Rect2(at.round(), Vector2(w, shown) * zoom), Rect2(f * w, 0, w, shown), tint)
 
 
+## The mark for a level, S to D.
+static func rank(kills: float, secrets: float, quick: bool) -> String:
+	var points := kills * 50.0 + secrets * 30.0 + (20.0 if quick else 0.0)
+	return "S" if points > 99.0 else ("A" if points >= 80.0 else ("B" if points >= 60.0 else ("C" if points >= 35.0 else "D")))
+
+
+func _clock(t: int) -> String:
+	return "%d:%02d" % [t / 60, t % 60]
+
+
 func _draw_results() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.02, 0.02, 0.8))
 	var y := size.y * 0.14
@@ -185,16 +202,20 @@ func _draw_results() -> void:
 			_text(line, Vector2(size.x / 2, y + 10 * k), 1, INK, 0)
 	else:
 		_text("УРОВЕНЬ %d ИЗ %d" % [level_no + 1, levels], Vector2(size.x / 2, y + 22 * k), 1, INK, 0)
-		y += 10 * k
+		y += 18 * k
+		for line: String in battle.level.after:
+			y += 12 * k
+			_text(line, Vector2(size.x / 2, y + 8 * k), 1, Color("d8b48a"), 0)
 	var t := int(battle.time)
 	var rows := [["ПРОТИВНИКИ", "%d/%d" % [battle.kills, battle.enemies.size()]],
-			["СЕКРЕТЫ", "%d/%d" % [battle.secrets, battle.all_secrets]], ["ВРЕМЯ", "%d:%02d" % [t / 60, t % 60]],
-			["СЛОЖНОСТЬ", Battle.SKILLS[battle.skill]]]
+			["СЕКРЕТЫ", "%d/%d" % [battle.secrets, battle.all_secrets]], ["ВРЕМЯ", _clock(t) + ("  РЕКОРД" if record == 0 or t < record else "  ЛУЧШЕЕ " + _clock(record))],
+			["СЛОЖНОСТЬ", Battle.SKILLS[battle.skill]],
+			["РАНГ", rank(float(battle.kills) / maxi(1, battle.enemies.size()), float(battle.secrets) / maxi(1, battle.all_secrets), t <= battle.level.par)]]
 	for i in rows.size():
-		y += (20 if last else 24) * k
-		_text(rows[i][0], Vector2(size.x / 2 - 84 * k, y + 14 * k), 1, INK, 1)
-		_text(rows[i][1], Vector2(size.x / 2 + 40 * k, y + 14 * k), 1, Color("f0b64a"), 1)
-	_text("нажми, чтобы вернуться в меню" if last else "нажми, чтобы идти дальше", Vector2(size.x / 2, y + (40 if last else 46) * k), 1, INK, 0)
+		y += (18 if last else 16) * k
+		_text(rows[i][0], Vector2(size.x / 2 - 96 * k, y + 14 * k), 1, INK, 1)
+		_text(rows[i][1], Vector2(size.x / 2 + 20 * k, y + 14 * k), 1, Color("f0b64a"), 1)
+	_text("нажми, чтобы вернуться в меню" if last else "нажми, чтобы идти дальше", Vector2(size.x / 2, y + 34 * k), 1, INK, 0)
 
 
 func _boss_shown() -> bool:

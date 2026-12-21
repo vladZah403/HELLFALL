@@ -1,7 +1,7 @@
 class_name Shots
 extends RefCounted
 ## Takes pictures of the game for a look at it without playing:
-## godot --path . -- --shots=DIR [--level=1..3] [--touch]
+## godot --path . -- --shots=DIR [--level=1..4 or --arena] [--touch]
 
 const VIEWS := {
 	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
@@ -10,6 +10,9 @@ const VIEWS := {
 	"lab": {"start": [2.8, 28.6, 0.0], "corridor": [9.0, 29.2, -8.0], "hub": [19.0, 29.0, 0.0], "hub2": [43.5, 40.0, -135.0], "balcony": [24.0, 18.4, 30.0],
 		"switch": [31.5, 16.2, -90.0], "servers": [14.6, 18.4, -135.0], "labs": [15.0, 44.0, 0.0], "room1": [15.0, 55.4, -45.0], "cryo": [26.8, 55.2, -60.0],
 		"incubator": [39.8, 55.6, -40.0], "red_hall": [53.0, 31.0, 20.0], "red_hall2": [64.5, 45.0, -115.0], "lift": [58.8, 43.0, 90.0]},
+	"plateau": {"start": [4.2, 28.9, 0.0], "gully": [11.0, 28.9, 0.0], "landing": [19.0, 38.0, -40.0], "landing2": [44.0, 17.5, 140.0], "ridge": [21.0, 14.4, 60.0], "hut": [11.6, 8.6, 200.0],
+		"bunker": [25.0, 49.6, -40.0], "store": [48.0, 23.6, -40.0], "pass": [47.8, 36.6, -25.0], "field": [64.8, 33.0, 0.0], "field2": [79.6, 43.0, -130.0], "shaft": [76.0, 37.0, -45.0]},
+	"arena": {"start": [21.0, 24.6, -90.0], "wide": [34.0, 30.0, -135.0], "ledge": [8.0, 7.4, 45.0], "gate": [12.0, 24.0, 180.0]},
 	"forge": {"start": [3.4, 13.4, 0.0], "foundry": [13.0, 14.0, 0.0], "foundry2": [40.6, 24.6, -150.0], "cooling": [43.6, 24.6, -60.0], "ring": [43.8, 5.2, 20.0],
 		"card": [58.6, 14.6, 180.0], "armory": [31.0, 33.0, 20.0], "arena": [36.8, 41.6, 90.0], "arena2": [22.0, 61.8, -30.0]},
 }
@@ -24,8 +27,8 @@ func take(game: Variant, to: String) -> void:
 	g.playing = false
 	for i in 4:
 		await g.get_tree().process_frame
-	var id: String = g.LEVELS[g.level_no]
-	if g.level_no == 0:
+	var id: String = g.ARENA if g.arena else g.LEVELS[g.level_no]
+	if id == "dock":
 		await _menus()
 	g.menu.close()
 	g.hud.visible = true
@@ -39,6 +42,10 @@ func take(game: Variant, to: String) -> void:
 			await _lab()
 		"forge":
 			await _forge()
+		"plateau":
+			await _plateau()
+		"arena":
+			await _arena()
 	g.battle.finished = true
 	_run(70)
 	await _shot("finish")
@@ -53,7 +60,7 @@ func _arm() -> void:
 
 
 func _menus() -> void:
-	for page: String in ["main", "continue", "skill", "options", "pause"]:
+	for page: String in ["main", "continue", "skill", "options", "screen", "pause"]:
 		g.menu.saved = 2 if page == "continue" else 0
 		g.menu.open("main" if page == "continue" else page)
 		await g.get_tree().process_frame
@@ -218,6 +225,37 @@ func _lab() -> void:
 	await g.get_tree().process_frame
 	await _shot("map")
 	g.map.visible = false
+
+
+func _plateau() -> void:
+	_clear()
+	g.battle.arsenal.hold("shotgun")
+	_stand(20.0, 23.0, 25)
+	for i in 3:
+		_add("burster", 24.5 + i * 1.4, 23.6 + i * 1.3, 205).wake()
+	_run(6)
+	for i in 3:
+		g.battle.enemies[i]._set_state([Enemy.CHASE, Enemy.WIND, Enemy.CHASE][i])
+	_run(8)
+	_calm()
+	await _shot("bursters")
+	g.battle.time = 26.03 - 0.016 * 2
+	g.battle.view.time = 26.03
+	_run(1)
+	await _shot("lightning")
+
+
+func _arena() -> void:
+	_run(500)
+	_calm()
+	await _shot("wave")
+	g.battle.waves.no = 6
+	g.hud.best = 4
+	g.battle.player.damage(9999.0)
+	for i in 40:
+		g.tick(0.016, Vector2.ZERO, 0.0, false)
+	g.hud._pain = 0.0
+	await _shot("lost")
 
 
 func _forge() -> void:

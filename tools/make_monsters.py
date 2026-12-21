@@ -320,7 +320,39 @@ def moth(act, k):
     return c
 
 
-MONSTERS = {  # figure, picture size, the way it falls
+def burster(act, k):
+    """A bag of glowing gas on two short legs. It has only one blow, its last."""
+    big = {WIND: 1.16, STRIKE: 1.3, PAIN: 0.95}.get(act, 1.0 + 0.03 * sin(k * pi / 2))
+    c = Clay({"skin": "120a0c 3a1e20 6a3834 965a48 bd8464 dcb088", "vein": "1a0610 4a1226 7e2438 a84450",
+              "gas": ("glow", "8a7a10 d8d02a f4ff8a ffffe0"), "dark": DARK, "bone": BONE})
+    for s in (-1, 1):
+        z = s * (sin(k * pi / 2) if act < STEPS else 0.4) * 0.2
+        lift = max(0, cos(k * pi / 2) * s) * 0.1 if act < STEPS else 0
+        c.limb((s * 0.2, 0.55, 0), (s * 0.27, 0.28 + lift, z * 0.6 + 0.08), 0.15, 0.1, "skin")
+        c.limb((s * 0.27, 0.28 + lift, z * 0.6 + 0.08), (s * 0.27, 0.08 + lift, z), 0.1, 0.09, "skin")
+        c.ball((s * 0.27, 0.06 + lift, z + 0.07), (0.12, 0.07, 0.17), "dark", "hard")
+    c.ball((0, 0.86, 0), np.array((0.43, 0.42, 0.4)) * big, "skin")
+    c.ball((0, 1.12, -0.06), np.array((0.32, 0.25, 0.3)) * big, "skin")
+    for x, y, z, r in ((0.02, 0.8, 0.36, 0.17), (-0.25, 0.98, 0.27, 0.11), (0.27, 0.94, 0.25, 0.12), (-0.36, 0.76, 0.05, 0.12), (0.37, 0.74, -0.04, 0.13),
+                       (0.12, 1.1, -0.32, 0.14), (-0.16, 0.86, -0.36, 0.15), (0.16, 1.16, 0.2, 0.08), (-0.1, 0.62, 0.32, 0.08)):
+        c.ball(np.array((x, y - 0.86, z)) * big + (0, 0.86, 0), r * (1.0 if act not in (WIND, STRIKE) else 1.25), "gas", "hard")
+    both(lambda s: c.limb((s * 0.12, 1.28 * big, 0.1), (s * 0.3 * big, 0.6, 0.36 * big), 0.03, 0.02, "vein"))
+    head = (0, 1.3 + (big - 1) * 0.7, 0.12 + (-0.1 if act == PAIN else 0))
+    c.ball(head, (0.14, 0.13, 0.15), "skin")
+    both(lambda s: c.ball((s * 0.06, head[1] + 0.03, head[2] + 0.12), 0.032, "gas", "hard"))
+    c.ball((0, head[1] - 0.06, head[2] + 0.12), (0.07, 0.03 if act < STEPS else 0.06, 0.05), "dark", "paint")
+    reach = {WIND: (0.62, 1.42, 0.05), STRIKE: (0.72, 1.5, 0.1), PAIN: (0.62, 0.7, 0.3)}.get(act, (0.52, 0.66, 0.2))
+    for s in (-1, 1):
+        swing = s * sin(k * pi / 2) * 0.1 if act < STEPS else 0
+        elbow = (s * 0.56, (1.0 + reach[1]) / 2 - 0.05, 0.05)
+        c.limb((s * 0.34 * big, 1.1, 0), elbow, 0.08, 0.06, "skin")
+        c.limb(elbow, (s * reach[0], reach[1], reach[2] - swing), 0.06, 0.05, "skin")
+        c.ball((s * reach[0], reach[1], reach[2] - swing), 0.06, "bone", "hard")
+    return c
+
+
+MONSTERS = {
+    "burster": (burster, (64, 62), "back"),  # figure, picture size, the way it falls
     "moth": (moth, (72, 52), "over"),
     "warden": (warden, (136, 136), "back"),
     "crawler": (crawler, (52, 42), "over"), "shooter": (shooter, (60, 68), "back"),
@@ -334,7 +366,7 @@ def dying(name, n):
     if MONSTERS[name][2] == "over":
         r = turn("z", [20, 75, 130, 170, 178][n])
         return r, np.array([0, [0.12, 0.42, 0.62, 0.6, 0.58][n], 0])
-    thick = {"warden": 0.85, "brute": 0.4, "shooter": 0.2, "hunter": 0.22}[name]
+    thick = {"warden": 0.85, "brute": 0.4, "shooter": 0.2, "hunter": 0.22, "burster": 0.4}[name]
     return turn("x", -over), np.array([0, thick * sin(np.radians(over)), 0.1 * sin(np.radians(over))])
 
 

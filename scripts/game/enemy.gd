@@ -96,7 +96,9 @@ func hit(damage: float, _delay := 0.0) -> void:
 	flash_white(0.5)
 	if hp <= 0.0:
 		_set_state(DYING)
-		if hp < -full * float(def.get("tough", 0.4)):
+		if def.has("power"):  # goes off, whoever did it
+			_battle.go_off(self)
+		if def.has("power") or hp < -full * float(def.get("tough", 0.4)):
 			_set_state(DEAD)
 			burst = true
 			visible = false
@@ -115,6 +117,9 @@ func lie_dead(at: Vector3) -> void:
 	position = at
 	hp = 0.0
 	_set_state(DEAD)
+	if def.has("power"):
+		burst = true
+		visible = false
 
 
 ## Hurt by another monster: turns on it, unless it is of the same kind.
@@ -329,6 +334,9 @@ func _rest_on_floor(dt: float) -> void:
 func _strike(to: Vector2, far: float) -> void:
 	if def.has("bolt"):
 		_battle.enemy_fires(self)
+		return
+	if def.has("power"):
+		hit(9999.0)
 		return
 	_push += to.normalized() * float(def.get("lunge", 0.0))
 	if far < float(def["reach"]) + 0.35 and absf(prey().y - position.y) < 1.5 and _sees():

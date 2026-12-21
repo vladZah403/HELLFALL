@@ -37,6 +37,7 @@ var time := 0.0
 var finished := false
 var skill := 1
 var boss: Boss = null
+var waves: Waves = null  # only in the arena
 var slow_for := 0.0  # the moment the warden falls
 var reached := {}  # the run as it was at the checkpoint of this level
 
@@ -45,6 +46,7 @@ var _bolts: Array = []  # [Billboard, direction, speed, damage, age, who fired, 
 var _charges: Array = []  # [Billboard, velocity, age, weapon]
 var _effects: Array = []  # [Billboard, age, seconds per frame]
 var _waves: Array = []  # [middle, radius, speed, damage, until the next sparks]
+var _pops: Array = []  # bursters about to go off: [seconds, where, power, reach]
 var _later: Array = []  # blasts to come: [seconds, where]
 var free_aim := false  # the mouse aims up and down; otherwise a shot finds the height itself
 var _aimed := INF  # how far away the last shot found something
@@ -80,7 +82,11 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 			continue
 		var at := Vector3(float(t[1]), 0, float(t[2]))
 		at.y = level.floor_h[level.cell(at.x, at.z)]
-		if t[0] == "checkpoint":
+		if t[0] == "gate" or t[0] == "supply":
+			if not waves:
+				waves = Waves.new(self)
+			(waves.gates if t[0] == "gate" else waves.supplies).append(at)
+		elif t[0] == "checkpoint":
 			_marks.append([at, deg_to_rad(float(t[3]))])
 		elif t[0] == "canister":
 			canisters.append(Canister.new().place(at))
@@ -136,12 +142,14 @@ func _remember(mark: Array) -> void:
 	_marks.erase(mark)
 	reached = pack()
 	reached.merge({"at": mark[0], "angle": mark[1], "marks": _marks.duplicate(), "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets,
-			"seen": level.seen.duplicate(), "found": [], "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position])})
+			"seen": level.seen.duplicate(), "found": [], "sprung": [], "pressed": level.pressed.duplicate(), "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position])})
 	reached["hp"] = 100.0  # a new try begins in good health
 	reached["armor"] = maxf(player.armor, 50.0)
 	for i in level.movers.size():
 		if level.movers[i].found:
 			reached["found"].append(i)
+		if level.movers[i].trap != "" and level.movers[i].state != Level.Mover.REST:
+			reached["sprung"].append(i)
 	for i in enemies.size():
 		if not enemies[i].alive():
 			reached["dead"].append([i, enemies[i].position])
@@ -162,6 +170,12 @@ func _take_up(d: Dictionary) -> void:
 		arsenal.keys.append(k)
 	for i: int in d["found"]:
 		level.movers[i].found = true
+	for i: int in d.get("sprung", []):  # walls and gates that were open stay open
+		level.launch(level.movers[i])
+	for id: String in d.get("pressed", []):
+		level.press(id)
+	if not level.pressed.is_empty():
+		view.rebuild()
 	for e: Array in d["dead"]:
 		enemies[e[0]].lie_dead(e[1])
 	kills = d["dead"].size()
@@ -224,6 +238,13 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	for c: Canister in canisters.duplicate():
 		if c.tick(dt, view):
 			_blow_up(c)
+	for o: Array in _pops.duplicate():
+		o[0] -= dt
+		if o[0] <= 0.0:
+			_pops.erase(o)
+			_blast(o[1], o[2], o[3])
+	if waves:
+		waves.tick(dt)
 	_tick_pickups(dt)
 	_tick_effects(dt)
 	litter.tick(dt)
@@ -562,6 +583,17 @@ func enemy_died(e: Enemy) -> void:
 		fell_down(e)
 	if e.def["drop"] != "" and randf() < 0.6:
 		_put(e.def["drop"], e.position)
+
+
+## A burster dies: a moment later it takes along who stands near.
+func go_off(e: Enemy) -> void:
+	_pops.append([0.07, e.position + Vector3(0, e.height * 0.5, 0), float(e.def["power"]), float(e.def["blast_reach"])])
+
+
+func add_enemy(id: String, at: Vector3, degrees: float) -> Enemy:
+	enemies.append(Enemy.make(id, at, degrees, self))
+	_world.add_child(enemies[-1])
+	return enemies[-1]
 
 
 ## A body comes to rest, or flies to pieces.
