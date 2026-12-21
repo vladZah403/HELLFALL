@@ -11,6 +11,7 @@ const RED := Color("ff5a36")
 const DIM := Color("7f8b8e")
 const INK := Color("aab4b6")
 const PANEL := 40  # height in hud pixels
+const GUN_ROWS := 156  # of a weapon's picture, from the crosshair down
 const WIDTH := 316.0  # and the width its boxes need
 
 const PLATE := preload("res://assets/ui/panel.png")  # two pixels to one of the hud's
@@ -196,9 +197,10 @@ func _draw_gun(top: float) -> void:
 	var f := weapon.frame()
 	var w := gun.get_width() / weapon.frames()
 	var h := gun.get_height()
+	var above := maxi(0, h - GUN_ROWS)  # room for the flash, over the crosshair
 	var room := top - size.y / 2 - 3 * k  # from the crosshair down to the panel; the flash may reach over the crosshair
-	var zoom := maxf(1.0, roundf(room / h + (0.35 if size.x > size.y else 0.0)))  # rather a little cut off below than small
-	var at := Vector2(size.x / 2 - w * zoom / 2, maxf(size.y / 2 + 3 * k - 20 * zoom, top - h * zoom))
+	var zoom := maxf(1.0, roundf(room / (h - above) + (0.35 if size.x > size.y else 0.0)))  # rather a little cut off below than small
+	var at := Vector2(size.x / 2 - w * zoom / 2, maxf(size.y / 2 + 3 * k - 14 * zoom, top - (h - above) * zoom) - above * zoom)
 	var push := battle.arsenal.thrust()  # a blow: the gun comes up big and to the left
 	at -= Vector2(w * 0.4, h * 0.34) * push * zoom
 	zoom *= 1.0 + 0.34 * push
