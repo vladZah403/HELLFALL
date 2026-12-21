@@ -25,9 +25,8 @@ MATS = {"gun": GUN, "dark": "050506 0e1012 1a1d20 2a2e32 3e4449",
 FIRE = ["ffffff", "fff2a8", "ffc23c", "f07a18"]
 COLD = ["ffffff", "c8ffff", "4fdcec", "1a8aa8"]
 # name: size, where the muzzle is in the picture, the flash's colours, frames: (kick, flash size).
-# The guns and hands are drawn from 3D models by render_guns.gd, frame by frame as listed there.
+# The pistol is made by make_guns.py. The other guns and hands are drawn from 3D models by render_guns.gd, frame by frame as listed there.
 HELD = {
-    "pistol": ((180, 156), (90, 31), FIRE, [(0, 0), (1, 23), (1.6, 13), (0.6, 0)]),
     "shotgun": ((216, 156), (108, 29), FIRE, [(0, 0), (1.4, 36), (2.4, 22), (1.2, 0), (0.6, 0), (0.4, 0), (0.2, 0), (0.1, 0)]),
     "rifle": ((216, 156), (108, 36), FIRE, [(0, 0), (0.5, 21), (0.9, 15)]),
     "lance": ((216, 156), (108, 33), COLD, [(0, 0), (0.8, 33), (1.6, 21), (0.8, 0), (0.2, 0)]),
@@ -166,7 +165,7 @@ def main(names):
             sheet([frames[n, i] for i in range(len(HELD[n][3]))]).save(ROOT / f"weapons/{n}.png")
         for n, img in pool.map(thing, things):
             img.save(ROOT / f"sprites/{n}.png")
-    icons = [outline(Image.open(MODELS / f"{n}_icon.png").convert("RGBA")) for n in HELD]  # for the panel, by their numbers
+    icons = [outline(Image.open(MODELS / f"{n}_icon.png").convert("RGBA")) for n in ("pistol", *HELD)]  # for the panel, by their numbers
     (ROOT / "ui").mkdir(exist_ok=True)
     sheet(icons).save(ROOT / "ui/weapons.png")
     effects()

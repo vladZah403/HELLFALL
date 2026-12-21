@@ -155,12 +155,17 @@ func throw(by: Vector2) -> void:
 	_push += by
 
 
+## Not in the air any more.
+func _lies() -> bool:
+	return position.y - _battle.level.floor_h[_battle.level.cell(position.x, position.z)] < 0.02
+
+
 func tick(dt: float) -> void:
 	_t += dt
 	_rest -= dt
 	_eyes -= dt
 	_turn_no += 1
-	if state == DEAD and _push == Vector2.ZERO and _turn_no % 4 != 0:
+	if state == DEAD and _push == Vector2.ZERO and _turn_no % 4 != 0 and _lies():
 		return
 	if foe:
 		_foe_for -= dt

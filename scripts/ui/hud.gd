@@ -196,9 +196,9 @@ func _draw_gun(top: float) -> void:
 	var f := weapon.frame()
 	var w := gun.get_width() / weapon.frames()
 	var h := gun.get_height()
-	var room := top - size.y / 2 - 3 * k  # from the crosshair down to the panel
-	var zoom := maxf(1.0, roundf(room / h))
-	var at := Vector2(size.x / 2 - w * zoom / 2, maxf(size.y / 2 + 3 * k, top - h * zoom))
+	var room := top - size.y / 2 - 3 * k  # from the crosshair down to the panel; the flash may reach over the crosshair
+	var zoom := maxf(1.0, roundf(room / h + (0.35 if size.x > size.y else 0.0)))  # rather a little cut off below than small
+	var at := Vector2(size.x / 2 - w * zoom / 2, maxf(size.y / 2 + 3 * k - 20 * zoom, top - h * zoom))
 	var push := battle.arsenal.thrust()  # a blow: the gun comes up big and to the left
 	at -= Vector2(w * 0.4, h * 0.34) * push * zoom
 	zoom *= 1.0 + 0.34 * push

@@ -19,7 +19,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	seed(3)
+	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 3)
 	g = load("res://scenes/main.tscn").instantiate()
 	root.add_child(g)
 	await process_frame  # _ready has set the files by now
@@ -385,15 +385,20 @@ func _moths() -> void:
 	check(high > 1.0 and out == 0, "between that it stays up: %.1f m, never in a wall" % high)
 	# a step aside is enough
 	var hits := 0
+	var aside := 1.0
 	dives = 0
 	was = 0
 	for i in 60 * 25:
-		p.pos.x = clampf(p.pos.x, 19.0, 23.5)
-		p.pos.z = clampf(p.pos.z, 22.0, 40.0)
+		if e.state != Enemy.STRIKE:  # back to where there is room
+			p.pos = p.pos.move_toward(Vector3(21.5, p.pos.y, 30.5), DT * 4.0)
 		var to := Vector2(e.position.x - p.pos.x, e.position.z - p.pos.z)
 		p.angle = to.angle()
 		p.hp = 100.0
-		g.tick(DT, Vector2(1, 0) if e.state == Enemy.STRIKE else Vector2.ZERO, 0.0, false)
+		if e.state != Enemy.STRIKE:  # to the side where there is room, not into a corner
+			var right := Vector2(-sin(p.angle), cos(p.angle)) * 2.0
+			var room := func(by: Vector2) -> float: return b.level.slide(p.pos, by, Player.RADIUS, Player.TALL, 0.1).distance_to(p.pos)
+			aside = 1.0 if room.call(right) >= room.call(-right) else -1.0
+		g.tick(DT, Vector2(aside, 0) if e.state == Enemy.STRIKE else Vector2.ZERO, 0.0, false)
 		hits += 1 if p.hp < 100.0 else 0
 		if e.state == Enemy.STRIKE and was != Enemy.STRIKE:
 			dives += 1
@@ -401,8 +406,8 @@ func _moths() -> void:
 	check(dives >= 5 and hits * 3 < dives, "who steps aside is mostly missed: %d hits in %d dives" % [hits, dives])
 	e.hit(999.0)
 	run(1.5)
-	var floor_y := b.level.floor_h[b.level.cell(e.position.x, e.position.z)]
-	check(e.state == Enemy.DEAD and absf(e.position.y - floor_y) < 0.6, "shot down it lies on the floor")
+	var floor_y := b.level.ground(e.position, e.radius, e.height, Enemy.STEP)  # or on the edge of a crate
+	check(e.state == Enemy.DEAD and absf(e.position.y - floor_y) < 0.05, "shot down it lies on the floor")
 	visit(3, 44.5, 24.0, 0)  # over the slag, onto the ring above
 	e = add("moth", 59.0, 8.0, 180)
 	e.wake()
