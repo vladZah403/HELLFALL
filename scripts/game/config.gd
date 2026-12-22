@@ -26,6 +26,9 @@ extends RefCounted
 ##   `sun` there and the lightning (`storm`); how many lamps may throw shadows.
 ## music: which song of assets/own (tools/cut_sounds.py) plays in the fights of a level, by the level's music;
 ##   of a song: seconds of a phrase, it always starts with one; where it goes on after its end.
+## air: how loud the hum of a place (`bed`), the `wind` under the sky and a `liquid` beside the player are; how much
+##   of it is gone in a fight (`give_way`); every so many seconds a sound from so `far`; a room of `small` cubic metres
+##   has the first `echo` and `room`, one of `huge` the last (see AudioEffectReverb: wet, room_size).
 ## crosshair: in pixels of the hud.
 
 static var _all := {}

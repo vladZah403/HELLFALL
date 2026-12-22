@@ -74,6 +74,18 @@
 	"metal_1": {"phrase": 3.42857, "back": 27.42857},
 	"metal_2": {"phrase": 6.19355, "back": 0.0}
 },
+"air": {
+	"bed": 0.3,
+	"wind": 0.4,
+	"liquid": 0.7,
+	"give_way": 0.6,
+	"far": 32,
+	"every": [9, 24],
+	"small": 150,
+	"huge": 5000,
+	"room": [0.25, 0.8],
+	"echo": [0.05, 0.16]
+},
 "crosshair": {
 	"gap": 3,
 	"arm": 2,

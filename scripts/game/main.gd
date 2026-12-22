@@ -10,6 +10,7 @@ const ARENA := "arena"
 
 var battle: Battle
 var sounds := Sounds.new()
+var air := Air.new(sounds)
 var camera := Camera3D.new()
 var hud := Hud.new()
 var map := Automap.new()
@@ -59,7 +60,7 @@ func _ready() -> void:
 	camera.near = 0.05
 	camera.far = 120.0
 	_world.add_child(camera)
-	for c: Node in [hud, touch, map, menu, sounds, music]:
+	for c: Node in [hud, touch, map, menu, sounds, music, air]:
 		add_child(c)
 	menu.chosen.connect(_chosen)
 	menu.changed.connect(func(_id: String, _v: float) -> void:
@@ -110,12 +111,13 @@ func begin() -> void:
 	battle = Battle.new("res://data/levels/%s.json" % (ARENA if arena else LEVELS[level_no]), _world, sounds, int(menu.values["skill"]), carry)
 	camera.environment = battle.view.environment()
 	music.take(battle.level.music)
+	air.take(battle.level)
 	var p := battle.player
 	p.hurt.connect(func(n: int, from: Vector3) -> void:
 		hud.pain(n, from)
 		sounds.play("hurt"))
 	p.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))
-	p.stepped.connect(func() -> void: sounds.play("step"))
+	p.stepped.connect(func() -> void: sounds.play(air.step(p.pos)))
 	battle.said.connect(hud.say)
 	battle.struck.connect(hud.struck)
 	battle.remembered.connect(func() -> void:
@@ -307,6 +309,7 @@ func _process(dt: float) -> void:
 	touch.modulate.a = 0.0 if menu.visible else 1.0
 	battle.view.set_process(playing or menu.page in ["main", "skill", "options", "screen"])
 	music.follow(playing and battle.in_danger(), dt)
+	air.follow(playing and not map.visible, battle.player.pos, music.fight(), dt)
 	if not playing:
 		if not hud.visible:  # behind the main menu: a slow look round the hall
 			_idle += dt

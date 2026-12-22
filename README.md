@@ -54,7 +54,9 @@ target by itself.
   layer of its own, so no lamp shines through a wall. The game draws with Forward+;
   phones, browsers and a computer without Vulkan get the Compatibility renderer
 - Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`;
-  recordings of your own can take their place: `python tools/cut_sounds.py`
+  recordings of your own can take their place: `python tools/cut_sounds.py`.
+  Halls hum and echo, wind blows under the open sky, acid boils beside you, steps
+  sound like the floor; how loud: `data/config.json`, "air"
   (they stay in `assets/own`, outside the repository)
 - Weapons in hand: `python tools/make_guns.py shotgun` renders one from its
   sculpture with the camera of `data/config.json`; `look shotgun FILE.png` is a quick

@@ -163,4 +163,82 @@ save("thud", low(noise(0.13), 380 + 2600 * np.exp(-q * 90)) * np.exp(-q * 42) * 
 q = t(0.2)
 save("clang", (np.sin(2 * np.pi * 1730 * q) + 0.7 * np.sin(2 * np.pi * 2590 * q + 0.6) + 0.4 * np.sin(2 * np.pi * 4170 * q)) * np.exp(-q * 38) * 0.6
      + low(noise(0.2), 900 + 3000 * np.exp(-q * 90)) * np.exp(-q * 50) * 1.8 + sweep(0.2, 240, 90, 7) * np.exp(-q * 40) * 0.8, 0.5)
+# steps: "step" is stone, these are the other floors
+for i, k in enumerate((1.0, 0.93, 1.08), 1):
+    q = t(0.17)
+    save(f"step_metal_{i}", low(noise(0.17), 650) * np.exp(-q * 52) * 1.5
+         + sum(g * np.sin(2 * np.pi * f * k * q + f) for f, g in ((412, 0.3), (907, 0.2), (1466, 0.12), (2390, 0.05))) * np.exp(-q * 34), 0.3)
+    q = t(0.14)
+    grit = low(noise(0.14), 3200 * k) - low(noise(0.14), 600)
+    save(f"step_sand_{i}", grit * np.exp(-np.abs(q - 0.03) * 44) * (0.6 + 0.4 * low(noise(0.14), 90) * 6), 0.2)
+    q = t(0.13)
+    save(f"step_wood_{i}", sweep(0.13, 200 * k, 96 * k) * np.exp(-q * 34) + low(noise(0.13), 950) * np.exp(-q * 62) * 1.1, 0.3)
+    q = t(0.22)
+    save(f"step_wet_{i}", low(noise(0.22), 700 + 2100 * np.exp(-q * 24)) * np.exp(-np.abs(q - 0.03) * 26) * 1.4
+         + 0.35 * np.sin(2 * np.pi * np.cumsum(420 * k + 2600 * k * q) / SR) * np.exp(-np.abs(q - 0.1) * 46), 0.32)
+
+# far away, from time to time
+q = t(2.8)
+save("far_groan", sum(g * np.sin(2 * np.pi * np.cumsum(84 * m * (1 + 0.05 * np.sin(q * 1.9 + m) - 0.03 * q)) / SR) for m, g in ((1, 1.0), (1.58, 0.7), (2.37, 0.5), (3.11, 0.3), (4.63, 0.14)))
+     * (0.35 + low(np.abs(noise(2.8)), 9) * 1.3) * np.minimum(1, q / 0.5) * np.minimum(1, (2.8 - q) / 1.3), 0.6)
+q = t(1.6)
+save("far_clank", sum(g * np.sin(2 * np.pi * 296 * m * q) * np.exp(-q * d) for m, g, d in ((1, 0.8, 3.4), (2.76, 0.5, 5), (5.4, 0.25, 8), (8.93, 0.1, 13)))
+     + sweep(1.6, 130, 48, 9) * np.exp(-q * 9), 0.55)
+q = t(0.5)
+drop = lambda at, f: np.sin(2 * np.pi * np.cumsum(f * (1 + 7 * np.clip(q - at, 0, 0.06))) / SR) * (q > at) * np.exp(-(q - at) * 48)
+save("far_drip", drop(0.0, 980) + 0.4 * drop(0.21, 1240), 0.4)
+q = t(0.62)
+save("far_beeps", sum(np.sin(2 * np.pi * f * q) * np.exp(-((q - at) / 0.028) ** 2) for at, f in ((0.07, 1180), (0.21, 1180), (0.35, 1570))), 0.3)
+
+# the air of a place: loops without a seam. All noise is filtered in a circle, every tremble fits in a whole number of times
+LONG = 12
+q = t(LONG)
+
+
+def ring(lo, hi):
+    """Noise from lo to hi Hz, its end goes on at its start; of loudness 1."""
+    f = np.fft.rfftfreq(len(q), 1 / SR)
+    x = np.fft.irfft(np.fft.rfft(R.normal(0, 1, len(q))) * (f > 0) / (1 + (lo / np.maximum(f, 0.01)) ** 6) / (1 + (f / hi) ** 6), len(q))
+    return x / np.std(x)
+
+
+def hum(hz):
+    return np.sin(2 * np.pi * round(hz * LONG) / LONG * q)
+
+
+def many(count, sound, strong=3.0):
+    """Strewn over the loop, most of them faint."""
+    x = np.zeros(len(q))
+    for _ in range(count):
+        one = sound() * R.random() ** strong
+        x[(R.integers(len(q)) + np.arange(len(one))) % len(q)] += one
+    return x
+
+
+def bubble(lo, hi, short, long):
+    s = R.uniform(short, long)
+    b = t(s)
+    return np.sin(2 * np.pi * np.cumsum(R.uniform(lo, hi) * (1 + 0.8 * b / s)) / SR) * np.sin(np.pi * b / s) ** 2
+
+
+def air(name, x, level=0.1):
+    """`level`: how loud it is on the whole, not at its peak."""
+    x = np.clip(x / np.std(x) * level, -0.98, 0.98)
+    with wave.open(str(OUT / f"air_{name}.wav"), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(SR)
+        f.writeframes((x * 32767).astype("<i2").tobytes())
+
+
+air("hall", ring(30, 95) * (1 + 0.25 * ring(0.1, 0.4)) + 0.5 * hum(49) + 0.3 * hum(98) + 0.1 * hum(147)
+    + 0.6 * ring(180, 620) * (0.5 + 0.5 * hum(23 / 12)) ** 2 + 0.07 * ring(1800, 4200))
+air("machines", 0.55 * hum(100) + 0.3 * hum(100.25) + 0.32 * hum(200) + 0.12 * hum(300) + 0.05 * hum(600)
+    + 0.45 * ring(40, 120) + 0.14 * ring(500, 1400) * (1 + 0.5 * ring(0.1, 0.5)))
+gust = [np.exp(0.7 * ring(0.08, 0.3)) for _ in range(3)]
+air("wind", 0.8 * ring(110, 300) * gust[0] + 0.55 * ring(300, 700) * gust[1] + 0.2 * ring(700, 1600) * gust[2] + 0.1 * ring(800, 900) * gust[1] * gust[2])
+air("fire", ring(35, 170) * (1 + 0.35 * ring(4, 12)) + 0.45 * ring(200, 800) * (1 + 0.5 * ring(5, 14))
+    + 2.6 * many(150, lambda: low(noise(0.02), 4200) * np.exp(-t(0.02) * R.uniform(200, 600)), 4))
+air("brew", 0.16 * ring(150, 500) + many(260, lambda: bubble(170, 600, 0.05, 0.13)))
+air("flow", 0.25 * ring(400, 2200) * (1 + 0.45 * ring(0.5, 2)) + 0.8 * many(170, lambda: bubble(480, 1300, 0.03, 0.07)))
 print(sorted(p.name for p in OUT.glob("*.wav")))

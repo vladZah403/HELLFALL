@@ -31,7 +31,7 @@ func _initialize() -> void:
 	g.playing = false  # only the steps below move the game
 	var parts := [
 		[_canisters, _weapons, _cards_and_secrets, _trap],
-		[_blows, _end, _menu, _touch, _switches, _campaign, _launcher, _aim, _map],
+		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_ambush, _moths, _boss, _bursters, _plateau, _arena, _records],
 	]
@@ -743,6 +743,36 @@ func _menu() -> void:
 	var same := range(1, 12).filter(func(i: int) -> bool: return takes[i] == takes[i - 1]).size()
 	check(same == (0 if g.sounds._takes["pistol"].size() > 1 else 11), "never the same take of a shot twice in a row")
 	check(m.playing and m.stream.get_sync_stream(0).loop_end > 1400000, "and plays in a loop")
+
+
+## Every floor has its step and every level its air; wind only under the sky, an echo only between walls.
+func _air() -> void:
+	var a: Air = g.air
+	for i: int in g.LEVELS.size() + 1:
+		g.arena = i == g.LEVELS.size()
+		g.level_no = mini(i, g.LEVELS.size() - 1)
+		g.begin()
+		var l: Level = g.battle.level
+		var steps := {}
+		for c in l.w * l.h:
+			if l.region[c] >= 0:
+				steps[a.step(Vector3(c % l.w + 0.5, l.floor_h[c], c / l.w + 0.5))] = true
+		for id: String in steps.keys() + Air.FAR[l.music]:
+			check(not g.sounds._take(id) == null, "%s: %s can be heard" % [l.title, id])
+		check(steps.size() > 1 and a._bed.stream != null and a._boil.stream != null, "%s has steps %s and its air" % [l.title, steps.keys()])
+	g.arena = false
+	visit(0, 20.0, 23.6, 0)
+	a.follow(true, p.pos, 0.0, 9.0)
+	check(a._bed.playing and a._boil.playing and not a._wind.playing and g.sounds.echo.wet > 0.1, "the hall hums and echoes, its acid boils")
+	var loud := a._bed.volume_db
+	a.follow(true, p.pos, 1.0, 9.0)
+	check(a._bed.volume_db < loud - 3.0, "and gives way to the music of a fight")
+	visit(2, 19.0, 38.0, 0)
+	a.follow(true, p.pos, 0.0, 9.0)
+	check(a._wind.playing and not a._bed.playing and g.sounds.echo.wet < 0.01, "wind under the sky, no echo")
+	a.follow(false, p.pos, 0.0, 9.0)
+	check(not a._wind.playing and not a._boil.playing, "a menu is quiet")
+	g.level_no = 0
 
 
 func _switches() -> void:
