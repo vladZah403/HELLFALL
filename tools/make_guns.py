@@ -330,14 +330,15 @@ PUMP = -0.343  # the middle of the shotgun's pump at rest
 GUNS = {
     "pistol": {
         "build": pistol,
-        "hands": [(right_hand, 0, {}, (0.72, -0.42, 0.55), 0)],
+        "hands": [(right_hand, 0, {}, (0.27, -0.6, 0.75), 0)],
         "muzzle": (0, 0.0086, -0.2522),
         "barrel": 0.3,
         "window": (0.0045, 0.026, -0.105),
         "throws": 2,  # the frame in which the case flies out, if it is not the first
         "butt": (0.02, -0.06, 0.1),
         "frames": [(0, 0, 0), (5.5, 0.002, 0.006), (9, 0.004, 0.045), (6.2, 0.003, 0.036), (3.6, 0.002, 0.016), (1.6, 0.001, 0), (0.5, 0, 0)],
-        "box": (0.58, 0.78),
+        "straight": True,  # a shot throws its muzzle straight up on the screen
+        "box": (0.52, 0.64),
     },
     "rifle": {
         "build": rifle,
@@ -382,16 +383,29 @@ def place(name):
 
 
 class Pose:
-    """How a shot moves the weapon and the hand on it: up about the butt, and back."""
+    """How a shot moves the weapon and the hand on it: up about the butt, a little aside, and back."""
 
-    def __init__(self, up, back, butt):
-        self.rot, self.butt, self.back = turn("x", up), np.array(butt, float), np.array((0, 0, back), float)
+    def __init__(self, up, back, butt, side=0.0):
+        self.rot, self.butt, self.back = turn("y", side) @ turn("x", up), np.array(butt, float), np.array((0, 0, back), float)
 
     def to(self, p):
         return self.rot @ (np.array(p, float) - self.butt) + self.butt + self.back
 
     def rest(self, p):
         return (p - self.butt - self.back) @ self.rot + self.butt
+
+
+def pose_of(name, i):
+    """How frame `i` holds the weapon. To go straight up on the screen the muzzle needs a turn, small as it is."""
+    g = GUNS[name]
+    up, back, _slide = g["frames"][i]
+    side = 0.0
+    if g.get("straight"):
+        aim, at = place(name)
+        rest = seen_at(g["muzzle"], aim, at)[0]
+        for _ in range(6):
+            side += (seen_at(Pose(up, back, g["butt"], side).to(g["muzzle"]), aim, at)[0] - rest) / 3
+    return Pose(up, back, g["butt"], side)
 
 
 def tile(job):
@@ -524,9 +538,9 @@ def smaller(shade, mat, glow, c, scale=SCALE):
 def sculpt(name, i):
     """The figure of one frame, where it is and what its flash lights."""
     g = GUNS[name]
-    up, back, slide = g["frames"][i]
+    slide = g["frames"][i][2]
     aim, at = place(name)
-    pose = Pose(up, back, g["butt"])
+    pose = pose_of(name, i)
     c = Clay(PAINT)
     g["build"](c, slide)
     arms = []
@@ -675,7 +689,7 @@ def main(names):
         frames = [done[n, i][0] for i in range(len(g["frames"]))]
         sheet([*frames, done[n, 1][1]]).save(OUT / f"{n}.png")  # the last one: what the flash lights up
         aim, at = place(n)
-        shot, out = (Pose(*g["frames"][i][:2], g["butt"]) for i in (1, g.get("throws", 1)))
+        shot, out = pose_of(n, 1), pose_of(n, g.get("throws", 1))
         spots = {"muzzle": g["muzzle"], "flash": shot.to(g["muzzle"]), "window": out.to(g["window"])}
         where[n] = {k: [round(float(v), 1) for v in seen_at(p, aim, at)] for k, p in spots.items()}
     points.write_text(json.dumps(where, indent="\t") + "\n", encoding="utf-8", newline="\n")
