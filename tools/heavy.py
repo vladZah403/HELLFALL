@@ -4,7 +4,7 @@ make_arms.py takes their shapes, their paint and where they stand from here; -z 
 import numpy as np
 
 STUFF = {  # colour, rough, metal, relief, how deep
-    "plate": ("7a8087", 0.5, 0, "steel", 0.7), "iron": ("33383e", 0.5, 0, "steel", 0.6), "enamel": ("7e120b", 0.3, 0, "steel", 0.3),
+    "plate": ("7a8087", 0.5, 0, "steel", 0.7), "iron": ("33383e", 0.5, 0, "steel", 0.6), "enamel": ("414a26", 0.3, 0, "steel", 0.3),
     "gilt": ("a5782c", 0.32, 0, "steel", 0.4), "grip": ("1a1b1e", 0.75, 0, "steel", 0.3), "cartridge": ("8c170e", 0.52, 0, "steel", 0.15),
 }
 PUMP = -0.318
@@ -55,7 +55,7 @@ def shotgun(c, slide):
         hull(c, (0, t - 0.002, p + z), (0.0312, 0.0252, 0.005), 0.0222, "plate", 0.0045)
     for x in (-1, 1):
         c.limb((x * 0.0245, t + 0.012, p + 0.05), (x * 0.0245, t + 0.012, p + 0.14), 0.0042, 0.0042, "plate", "hard")
-    # the receiver: one smooth body, red in the middle between gilt bands
+    # the receiver: one smooth body, olive in the middle between gilt bands
     hull(c, (0, 0.005, -0.095), (0.0345, 0.0475, 0.11), 0.021, "plate", 0.012)
     hull(c, (0, 0.005, -0.196), (0.0305, 0.0435, 0.018), 0.021, "iron", 0.01)
     hull(c, (0, 0.005, -0.095), (0.0368, 0.0498, 0.088), 0.0225, "enamel", 0.004)
