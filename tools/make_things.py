@@ -1,0 +1,433 @@
+"""Sculpts what lies on the floor and draws what flies and burns:
+python tools/make_things.py [name ... | look FILE]
+
+Things have PPM pixels to the metre and a second picture, NAME_n.png, for the lamps
+(see make_monsters.py). The effects are made of balls of fire and smoke, frame by
+frame; scripts/game/battle.gd knows how many frames and how many metres they have.
+"""
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from clay import BAYER, Clay, turn  # noqa: E402
+from make_art import noise, outline, rgb, rim, rng, sheet  # noqa: E402
+
+OUT = Path(__file__).resolve().parent.parent / "assets/sprites"
+PPM = 72
+
+PAINT = {
+    "gun": "08090b 191d21 2c3237 434c52 5f6a71 828f95 a9b5b8", "dark": "050506 0e1012 1a1d20 2a2e32 3e4449",
+    "steel": "1c2024 343c41 525d64 74828a 9aa8ad c2cfd1 e8f0ee", "brass": "2c1a06 5f3c0e 96661a c8942a f0c860",
+    "olive": "0b0f06 1f2912 38481f 566a2e 7a8f46 a3b56c", "red": "200606 4c100c 821f16 b8382a e0694a",
+    "yellow": "2e2004 5e420a 96700e c89a1c ecc244 fff0a0", "white": "23211f 55524c 8f8b82 c2beb2 ecebe2",
+    "wood": "140a06 301a0e 55301a 7c4c2a a06c40", "teal": "0c1618 1c3438 2f585e 4a838a 74b0b4 aadcdc",
+    "gold": "1c0c06 4a2410 8a4a18 c07a24 e8a83c ffdc80", "rubber": "070809 101214 1b1f22 292e32 3b4247",
+    "cyan": ("glow", "0f6f80 2fc0cc 9af6f6 f0ffff"), "amber": ("glow", "a05010 ffb02e ffe9a0"), "green": ("glow", "147a44 2fc878 a8ffca"),
+    "ruby": ("glow", "a01810 ff4a2a ffb090"), "sapphire": ("glow", "1848c0 4a90ff b8dcff"),
+    "plasma": ("glow", "0b5468 0b5468 0b5468 0b5468 1888a2 36c2d0 86eeee f0ffff"), "hot": ("glow", "7ceef2 c8ffff ffffff"),
+}
+
+
+# ---------- on the floor ----------
+
+def medkit(c, big):
+    k = 1.0 if big else 0.72
+    c.box((0, 0.18 * k, 0), (0.27 * k, 0.17 * k, 0.12), "white", edge=0.03)
+    c.box((0, 0.235 * k, 0), (0.274 * k, 0.008, 0.124), "dark", edge=0.003)  # where it opens
+    for s in (-1, 1):
+        c.box((s * 0.17 * k, 0.24 * k, 0.12), (0.025 * k, 0.034 * k, 0.012), "steel", edge=0.004)
+        for y in (0.045, 0.315):
+            c.ball((s * 0.235 * k, y * k, 0.112), 0.012, "steel", "hard")
+        c.limb((s * 0.085 * k, 0.345 * k, 0), (s * 0.07 * k, 0.405 * k, 0), 0.014, 0.014, "dark", "hard")
+    c.limb((-0.07 * k, 0.405 * k, 0), (0.07 * k, 0.405 * k, 0), 0.017, 0.017, "rubber", "hard")
+    c.box((0, 0.155 * k, 0.12), (0.032 * k, 0.1 * k, 0.012), "green", edge=0.003)
+    c.box((0, 0.155 * k, 0.12), (0.1 * k, 0.032 * k, 0.012), "green", edge=0.003)
+
+
+def armor(c, plate):
+    c.box((0, 0.25, -0.02), (0.19, 0.23, 0.085), "rubber", edge=0.06)
+    for s in (-1, 1):
+        c.box((s * 0.092, 0.33, 0.055), (0.085, 0.105, 0.045), plate, edge=0.03, rot=turn("y", s * 12))
+        c.box((s * 0.125, 0.475, 0.0), (0.042, 0.06, 0.075), "dark", edge=0.018)
+        c.ball((s * 0.255, 0.43, 0), (0.082, 0.085, 0.1), plate, "hard")
+        c.box((s * 0.262, 0.372, 0), (0.075, 0.012, 0.096), "gun", edge=0.006, rot=turn("z", s * -10))
+        c.box((s * 0.205, 0.16, 0.0), (0.02, 0.09, 0.075), "dark", edge=0.01)
+        c.box((s * 0.215, 0.18, 0.05), (0.014, 0.022, 0.03), "steel", edge=0.004)
+    for i, (y, w) in enumerate(((0.185, 0.15), (0.12, 0.135), (0.058, 0.12))):  # the plates over the belly
+        c.box((0, y, 0.05), (w, 0.028, 0.045), plate, edge=0.014)
+    c.box((0, 0.335, 0.098), (0.034, 0.03, 0.012), "gun", edge=0.005)
+    c.box((0, 0.335, 0.108), (0.022, 0.018, 0.008), "cyan", edge=0.003)
+
+
+def shells(c):
+    for row, z in ((0, -0.045), (1, 0.05)):
+        for i in range(4):
+            x = -0.15 + i * 0.1 + (0.01 if row else 0)
+            top = 0.27 - row * 0.05
+            c.tube((x, 0.06, z), (x, top, z), 0.041, "red")
+            c.tube((x, top - 0.005, z), (x, top + 0.055, z), 0.044, "brass")
+            c.tube((x, top + 0.05, z), (x, top + 0.058, z), 0.017, "steel")
+    c.box((0, 0.065, 0.01), (0.235, 0.06, 0.12), "wood", edge=0.012)
+    for x in (-0.18, 0.18):
+        c.box((x, 0.065, 0.01), (0.02, 0.064, 0.124), "gun", edge=0.006)
+    c.box((0, 0.065, 0.13), (0.075, 0.03, 0.006), "yellow", edge=0.002)
+
+
+def bullets(c):
+    c.box((0, 0.12, 0), (0.2, 0.115, 0.1), "olive", edge=0.018)
+    c.box((0, 0.232, -0.045), (0.206, 0.016, 0.06), "olive", edge=0.008)
+    c.box((0, 0.205, 0.0), (0.204, 0.008, 0.104), "dark", edge=0.003)
+    c.box((0, 0.115, 0.1), (0.13, 0.03, 0.006), "yellow", edge=0.002)
+    for i in range(5):
+        c.box((-0.09 + i * 0.045, 0.115, 0.107), (0.008, 0.017, 0.004), "dark", edge=0.001)
+    for s in (-1, 1):
+        c.box((s * 0.178, 0.15, 0.1), (0.016, 0.05, 0.012), "steel", edge=0.004)
+    for i in range(7):  # the belt hangs out over the edge
+        x, y = -0.15 + i * 0.05, 0.262 + 0.018 * np.sin(i * 1.4)
+        c.limb((x, y - 0.03, 0.04), (x, y + 0.05, 0.03), 0.0175, 0.016, "brass", "hard")
+        c.limb((x, y + 0.05, 0.03), (x, y + 0.092, 0.027), 0.0135, 0.004, "steel", "hard")
+
+
+def cells(c):
+    c.tube((0, 0.05, 0), (0, 0.38, 0), 0.082, "plasma")
+    c.limb((-0.028, 0.1, 0.082), (0.02, 0.17, 0.082), 0.008, 0.012, "hot", "paint")
+    c.limb((0.02, 0.17, 0.082), (-0.018, 0.25, 0.082), 0.012, 0.012, "hot", "paint")
+    c.limb((-0.018, 0.25, 0.082), (0.014, 0.34, 0.082), 0.012, 0.007, "hot", "paint")
+    for y, h, r in ((0.0, 0.065, 0.112), (0.065, 0.018, 0.098), (0.35, 0.018, 0.098), (0.368, 0.052, 0.112)):
+        c.tube((0, y, 0), (0, y + h, 0), r, "gun" if r > 0.1 else "steel")
+    for a in (25, 155):
+        x, z = np.cos(np.radians(a)) * 0.092, np.sin(np.radians(a)) * 0.092
+        c.limb((x, 0.06, z), (x, 0.36, z), 0.013, 0.013, "steel", "hard")
+    c.tube((0, 0.42, 0), (0, 0.45, 0), 0.05, "brass")
+    c.box((0, 0.03, 0.11), (0.05, 0.016, 0.008), "yellow", edge=0.002)
+
+
+def key(c, light):
+    c.box((0, 0.3, 0), (0.135, 0.2, 0.022), "gun", edge=0.018)
+    c.box((0, 0.3, 0.014), (0.115, 0.178, 0.014), "dark", edge=0.01)
+    c.box((0, 0.385, 0.026), (0.09, 0.066, 0.01), light, edge=0.006)
+    c.box((0, 0.265, 0.026), (0.095, 0.012, 0.008), light, edge=0.003)
+    c.box((-0.055, 0.185, 0.026), (0.035, 0.035, 0.008), "brass", edge=0.004)
+    for y in (0.17, 0.2):
+        c.box((0.045, y, 0.026), (0.042, 0.007, 0.006), "steel", edge=0.002)
+    c.tube((0, 0.47, -0.01), (0, 0.47, 0.03), 0.02, "steel")
+
+
+def charge(c, lit):
+    """One charge of the launcher in the air."""
+    c.tube((0, 0.06, 0), (0, 0.2, 0), 0.072, "olive")
+    c.ball((0, 0.21, 0), (0.068, 0.055, 0.068), "yellow", "hard")
+    c.tube((0, 0.13, 0), (0, 0.15, 0), 0.075, "yellow")
+    c.tube((0, 0.045, 0), (0, 0.085, 0), 0.08, "brass")
+    c.tube((0, 0.19, 0), (0, 0.202, 0), 0.08, "gun")
+    c.ball((0, 0.262, 0), 0.03, "amber" if lit else "red", "hard")
+
+
+def grenades(c):
+    for i, x in enumerate((-0.16, 0.0, 0.16)):
+        z = -0.02 if i != 1 else 0.02
+        c.tube((x, 0.08, z), (x, 0.27, z), 0.062, "olive")
+        c.tube((x, 0.2, z), (x, 0.222, z), 0.0655, "yellow")
+        c.ball((x, 0.28, z), (0.06, 0.05, 0.06), "yellow", "hard")
+        c.tube((x, 0.262, z), (x, 0.274, z), 0.068, "gun")
+        c.ball((x, 0.335, z), 0.022, "red", "hard")
+    c.box((0, 0.07, 0.01), (0.255, 0.068, 0.105), "wood", edge=0.012)
+    for x in (-0.2, 0.2):
+        c.box((x, 0.07, 0.01), (0.02, 0.072, 0.109), "gun", edge=0.006)
+    c.box((0, 0.07, 0.115), (0.09, 0.03, 0.006), "dark", edge=0.002)
+
+
+def canister(c, bright):
+    """The energy cell that blows up: lightning in glass between steel caps."""
+    c.tube((0, 0.15, 0), (0, 0.84, 0), 0.2, "hot" if bright else "plasma")
+    way = [(-0.05, 0.2), (0.055, 0.31), (-0.045, 0.43), (0.06, 0.56), (-0.03, 0.67), (0.03, 0.8)]
+    for m, n in zip(way, way[1:]):
+        c.limb((m[0], m[1], 0.2), (n[0], n[1], 0.2), 0.017, 0.017, "cyan" if bright else "hot", "paint")
+    for a in (22, 158, 270):
+        x, z = np.cos(np.radians(a)) * 0.222, np.sin(np.radians(a)) * 0.222
+        c.limb((x, 0.14, z), (x, 0.86, z), 0.024, 0.024, "gun", "hard")
+    # the foot with yellow marks, the cap with a valve
+    for y0, y1, r, m in ((0.0, 0.045, 0.285, "steel"), (0.04, 0.15, 0.262, "yellow"), (0.145, 0.185, 0.275, "gun"),
+                         (0.82, 0.86, 0.275, "gun"), (0.855, 0.945, 0.255, "gun"), (0.94, 0.975, 0.235, "steel")):
+        c.tube((0, y0, 0), (0, y1, 0), r, m)
+    for i in range(7):
+        a = np.radians(-10 + i * 33)
+        c.box((np.cos(a) * 0.262, 0.095, np.sin(a) * 0.262), (0.034, 0.08, 0.034), "dark", "paint", edge=0, rot=turn("y", 90 - np.degrees(a)) @ turn("z", 32))
+    c.tube((0, 0.97, 0), (0, 1.01, 0), 0.06, "brass")
+    c.limb((-0.085, 1.025, 0), (0.085, 1.025, 0), 0.018, 0.018, "red", "hard")
+    c.box((0, 0.9, 0.252), (0.062, 0.034, 0.012), "yellow", edge=0.004)
+    c.limb((0, 0.922, 0.266), (0, 0.9, 0.266), 0.009, 0.007, "dark", "paint")
+    c.ball((0, 0.88, 0.266), 0.009, "dark", "paint")
+
+
+THINGS = {  # the canvas in pixels, then the frames: what to build with which word
+    "medkit_small": ((48, 36), [(medkit, False)]), "medkit": ((54, 42), [(medkit, True)]), "armor": ((60, 51), [(armor, "teal")]),
+    "armor_big": ((60, 51), [(armor, "gold")]), "shells": ((48, 36), [(shells,)]), "bullets": ((44, 38), [(bullets,)]), "cells": ((30, 42), [(cells,)]),
+    "grenades": ((48, 36), [(grenades,)]), "key_red": ((36, 45), [(key, "ruby")]), "key_blue": ((36, 45), [(key, "sapphire")]),
+    "charge": ((24, 28), [(charge, True), (charge, False)]), "canister": ((50, 86), [(canister, False), (canister, True)]),
+}
+
+
+def thing(name):
+    (w, h), frames = THINGS[name]
+    done = []
+    for f, *word in frames:
+        c = Clay(PAINT)
+        f(c, *word)
+        up = name in ("charge", "canister")
+        img = c.stand(w, h, PPM, 25.0 if name == "charge" else 0.0 if up else 18.0, foot=3, pitch=8 if name == "canister" else 16, grain=0.03, lit=True)
+        done.append((outline(img), rim(c.relief, img)))
+    return name, sheet([d[0] for d in done]), sheet([d[1].convert("RGBA") for d in done]).convert("RGB")
+
+
+# ---------- fire, smoke, blood ----------
+
+HEAT = np.array([rgb(h) for h in ("fffbe4", "ffeb96", "ffc84a", "ff9a24", "ee6212", "bc3a0c", "7c2410", "4c1c14", "33201c", "262022", "1c1a1e")], float)
+
+
+def boil(size, balls, seed):
+    """Balls of fire, the farthest first: (x, y, radius, how cold 0..1, how torn 0..1)."""
+    y, x = np.mgrid[0:size, 0:size] - size / 2 + 0.5
+    f = 0.55 * noise(seed, 8, size) + 0.45 * noise(seed + 1, 16, size)
+    fine = noise(seed + 2, 32, size)
+    dither = np.tile(BAYER, (size // 4 + 1, size // 4 + 1))[:size, :size]
+    out = np.zeros((size, size, 4), "uint8")
+    for bx, by, r, cold, torn in balls:
+        dx, dy = (x - bx) / r, (y - by) / r
+        d = np.hypot(dx, dy) + (f - 0.5) * 0.55
+        light = 0.24 * (dx * 0.5 + dy * 0.8)  # the smoke is darker below
+        v = cold + 0.34 * np.clip(d, 0, 1) ** 1.5 + (f - 0.5) * 0.3 + light * np.clip(cold * 1.6, 0, 1)
+        on = (d < 1) & (fine * 0.75 + (1 - np.clip(d, 0, 1)) * 0.45 > torn)
+        out[on, :3] = HEAT[np.clip((v * len(HEAT) + dither).astype(int), 0, len(HEAT) - 1)][on]
+        out[on, 3] = 255
+    return Image.fromarray(out)
+
+
+def explosion():
+    size, frames = 128, []
+    r = rng(5)
+    lumps = [(r.uniform(0, 2 * np.pi), r.uniform(0.3, 1.0), r.uniform(0.7, 1.2), r.uniform(-0.12, 0.12)) for _ in range(15)]
+    for t in range(10):
+        k = t / 9
+        spread, big = 44 * (1 - (1 - k) ** 2.4), 13 + 13 * min(1, k * 2.2) - 5 * k
+        cold, torn = [-0.05, 0.0, 0.08, 0.18, 0.3, 0.43, 0.56, 0.68, 0.78, 0.86][t], [0, 0, 0, 0.05, 0.16, 0.3, 0.44, 0.56, 0.68, 0.8][t]
+        balls = [(np.cos(a) * spread * far * 0.86, np.sin(a) * spread * far * 0.8 - 7 * k * k * 1.6, big * s, cold + own + 0.1 * far, torn) for a, far, s, own in lumps]
+        balls.sort(key=lambda b: -b[3])
+        balls.append((0, -6 * k, (15 + 16 * min(1, k * 2.5)) * (1 - 0.3 * k), cold - 0.08, torn))
+        img = boil(size, balls, 300 + t)
+        d = ImageDraw.Draw(img)
+        if t < 6:  # sparks fly ahead
+            for i in range(16):
+                a, far = i * 0.393 + 0.2 * np.sin(i * 7), (18 + 48 * (1 - (1 - t / 6) ** 2)) * (0.75 + 0.25 * np.sin(i * 5.3))
+                x, y = size / 2 + np.cos(a) * far, size / 2 + np.sin(a) * far * 0.95
+                back = 7 if t < 3 else 3
+                d.line([x, y, x - np.cos(a) * back, y - np.sin(a) * back], fill=tuple(int(v) for v in HEAT[1 + t // 2]) + (255,), width=2 if t < 4 else 1)
+        frames.append(img)
+    return sheet(frames)
+
+
+def fireball():
+    """What the warden throws."""
+    return sheet([boil(48, [(4 * s, 3, 15, 0.42, 0.3), (-5, -4 * s, 13, 0.3, 0.1), (3, 4 * s, 12, 0.2, 0), (0, 0, 10.5, -0.02, 0)], 330 + i) for i, s in enumerate((1, -1))])
+
+
+def star(size, rays, seed, colors, heart, wide=3.0):
+    """Rays of light from the middle: [(angle, from, to)], a round heart."""
+    y, x = np.mgrid[0:size, 0:size] - size / 2 + 0.5
+    v = np.hypot(x, y) / max(heart, 0.1)
+    for a, near, far in rays:
+        along, off = x * np.cos(a) + y * np.sin(a), np.abs(-x * np.sin(a) + y * np.cos(a))
+        k = np.clip((along - near) / max(far - near, 0.1), 0, 1)
+        v = np.minimum(v, np.where((along > near) & (along < far), off / (wide * (1 - k) + 0.4) * 0.9 + 0.25 * k, 9))
+    out = np.zeros((size, size, 4), "uint8")
+    out[..., :3] = np.array([rgb(h) for h in colors])[np.clip((v * len(colors)).astype(int), 0, len(colors) - 1)]
+    out[..., 3] = np.where(v < 1, 255, 0)
+    return Image.fromarray(out)
+
+
+def puff():
+    """A bullet meets a wall: a star of sparks, then bits that fly on."""
+    r, hot = rng(12), ["fffbe4", "ffe27a", "ffb02e", "e8601a"]
+    way = [(r.uniform(0, 2 * np.pi), r.uniform(0.6, 1.0)) for _ in range(9)]
+    size = 32
+    return sheet([star(size, [(a, f * near, f * far) for a, f in way], 0, hot, heart, wide) for near, far, heart, wide in
+                  ((0, 9, 5.0, 3.0), (2, 14, 4.2, 2.6), (7, 15.5, 2.2, 1.8), (11, 16, 0.3, 1.2), (13.5, 16, 0.2, 0.8))])
+
+
+def spark():
+    """A charge meets a wall or a body: the same in cold colours, with a ring."""
+    r, cold = rng(31), ["ffffff", "c8ffff", "5ce6e6", "18808f"]
+    size, frames = 40, []
+    way = [(r.uniform(0, 2 * np.pi), r.uniform(0.6, 1.0)) for _ in range(8)]
+    for near, far, heart, wide, ring in ((0, 10, 7.5, 3.4, 0), (3, 16, 6.0, 2.8, 10), (9, 19, 3.0, 2.0, 14), (14, 19.5, 0.3, 1.3, 17), (17, 19.5, 0.2, 0.9, 0)):
+        img = star(size, [(a, f * near, f * far) for a, f in way], 0, cold, heart, wide)
+        if ring:
+            ImageDraw.Draw(img).ellipse([size / 2 - ring, size / 2 - ring * 0.9, size / 2 + ring, size / 2 + ring * 0.9], outline=(47, 192, 204, 255), width=2 if ring < 13 else 1)
+        frames.append(img)
+    return sheet(frames)
+
+
+def bolt():
+    """What the suits shoot: a ball of cold light with a wild rim."""
+    frames = []
+    for i in range(2):
+        r = rng(41 + i)
+        rays = [(k * 0.9 + i * 0.45, 6, r.uniform(15, 22)) for k in range(7)]
+        frames.append(star(48, rays, 0, ["ffffff", "ffffff", "c8ffff", "5ce6e6", "2fb4c2", "18808f"], 14 + i, 5.0))
+    return sheet(frames)
+
+
+def blood():
+    """Drops burst out of the wound, stretch and fall."""
+    r, size, red = rng(61), 48, [tuple(int(v) for v in rgb(h)) + (255,) for h in ("c0281c", "9a1a12", "74100c", "520a08", "380607")]
+    drops = [(r.uniform(-1, 1), r.uniform(-1.1, 0.5), r.uniform(1.4, 3.6), int(r.integers(0, 4))) for _ in range(34)]
+    frames = []
+    for t, (far, big, left) in enumerate(((0.36, 1.25, 34), (0.66, 1.1, 34), (0.86, 0.9, 30), (1.0, 0.7, 22), (1.1, 0.5, 12))):
+        img = Image.new("RGBA", (size, size))
+        d = ImageDraw.Draw(img)
+        if t < 3:
+            for i in range(7 - t * 2):
+                a, q = r.uniform(0, 6.3), r.uniform(0, 5 + t * 2)
+                x, y, s = size / 2 + np.cos(a) * q, size / 2 + np.sin(a) * q, (6.5 - t * 1.6) * r.uniform(0.6, 1)
+                d.ellipse([x - s, y - s, x + s, y + s], fill=red[1 + i % 3])
+        for vx, vy, s, shade in drops[:left]:
+            x, y = size / 2 + vx * far * 21, size / 2 + vy * far * 19 + 11 * (t / 4) ** 2
+            s *= big
+            tail = (vx * 3.0 * (1 - t / 5), (vy + t * 0.35) * 3.0)
+            d.line([x, y, x - tail[0], y - tail[1]], fill=red[shade + 1], width=max(1, round(s * 0.8)))
+            d.ellipse([x - s / 2, y - s / 2, x + s / 2, y + s / 2], fill=red[shade])
+        frames.append(img)
+    return sheet(frames)
+
+
+# ---------- what stays behind ----------
+
+RED = ["8a120e", "74100c", "5c0c0a", "460807", "340506"]
+
+
+def blot(size, radius, seed, colors, rough=0.35, waves=(3, 5, 8, 13), hole=0.0):
+    """A ragged spot: colours from the middle out."""
+    y, x = np.mgrid[0:size, 0:size] - size / 2 + 0.5
+    a, d, r = np.arctan2(y, x), np.hypot(x, y), rng(seed)
+    edge = sum(r.uniform(0.3, 1) * np.sin(a * k + r.uniform(0, 6.3)) / k ** 0.6 for k in waves)
+    reach = np.maximum(radius * (1 + rough * edge / 3), 0.1)
+    n = noise(seed, 8, size) * 0.6 + noise(seed + 1, 16, size) * 0.4
+    k = np.clip(((d / reach + (n - 0.5) * 0.5) * len(colors)).astype(int), 0, len(colors) - 1)
+    out = np.zeros((size, size, 4), "uint8")
+    out[..., :3] = np.array([rgb(c) for c in colors])[k]
+    out[..., 3] = np.where((d < reach) & (n + d / radius * 0.3 > hole), 255, 0)
+    return Image.fromarray(out)
+
+
+def splat(seed):
+    """Blood that hit a wall: a blot, rays that end in drops, fine spray."""
+    img, r = blot(64, 12.5, seed, RED, 0.95), rng(seed + 90)
+    d = ImageDraw.Draw(img)
+    red = [tuple(int(v) for v in rgb(c)) + (255,) for c in RED]
+    for i in range(13):
+        a, near, far, s = r.uniform(0, 6.3), r.uniform(7, 12), r.uniform(15, 29), r.uniform(0.9, 2.3)
+        x, y = 32 + np.cos(a) * far, 32 + np.sin(a) * far
+        if i < 8:
+            d.line([32 + np.cos(a) * near, 32 + np.sin(a) * near, x, y], fill=red[2 + i % 2], width=1 if i % 3 else 2)
+        d.ellipse([x - s, y - s, x + s, y + s], fill=red[1 + i % 3])
+    for _ in range(26):
+        a, far = r.uniform(0, 6.3), r.uniform(13, 31)
+        x, y, s = 32 + np.cos(a) * far, 32 + np.sin(a) * far, int(r.integers(0, 2))
+        d.rectangle([x, y, x + s, y + s], fill=red[int(r.integers(1, 5))])
+    return img
+
+
+def hole(seed):
+    """A bullet hole: black, a bright torn edge, cracks, dust round it."""
+    img, r = blot(64, 7.5, seed, ["050405", "0a090a", "0f0d0e", "3a3634", "6b6460"], 0.7), rng(seed)
+    d = ImageDraw.Draw(img)
+    for i in range(5):
+        a, x, y = r.uniform(0, 6.3), 32.0, 32.0
+        for _k in range(int(r.integers(3, 6))):
+            a += r.uniform(-0.6, 0.6)
+            to = (x + np.cos(a) * 4, y + np.sin(a) * 4)
+            if np.hypot(to[0] - 32, to[1] - 32) > 6:
+                d.line([x, y, *to], fill=(12, 11, 12, 255))
+            x, y = to
+    return img
+
+
+def soot():
+    y, x = np.mgrid[0:64, 0:64] - 31.5
+    a, d = np.arctan2(y, x), np.hypot(x, y)
+    n = noise(63, 8, 64) * 0.6 + noise(64, 16, 64) * 0.4
+    rays = 0.5 + 0.5 * np.sin(a * 11 + 3 * np.sin(a * 3))
+    v = 1.18 - d / (23 + 8 * rays * n) + (n - 0.5) * 0.6
+    out = np.zeros((64, 64, 4), "uint8")
+    out[..., :3] = np.array((9, 8, 9)) + (n * 12)[..., None].astype(int)
+    out[..., 3] = np.round(np.clip(v * 1.3, 0, 1) * 5) / 5 * 205 * (d < 31)
+    return Image.fromarray(out)
+
+
+def shadow():
+    y, x = np.mgrid[0:64, 0:64] - 31.5
+    out = np.zeros((64, 64, 4), "uint8")
+    out[..., 3] = np.round(np.clip(1.25 - np.hypot(x, y) / 25, 0, 0.75) * 9) / 9 * 200
+    return Image.fromarray(out)
+
+
+def small(rows, colors):
+    """A tiny thing drawn by hand in the middle of its cell: a digit is a colour."""
+    img, x0, y0 = Image.new("RGBA", (64, 64)), 32 - len(rows[0]) // 2, 32 - len(rows) // 2
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                img.putpixel((x0 + x, y0 + y), tuple(int(v) for v in rgb(colors[int(ch)])) + (255,))
+    return img
+
+
+def litter():
+    """Marks and pieces, 16 cells of 64 pixels = 1 m; the order is that of scripts/world/litter.gd."""
+    meat, brass = ["2a0605", "5c0d0a", "8a1a14", "b83a2a", "d8705a"], ["4a320c", "8a601a", "c8942a", "f6d678"]
+    cells = [hole(41), hole(42), splat(51), splat(52), splat(53), blot(64, 27, 54, ["6a0d0a", "620c0a", "540a08", "440706", "340506"], 0.42, (2, 3, 5, 7)), soot(), shadow(),
+             small(["..12", ".122", "1231", "011."], brass), small([".555", "2555", "2355", "234.", "11.."], [*brass, "8a1c14", "c23a26"]),
+             small(["..111..", ".12321.", "1234321", "0123320", ".012210", "..000.."], meat), small([".110.", "12321", "13431", "01220", ".000."], meat),
+             small(["11....", "1221..", ".1221.", "..1221", "....11"], ["6a6050", "b8ad96", "e6dcc4"]), small([".1.", "121", ".1."], ["ff9020", "ff9020", "ffe88c"]),
+             small(["110.", ".121", "..10"], ["3a3a3c", "77787c", "a8aab0"]), small([".1", "12", "01"], ["520908", "8a120e", "b8281c"])]
+    out = Image.new("RGBA", (512, 128))
+    for i, c in enumerate(cells):
+        out.paste(c, (i % 8 * 64, i // 8 * 64))
+    return out
+
+
+EFFECTS = {"litter": litter, "explosion": explosion, "fireball": fireball, "puff": puff, "spark": spark, "bolt": bolt, "blood": blood}
+
+
+def look(path):
+    """All of it on one sheet, three times as large."""
+    out, x, y, low = Image.new("RGBA", (420, 560), (84, 82, 98, 255)), 2, 2, 0
+    pictures = [Image.open(OUT / f"{n}.png").convert("RGBA") for n in [*THINGS, "puff", "spark", "bolt", "blood", "fireball", "explosion"]]
+    marks = Image.open(OUT / "litter.png").convert("RGBA")
+    pictures[-1:-1] = [marks.crop((x, y, x + 256, y + 64)) for y in (0, 64) for x in (0, 256)]
+    pictures[-1:] = [pictures[-1].crop((i * 384, 0, min(pictures[-1].width, i * 384 + 384), 128)).resize((192, 64), 0) for i in range(4)]
+    for p in pictures:
+        if x + p.width > out.width:
+            x, y, low = 2, y + low + 2, 0
+        out.alpha_composite(p, (x, y))
+        x, low = x + p.width + 3, max(low, p.height)
+    out.resize((out.width * 3, out.height * 3), 0).convert("RGB").save(path)
+
+
+def main(names):
+    if names[:1] == ["look"]:
+        return look(names[1])
+    with ProcessPoolExecutor(8) as pool:
+        for name, img, relief in pool.map(thing, [n for n in THINGS if not names or n in names]):
+            img.save(OUT / f"{name}.png")
+            relief.save(OUT / f"{name}_n.png")
+    for name, f in EFFECTS.items():
+        if not names or name in names:
+            f().save(OUT / f"{name}.png")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

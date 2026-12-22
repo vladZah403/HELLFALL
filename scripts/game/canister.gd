@@ -9,7 +9,7 @@ var fuse := -1.0  # seconds to the blast once it is broken
 
 
 func place(at: Vector3) -> Canister:
-	setup("res://assets/sprites/canister.png", 2, 0.75).glowing(0.8)
+	setup("res://assets/sprites/canister.png", 2, Pickup.FINE).glowing(0.75)
 	radius = 0.28
 	height = 1.05
 	hp = 22.0

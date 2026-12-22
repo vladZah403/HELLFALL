@@ -10,6 +10,12 @@ extends RefCounted
 ##   recoil (for each weapon: pixels back along the barrel, seconds to return), the flash, the cartridge
 ##   case (pixels a second, right and up); change: seconds to lower a weapon, as long to raise the next.
 ##   How long the flash burns is the first of the weapon's `times` in data/weapons.json.
+## fight: what is hit is pale for so many seconds, so far on the way to white.
+## look: `rows` of the room's picture, `shapes` built round the level, `extras` in the air; `exposure`; `fog` for each
+##   metre and how much of the lamps' light hangs in it; `bloom`; `contrast`, `colour` and `vignette` of the finished
+##   picture; how strong the shine round a lamp (`halo`), a cone of light (`beam`) and `smoke` are; the size of the
+##   weapon, how dark it can get at least and how much of the room's colour it loses; `lamps`, `flashes`, the light
+##   that is everywhere (`faint`, `night`); how many lamps may throw shadows.
 ## music: which song of assets/own (tools/cut_sounds.py) plays in the fights of a level, by the level's music;
 ##   of a song: seconds of a phrase, it always starts with one; where it goes on after its end.
 ## crosshair: in pixels of the hud.

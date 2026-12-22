@@ -18,8 +18,8 @@
 	"turn": 21,
 	"distance": 1.569,
 	"own": {"pistol": {"muzzle": [0.5348, 0.67], "focal": 288, "turn": 0.36, "distance": 0.716}},
-	"flash": {"size": {"flash": 84, "flash_big": 118, "flash_small": 64}, "ahead": 9},
-	"recoil": {"pistol": [4, 0.1], "shotgun": [18, 0.08], "rifle": [8, 0.08]},
+	"flash": {"size": {"flash": 84, "flash_big": 118, "flash_small": 64, "flash_volt": 112}, "ahead": 9},
+	"recoil": {"pistol": [4, 0.1], "shotgun": [18, 0.08], "rifle": [8, 0.08], "lance": [13, 0.08], "launcher": [22, 0.08]},
 	"change": 0.15,
 	"case": {"size": {"case_short": 18, "case": 26, "shell": 40}, "frames": 10, "speed": [250, -330], "scatter": 0.18, "fall": 1050, "spin": 26, "seconds": 0.8}
 },

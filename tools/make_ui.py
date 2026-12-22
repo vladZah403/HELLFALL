@@ -1,7 +1,7 @@
 """Draws what the panel and the menu are made of: the soldier's face, the steel
 panel, the name of the game and the picture behind the menu.
     python tools/make_ui.py [face panel logo splash]
-The weapon icons are taken by render_guns.gd and finished by make_weapons.py.
+The weapon icons are made by make_guns.py.
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor

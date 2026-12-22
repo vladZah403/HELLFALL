@@ -15,12 +15,14 @@ uniform vec3 faint = vec3(0.1); // the light that is everywhere
 uniform float glow = 0.0; // bright pixels shine by themselves
 uniform float white = 0.0; // a hit: so far on the way to white, as the eye sees it; the outline stays dark
 
+uniform vec3 shift = vec3(0.0); // it is seen beside its place
+
 varying float edge; // this pixel belongs to the outline
 
 void vertex() {
 	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right, 0.0), vec4(0.0, 1.0, 0.0, 0.0),
-			vec4(cross(right, vec3(0.0, 1.0, 0.0)), 0.0), MODEL_MATRIX[3]);
+			vec4(cross(right, vec3(0.0, 1.0, 0.0)), 0.0), MODEL_MATRIX[3] + vec4(shift, 0.0));
 	UV = vec2((UV.x + frame) / frames, (UV.y + row) / rows);
 }
 

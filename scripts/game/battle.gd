@@ -15,6 +15,7 @@ const HURTS := [0.6, 1.0, 1.15]  # how much of a blow the player feels
 const HEAD := 1.5  # a shot into the head, only with the mouse
 const BUTT := 40.0  # damage of a blow with the gun
 const BUTT_REACH := 1.35
+const FRAMES := {"explosion": 10, "puff": 5, "spark": 5, "blood": 5}  # of the short films, see tools/make_things.py
 const LOB := 15.0  # how fast a charge leaves the launcher
 const FALL := 14.0
 const FUSE := 1.7  # seconds until it blows up by itself
@@ -45,7 +46,7 @@ var reached := {}  # the run as it was at the checkpoint of this level
 
 var _world: Node
 var _bolts: Array = []  # [Billboard, direction, speed, damage, age, who fired, its picture]
-var _charges: Array = []  # [Billboard, velocity, age, weapon]
+var _charges: Array = []  # [Billboard, velocity, age, weapon, from there to the barrel]
 var _effects: Array = []  # [Billboard, age, seconds per frame]
 var _waves: Array = []  # [middle, radius, speed, damage, until the next sparks]
 var _pops: Array = []  # bursters about to go off: [seconds, where, power, reach]
@@ -449,7 +450,7 @@ func _bash() -> void:
 	best.hit(BUTT if best is Enemy else BUTT * 0.25)
 	if best is Enemy:
 		(best as Enemy).stagger(f * 10.0)
-		_effect("blood", 4, at, 0.9, 0.06, 0.0)
+		_effect("blood", at, 0.95, 0.05, 0.0)
 		_bleed(at, Vector3(f.x, 0, f.y), 3)
 		struck.emit("hit" if (best as Enemy).alive() else "kill")
 
@@ -473,7 +474,7 @@ func _after_shot(w: Weapon) -> void:
 func _shoot(w: Weapon) -> void:
 	arsenal.spend()
 	sounds.play(w.id)
-	view.muzzle_flash(w.light)
+	view.muzzle_flash(w.light, w.glare)
 	player.jolt(w.jolt)
 	player.vel -= player.forward() * w.kick
 	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.state == Enemy.SLEEP):
@@ -527,24 +528,27 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 			continue
 		t.hit(w.roll_damage() * (HEAD if head else 1.0))
 		if t is Enemy:
-			_effect("blood", 4, at, 0.9, 0.06, 0.0)
+			_effect("blood", at, 0.95, 0.05, 0.0)
 			if w.pellets == 1 or randf() < 0.4:
 				_bleed(at, dir, 1)
 			struck.emit("kill" if not (t as Enemy).alive() else ("head" if head else "hit"))
 			if head:
 				noise("crack", at, 0.4)
 		else:
-			_effect("puff", 4, at, 0.8, 0.055)
+			_effect("puff", at, 0.5, 0.04)
 	if smoke and not w.pierce:
 		var stop := from + dir * (float(met[0][0]) if not met.is_empty() else end)
 		smoke.streak(_barrel(w, 1.2), stop, 3.5 if w.pellets == 1 else 2.0, Color(2.6, 1.5, 0.5) if w.pellets == 1 else Color(1.3, 0.8, 0.35))
-	if w.pierce:
+	if w.pierce and smoke:
+		smoke.lightning(_barrel(w, 0.9), from + dir * end)
+		view.flash(from + dir * (end - 0.3), 6.0, Color(0.3, 0.9, 1.0), 0.2)
+	elif w.pierce:
 		for i in mini(16, int(end / 1.1)):
-			_effect("spark", 4, from + dir * (1.4 + i * 1.1), 0.5, 0.045 + i * 0.002)
+			_effect("spark", from + dir * (1.4 + i * 1.1), 0.35, 0.04 + i * 0.002)
 	if not wall.is_empty() and (met.is_empty() or w.pierce):
 		if level.is_sky(wall):
 			return
-		_effect("spark" if w.pierce else "puff", 4, wall["pos"] + wall["normal"] * 0.06, 0.8, 0.055)
+		_effect("spark" if w.pierce else "puff", wall["pos"] + wall["normal"] * 0.06, 0.8 if w.pierce else 0.5, 0.04)
 		litter.mark(Litter.SOOT if w.pierce else Litter.HOLE + randi() % 2, wall["pos"], wall["normal"], 0.5 if w.pierce else 0.42)
 		if randf() < 0.5:
 			litter.toss(Litter.SCRAP if randf() < 0.6 else Litter.EMBER, wall["pos"] + wall["normal"] * 0.05,
@@ -586,10 +590,10 @@ func _lob(w: Weapon, from: Vector3, f: Vector2) -> void:
 		v = Vector3(f.x * LOB, up, f.y * LOB)
 	var ahead := Vector3(f.x, 0, f.y)
 	var out := level.ray(from, ahead, 0.5)
-	var b := Billboard.new().setup("res://assets/sprites/charge.png", 2, 32.0 / 48.0, true).glowing(0.8)
+	var b := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE, true).glowing(0.8)
 	b.position = from + ahead * maxf(0.0, float(out.get("t", 0.5)) - 0.08) - Vector3(0, 0.1, 0)
 	_world.add_child(b)
-	_charges.append([b, v, 0.0, w])
+	_charges.append([b, v, 0.0, w, _barrel(w, 1.0) - b.position])
 
 
 func _tick_charges(dt: float) -> void:
@@ -618,6 +622,7 @@ func _tick_charges(dt: float) -> void:
 			s.position.y = maxf(s.position.y, level.floor_h[here] + 0.04)  # a lift comes up under it
 		c[1] = v
 		s.show_frame(0 if fmod(c[2], 0.2) < 0.12 else 1)
+		s.moved(c[4] * maxf(0.0, 1.0 - float(c[2]) / 0.3))  # it is seen to come out of the barrel
 		view.shine_on(s, s.position)
 		var boom: bool = c[2] > FUSE
 		for t in _targets():
@@ -664,7 +669,7 @@ func fell_down(e: Enemy) -> void:
 		return
 	var mid := e.position + Vector3(0, e.height * 0.55, 0)
 	noise("gib", mid, 0.6)
-	_effect("blood", 4, mid, 2.2, 0.06, 0.0)
+	_effect("blood", mid, 2.1, 0.06, 0.0)
 	litter.burst([Litter.MEAT, Litter.MEAT2, Litter.BONE], 7 + int(e.radius * 10), mid, 4.0, 14.0)
 	litter.burst([Litter.DROP], 12, mid, 4.5, 2.0)
 	for i in 5:
@@ -675,13 +680,13 @@ func enemy_fires(e: Enemy) -> void:
 	var to := e.foe.chest() if e.foe else player.pos + Vector3(0, 1.0, 0)
 	var from := e.position + Vector3(0, e.height * 0.7, 0)
 	var dir := (to - from).normalized()
-	bolt(e, from + dir * 0.5, dir, float(e.def["bolt"]), float(e.def["damage"]), "bolt", 0.75)
+	bolt(e, from + dir * 0.5, dir, float(e.def["bolt"]), float(e.def["damage"]), "bolt", 0.7)
 	view.flash(from, 4.0, Color(0.3, 0.9, 1.0), 0.18)
 	noise("bolt", from, 0.7)
 
 
-func bolt(e: Enemy, from: Vector3, dir: Vector3, speed: float, damage: float, picture: String, zoom: float) -> void:
-	var b := Billboard.new().setup("res://assets/sprites/%s.png" % picture, 2, zoom, true).glowing(1.0)
+func bolt(e: Enemy, from: Vector3, dir: Vector3, speed: float, damage: float, picture: String, wide: float) -> void:
+	var b := Billboard.new().setup("res://assets/sprites/%s.png" % picture, 2, 1.0, true).as_wide(wide).glowing(1.0)
 	b.position = from
 	_world.add_child(b)
 	_bolts.append([b, dir, speed, damage, 0.0, e, picture])
@@ -718,7 +723,7 @@ func _tick_bolts(dt: float) -> void:
 		elif gone:
 			if not wall.is_empty():
 				litter.mark(Litter.SOOT, wall["pos"], wall["normal"], 0.7)
-			_effect("spark", 4, s.position - dir * 0.1, 0.9, 0.05)
+			_effect("spark", s.position - dir * 0.1, 0.8, 0.045)
 			_bolts.erase(b)
 			s.queue_free()
 
@@ -747,7 +752,7 @@ func _tick_waves(dt: float) -> void:
 			for i in n:
 				var at := low + Vector3.RIGHT.rotated(Vector3.UP, (i + randf() * 0.6) * TAU / n) * float(w[1])
 				if level.sees(low, at):
-					_effect("explosion", 6, at, 0.42, 0.04)
+					_effect("explosion", at, 1.05, 0.026)
 		var d := Vector2(player.pos.x - mid.x, player.pos.z - mid.z).length()
 		if w[3] > 0.0 and player.alive and d > was - 0.35 and d < float(w[1]) + 0.35 and absf(player.pos.y - mid.y) < 0.5 \
 				and level.sees(low, player.pos + Vector3(0, 0.3, 0)):
@@ -789,7 +794,7 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 	litter.stain(Litter.SOOT, mid, minf(reach, 4.0) * 0.6)
 	litter.burst([Litter.EMBER], 9, mid, 5.0, 0.8, 1.0, 1.0)
 	litter.burst([Litter.SCRAP], 6, mid, 5.0, 5.0)
-	_effect("explosion", 6, mid, 1.5, 0.075)
+	_effect("explosion", mid, 3.8, 0.05)
 	if smoke:
 		smoke.roll(mid, minf(reach, 4.0))
 	view.flash(mid, 9.0, Color(1.9, 1.05, 0.45), 0.5)
@@ -812,8 +817,9 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 		player.vel += Vector2(player.pos.x - mid.x, player.pos.z - mid.z).normalized() * 16.0 * k
 
 
-func _effect(id: String, frames: int, at: Vector3, zoom: float, each: float, glow := 1.0) -> void:
-	var b := Billboard.new().setup("res://assets/sprites/%s.png" % id, frames, zoom, true).glowing(glow)
+## A short film at a place, `wide` metres large, `each` seconds for a picture.
+func _effect(id: String, at: Vector3, wide: float, each: float, glow := 1.0) -> void:
+	var b := Billboard.new().setup("res://assets/sprites/%s.png" % id, FRAMES[id], 1.0, true).as_wide(wide).glowing(glow)
 	b.position = at
 	view.shine_on(b, at)
 	_world.add_child(b)
@@ -825,7 +831,7 @@ func _tick_effects(dt: float) -> void:
 		l[0] -= dt
 		if l[0] <= 0.0:
 			_later.erase(l)
-			_effect("explosion", 6, l[1], 1.3, 0.075)
+			_effect("explosion", l[1], 3.4, 0.05)
 			view.flash(l[1], 9.0, Color(1.9, 1.05, 0.45), 0.4)
 			noise("boom", l[1], 0.6)
 			shook.emit(0.5)

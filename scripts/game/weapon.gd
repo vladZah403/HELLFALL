@@ -23,6 +23,7 @@ var times: Array = []  # seconds each picture after the shot is shown
 var order: Array = []  # which pictures these are; empty: one after the other
 var flash := "flash"  # the picture of its flash
 var light := 0.7
+var glare: Array = [1.0, 0.62, 0.26]  # the colour of that light
 var kick := 0.0
 var noise := 20.0
 var jolt := 0.0  # how far the view jumps, radians

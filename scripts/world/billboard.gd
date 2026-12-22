@@ -30,6 +30,19 @@ func setup(path: String, frame_count := 1, zoom := 1.0, centred := false, rows :
 	return self
 
 
+## A picture `metres` wide, whatever its pixels.
+func as_wide(metres: float) -> Billboard:
+	var q := mesh as QuadMesh
+	q.size *= metres / q.size.x
+	extra_cull_margin = metres
+	return self
+
+
+## It is seen beside the place where it is.
+func moved(by: Vector3) -> void:
+	mat.set_shader_parameter("shift", by)
+
+
 func show_frame(i: int) -> void:
 	mat.set_shader_parameter("frame", float(clampi(i, 0, frames - 1)))
 

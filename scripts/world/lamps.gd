@@ -150,7 +150,7 @@ func tint(r: Level.Region) -> Color:
 	var c := Color(r.light.r / top, r.light.g / top, r.light.b / top)
 	if 1.0 - minf(c.r, minf(c.g, c.b)) < 0.16:
 		return GREY.get(level.music, GREY["dock"])
-	return Color(pow(c.r, 3.2), pow(c.g, 3.2), pow(c.b, 3.2))
+	return Color(pow(c.r, 2.5), pow(c.g, 2.5), pow(c.b, 2.5))
 
 
 ## The faint light that is everywhere in a region.

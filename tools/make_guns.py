@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from clay import BAYER, Clay, turn  # noqa: E402
-from make_art import outline, sheet  # noqa: E402
+from make_art import outline, rim, sheet  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets/weapons"
@@ -45,6 +45,8 @@ PAINT = {
     "skin": "3a1a12 5c2e1f 7e4631 9e6146 ba7d5d d29b78 e8bd9c", "nail": "7c4a3a a87460 cc9c86 ecc8b4",
     "seam": "080a05 10140b 191e12 232a18", "cloth": "0c0f08 191e12 282f1c 384228 4b5736 616e48", "cuff": "0d1009 1a2012 29311d 3a4529 4c5936",
     "cyan": ("glow", "0f6f80 2fc0cc 9af6f6 f0ffff"), "lime": ("glow", "3c8a10 8ae02c e4ffa0"),
+    "plasma": ("glow", "0b5468 0b5468 0b5468 0b5468 1888a2 36c2d0 86eeee f0ffff"), "hot": ("glow", "7ceef2 c8ffff ffffff"), "spent": "04181e 08303a 0e4a56 1a6a78 3a98a4", "scarlet": "2a0806 52120c 861f12 b5381e d9603a f09a70",
+    "yellow": "3e2a04 6e4c08 a87a10 d8a81e f4ce48 fff0a0", "bone": "2a2822 4a473e 6e6a5e 949080 b8b4a2 dcd8c8",
 }
 SUN = np.array((-0.5, 0.8, 0.42)) / np.linalg.norm((-0.5, 0.8, 0.42))
 
@@ -326,6 +328,140 @@ def shotgun(c, slide):
     c.limb((0, -0.028, -0.11), (0, -0.05, -0.116), 0.003, 0.0026, "steel", "hard")
 
 
+def lance(c, charge):
+    """It throws lightning: two prongs, behind them a coil with the light of the charge between its discs, a tank of
+    glass on the back of the receiver. `charge`: 0 ready, 1 the moment of the shot, 2 empty, 3 half full again."""
+    b = 0.016
+    light = ("plasma", "hot", "spent", "plasma")[charge]
+    for x in (-1, 1):  # the prongs bend towards each other; their ends are bright and worn
+        way = [(x * 0.0242, b, -0.326), (x * 0.0236, b, -0.386), (x * 0.0165, b, -0.436), (x * 0.0098, b, -0.4708)]
+        for i, (m, n) in enumerate(zip(way, way[1:])):
+            c.limb(m, n, 0.0086 - i * 0.0016, 0.007 - i * 0.0016, "steel", "hard")
+        c.ball(way[-1], 0.004, "shine", "hard")
+        c.tube((x * 0.0239, b, -0.352), (x * 0.0238, b, -0.36), 0.0112, "brass")
+        c.tube((x * 0.0238, b, -0.369), (x * 0.0237, b, -0.375), 0.0106, "brass")
+        c.tube((x * 0.0205, b, -0.408), (x * 0.0192, b, -0.4155), 0.0088, "dark")
+    if charge != 2:  # what jumps between them
+        spark = [(0, b, -0.33), (0.0035, b + 0.002, -0.356), (-0.0042, b - 0.001, -0.38), (0.003, b + 0.002, -0.402), (-0.002, b, -0.424), (0.001, b, -0.442)]
+        for i, (m, n) in enumerate(zip(spark, spark[1:])):
+            c.limb(m, n, 0.0066 - i * 0.0011, 0.0055 - i * 0.0011, light, "hard")
+    # the coil: discs with the light between them, three bars hold it together
+    c.tube((0, b, -0.338), (0, b, -0.258), 0.0236, light)
+    for i in range(3):
+        c.tube((0, b, -0.3115 + i * 0.0225), (0, b, -0.306 + i * 0.0225), 0.0282, "brass")
+    c.tube((0, b, -0.3395), (0, b, -0.3315), 0.0302, "steel")
+    for a in (168, 318):
+        x, y = np.cos(np.radians(a)) * 0.0272, np.sin(np.radians(a)) * 0.0272
+        c.limb((x, b + y, -0.334), (x, b + y, -0.256), 0.0032, 0.0032, "dark", "hard")
+    # the fore-end for the hand, the collar behind the coil
+    c.box((0, -0.0135, -0.302), (0.0165, 0.0125, 0.0465), "rubber", edge=0.006)
+    c.box((0, b - 0.002, -0.2515), (0.0268, 0.0312, 0.0098), "steel", edge=0.006)
+    for y in (-1, 1):
+        c.ball((-0.0262, b - 0.002 + y * 0.0196, -0.2515), 0.0036, "dark", "hard")
+    # the receiver: light plates on dark steel, a red one on its left side with the charge behind three slits
+    c.box((0, 0.012, -0.095), (0.0205, 0.0275, 0.148), "gun", edge=0.005)
+    for x in (-1, 1):
+        c.box((x * 0.0212, 0.0175, -0.1645), (0.0028, 0.0158, 0.0545), "scarlet", edge=0.0022)
+    for i in range(3):
+        c.box((-0.0236, 0.0185, -0.193 + i * 0.0205), (0.0014, 0.0092, 0.0056), "black", edge=0.0008)
+        c.box((-0.0243, 0.0185, -0.193 + i * 0.0205), (0.0012, 0.0074, 0.0034), light, edge=0.0006)
+    for z in (-0.2135, -0.1155):
+        for y in (0.0065, 0.0285):
+            c.ball((-0.0239, y, z), 0.0024, "steel", "hard")
+    c.box((-0.0212, 0.0175, -0.058), (0.0026, 0.0158, 0.0445), "bone", edge=0.002)
+    c.box((-0.0236, 0.0245, -0.06), (0.0012, 0.0024, 0.036), "scarlet", edge=0.0006)
+    for i in range(4):
+        c.box((-0.0236, 0.0105, -0.09 + i * 0.013), (0.0012, 0.0042, 0.0034), "dark", edge=0.0006)
+    # the tank on top: glass full of light in a cradle with three clamps, two pipes run from it to the coil
+    c.box((0, 0.0405, -0.128), (0.0125, 0.0042, 0.082), "dark", edge=0.002)
+    c.tube((0, 0.0555, -0.196), (0, 0.0555, -0.066), 0.0122, light)
+    c.limb((-0.0052, 0.0648, -0.19), (-0.0052, 0.0648, -0.072), 0.0015, 0.0015, "hot" if charge != 2 else "steel", "paint")
+    for z in (-0.2, -0.134, -0.068):
+        c.tube((0, 0.0555, z), (0, 0.0555, z + 0.0082), 0.0152, "steel")
+        c.box((0, 0.0455, z + 0.0041), (0.0145, 0.0072, 0.0041), "steel", edge=0.0012)
+    c.ball((0, 0.0555, -0.057), (0.0118, 0.0118, 0.0062), "brass", "hard")
+    for x in (-1, 1):
+        c.limb((x * 0.0072, 0.0545, -0.2), (x * 0.0142, 0.0435, -0.234), 0.0036, 0.0036, "brass", "hard")
+        c.limb((x * 0.0142, 0.0435, -0.234), (x * 0.0142, 0.0405, -0.252), 0.0036, 0.0036, "brass", "hard")
+    # a cable hangs along its left side
+    rope = [(-0.0215, -0.0085, -0.232), (-0.0335, -0.0185, -0.2), (-0.0355, -0.0225, -0.16), (-0.0325, -0.0195, -0.12), (-0.0215, -0.0095, -0.092)]
+    for m, n in zip(rope, rope[1:]):
+        c.limb(m, n, 0.0046, 0.0046, "rubber", "hard")
+    for z in (-0.232, -0.092):
+        c.tube((-0.026, -0.0095, z - 0.006), (-0.026, -0.0095, z + 0.006), 0.0078, "steel")
+    # its back with three lamps, the grip
+    c.box((0, 0.014, 0.0565), (0.0195, 0.0265, 0.005), "steel", edge=0.003)
+    for i, m in enumerate(("scarlet", "amber", "lime")):
+        c.ball((-0.0095 + i * 0.0095, 0.0425, 0.018), 0.0042, m, "hard")
+    c.box((0, 0.0385, 0.018), (0.0165, 0.0034, 0.0135), "dark", edge=0.0016)
+    ring = [(0, -0.013, -0.075), (0, -0.044, -0.073), (0, -0.05, -0.055), (0, -0.05, -0.031), (0, -0.045, -0.019)]
+    for m, n in zip(ring, ring[1:]):
+        c.limb(m, n, 0.0036, 0.0036, "dark", "hard")
+    c.box((0, -0.057, 0.003), (0.0132, 0.045, 0.0235), "rubber", edge=0.004, rot=turn("x", -15))
+
+
+def launcher(c, turned):
+    """Six charges in an olive drum behind a short wide barrel; `turned`: degrees of the drum, 60 to the next charge."""
+    b, m = 0.0175, np.array((0, -0.0195, -0.158))  # the height of the barrel, the middle of the drum
+    # the barrel: a steel ring at its mouth, holes to cool it, a yellow band
+    c.tube((0, b, -0.4708), (0, b, -0.4545), 0.0302, "steel", inner=0.0225)
+    c.tube((0, b, -0.4685), (0, b, -0.448), 0.0225, "black")
+    c.tube((0, b, -0.4555), (0, b, -0.226), 0.0268, "olive")
+    c.tube((0, b, -0.4385), (0, b, -0.4275), 0.0278, "yellow")
+    for z in (-0.4445, -0.4215, -0.2465):
+        c.tube((0, b, z), (0, b, z + 0.0052), 0.0288, "gun")
+    for i in range(3):
+        for a in (165, 128, 91):
+            x, y = np.cos(np.radians(a)) * 0.0268, np.sin(np.radians(a)) * 0.0268
+            z = -0.4 + i * 0.0155
+            c.limb((x, b + y, z - 0.002), (x, b + y, z + 0.002), 0.0044, 0.0044, "black", "paint")
+    c.box((0, b + 0.0305, -0.4365), (0.0042, 0.0062, 0.0085), "dark", edge=0.0014)  # the front sight
+    c.ball((0, b + 0.0385, -0.4325), 0.0034, "lime", "hard")
+    # the fore-end for the hand
+    c.box((0, -0.0165, -0.318), (0.0182, 0.0115, 0.0485), "rubber", edge=0.006)
+    for i in range(5):
+        c.box((-0.0178, -0.0155, -0.352 + i * 0.0165), (0.0014, 0.0085, 0.0038), "black", edge=0.0008)
+    # the drum turns about its own axis; the bottoms of the charges look back
+    for z0, z1, r, mat in ((-0.0585, 0.0535, 0.0498, "olive"), (-0.0635, -0.0545, 0.0522, "gun"), (0.0445, 0.0525, 0.0522, "gun")):
+        c.tube(m + (0, 0, z0), m + (0, 0, z1), r, mat)
+    for i in range(6):
+        a = np.radians(90 + turned + i * 60)
+        x, y = np.cos(a), np.sin(a)
+        q = m + (x * 0.0312, y * 0.0312, 0)
+        c.tube(q + (0, 0, 0.05), q + (0, 0, 0.0565), 0.0158, "brass")
+        c.tube(q + (0, 0, 0.056), q + (0, 0, 0.0585), 0.0092, "scarlet")
+        c.tube(q + (0, 0, 0.058), q + (0, 0, 0.0602), 0.0036, "shine")
+        a += np.radians(30)  # a groove between two charges
+        x, y = np.cos(a) * 0.0528, np.sin(a) * 0.0528
+        c.limb(m + (x, y, -0.034), m + (x, y, 0.026), 0.0088, 0.0088, "black", "paint")
+        c.ball(m + (np.cos(a) * 0.0425, np.sin(a) * 0.0425, 0.0525), 0.0026, "steel", "hard")
+    c.tube(m + (0, 0, 0.05), m + (0, 0, 0.066), 0.0088, "steel")
+    # the bridge over the drum with the rail and the sight
+    c.box((0, 0.0425, -0.156), (0.0102, 0.0062, 0.0905), "gun", edge=0.0024)
+    for x in (-1, 1):
+        c.box((x * 0.0092, 0.0482, -0.156), (0.0011, 0.0011, 0.088), "shine", edge=0.0005)
+    for i in range(9):
+        c.box((0, 0.0498, -0.231 + i * 0.0158), (0.0086, 0.0022, 0.0046), "steel", edge=0.0008)
+    c.box((-0.0112, 0.0425, -0.2), (0.0012, 0.0034, 0.026), "yellow", edge=0.0006)
+    c.box((0, 0.0565, -0.083), (0.0125, 0.0068, 0.0088), "dark", edge=0.002)
+    for x in (-1, 1):
+        c.box((x * 0.0112, 0.0735, -0.083), (0.0022, 0.0152, 0.0052), "gun", edge=0.001)
+    c.box((0, 0.0895, -0.083), (0.0134, 0.0022, 0.0052), "gun", edge=0.001)
+    for i in range(3):  # marks for the distance
+        c.box((0, 0.0665 + i * 0.0075, -0.083), (0.0092 - i * 0.0022, 0.0009, 0.0012), "amber", edge=0.0004)
+    # the frame behind the drum: a narrow post above, the lock below, the stock
+    c.box((0, 0.0205, -0.0775), (0.0085, 0.0262, 0.0085), "gun", edge=0.0024)
+    c.box((0, -0.0265, -0.0525), (0.0175, 0.0292, 0.0335), "gun", edge=0.005)
+    c.box((-0.0178, -0.0225, -0.0525), (0.0014, 0.0068, 0.0205), "steel", edge=0.0008)
+    c.ball((-0.0188, -0.0225, -0.0405), 0.0042, "scarlet", "hard")
+    c.limb((0, -0.0165, -0.024), (0, -0.0325, 0.16), 0.0168, 0.0168, "steel", "hard")
+    c.limb((0, -0.0165, 0.0), (0, -0.0235, 0.074), 0.0205, 0.0205, "rubber", "hard")
+    ring = [(0, -0.052, -0.078), (0, -0.075, -0.075), (0, -0.081, -0.058), (0, -0.08, -0.034), (0, -0.07, -0.022)]
+    for p, n in zip(ring, ring[1:]):
+        c.limb(p, n, 0.0036, 0.0036, "dark", "hard")
+    c.box((0, -0.088, -0.012), (0.0132, 0.042, 0.0225), "rubber", edge=0.004, rot=turn("x", -15))
+
+
 PUMP = -0.343  # the middle of the shotgun's pump at rest
 GUNS = {
     "pistol": {
@@ -358,6 +494,27 @@ GUNS = {
         "window": (0.0128, 0.04, -0.148),
         "butt": (0, -0.02, 0.14),
         "frames": [(0, 0, 0), (0.8, 0.003, 0), (0.5, 0.001, 0.014), (1.1, 0.002, 0.038), (1.6, 0.003, 0.063), (1.8, 0.004, 0.079)],
+        "box": (0.6, 0.87),
+    },
+    "lance": {
+        "build": lance,
+        "hands": [(left_hand, -0.299, {"wide": 0.0165}, (-0.78, -0.5, 0.38), 0)],
+        "muzzle": (0, 0.016, -0.4708),
+        "barrel": 0.2208,
+        "window": (0, 0.055, -0.13),
+        "butt": (0, -0.02, 0.14),
+        "frames": [(0, 0, 0), (0.7, 0.003, 1), (0.4, 0.002, 1), (0.2, 0.001, 2), (0, 0, 3)],  # the last number: its charge
+        "glare": (120, 236, 255),
+        "box": (0.6, 0.87),
+    },
+    "launcher": {
+        "build": launcher,
+        "hands": [(left_hand, -0.317, {"wide": 0.0265}, (-0.78, -0.5, 0.38), 0)],
+        "muzzle": (0, 0.0175, -0.4708),
+        "barrel": 0.2448,
+        "window": (0, 0.02, -0.1),
+        "butt": (0, -0.02, 0.14),
+        "frames": [(0, 0, 0), (1.3, 0.004, 0), (0.9, 0.003, 14), (0.5, 0.002, 36), (0.1, 0.0005, 54)],  # how far the drum has turned
         "box": (0.6, 0.87),
     },
 }
@@ -454,7 +611,7 @@ def pictures(jobs, scale):
         for rows, cols in tiles:
             for to, piece in zip(whole, next(done)):
                 to[rows.start * scale:rows.stop * scale, cols.start * scale:cols.stop * scale] = piece
-        img, fire = smaller(*whole, Clay(PAINT), scale)
+        img, fire = smaller(*whole, Clay(PAINT), scale, np.array(GUNS[job[0]].get("glare", WARM), float))
         out[job] = outline(img), fire
     return out
 
@@ -514,7 +671,7 @@ def trace(c, view, pose, fire, scale, rows, cols, wanted=None, sketch=False):
     return shade.reshape(h, w), mat.reshape(h, w), glow.reshape(h, w)
 
 
-def smaller(shade, mat, glow, c, scale=SCALE):
+def smaller(shade, mat, glow, c, scale=SCALE, glare=WARM):
     """`scale` x `scale` rays to a pixel. No colours are mixed: a pixel takes the material most of its rays
     met, its shade falls on a step of that palette. Returns the picture and what the flash lights up on it."""
     h, w = H, W
@@ -536,7 +693,7 @@ def smaller(shade, mat, glow, c, scale=SCALE):
         out[on, 3] = 255
         warm = ramp[np.clip(np.floor((v + 0.1 * lit[on]) * len(ramp) + grain), 0, len(ramp) - 1).astype(int)]
         part = 0.2 * lit[on, None]
-        fire[on, :3] = warm * (1 - part) + WARM * part
+        fire[on, :3] = warm * (1 - part) + glare * part
         fire[on, 3] = np.array((0, 150, 215, 255))[lit[on].astype(int)]
     return Image.fromarray(out), Image.fromarray(fire)
 
@@ -584,9 +741,38 @@ def burst(size, radius, seed):
     return Image.fromarray(out)
 
 
+def volts(size, radius, seed):
+    """The flash of the lance: a white heart and lightning that jumps out of it."""
+    r = np.random.default_rng(seed)
+    out = Image.new("RGBA", (size, size))
+    d, mid = ImageDraw.Draw(out), size / 2
+    arcs = []
+    for k in range(7):
+        a, far = 2 * np.pi * (k + r.uniform(-0.3, 0.3)) / 7 + seed, radius * r.uniform(0.55, 1.1)
+        way = [(mid, mid)]
+        for i in range(1, 6):
+            q, b = far * i / 5, a + r.uniform(-0.34, 0.34)
+            way.append((mid + np.cos(b) * q, mid + np.sin(b) * q))
+        arcs.append(way)
+        if r.random() < 0.6:  # it forks
+            b = a + r.choice((-0.8, 0.8))
+            arcs.append([way[3], (way[3][0] + np.cos(b) * radius * 0.26, way[3][1] + np.sin(b) * radius * 0.26)])
+    for wide, color in ((7, "157a90"), (5, "35c8d4"), (3, "9af6f6"), (1, "ffffff")):
+        fill = tuple(int(color[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+        for way in arcs:
+            for i, (m, n) in enumerate(zip(way, way[1:])):
+                w = wide - i * 0.8 - (2 if len(way) == 2 else 0)
+                if w >= 1:
+                    d.line([m, n], fill=fill, width=round(w))
+        s = radius * 0.17 + wide * 0.9
+        d.ellipse([mid - s, mid - s, mid + s, mid + s], fill=fill)
+    return out
+
+
 def flashes():
     for k, (name, size) in enumerate(CONF["flash"]["size"].items()):
-        sheet([burst(size, size * 0.42, seed + 50 * k) for seed in (4, 11, 21, 30)]).save(OUT / f"{name}.png")
+        draw = volts if name == "flash_volt" else burst
+        sheet([draw(size, size * 0.42, seed + 50 * k) for seed in (4, 11, 21, 30)]).save(OUT / f"{name}.png")
 
 
 def cases():
@@ -647,17 +833,19 @@ def preview(name, path, i=0):
 
 
 # for the panel: which place in the row, pixels per metre, the middle and the lowest point of the weapon
-SIDES = {"pistol": (pistol, 0, 235, (0, -0.122, -0.12)), "shotgun": (shotgun, 1, 156, (0, -0.157, -0.084)), "rifle": (rifle, 2, 196, (0, -0.103, -0.23))}
+SIDES = {"pistol": (pistol, 0, 235, (0, -0.122, -0.12)), "shotgun": (shotgun, 1, 156, (0, -0.157, -0.084)), "rifle": (rifle, 2, 196, (0, -0.103, -0.23)),
+         "lance": (lance, 3, 206, (0, -0.103, -0.212)), "launcher": (launcher, 4, 186, (0, -0.134, -0.155))}
 
 
-def icon(name, size=(128, 40), part=1.0):
-    """From its right side, the barrel to the right."""
+def icon(name, size=(128, 40), part=1.0, lit=False):
+    """From its right side, the barrel to the right. `lit`: for the lamps of the level, with its second picture."""
     build, _place, scale, middle = SIDES[name]
     c = Clay(PAINT)
     build(c, 0)
     k = 6.0  # the kit's side view is made for things as large as a man
     c.parts = [((lambda f: lambda p: f(p / k) * k)(f), m, kind) for f, m, kind in c.parts]
-    return outline(c.stand(*size, scale * part / k, -90.0, (np.eye(3), -np.array(middle) * k), melt=0.013, pitch=4.0, grain=0.02))
+    img = c.stand(*size, scale * part / k, -90.0, (np.eye(3), -np.array(middle) * k), melt=0.013, pitch=4.0, grain=0.02, lit=lit)
+    return (outline(img), rim(c.relief, img)) if lit else outline(img)
 
 
 def icons():
@@ -666,8 +854,10 @@ def icons():
     for name, (_b, place_no, _s, _m) in SIDES.items():
         row.paste(icon(name), (place_no * 128, 0))
     row.save(path)
-    for name in ("shotgun", "rifle"):  # as they lie on the floor
-        icon(name, (64, 26), 0.49).save(ROOT / f"assets/sprites/gun_{name}.png")
+    for name in ("shotgun", "rifle", "lance", "launcher"):  # as they lie on the floor
+        img, relief = icon(name, (96, 40), 0.735, True)
+        img.save(ROOT / f"assets/sprites/gun_{name}.png")
+        relief.save(ROOT / f"assets/sprites/gun_{name}_n.png")
 
 
 def main(names):

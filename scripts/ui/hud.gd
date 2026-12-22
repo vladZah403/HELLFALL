@@ -11,7 +11,6 @@ const RED := Color("ff5a36")
 const DIM := Color("7f8b8e")
 const INK := Color("aab4b6")
 const PANEL := 40  # height in hud pixels
-const GUN_ROWS := 156  # of a weapon's picture, from the crosshair down
 const WIDTH := 316.0  # and the width its boxes need
 
 const PLATE := preload("res://assets/ui/panel.png")  # two pixels to one of the hud's
@@ -19,7 +18,7 @@ const PLATE_SIDE := preload("res://assets/ui/panel_side.png")
 const FACE := preload("res://assets/ui/face.png")
 const ICONS := preload("res://assets/ui/weapons.png")
 const FLASHES := {"flash_small": preload("res://assets/weapons/flash_small.png"), "flash": preload("res://assets/weapons/flash.png"),
-		"flash_big": preload("res://assets/weapons/flash_big.png")}  # four of each
+		"flash_big": preload("res://assets/weapons/flash_big.png"), "flash_volt": preload("res://assets/weapons/flash_volt.png")}  # four of each
 const CASES := {"case_short": preload("res://assets/weapons/case_short.png"), "case": preload("res://assets/weapons/case.png"),
 		"shell": preload("res://assets/weapons/shell.png")}  # once round
 const SHARP := preload("res://shaders/sharp.gdshader")
@@ -165,8 +164,6 @@ func _tick_shot(dt: float) -> void:
 		c[2] += float(own["spin"]) * dt
 		c[3] -= dt
 	_cases = _cases.filter(func(c: Array) -> bool: return c[3] > 0.0)
-	if not _points.has(w.id):
-		return
 	if w.passed(0.0):
 		_burst = (_burst + randi_range(1, 15)) % 16  # never the same twice running
 	if w.case != "" and w.passed(w.case_at):
@@ -183,7 +180,6 @@ func _draw() -> void:
 	if battle.finished:
 		_draw_results()
 		return
-	_draw_gun(top)
 	if player.alive:
 		var c := Vector2(size.x / 2, size.y / 2).floor()
 		_draw_cross(c)
@@ -265,15 +261,15 @@ func _picture(id: String) -> Texture2D:
 
 
 ## The light of the place falls on the weapon, `m` is what a shot adds.
-func _light(m := 0.0) -> Color:
+func _light(m: Color) -> Color:
 	var least := float(_look_of["weapon_least"])  # it can always be seen
-	return Color(clampf(_shine.r + m, least, 1.0), clampf(_shine.g + m * 0.85, least, 1.0), clampf(_shine.b + m * 0.6, least, 1.0))
+	return Color(clampf(_shine.r + m.r, least, 1.0), clampf(_shine.g + m.g, least, 1.0), clampf(_shine.b + m.b, least, 1.0))
 
 
 ## A weapon seen by the camera of data/config.json. The pictures are parts of a screen `rows` pixels high,
 ## counted from the crosshair, so the weapon has the same place in every wide window.
 func _draw_hands() -> void:
-	if not player or not player.alive or battle.finished or not _points.has(battle.arsenal.current.id):
+	if not player or not player.alive or battle.finished:
 		return
 	var w := battle.arsenal.current
 	var half := float(_gun["rows"]) / 2.0
@@ -311,29 +307,6 @@ func _draw_hands() -> void:
 	_hands.draw_texture_rect_region(_picture(w.id), where, Rect2(Vector2(f * whole.x, 0), whole), tint)
 	if f == 1:  # the last picture: the front of the barrel in the light of the flash, however dark the place is
 		_hands.draw_texture_rect_region(_picture(w.id), where, Rect2(Vector2(w.frames() * whole.x, 0), whole))
-
-
-## The weapons that still have their older pictures.
-func _draw_gun(top: float) -> void:
-	var weapon := battle.arsenal.current
-	if not player.alive or _points.has(weapon.id):
-		return
-	var gun := _picture(weapon.id)
-	var f := weapon.frame()
-	var w := gun.get_width() / weapon.frames()
-	var h := gun.get_height()
-	var above := maxi(0, h - GUN_ROWS)  # room for the flash, over the crosshair
-	var room := top - size.y / 2 - 3 * k  # from the crosshair down to the panel; the flash may reach over the crosshair
-	var zoom := maxf(1.0, roundf(room / (h - above) + (0.35 if size.x > size.y else 0.0)))  # rather a little cut off below than small
-	var at := Vector2(size.x / 2 - w * zoom / 2, maxf(size.y / 2 + 3 * k - 14 * zoom, top - (h - above) * zoom) - above * zoom)
-	var push := battle.arsenal.thrust()  # a blow: the gun comes up big and to the left
-	at -= Vector2(w * 0.4, h * 0.34) * push * zoom
-	zoom *= 1.0 + 0.34 * push
-	var lag := Vector2(_lag.x, maxf(_lag.y, 0.0))
-	at += (player.sway() + lag) * 1.5 * zoom + Vector2(0, battle.arsenal.lowered() * h * zoom + player.recoil * 180.0 * zoom)
-	var shown := minf(h, (top - at.y) / zoom)  # the part behind the panel is cut off
-	if shown > 0.0:
-		draw_texture_rect_region(gun, Rect2(at.round(), Vector2(w, shown) * zoom), Rect2(f * w, 0, w, shown), _light(battle.view.muzzle()))
 
 
 ## The mark for a level, S to D.

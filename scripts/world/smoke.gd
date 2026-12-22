@@ -3,8 +3,9 @@ extends Node3D
 ## What hangs in the air for a moment: smoke, dust and steam, and the streaks of the shots; a mesh for each.
 
 const PUFFS := 90
-const STREAKS := 24
+const STREAKS := 72
 const SPEED := 170.0  # metres a second of a shot, as far as it is seen
+const ARC := 0.16  # seconds a lightning stands in the air
 const GREY := Color(0.5, 0.5, 0.52)
 const SOOT := Color(0.2, 0.18, 0.18)
 const DUST := Color(0.44, 0.4, 0.36)
@@ -15,6 +16,7 @@ var _cloud: MultiMesh
 var _line: MultiMesh
 var _puffs: Array = []  # [where, metres a second, age, seconds, size at first, size at last, how thick, its light, which picture, turned by, turning]
 var _streaks: Array = []  # [from, direction, metres to go, metres gone, length, colour]
+var _arcs: Array = []  # [the points of a lightning, age, width]
 var _vents: Array = []  # [the prop, blows, seconds until that changes, seconds until the next puff]
 var _own := Config.of("look")
 
@@ -49,7 +51,7 @@ func _pile(most: int, shader: Shader) -> MultiMesh:
 
 
 func count() -> int:
-	return _puffs.size() + _streaks.size()
+	return _puffs.size() + _streaks.size() + _arcs.size()
 
 
 ## `tone`: its own colour; `shine`: light of its own while it is young, a fire under it.
@@ -67,6 +69,23 @@ func streak(from: Vector3, to: Vector3, long: float, color: Color) -> void:
 	if _streaks.size() >= STREAKS or way.length() < 1.5:
 		return
 	_streaks.append([from, way.normalized(), way.length(), randf() * 2.0, long, color])
+
+
+## A lightning from `from` to `to`: one thick line and two thin ones that part from it.
+func lightning(from: Vector3, to: Vector3) -> void:
+	var way := to - from
+	var n := clampi(int(way.length() / 1.3), 3, 16)
+	var side := way.cross(Vector3.UP).normalized()
+	var up := side.cross(way).normalized()
+	for k in 3:
+		var points: Array[Vector3] = [from]
+		var last := n if k == 0 else randi_range(2, n)
+		for i in range(1, last + 1):
+			var wide := (0.0 if i == n else (0.09 if k == 0 else 0.22)) * minf(1.0, i / 2.0)
+			points.append(from + way * i / n + side * randf_range(-wide, wide) + up * randf_range(-wide, wide))
+		_arcs.append([points, 0.0, 0.075 if k == 0 else 0.03])
+	while _arcs.size() > 6:
+		_arcs.pop_front()
 
 
 ## The cloud of a blast rolls out and rises.
@@ -104,7 +123,22 @@ func tick(dt: float) -> void:
 		var way: Vector3 = s[1] * maxf(0.05, head - tail)
 		_line.set_instance_transform(i, Transform3D(Basis(way, Vector3(0, 0.022, 0), Vector3.BACK), s[0] + s[1] * (head + tail) / 2.0))
 		_line.set_instance_color(i, s[5])
-	_line.visible_instance_count = _streaks.size()
+		_line.set_instance_custom_data(i, Color(0, 0, 0))
+	var n := _streaks.size()
+	for a: Array in _arcs:
+		a[1] += dt
+		var left := 1.0 - float(a[1]) / ARC
+		var points: Array[Vector3] = a[0]
+		for i in points.size() - 1:
+			if n >= STREAKS or left <= 0.0:
+				break
+			var way := points[i + 1] - points[i]
+			_line.set_instance_transform(n, Transform3D(Basis(way, Vector3(0, float(a[2]) * (0.4 + 0.6 * left), 0), Vector3.BACK), (points[i] + points[i + 1]) / 2.0))
+			_line.set_instance_color(n, Color(0.5, 2.6, 3.4) * left * randf_range(0.6, 1.2))
+			_line.set_instance_custom_data(n, Color(1, 0, 0))
+			n += 1
+	_arcs = _arcs.filter(func(a: Array) -> bool: return a[1] < ARC)
+	_line.visible_instance_count = n
 
 
 ## Steam comes in gusts: `on` seconds of it, then `off` without.

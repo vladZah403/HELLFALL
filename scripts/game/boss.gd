@@ -100,7 +100,7 @@ func _fan(shift: float) -> void:
 	var n := int(own["count"])
 	for i in n:
 		var d := dir.rotated(Vector3.UP, (i - (n - 1) / 2.0 + shift) * float(own["gap"]))
-		_battle.bolt(self, from + d * 0.9, d, float(own["speed"]), float(own["damage"]), "fireball", 1.0)
+		_battle.bolt(self, from + d * 0.9, d, float(own["speed"]), float(own["damage"]), "fireball", 0.85)
 	_battle.view.flash(from, 5.0, Color(0.9, 0.45, 0.16), 0.2)
 	_battle.noise("fire", position, 0.5)
 

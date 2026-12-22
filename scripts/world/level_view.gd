@@ -30,6 +30,7 @@ var _faint_image: Image
 var _faint: ImageTexture  # a texel for each region: the light that is everywhere in it
 var _flashes: Array = []  # [position, radius, colour, life, full life]
 var _muzzle := 0.0
+var _glare := Color.WHITE  # the colour of the shot
 
 
 func setup(l: Level) -> void:
@@ -120,8 +121,9 @@ func _process(dt: float) -> void:
 
 
 ## A shot lights everything near the player for a moment.
-func muzzle_flash(power: float) -> void:
+func muzzle_flash(power: float, color: Array) -> void:
 	_muzzle = maxf(_muzzle, power)
+	_glare = Color(color[0], color[1], color[2])
 
 
 func flash(at: Vector3, radius: float, color: Color, life: float) -> void:
@@ -142,8 +144,8 @@ func shine_on(s: Billboard, p: Vector3, least := 0.0) -> void:
 	s.lit(Color(c.r + least, c.g + least, c.b + least), layer_of(level.cell(p.x, p.z)) if r else 1)
 
 
-func muzzle() -> float:
-	return _muzzle
+func muzzle() -> Color:
+	return _glare * _muzzle
 
 
 func faint_map() -> Texture2D:
@@ -187,7 +189,7 @@ func _update_lights() -> void:
 	var eye := cam.position if cam else level.start
 	var all := _flashes + steady
 	if _muzzle > 0.0 and cam:
-		all.push_front([eye - cam.basis.z * 0.9 + cam.basis.x * 0.25 - cam.basis.y * 0.15, 11.0, Color(1.0, 0.62, 0.26), _muzzle, 1.0])
+		all.push_front([eye - cam.basis.z * 0.9 + cam.basis.x * 0.25 - cam.basis.y * 0.15, 11.0, _glare, _muzzle, 1.0])
 	lamps.tick(time, eye, all)
 	if glare:
 		glare.tick(_turn)

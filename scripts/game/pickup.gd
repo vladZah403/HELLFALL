@@ -2,6 +2,8 @@ class_name Pickup
 extends Billboard
 ## Something to walk over and take.
 
+const FINE := 32.0 / 72.0  # the pictures of the things have 72 pixels to the metre
+
 static var _all := {}
 
 var id := ""
@@ -15,7 +17,7 @@ static func make(which: String, at: Vector3) -> Pickup:
 	var p := Pickup.new()
 	p.id = which
 	p.data = _all[which]
-	p.setup("res://assets/sprites/%s.png" % which, 1, 32.0 / 48.0 * (1.25 if which.begins_with("gun_") else 1.0)).glowing(0.3)
+	p.setup("res://assets/sprites/%s.png" % which, 1, FINE * (1.25 if which.begins_with("gun_") else 1.0)).glowing(0.5)
 	p.position = at
 	return p
 

@@ -36,14 +36,20 @@ target by itself.
 - Levels: `python tools/make_dock.py`, `make_lab.py`, `make_plateau.py`,
   `make_forge.py`, `make_arena.py` write
   `data/levels/*.json`; their order is `LEVELS` in `scripts/game/main.gd`
-- Walls and floors: `python tools/make_art.py`
-- Monsters, weapons and items are sculpted in code and rendered to pixel
-  sheets: `python tools/make_monsters.py`, `python tools/make_weapons.py`
+- Walls, floors and pipes are height maps turned into colour, relief, roughness
+  and glow: `python tools/make_walls.py` (`look FILE.png name ...` for a preview);
+  the older flat pictures some of them start from: `python tools/make_art.py`
+- Monsters, items and effects are sculpted in code and rendered to pixel sheets:
+  `python tools/make_monsters.py`, `python tools/make_things.py`; `NAME_n.png`
+  beside a sheet tells the lamps which way every pixel faces
+- Arches, pillars, beams, pipes, lamps and the fan are built by the game round the
+  plain grid of a level: `scripts/world/dressing.gd`; a level adds its own under
+  `props` and `lights`
 - Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`;
   recordings of your own can take their place: `python tools/cut_sounds.py`
   (they stay in `assets/own`, outside the repository)
-- Weapons in hand: `python tools/make_guns.py shotgun` renders one from its 3D
-  model with the camera of `data/config.json`; `look shotgun FILE.png` is a quick
+- Weapons in hand: `python tools/make_guns.py shotgun` renders one from its
+  sculpture with the camera of `data/config.json`; `look shotgun FILE.png` is a quick
   preview with guides, `icons` updates the panel, `fire` the flashes and cases
 - Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`; sizes
   and times of the screen: `data/config.json`
@@ -58,10 +64,11 @@ target by itself.
   --gun=rifle --level=2 --from=11 --seconds=10` (needs `pip install av`)
 - Pictures of a level: `godot --path . -- --shots=DIR --level=1` or
   `--arena` (add `--touch` for the phone controls); `--gun=rifle` takes only
-  that weapon through a shot, `--size=1920x1080` is exact on any desktop
+  that weapon through a shot, `--size=1920x1080` is exact on any desktop,
+  `--view=hall,gallery` takes only these places and measures the frame rate,
+  `--fight` puts a fight there, `--line=hunter,warden` monsters side by side
+- To compare the parts of the look: `-- --look=light` (lamps only), `shapes` (and
+  the built geometry), `all`; `--rows=540` is the height of the room's picture
 
 The font is Press Start 2P (SIL Open Font License, see `assets/fonts`).
-The lance and the launcher in hand are still the older pictures:
-`godot --path . -s res://tools/render_guns.gd` renders them, then
-`python tools/make_weapons.py` adds the outline and the muzzle flash.
 Everything else is original.

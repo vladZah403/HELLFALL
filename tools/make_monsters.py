@@ -16,7 +16,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from clay import Clay, turn  # noqa: E402
-from make_art import outline  # noqa: E402
+from make_art import outline, rim  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "assets/sprites"
 STEPS, WIND, STRIKE, PAIN, DEATH, OPEN, THROW = 4, 4, 5, 6, 7, 12, 13
@@ -375,23 +375,6 @@ def dying(name, n):
 
 
 SCALE = {"warden": 1}  # pixels: 32 to the metre, all others twice as many
-
-
-def rim(relief, img):
-    """The outline of a figure faces outwards."""
-    a, solid = np.array(relief), np.array(img)[..., 3] > 0
-    pad = np.pad(solid, 1)
-    x, y, near = np.zeros(solid.shape), np.zeros(solid.shape), np.zeros(solid.shape, bool)
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            s = pad[1 - dy:pad.shape[0] - 1 - dy, 1 - dx:pad.shape[1] - 1 - dx]
-            x += s * dx
-            y -= s * dy
-            near |= s & (dx * dy == 0)
-    on = near & ~solid
-    n = np.maximum(np.hypot(x, y), 1e-6)
-    a[on] = np.stack([x / n * 0.48 + 0.5, y / n * 0.48 + 0.5, np.full_like(x, 0.5)], 2)[on] * 255
-    return Image.fromarray(a)
 
 
 def draw(job):
