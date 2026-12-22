@@ -104,6 +104,20 @@ func _fight(name: String) -> void:
 	_run(5)
 	_run(2, 0)
 	await _shot(name + "_fight")
+	b.player.hp = 100.0
+	_run(16)
+	await _shot(name + "_smoke")
+	b.arsenal.take_weapon("rifle")
+	b.arsenal.hold("rifle")
+	b.player.hp = 100.0
+	_run(26)
+	_run(1, 0)
+	await _shot(name + "_rifle")
+	for e: Enemy in b.enemies:
+		e.position.y = -50.0
+	_run(30)
+	_run(8, 0)
+	await _shot(name + "_tracer")
 
 
 ## How long the graphics card and the processor need for a picture.

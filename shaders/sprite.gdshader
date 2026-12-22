@@ -13,7 +13,7 @@ uniform float rows = 1.0;
 uniform float row = 0.0;
 uniform vec3 faint = vec3(0.1); // the light that is everywhere
 uniform float glow = 0.0; // bright pixels shine by themselves
-uniform float white = 0.0; // a hit
+uniform float white = 0.0; // a hit: so far on the way to white, as the eye sees it; the outline stays dark
 
 varying float edge; // this pixel belongs to the outline
 
@@ -42,8 +42,10 @@ void fragment() {
 		edge = step(0.25, m.b) - bright;
 	}
 	NORMAL = normalize(right * n.x + up * n.y + cross(right, up) * n.z);
-	ALBEDO = mix(c.rgb, vec3(0.5), edge);
-	EMISSION = mix(c.rgb * (faint + bright * glow * 2.2), vec3(1.0), white * (1.0 - edge));
+	float w = white * (1.0 - edge);
+	ALBEDO = mix(c.rgb, vec3(0.5), edge) * (1.0 - w);
+	EMISSION = c.rgb * (faint + bright * glow * 2.2) * (1.0 - w);
+	EMISSION += mix(vec3(1.0), c.rgb / max(0.04, max(c.r, max(c.g, c.b))), 0.35) * (OUTPUT_IS_SRGB ? w : pow(w, 2.2)) * 0.8;
 }
 
 void light() {

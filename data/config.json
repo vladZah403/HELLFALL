@@ -23,6 +23,10 @@
 	"change": 0.15,
 	"case": {"size": {"case_short": 18, "case": 26, "shell": 40}, "frames": 10, "speed": [250, -330], "scatter": 0.18, "fall": 1050, "spin": 26, "seconds": 0.8}
 },
+"fight": {
+	"pale": 0.55,
+	"pale_seconds": 0.06
+},
 "look": {
 	"rows": 540,
 	"shapes": true,
@@ -36,6 +40,7 @@
 	"vignette": 0.4,
 	"halo": 0.55,
 	"beam": 0.5,
+	"smoke": 1.0,
 	"weapon": 1.17,
 	"weapon_least": 0.34,
 	"weapon_grey": 0.45,

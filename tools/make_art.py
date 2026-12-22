@@ -723,6 +723,22 @@ def puff():
                   blob(16, 6.5, 13, ["8a8078", "6a625c", "4a4440"], 0.4), blob(16, 7, 14, ["6a625c", "4a4440"], 0.6)])
 
 
+def smoke():
+    """Four clouds in grey, half transparent in steps, lighter on their upper left."""
+    n = 64
+    y, x = (np.mgrid[0:n, 0:n] - n / 2 + 0.5) / (n / 2)
+    clouds = []
+    for seed in (81, 84, 87, 90):
+        f = 0.55 * noise(seed, 4, n) + 0.3 * noise(seed + 1, 8, n) + 0.15 * noise(seed + 2, 16, n)
+        thick = np.clip(1.0 - np.hypot(x, y) * 1.02, 0, 1) ** 0.75 * np.clip((f - 0.27) * 2.6, 0, 1)
+        light = np.clip(0.72 + (f - np.roll(f, (3, 3), (0, 1))) * 3.2 - y * 0.12 - x * 0.06, 0.45, 1)
+        a = np.zeros((n, n, 4), "uint8")
+        a[..., :3] = (np.round(light * 9) / 9 * 255)[..., None]
+        a[..., 3] = np.round(thick * 7) / 7 * 255
+        clouds.append(Image.fromarray(a))
+    return sheet(clouds)
+
+
 def fireball():
     """What the warden throws."""
     return sheet([blob(24, r, s, ["fffbe0", "ffe27a", "ffb02e", "f06a14", "a32c0c"], rough=0.5) for r, s in ((8.5, 21), (9.5, 22))])
@@ -783,7 +799,8 @@ def litter():
     return out
 
 
-SPRITES = {"litter": litter, "ridge": ridge, "fireball": fireball, "canister": lambda: sheet([canister(1.0), canister(1.3)]), "explosion": explosion, "puff": puff}
+SPRITES = {"litter": litter, "ridge": ridge, "fireball": fireball, "canister": lambda: sheet([canister(1.0), canister(1.3)]), "explosion": explosion, "puff": puff,
+           "smoke": smoke}
 
 
 def main(names):

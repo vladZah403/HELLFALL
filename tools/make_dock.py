@@ -244,6 +244,8 @@ props = [
     # a torn one over the pit
     {"what": "cable", "from": [26.0, 7.9, 21.0], "to": [26.4, 4.4, 21.6], "sag": 0.15},
     {"what": "sparks", "at": [26.4, 4.35, 21.6]},
+    {"what": "steam", "at": [37.6, 1.5, 29.5], "way": [-1.0, 0.25, -0.2], "on": 1.3, "off": 4.0, "power": 4.2},
+    {"what": "steam", "at": [22.35, -0.7, 19.6], "way": [1.0, 0.5, 0.0], "on": 1.6, "off": 3.2, "power": 3.2},
     # somebody was here before
     {"what": "stain", "at": [22.9, 0, 27.9], "frame": 5, "size": 1.9},
     {"what": "stain", "at": [21.6, 0, 17.6], "frame": 5, "size": 1.5},

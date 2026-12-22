@@ -448,6 +448,14 @@ func _curve(t: Transform3D, a: Vector2, b: Vector2, w0: float, w1: float, inward
 	_bent(t, [Vector3(a.x, a.y, w0), Vector3(b.x, b.y, w0), Vector3(b.x, b.y, w1), Vector3(a.x, a.y, w1)], [na, nb, nb, na], way.normalized(), Vector3.BACK, tex, own)
 
 
+## The end of a pipe that blows steam, see Smoke.
+func _steam(p: Dictionary) -> void:
+	var at := _v(p["at"])
+	var way := _v(p["way"]).normalized()
+	_tube(Transform3D.IDENTITY, [at - way * 0.4, at], 0.07, 8, "pipe", _inside(p))
+	_tube(Transform3D.IDENTITY, [at - way * 0.1, at + way * 0.02], 0.1, 8, "trim", _inside(p), true)
+
+
 ## Blood on the floor, see Litter; a torn cable, see Battle.
 func _stain(_p: Dictionary) -> void:
 	pass

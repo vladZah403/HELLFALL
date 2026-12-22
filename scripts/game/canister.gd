@@ -19,7 +19,7 @@ func place(at: Vector3) -> Canister:
 
 func hit(damage: float, delay := 0.0) -> void:
 	hp -= damage
-	flash_white(0.65)
+	flash_white()
 	if hp <= 0.0 and fuse < 0.0:
 		fuse = delay
 

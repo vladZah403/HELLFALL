@@ -7,7 +7,6 @@ extends Control
 const LEVELS: Array[String] = ["dock", "lab", "plateau", "forge"]
 const OLD: Array[String] = ["dock", "lab", "forge"]  # what the numbers in the first saves meant
 const ARENA := "arena"
-const FOV := 64.0
 
 var battle: Battle
 var sounds := Sounds.new()
@@ -56,7 +55,7 @@ func _ready() -> void:
 		_world.set_positional_shadow_atlas_quadrant_subdiv(i, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4)
 	add_child(_frame)
 	_frame.add_child(_world)
-	camera.fov = FOV
+	camera.fov = Battle.FOV
 	camera.near = 0.05
 	camera.far = 120.0
 	_world.add_child(camera)
@@ -410,7 +409,7 @@ func _apply() -> void:
 	hud.queue_redraw()
 	sounds.volume = minf(menu.values["sound"], 1.0)
 	music.loudness = minf(menu.values["music"], 1.0)
-	camera.fov = FOV * clampf(menu.values["view"], 0.85, 1.45)
+	camera.fov = Battle.FOV * clampf(menu.values["view"], 0.85, 1.45)
 	var light := clampf(menu.values["bright"], 0.7, 1.8)
 	_frame.self_modulate = Color(light, light, light)
 	_fit()

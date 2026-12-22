@@ -96,7 +96,7 @@ func hit(damage: float, _delay := 0.0) -> void:
 	if not alive():
 		return
 	hp -= damage
-	flash_white(0.5)
+	flash_white()
 	if hp <= 0.0:
 		_set_state(DYING)
 		if def.has("power"):  # goes off, whoever did it

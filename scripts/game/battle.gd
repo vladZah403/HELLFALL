@@ -8,6 +8,7 @@ signal shook(power: float)
 signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
 signal remembered  # the checkpoint is reached, see `reached`
 
+const FOV := 64.0  # degrees the eye sees up and down
 const AIM := 0.075  # how far beside the crosshair a shot still finds its height
 const SKILLS := ["НОВОБРАНЕЦ", "БОЕЦ", "ВЕТЕРАН"]
 const HURTS := [0.6, 1.0, 1.15]  # how much of a blow the player feels
@@ -22,6 +23,7 @@ const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
 var level: Level
 var view := LevelView.new()
 var litter := Litter.new()
+var smoke: Smoke  # and the streaks of the shots; only with the extras of the look
 var flow: Flow
 var air: AirFlow  # for those that fly
 var player := Player.new()
@@ -51,6 +53,9 @@ var _later: Array = []  # blasts to come: [seconds, where]
 var free_aim := false  # the mouse aims up and down; otherwise a shot finds the height itself
 var _aimed := INF  # how far away the last shot found something
 var _marks: Array = []  # checkpoints not reached yet: [where, angle]
+var _look := Config.of("look")
+var _muzzles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))
+var _wisp := 0.0  # seconds until the next bit of smoke out of the barrel
 var _torn: Array = []  # cables that throw sparks: [where, seconds until the next]
 
 
@@ -65,6 +70,10 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	view.setup(level)
 	world.add_child(litter)
 	litter.setup(view)
+	if _look["extras"]:
+		smoke = Smoke.new()
+		world.add_child(smoke)
+		smoke.setup(view)
 	litter.fell.connect(func(kind: int, at: Vector3) -> void:
 		if kind in [Litter.CASE, Litter.SHELL]:
 			noise("casing", at, 2.0)
@@ -115,6 +124,8 @@ func _put(id: String, at: Vector3) -> void:
 func free_nodes() -> void:
 	view.queue_free()
 	litter.queue_free()
+	if smoke:
+		smoke.queue_free()
 	for list: Array in [canisters, enemies, pickups]:
 		for n: Node in list:
 			n.queue_free()
@@ -254,6 +265,9 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_tick_effects(dt)
 	_tick_torn(dt)
 	litter.tick(dt)
+	if smoke:
+		_smoulder(dt)
+		smoke.tick(dt)
 	_shade()
 	_light_up()
 	_thunder(dt)
@@ -287,6 +301,24 @@ func _light_up() -> void:
 	for c: Array in _charges:
 		view.steady.append([(c[0] as Node3D).position, 2.4, Color(0.6, 0.35, 0.1), 1.0, 1.0])
 	view.steady.sort_custom(func(a: Array, b: Array) -> bool: return far(a[0]) < far(b[0]))
+
+
+## Where the barrel ends in the picture of the weapon, `far` metres into the room.
+func _barrel(w: Weapon, far: float) -> Vector3:
+	var p: Array = _muzzles[w.id]["muzzle"] if _muzzles.has(w.id) else [0.0, 60.0]
+	var k := tan(deg_to_rad(FOV) / 2.0) / 180.0 * float(_look["weapon"]) * far
+	return player.eye() + player.view() * Vector3(p[0] * k, -p[1] * k, -far)
+
+
+## For half a second after a shot smoke comes out of the barrel.
+func _smoulder(dt: float) -> void:
+	var w := arsenal.current
+	_wisp -= dt
+	if w.pierce or w.since() > 0.55 or w.since() < 0.04 or _wisp > 0.0 or not player.alive:
+		return
+	_wisp = 0.05
+	var on := Vector3(player.vel.x, 0, player.vel.y)
+	smoke.puff(_barrel(w, 1.1), on * 0.8 + Vector3(randf_range(-0.1, 0.1), 0.45, randf_range(-0.1, 0.1)), 0.7, 0.05, 0.26, 0.34 * (1.0 - w.since()))
 
 
 func _tick_torn(dt: float) -> void:
@@ -503,6 +535,9 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 				noise("crack", at, 0.4)
 		else:
 			_effect("puff", 4, at, 0.8, 0.055)
+	if smoke and not w.pierce:
+		var stop := from + dir * (float(met[0][0]) if not met.is_empty() else end)
+		smoke.streak(_barrel(w, 1.2), stop, 3.5 if w.pellets == 1 else 2.0, Color(2.6, 1.5, 0.5) if w.pellets == 1 else Color(1.3, 0.8, 0.35))
 	if w.pierce:
 		for i in mini(16, int(end / 1.1)):
 			_effect("spark", 4, from + dir * (1.4 + i * 1.1), 0.5, 0.045 + i * 0.002)
@@ -516,6 +551,8 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 					wall["normal"] * randf_range(1.0, 3.0) + Vector3(randf_range(-1.5, 1.5), randf_range(0, 2.5), randf_range(-1.5, 1.5)), 0.8, 1.0, 0.3)
 		if randf() < 0.35 / w.pellets:
 			noise("ricochet", wall["pos"])
+		if smoke and randf() < 3.0 / w.pellets:
+			smoke.puff(wall["pos"] + wall["normal"] * 0.12, wall["normal"] * 0.9 + Vector3(0, 0.2, 0), randf_range(0.5, 0.9), 0.15, 0.6, 0.5, Smoke.DUST)
 
 
 ## Without the mouse there is no looking up or down: a shot finds the height of what is ahead.
@@ -753,6 +790,8 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 	litter.burst([Litter.EMBER], 9, mid, 5.0, 0.8, 1.0, 1.0)
 	litter.burst([Litter.SCRAP], 6, mid, 5.0, 5.0)
 	_effect("explosion", 6, mid, 1.5, 0.075)
+	if smoke:
+		smoke.roll(mid, minf(reach, 4.0))
 	view.flash(mid, 9.0, Color(1.9, 1.05, 0.45), 0.5)
 	shook.emit(1.0 - near / 14.0)
 	for t in _targets():

@@ -6,17 +6,25 @@ var radius := 0.3
 var height := 1.0
 var hp := 1.0
 
+var _pale_for := 0.0
+var _fight := Config.of("fight")
+
 
 func hit(_damage: float, _delay := 0.0) -> void:
 	pass
 
 
-func flash_white(k: float) -> void:
-	mat.set_shader_parameter("white", k)
+## Struck: it is pale for a moment, its outline stays dark.
+func flash_white() -> void:
+	_pale_for = float(_fight["pale_seconds"])
+	mat.set_shader_parameter("white", float(_fight["pale"]))
 
 
 func fade_white(dt: float) -> void:
-	mat.set_shader_parameter("white", maxf(0.0, float(mat.get_shader_parameter("white")) - dt * 6.0))
+	if _pale_for > 0.0:
+		_pale_for -= dt
+		if _pale_for <= 0.0:
+			mat.set_shader_parameter("white", 0.0)
 
 
 ## Where a ray meets it, or -1.
