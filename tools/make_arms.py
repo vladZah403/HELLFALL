@@ -76,8 +76,6 @@ HOLDS = {
 }
 STUFF |= heavy.STUFF
 HOLDS |= heavy.HOLDS
-for _n, _g in heavy.GUNS.items():
-    guns.GUNS[_n] = {**guns.GUNS[_n], **_g}
 HANDS = {}  # (weapon, frame) -> the hands as they lie there
 SLEEVE = {"shotgun": (-0.93, -0.12, 0.35), "rifle": (-0.93, -0.12, 0.35), "lance": (-0.93, -0.12, 0.35), "launcher": (-0.93, -0.12, 0.35)}  # the way the forearm goes, where it differs: so near the eye its folds are to be seen
 guns.BAYER = np.zeros_like(guns.BAYER)  # the flash has no pattern of dots either
@@ -274,6 +272,8 @@ guns.GUNS["cutter"] = {
     "build": cutter, "hands": [(guns.right_hand, 0, {}, (0.2, -0.62, 0.75), 0)], "muzzle": (-0.012, 0.03, -0.463), "barrel": 0.3,
     "window": (0, 0, 0), "butt": (0, 0, 0), "frames": [(0, 0, 0), (0, 0, 0.34), (0, 0, 0.67)],
 }
+for _n, _g in heavy.GUNS.items():
+    guns.GUNS[_n] = {**guns.GUNS[_n], **_g}
 
 
 class View(guns.View):
@@ -309,6 +309,8 @@ def hold(name, frames):
     g, view = guns.GUNS[name], View(name)
     c = Clay({k: "000000" for k in list(guns.PAINT) + [k for k in STUFF if k not in guns.PAINT]})
     g["build"](c, g["frames"][0][2])
+    if name == "pistol":  # the thumb keeps out of the way of the slide
+        g["build"](c, max(f[2] for f in g["frames"]))
     out = {i: [] for i in frames}
     for side, at, own, goes in HOLDS[name]:
         own = dict(own)

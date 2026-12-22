@@ -3,9 +3,13 @@ make_arms.py takes their shapes, their paint and where they stand from here; -z 
 
 import numpy as np
 
+import make_guns as guns
+from clay import turn
+
 STUFF = {  # colour, rough, metal, relief, how deep
     "plate": ("7a8087", 0.5, 0, "steel", 0.7), "iron": ("33383e", 0.5, 0, "steel", 0.6), "enamel": ("414a26", 0.3, 0, "steel", 0.3),
     "gilt": ("a5782c", 0.32, 0, "steel", 0.4), "grip": ("1a1b1e", 0.75, 0, "steel", 0.3), "cartridge": ("8c170e", 0.52, 0, "steel", 0.15),
+    "pale": ("4f5762", 0.34, 0, "steel", 0.14),
 }
 PUMP = -0.318
 
@@ -97,12 +101,62 @@ def shotgun(c, slide):
         c.limb((-0.0075, y, 0.0375), (0.0075, y, 0.0375), 0.0022, 0.0022, "iron", "hard")
 
 
+def pistol(c, slide):
+    """A thick automatic of pale steel. The back of its slide is at 0; its grip is the old one, the hand knows it."""
+    b, s = 0.006, slide  # the height of the barrel
+    # the barrel: a round nose that stays where it is when the slide goes back
+    hull(c, (0, b, -0.225), (0.0165, 0.0165, 0.034), 1, "iron", 0.004)
+    hull(c, (0, b, -0.2535), (0.0195, 0.0195, 0.0085), 1, "gilt", 0.006)
+    c.tube((0, b, -0.2632), (0, b, -0.25), 0.0105, "hole", "paint")
+    # the slide: one smooth body, a gilt band before its grooves
+    hull(c, (0, b, -0.112 + s), (0.0255, 0.0275, 0.112), 0.0135, "pale", 0.007)
+    hull(c, (0, b, -0.212 + s), (0.0272, 0.0292, 0.008), 0.015, "iron", 0.006)
+    hull(c, (0, b, -0.066 + s), (0.0268, 0.0288, 0.0042), 0.0146, "gilt", 0.004)
+    for x in (-1, 1):
+        for i in range(4):  # the grooves to pull it by
+            z = -0.05 + i * 0.0115 + s
+            c.limb((x * 0.0256, b - 0.011, z + 0.003), (x * 0.0256, b + 0.013, z - 0.003), 0.003, 0.003, "hole", "paint")
+        for i in range(3):  # slots for the air
+            z = -0.187 + i * 0.0145 + s
+            c.limb((x * 0.0256, b - 0.002, z + 0.003), (x * 0.0256, b + 0.012, z - 0.003), 0.0034, 0.0034, "hole", "paint")
+        c.limb((x * 0.026, b + 0.004, -0.119 + s), (x * 0.026, b + 0.004, -0.103 + s), 0.0022, 0.0022, "gilt", "hard")  # the letter of the game
+        for z in (-0.12, -0.102):
+            c.limb((x * 0.026, b - 0.005, z + s), (x * 0.026, b + 0.013, z + s), 0.0026, 0.0026, "gilt", "hard")
+    c.limb((0.0125, b + 0.0265, -0.108 + s), (0.0125, b + 0.0265, -0.08 + s), 0.0075, 0.0075, "hole", "paint")  # where the cases fly out
+    # the sights: a bead ahead, two behind
+    hull(c, (0, b + 0.0295, -0.2 + s), (0.0042, 0.005, 0.008), 0.004, "iron", 0.003)
+    c.ball((0, b + 0.0365, -0.198 + s), 0.0046, "gilt", "hard")
+    for x in (-1, 1):
+        hull(c, (x * 0.0105, b + 0.0305, -0.018 + s), (0.005, 0.0065, 0.008), 0.0042, "iron", 0.0035)
+        c.ball((x * 0.0105, b + 0.032, -0.0098 + s), 0.0026, "gilt", "hard")
+    # its back, which the player sees most: a dark plate, a pin with a gilt ring, the hammer
+    hull(c, (0, b, 0.001 + s), (0.0205, 0.0222, 0.0032), 0.0115, "iron", 0.003)
+    c.tube((0, b + 0.004, 0.002 + s), (0, b + 0.004, 0.0062 + s), 0.0082, "gilt")
+    c.tube((0, b + 0.004, 0.006 + s), (0, b + 0.004, 0.0068 + s), 0.0046, "hole", "paint")
+    c.limb((0, -0.024, -0.003), (0, -0.014, 0.0085), 0.0048, 0.0056, "plate", "hard")
+    # the frame, the guard, the trigger
+    hull(c, (0, -0.027, -0.1375), (0.0205, 0.0115, 0.0835), 0.0085, "iron", 0.006)
+    hull(c, (0, -0.027, -0.045), (0.0165, 0.0115, 0.036), 0.0085, "iron", 0.006)
+    hull(c, (0, -0.04, -0.186), (0.015, 0.009, 0.03), 0.0075, "grip", 0.006)
+    ring = [(0, -0.034, -0.128), (0, -0.056, -0.124), (0, -0.064, -0.106), (0, -0.064, -0.078), (0, -0.056, -0.056)]
+    for p, q in zip(ring, ring[1:]):
+        c.limb(p, q, 0.0048, 0.0048, "iron", "hard")
+    c.limb((0, -0.034, -0.09), (0, -0.053, -0.096), 0.0036, 0.003, "gilt", "hard")
+    for x in (-1, 1):
+        c.ball((x * 0.0205, -0.026, -0.135), (0.003, 0.005, 0.005), "plate", "hard")
+    lean = turn("x", -15)
+    c.box(guns.grip(0.045), (0.0142, 0.055, 0.0235), "grip", edge=0.007, rot=lean)
+    c.box(guns.grip(0.1025, 0, 0.001), (0.0165, 0.0052, 0.0275), "plate", edge=0.0035, rot=lean)
+
+
 GUNS = {
+    "pistol": {"build": pistol, "muzzle": (0, 0.006, -0.262), "barrel": 0.2, "window": (0.0125, 0.034, -0.094)},
     "shotgun": {
         "build": shotgun, "muzzle": (0, 0.022, -0.4215), "barrel": 0.23, "window": (0.0235, 0.058, -0.108), "butt": (0, -0.03, 0.12),
         "frames": [(0, 0, 0), (1.6, 0.012, 0), (0.9, 0.005, 0.011), (1.2, 0.003, 0.03), (1.7, 0.004, 0.05), (2.0, 0.005, 0.062)],
     },
 }
 HOLDS = {
+    "pistol": [("R", (0, -0.092, 0.001), {"arm": (0.3, -0.42, 0.85), "ahead": (0, 0.06, -1), "palm": (-1, 0, 0), "reach": 0.086, "lift": 52}, 0)],
     "shotgun": [("L", (0, -0.023, PUMP + 0.002), {"arm": (-0.8, -0.5, 0.35), "reach": 0.1, "lift": 24}, 1)],
 }
