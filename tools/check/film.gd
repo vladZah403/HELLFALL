@@ -1,7 +1,7 @@
 extends "res://tools/check/play_check.gd"
 ## Films the bot at play with one weapon, to see how it moves in the hands; tools/film.py calls it.
 ## --gun=rifle --level=1 --from=20 --seconds=10 [--seed=1]: what comes before `from` is played unseen.
-## --list: no film, only how many shots every second of the first minute has.
+## --list: no film, only how many shots every second of the first minute (or up to --from) has.
 
 var gun := "rifle"
 var _step := 0
@@ -33,7 +33,7 @@ func _initialize() -> void:
 	var seconds := _arg("seconds", 10)
 	var listed := OS.get_cmdline_user_args().has("--list")
 	if listed:
-		from = 60
+		from = maxi(from, 60)
 	var shots: Array[int] = []
 	var was := 9.0
 	for i in from * 60:
@@ -47,9 +47,12 @@ func _initialize() -> void:
 		quit()
 		return
 	g.sounds.volume = loud
+	g.set_process(false)  # what the game does by itself in every picture is done here
 	for i in seconds * 60:
 		_on()
 		b.view._process(beat)  # the light and the doors
+		g.music.follow(b.in_danger(), beat)
+		g.air.follow(true, b.player.pos, g.music.fight(), beat)
 		await process_frame
 	quit()
 
@@ -59,7 +62,7 @@ func _on() -> void:
 	while _step < plan.size() - 1 and _goal(plan[_step]) == Vector3.INF:
 		_step += 1
 	_look = LOOKS.get(plan[_step], -PI / 2)
-	p.hp = maxf(p.hp, 45.0)  # the film goes on
+	p.hp = 100.0  # the film goes on
 	b.arsenal.ammo[b.arsenal.current.ammo] = maxi(20, b.arsenal.left(b.arsenal.current))
 	_play(_goal(plan[_step]), SWITCHES.has(plan[_step]))
 

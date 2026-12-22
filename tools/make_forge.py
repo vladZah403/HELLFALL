@@ -3,7 +3,7 @@
 Down in steps: three terraces of the casting hall, the cooling chamber with the
 red card on a pillar, the armoury, and the cage that goes down to the warden.
 """
-from level_kit import COLD, FIRE, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
+from level_kit import AMBER, COLD, DOWN, FIRE, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
 
 m = Map(68, 69)
 rect = m.rect
@@ -194,6 +194,8 @@ things = [
 # The slag, the furnaces and the lamps under the ceilings are found by Lamps.
 lights = [
     {"at": [5.4, 5.6, 13.9], "color": COLD, "power": 9, "reach": 10, "fx": "flicker", "halo": 2.0},
+    # the casting hall: lamps over the platform and the south, where no fire reaches
+    *[{"at": [x, y, z], "to": [x, y - 5, z + 0.1], "color": AMBER, "power": 20, "reach": 10, "beam": [0.35, 2.9, 0.14, 4.4, 0.0], "extra": True, **DOWN} for x, y, z in ((20.4, 6.2, 14.6), (27.6, 6.2, 14.0), (18.6, 6.6, 22.6))],
     # the fire of the cage falls into the armoury
     {"at": [37.0, -1.3, 37.6], "color": FIRE, "power": 9, "reach": 9.5, "fx": "fire", "extra": True},
     # the warden's hall: the slag lights it from below, the corners burn, over it two cold lamps
@@ -208,6 +210,7 @@ props = [
     # the way in
     stain(POOL, 5.0, 3, 12.6, 1.6), *trail((5.4, 12.8), (8.6, 13.9), y=3), stain(HAND, 9.0, 4.35, 12.4, 0.62, out=[-1, 0, 0], turn=0),
     # the casting hall
+    *[{"what": "shade", "at": [x, y, z], "rod": round(8.95 - y, 2), "color": AMBER} for x, y, z in ((20.4, 6.5, 14.6), (27.6, 6.5, 14.0), (18.6, 6.9, 22.6))],
     cable([12.1, 7.6, 8.0], [23.0, 8.8, 11.0], 1.3), cable([25.0, 8.8, 18.5], [36.0, 8.8, 14.0], 1.5), cable([36.0, 8.8, 14.6], [41.9, 7.6, 18.0], 0.9),
     *torn([30.4, 8.8, 15.6], [30.6, 4.6, 15.9]),
     {"what": "steam", "at": [32.95, -0.15, 12.5], "way": [0.6, 1.0, 0.0], "on": 2.0, "off": 3.0, "power": 3.4},
