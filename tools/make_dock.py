@@ -3,7 +3,7 @@
 The map is painted with rectangles, a letter per cell of 1 m. The result is a
 plain text map: after this it can also be edited by hand.
 """
-from level_kit import Map
+from level_kit import ACID, ALARM, AMBER, BLUE, COLD, DOWN, FIRE, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, trail
 
 m = Map(62, 52)
 rect = m.rect
@@ -16,7 +16,7 @@ legend = {
     # the start room
     "a": {"floor": 0, "ceil": 3.5, "light": 0.8, "wall": "wall_block"},
     "b": {"floor": 0, "ceil": 3.5, "light": 1.15, "wall": "wall_block", "ceil_tex": "ceil_lamp"},
-    "D": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal",
+    "D": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal", "lamp": "ff1c08~blink",
           "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
     # corridors
     "c": {"floor": 0, "ceil": 2.8, "light": 0.85, "fx": "flicker", "wall": "wall_metal", "floor_tex": "floor_grate"},
@@ -202,16 +202,19 @@ things = [
     ["medkit", 18.0, 37.8], ["medkit", 33.0, 37.8], ["bullets", 17.0, 40.2], ["cells", 33.4, 40.2], ["medkit_small", 25.5, 40.6, "12"],
 ]
 
-# The hall is lit by its own lamps, the other rooms by those that Lamps finds on the map.
-COLD, FIRE, ACID = "a29cff", "ff8f30", "58ff28"
+# A room without a lamp here is lit by those that Lamps finds on the map.
 lights = [
-    # under the roof
+    # the start: one lamp still works, more or less; the alarm over the door goes on and on
+    {"at": [6.0, 3.0, 24.6], "color": COLD, "power": 3.6, "reach": 8, "fx": "flicker", "halo": 2.0},
+    {"at": [6.0, 3.0, 28.2], "color": COLD, "power": 1.7, "reach": 6.5},
+    {"at": [9.2, 2.8, 26.0], "color": ALARM, "power": 8, "reach": 10, "fx": "blink", "halo": 2.4},
+    # the hall, under its roof
     {"at": [20.0, 7.2, 28.5], "color": COLD, "power": 9, "reach": 13, "halo": 2.6},
     {"at": [27.0, 7.2, 29.5], "color": COLD, "power": 13, "reach": 15, "shadow": True, "halo": 2.6},
     {"at": [34.0, 7.2, 24.5], "color": COLD, "power": 9, "reach": 12, "fx": "flicker", "halo": 2.6},
     {"at": [24.0, 7.2, 17.5], "color": COLD, "power": 13, "reach": 15, "shadow": True, "halo": 2.6},
     # the fire behind the fan over the red door
-    {"at": [39.8, 5.6, 25.0], "to": [26.0, 0.6, 23.6], "cone": 38, "color": FIRE, "power": 110, "reach": 26, "shadow": True, "in": [37.5, 25.0],
+    {"at": [39.8, 5.6, 25.0], "to": [26.0, 0.6, 23.6], "cone": 38, "color": FIRE, "power": 80, "reach": 26, "shadow": True, "in": [37.5, 25.0],
      "halo": 7, "beam": [1.5, 4.0, 0.23, 14, 1.9], "blades": 5},
     {"at": [37.3, 3.3, 25.0], "color": "ff3a18", "power": 3.5, "reach": 6, "fx": "pulse", "halo": 1.6},
     # on the pillars and under the gallery
@@ -227,6 +230,27 @@ lights = [
     {"at": [29.5, -1.1, 20.4], "color": ACID, "power": 2.6, "reach": 6.5, "fx": "pulse"},
     {"at": [24.5, -1.1, 25.4], "color": ACID, "power": 2.6, "reach": 6.5, "fx": "pulse"},
     {"at": [29.5, -1.1, 25.4], "color": ACID, "power": 2.6, "reach": 6.5, "fx": "pulse"},
+    # the alarm room, its screens
+    {"at": [13.5, 5.6, 10.5], "color": ALARM, "power": 9, "reach": 11, "fx": "pulse", "shadow": True, "halo": 2.4},
+    {"at": [10.6, 4.7, 9.0], "color": "20e0b8", "power": 1.8, "reach": 4.5},
+    {"at": [16.2, 4.6, 12.6], "color": "20e0b8", "power": 1.8, "reach": 4.5},
+    # the store: lamps over the crates, blue from the small room
+    {"at": [52.0, 4.4, 22.0], "to": [52.0, 0, 22.1], "color": AMBER, "power": 22, "reach": 9, "shadow": True, "beam": [0.35, 2.3, 0.2, 3.4, 0.0], **DOWN},
+    {"at": [45.6, 4.4, 25.0], "to": [45.6, 0, 25.1], "color": AMBER, "power": 20, "reach": 9, "shadow": True, "beam": [0.35, 2.9, 0.11, 4.4, 0.0], **DOWN},
+    {"at": [50.5, 4.4, 30.6], "to": [50.5, 0, 30.7], "color": AMBER, "power": 20, "reach": 9, "beam": [0.35, 2.9, 0.2, 4.4, 0.0], **DOWN},
+    {"at": [47.0, 5.2, 18.5], "color": AMBER, "power": 6, "reach": 11, "halo": 2.4},
+    {"at": [55.0, 5.2, 18.5], "color": AMBER, "power": 6, "reach": 11, "fx": "flicker", "halo": 2.4},
+    {"at": [47.0, 5.2, 30.5], "color": COLD, "power": 4, "reach": 11, "halo": 2.4},
+    {"at": [55.0, 5.2, 30.5], "color": COLD, "power": 4, "reach": 11, "halo": 2.4},
+    {"at": [57.0, 1.9, 33.2], "color": BLUE, "power": 5, "reach": 7.5, "fx": "pulse"},
+    # the last hall: fire, the ledges of the shooters are cold, the way out is green
+    {"at": [20.0, 4.2, 42.5], "color": FIRE, "power": 9, "reach": 13, "shadow": True, "halo": 2.4},
+    {"at": [32.0, 4.2, 42.5], "color": FIRE, "power": 9, "reach": 13, "shadow": True, "halo": 2.4},
+    {"at": [25.5, 3.6, 43.5], "to": [25.5, -1.5, 43.6], "color": "ffc27a", "power": 24, "reach": 8, "beam": [0.35, 2.5, 0.22, 4.6, 0.0], **DOWN},
+    {"at": [25.5, 3.4, 38.0], "color": ALARM, "power": 4, "reach": 7, "fx": "flicker", "halo": 1.4},
+    {"at": [16.2, 3.6, 44.0], "color": BLUE, "power": 7, "reach": 8.5},
+    {"at": [35.0, 3.6, 44.0], "color": BLUE, "power": 7, "reach": 8.5},
+    {"at": [25.5, -0.4, 48.8], "color": "38ff94", "power": 5, "reach": 8, "fx": "pulse", "halo": 2.6},
 ]
 
 # for the eye only: they hang too high to be walked into
@@ -237,23 +261,62 @@ props = [
     {"what": "bulb", "at": [33.0, 2.75, 19.5], "out": [-1, 0, 0], "color": FIRE, "in": [32.5, 19.5]},
     {"what": "shade", "at": [30.0, 5.5, 20.5], "rod": 1.3, "color": FIRE},
     {"what": "shade", "at": [30.0, 5.5, 26.5], "rod": 1.3, "color": FIRE},
-    {"what": "cable", "from": [20.5, 6.9, 14.2], "to": [30.0, 6.8, 18.0], "sag": 1.1},
-    {"what": "cable", "from": [30.0, 6.8, 29.0], "to": [20.5, 6.6, 31.8], "sag": 1.3},
-    {"what": "cable", "from": [30.6, 6.8, 23.0], "to": [37.8, 7.4, 20.5], "sag": 0.9},
-    {"what": "cable", "from": [18.2, 6.0, 20.0], "to": [18.2, 5.4, 26.0], "sag": 0.7},
+    cable([20.5, 6.9, 14.2], [30.0, 6.8, 18.0], 1.1),
+    cable([30.0, 6.8, 29.0], [20.5, 6.6, 31.8], 1.3),
+    cable([30.6, 6.8, 23.0], [37.8, 7.4, 20.5], 0.9),
+    cable([18.2, 6.0, 20.0], [18.2, 5.4, 26.0], 0.7),
     # a torn one over the pit
-    {"what": "cable", "from": [26.0, 7.9, 21.0], "to": [26.4, 4.4, 21.6], "sag": 0.15},
+    cable([26.0, 7.9, 21.0], [26.4, 4.4, 21.6], 0.15),
     {"what": "sparks", "at": [26.4, 4.35, 21.6]},
     {"what": "steam", "at": [37.6, 1.5, 29.5], "way": [-1.0, 0.25, -0.2], "on": 1.3, "off": 4.0, "power": 4.2},
     {"what": "steam", "at": [22.35, -0.7, 19.6], "way": [1.0, 0.5, 0.0], "on": 1.6, "off": 3.2, "power": 3.2},
+    # the start: cables torn out of the ceiling, one still has current
+    cable([6.6, 3.46, 25.0], [9.95, 3.3, 27.7], 0.3),
+    cable([6.6, 3.46, 25.3], [9.95, 3.36, 28.0], 0.5, r=0.025),
+    cable([9.95, 3.3, 27.7], [9.95, 0.4, 28.1], 0.0),
+    cable([9.95, 3.36, 28.0], [9.95, 1.5, 28.5], 0.12, r=0.025),
+    cable([2.06, 3.3, 23.2], [6.0, 3.46, 23.0], 0.42),
+    cable([2.06, 3.2, 28.0], [5.4, 3.46, 28.8], 0.3, r=0.025),
+    cable([7.9, 3.48, 23.3], [8.15, 1.95, 23.5], 0.08),
+    cable([8.1, 3.48, 23.2], [8.7, 2.4, 22.8], 0.15, r=0.025),
+    {"what": "sparks", "at": [8.15, 1.9, 23.5]},
+    {"what": "pipe", "path": [[2.0, 3.25, 22.14], [10.0, 3.25, 22.14]], "r": 0.1},
+    {"what": "pipe", "path": [[2.0, 3.0, 22.1], [10.0, 3.0, 22.1]], "r": 0.06},
+    # somebody was dragged out of the door
+    stain(POOL, 6.3, 0, 24.5, 1.8),
+    stain(SPLAT2, 5.6, 0, 23.9, 1.1),
+    *trail((6.5, 24.7), (8.0, 25.5), (9.6, 26.1)),
+    stain(HAND, 10.0, 1.35, 24.15, 0.62, out=[-1, 0, 0], turn=0),
+    stain(SPLAT, 7.0, 1.2, 22.0, 1.1, out=[0, 0, 1]),
+    *trail((11.4, 26.1), (14.2, 25.8), (16.8, 26.2)),
+    stain(STEPS, 12.6, 0, 25.4, 0.75, turn=-90),
+    stain(STEPS, 13.9, 0, 25.3, 0.75, turn=-90),
+    stain(STEPS, 15.2, 0, 25.4, 0.75, turn=-90),
+    stain(SPLAT2, 15.0, 1.1, 27.0, 0.9, out=[0, 0, -1]),
+    # the store
+    {"what": "shade", "at": [52.0, 4.6, 22.0], "rod": 1.1, "color": AMBER},
+    {"what": "shade", "at": [45.6, 4.6, 25.0], "rod": 1.1, "color": AMBER},
+    {"what": "shade", "at": [50.5, 4.6, 30.6], "rod": 1.1, "color": AMBER},
+    cable([43.1, 5.3, 20.5], [51.9, 5.85, 21.8], 0.9),
+    cable([52.1, 5.85, 22.2], [58.9, 5.2, 27.0], 1.0),
+    cable([43.1, 5.4, 29.0], [50.4, 5.85, 30.5], 0.7),
+    stain(POOL, 44.6, 0, 24.3, 1.6),
+    stain(SPLAT3, 46.6, 0, 26.2, 1.0),
+    *trail((53.6, 31.0), (55.4, 32.4), (56.6, 33.6)),
+    stain(POOL, 53.4, 0, 30.6, 1.5),
+    # the last hall
+    {"what": "shade", "at": [25.5, 3.8, 43.5], "rod": 0.9, "color": "ffc27a"},
+    cable([15.1, 4.4, 40.0], [22.5, 4.9, 41.5], 0.7),
+    cable([28.5, 4.9, 41.5], [35.9, 4.3, 39.6], 0.8),
+    stain(POOL, 24.4, -2, 40.6, 1.6),
     # somebody was here before
-    {"what": "stain", "at": [22.9, 0, 27.9], "frame": 5, "size": 1.9},
-    {"what": "stain", "at": [21.6, 0, 17.6], "frame": 5, "size": 1.5},
-    {"what": "stain", "at": [23.0, 0, 17.0], "frame": 3, "size": 0.9},
-    {"what": "stain", "at": [33.2, 0, 23.1], "frame": 5, "size": 1.7},
-    {"what": "stain", "at": [34.4, 0, 22.3], "frame": 2, "size": 0.9},
-    {"what": "stain", "at": [23.4, 0, 23.3], "frame": 4, "size": 0.9},
-    {"what": "stain", "at": [33.0, 1.5, 27.5], "out": [-1, 0, 0], "frame": 2, "size": 0.9},
+    stain(POOL, 22.9, 0, 27.9, 1.9),
+    stain(POOL, 21.6, 0, 17.6, 1.5),
+    stain(SPLAT2, 23.0, 0, 17.0, 0.9),
+    stain(POOL, 33.2, 0, 23.1, 1.7),
+    stain(SPLAT, 34.4, 0, 22.3, 0.9),
+    stain(SPLAT3, 23.4, 0, 23.3, 0.9),
+    stain(SPLAT, 33.0, 1.5, 27.5, 0.9, out=[-1, 0, 0]),
 ]
 
 m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 25.8, 0], legend, things,

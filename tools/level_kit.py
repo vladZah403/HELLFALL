@@ -1,7 +1,46 @@
 """What the level builders share: a map painted with rectangles of letters, one
 per cell of 1 m, saved as data/levels/NAME.json."""
 import json
+from math import atan2, degrees, hypot
 from pathlib import Path
+
+# the light: every room has a main colour and one against it
+COLD, FIRE, ACID, ALARM, AMBER, BLUE = "a29cff", "ff8f30", "58ff28", "ff1c08", "ffa63c", "3a6cff"
+DOWN = {"cone": 58, "halo": 2.0}  # a lamp under a shade
+
+# the marks of scripts/world/litter.gd
+SPLAT, SPLAT2, SPLAT3, POOL, SOOT, DRAG, HAND, STEPS = 2, 3, 4, 5, 6, 16, 17, 18
+
+
+def stain(frame, x, y, z, size, **more):
+    """A mark that was there before the player came; more: out (away from its wall), turn (degrees)."""
+    return {"what": "stain", "at": [x, y, z], "frame": frame, "size": size, **more}
+
+
+def trail(*way, y=0, frame=DRAG, size=1.15, step=0.7):
+    """Marks along a way over the floor, each turned to where it goes."""
+    out = []
+    for (x0, z0), (x1, z1) in zip(way, way[1:]):
+        n = max(1, round(hypot(x1 - x0, z1 - z0) / step))
+        turn = round(degrees(atan2(x0 - x1, z0 - z1)))
+        out += [stain(frame, round(x0 + (x1 - x0) * (i + 0.5) / n, 2), y, round(z0 + (z1 - z0) * (i + 0.5) / n, 2), size, turn=turn) for i in range(n)]
+    return out
+
+
+def cable(a, b, sag=0.5, **more):
+    return {"what": "cable", "from": list(a), "to": list(b), "sag": sag, **more}
+
+
+def torn(top, end):
+    """A cable torn out of the ceiling that still has current."""
+    return [cable(top, end, 0.12), {"what": "sparks", "at": [end[0], end[1] - 0.05, end[2]]}]
+
+
+def alarm(at, out, reach=9, power=7):
+    """A lamp that warns, and its light: [light, prop]."""
+    before = [round(a + o * 0.45, 2) for a, o in zip(at, out)]
+    return [{"at": before, "color": ALARM, "power": power, "reach": reach, "fx": "blink", "halo": 1.8, "extra": True},
+            {"what": "alarm", "at": list(at), "out": list(out), "color": ALARM + "~blink"}]
 
 
 class Map:

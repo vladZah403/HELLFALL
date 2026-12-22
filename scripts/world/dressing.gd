@@ -15,6 +15,7 @@ var level: Level
 var faces: Faces
 var cuts := {}  # Vector2i(cell, side) -> Vector2(from, to): here a wall has an opening
 var fans: Array[Node3D] = []
+var door_lamps: Array = []  # [where, colour, how it shines, room]
 
 
 class Run:  # a straight piece of wall
@@ -367,8 +368,24 @@ func _frame(m: Level.Mover) -> void:
 		if room > 0.1:
 			var high := minf(0.42, room)
 			_box(t, Vector3(-0.42, top, 0), Vector3(count + 0.42, top + high, 0.32), "trim", own)
-			var lamp: String = {"red": "#ff2a10", "blue": "#2f6cff"}.get(m.key, "#ffa040")
-			_box(t, Vector3(count / 2.0 - 0.2, top + high * 0.28, 0.32), Vector3(count / 2.0 + 0.2, top + high * 0.72, 0.36), lamp, own)
+			var lamp: String = view._tex(cells[0], "lamp", {"red": "ff2a10", "blue": "2f6cff"}.get(m.key, "ffa040"))
+			var how := lamp.get_slice("~", 1) if "~" in lamp else ""
+			var mid := Vector3(count / 2.0, top + high / 2, 0.32)
+			if how == "":
+				_box(t, mid - Vector3(0.2, high * 0.22, 0), mid + Vector3(0.2, high * 0.22, 0.04), "#" + lamp, own)
+			else:
+				_beacon(t * Transform3D(Basis.IDENTITY, mid), "#" + lamp, own)
+			door_lamps.append([t * (mid + Vector3(0, 0, 0.3)), Color(lamp.get_slice("~", 0)), how, own.y])
+
+
+## A lamp that warns: a dome in a cage that sticks out of the wall.
+func _beacon(t: Transform3D, tex: String, own: Vector2i) -> void:
+	_tube(t, [Vector3(0, 0, -0.02), Vector3(0, 0, 0.05)], 0.19, 12, "trim", own, true)
+	_tube(t, [Vector3(0, 0, 0.05), Vector3(0, 0, 0.2)], 0.125, 12, tex, own, true)
+	for k in 4:
+		var side := t * Transform3D(Basis(Vector3.BACK, k * PI / 2 + PI / 4), Vector3.ZERO)
+		_box(side, Vector3(0.14, -0.012, 0.04), Vector3(0.165, 0.012, 0.25), "trim", own, 1.0, true)
+		_box(side, Vector3(0, -0.012, 0.225), Vector3(0.165, 0.012, 0.25), "trim", own, 1.0, true)
 
 
 ## A worn steel lip where the floor breaks off.
@@ -387,7 +404,8 @@ func _edges() -> void:
 
 func _inside(p: Dictionary) -> Vector2i:
 	var at: Array = p.get("in", p.get("at", p.get("from", [0, 0, 0])))
-	var c := level.cell(at[0], at[-1])
+	var out: Array = p.get("out", [0, 0, 0]) if not p.has("in") else [0, 0, 0]  # what hangs on a wall belongs to the room before it
+	var c := level.cell(at[0] + out[0] * 0.3, at[-1] + out[2] * 0.3)
 	return view._own(c)
 
 
@@ -519,7 +537,7 @@ func _cable(p: Dictionary) -> void:
 	_tube(Transform3D.IDENTITY, path, p.get("r", 0.035), 6, "cable", _inside(p))
 
 
-## A lamp in a cage on a wall; `out`: away from it.
+## A lamp in a cage on a wall; `out`: away from it; its colour can end in "~" and how it shines.
 func _bulb(p: Dictionary) -> void:
 	var out := _v(p["out"])
 	var t := Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), _v(p["at"]))
@@ -530,6 +548,13 @@ func _bulb(p: Dictionary) -> void:
 		_box(t, Vector3(-0.1, y - 0.012, 0.05), Vector3(0.1, y + 0.012, 0.22), "trim", own)
 	for x: float in [-0.1, 0.1]:
 		_box(t, Vector3(x - 0.012, -0.16, 0.2), Vector3(x + 0.012, 0.16, 0.22), "trim", own)
+
+
+## A warning lamp on a wall or on the floor.
+func _alarm(p: Dictionary) -> void:
+	var out := _v(p["out"])
+	var right := Vector3.RIGHT if absf(out.y) > 0.9 else Vector3.UP.cross(out)
+	_beacon(Transform3D(Basis(right, out.cross(right), out), _v(p["at"])), "#" + String(p["color"]), _inside(p))
 
 
 ## A lamp under a shade on a rod from the ceiling.

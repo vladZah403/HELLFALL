@@ -4,7 +4,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled;
 // the lamps, so the light comes with each: COLOR; besides the frame of the atlas and its own glow.
 
 uniform sampler2D tex : source_color, filter_nearest, repeat_disable;
-uniform vec2 cells = vec2(8.0, 2.0);
+uniform vec2 cells = vec2(8.0, 3.0);
 
 varying flat vec2 own;
 varying flat vec3 light;

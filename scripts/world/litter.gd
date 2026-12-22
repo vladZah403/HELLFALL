@@ -7,7 +7,8 @@ extends Node3D
 
 signal fell(kind: int, at: Vector3)
 
-enum { HOLE, HOLE2, SPLAT, SPLAT2, SPLAT3, POOL, SOOT, SHADOW, CASE, SHELL, MEAT, MEAT2, BONE, EMBER, SCRAP, DROP }
+enum { HOLE, HOLE2, SPLAT, SPLAT2, SPLAT3, POOL, SOOT, SHADOW, CASE, SHELL, MEAT, MEAT2, BONE, EMBER, SCRAP, DROP,
+		DRAG, HAND, STEPS }
 
 const MARKS := 180
 const BITS := 150
@@ -45,7 +46,7 @@ func setup(view: LevelView) -> void:
 		_marks.append(node)
 	for p: Dictionary in old:  # what was there before the player came
 		var out: Array = p.get("out", [0, 1, 0])
-		mark(int(p["frame"]), Vector3(p["at"][0], p["at"][1], p["at"][2]), Vector3(out[0], out[1], out[2]), p["size"])
+		mark(int(p["frame"]), Vector3(p["at"][0], p["at"][1], p["at"][2]), Vector3(out[0], out[1], out[2]), p["size"], 1.0, deg_to_rad(float(p["turn"])) if p.has("turn") else randf() * TAU)
 	for i in old.size():  # these are not used again
 		_marks.pop_front()
 	_next_mark = 0
@@ -83,9 +84,9 @@ func marks() -> int:
 
 
 ## A mark on the surface at `at`; made smaller or left out where it would stick out over an edge.
-func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0) -> bool:
+func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0, turn := randf() * TAU) -> bool:
 	var side := Vector3.UP.cross(normal) if absf(normal.y) < 0.5 else Vector3.RIGHT
-	side = side.rotated(normal, randf() * TAU)
+	side = side.rotated(normal, turn)
 	var up := normal.cross(side)
 	for attempt in 3:
 		if _fits(at, normal, side * size * 0.4, up * size * 0.4):

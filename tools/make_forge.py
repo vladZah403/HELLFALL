@@ -3,7 +3,7 @@
 Down in steps: three terraces of the casting hall, the cooling chamber with the
 red card on a pillar, the armoury, and the cage that goes down to the warden.
 """
-from level_kit import Map
+from level_kit import COLD, FIRE, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
 
 m = Map(68, 69)
 rect = m.rect
@@ -191,4 +191,39 @@ things = [
     ["medkit", 16.8, 44.2], ["medkit", 56.8, 60.6],
 ]
 
-m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things, par=420)
+# The slag, the furnaces and the lamps under the ceilings are found by Lamps.
+lights = [
+    {"at": [5.4, 5.6, 13.9], "color": COLD, "power": 9, "reach": 10, "fx": "flicker", "halo": 2.0},
+    # the fire of the cage falls into the armoury
+    {"at": [37.0, -1.3, 37.6], "color": FIRE, "power": 9, "reach": 9.5, "fx": "fire", "extra": True},
+    # the warden's hall: the slag lights it from below, the corners burn, over it two cold lamps
+    {"at": [37.0, -5.2, 52.0], "color": "ff4a0a", "power": 24, "reach": 17, "fx": "fire", "shadow": True},
+    {"at": [35.2, -6.0, 52.0], "color": "ff5a10", "power": 4, "reach": 6, "fx": "fire"},
+    {"at": [38.8, -6.0, 52.0], "color": "ff5a10", "power": 4, "reach": 6, "fx": "fire"},
+    *[{"at": [x, 1.4, z], "color": "ff7a22", "power": 11, "reach": 15, "halo": 2.4} for x, z in ((25, 44), (49, 44), (25, 60), (49, 60))],
+    {"at": [37.0, 1.4, 47.0], "color": COLD, "power": 11, "reach": 13, "halo": 2.6, "shadow": True},
+    {"at": [37.0, 1.4, 58.0], "color": COLD, "power": 11, "reach": 13, "halo": 2.6, "shadow": True},
+]
+props = [
+    # the way in
+    stain(POOL, 5.0, 3, 12.6, 1.6), *trail((5.4, 12.8), (8.6, 13.9), y=3), stain(HAND, 9.0, 4.35, 12.4, 0.62, out=[-1, 0, 0], turn=0),
+    # the casting hall
+    cable([12.1, 7.6, 8.0], [23.0, 8.8, 11.0], 1.3), cable([25.0, 8.8, 18.5], [36.0, 8.8, 14.0], 1.5), cable([36.0, 8.8, 14.6], [41.9, 7.6, 18.0], 0.9),
+    *torn([30.4, 8.8, 15.6], [30.6, 4.6, 15.9]),
+    {"what": "steam", "at": [32.95, -0.15, 12.5], "way": [0.6, 1.0, 0.0], "on": 2.0, "off": 3.0, "power": 3.4},
+    {"what": "steam", "at": [36.05, -0.15, 18.5], "way": [-0.6, 1.0, 0.0], "on": 1.5, "off": 4.0, "power": 3.4},
+    stain(POOL, 15.0, 3, 14.6, 1.7), *trail((14.6, 14.4), (12.6, 13.8), y=3), stain(SPLAT2, 21.4, 1.5, 12.6, 1.1), stain(SOOT, 31.6, 0, 10.8, 2.2),
+    stain(POOL, 38.4, 0, 18.4, 1.6), stain(SPLAT, 40.2, 0, 11.4, 1.1), stain(SOOT, 37.6, 0, 23.4, 2.0),
+    # the cooling chamber
+    {"what": "steam", "at": [47.95, -0.15, 15.0], "way": [0.6, 1.0, 0.0], "on": 1.8, "off": 3.2, "power": 3.2},
+    {"what": "steam", "at": [52.0, -0.15, 20.05], "way": [0.0, 1.0, -0.6], "on": 1.3, "off": 3.8, "power": 3.2},
+    stain(POOL, 45.6, 0, 23.0, 1.7), *trail((46.2, 22.6), (49.0, 21.4)), cable([43.1, 6.4, 10.0], [52.0, 7.9, 9.0], 1.2),
+    # the armoury
+    stain(POOL, 34.6, -2.5, 34.4, 1.7), *trail((35.0, 34.8), (36.8, 37.2), y=-2.5), stain(STEPS, 38.4, -2.5, 36.0, 0.75, turn=140), cable([30.1, 0.6, 33.0], [41.0, 0.95, 34.0], 0.8),
+    # the warden's hall: many came here, nobody left
+    *trail((36.9, 42.4), (36.2, 45.6), (34.4, 48.2), y=-6.5), stain(POOL, 33.6, -6.5, 48.8, 1.8), stain(POOL, 41.4, -6.5, 47.2, 1.6), stain(SPLAT3, 30.6, -6.5, 53.0, 1.4),
+    stain(SOOT, 40.6, -6.5, 56.4, 2.6), stain(SOOT, 32.4, -6.5, 57.2, 2.2), stain(SOOT, 44.6, -6.5, 50.6, 2.0), stain(POOL, 36.4, -6.5, 60.4, 1.9),
+    *trail((36.6, 59.8), (39.0, 57.0), y=-6.5), cable([21.1, -0.4, 47.0], [29.0, 1.8, 46.5], 1.0), cable([45.0, 1.8, 57.0], [52.9, -0.6, 54.0], 1.1),
+]
+
+m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things, lights=lights, props=props, par=420)

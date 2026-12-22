@@ -47,7 +47,7 @@ void fragment() {
 	NORMAL = normalize(right * n.x + up * n.y + cross(right, up) * n.z);
 	float w = white * (1.0 - edge);
 	ALBEDO = mix(c.rgb, vec3(0.5), edge) * (1.0 - w);
-	EMISSION = c.rgb * (faint + bright * glow * 2.2) * (1.0 - w);
+	EMISSION = c.rgb * (faint + bright * glow * 1.9 * mix(vec3(1.0), c.rgb * c.rgb, 0.9)) * (1.0 - w);
 	EMISSION += mix(vec3(1.0), c.rgb / max(0.04, max(c.r, max(c.g, c.b))), 0.35) * (OUTPUT_IS_SRGB ? w : pow(w, 2.2)) * 0.8;
 }
 

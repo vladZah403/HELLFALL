@@ -47,6 +47,7 @@
 	"exposure": 1.0,
 	"fog": 0.018,
 	"fog_light": 0.05,
+	"haze": 0.6,
 	"bloom": 0.6,
 	"contrast": 0.35,
 	"colour": 1.02,
@@ -59,8 +60,12 @@
 	"weapon_grey": 0.45,
 	"lamps": 1.0,
 	"flashes": 5.0,
-	"faint": 0.045,
-	"night": 0.006,
+	"near": 0.5,
+	"sun": 2.4,
+	"sky_light": 11.0,
+	"storm": 2.6,
+	"faint": { "dock": 0.045, "lab": 0.075, "plateau": 0.045, "forge": 0.08 },
+	"night": { "dock": 0.006, "lab": 0.012, "plateau": 0.012, "forge": 0.022 },
 	"shadows": 3
 },
 "music": {

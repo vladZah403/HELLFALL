@@ -5,6 +5,7 @@ extends Node3D
 const WALL_DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const M_PER_TEX := 2.0  # metres to one on the pictures; larger surfaces have their own `size`
 const MAX_FLASHES := 8
+const HAZE := Color(0.34, 0.1, 0.06)  # what hangs in the air under the open sky
 const CONTACT := 0.7  # metres of wall that darken towards the floor and the ceiling
 const AIR := {  # colour, drift, size, sway, glimmer, how many
 	"dust": [Vector3(0.42, 0.4, 0.34), Vector3(0.1, -0.05, 0.06), 0.022, 0.35, 0.0, 110],
@@ -24,6 +25,7 @@ var glare: Glare
 var _shapes: bool = Config.of("look")["shapes"]
 var _turn := 0.0  # of the fans
 var _mats := {}  # texture name -> its material
+var _beating := {}  # the materials that shine unsteadily -> [colour, how]
 var _moving := {}  # Mover -> MeshInstance3D
 var _switches: Array[MeshInstance3D] = []
 var _faint_image: Image
@@ -31,6 +33,8 @@ var _faint: ImageTexture  # a texel for each region: the light that is everywher
 var _flashes: Array = []  # [position, radius, colour, life, full life]
 var _muzzle := 0.0
 var _glare := Color.WHITE  # the colour of the shot
+var _env: Environment
+var _outside := -1.0  # 1 under the open sky, 0 indoors
 
 
 func setup(l: Level) -> void:
@@ -49,7 +53,7 @@ func setup(l: Level) -> void:
 		_moving[m] = node
 		_reshape(m)
 	add_child(lamps)
-	lamps.setup(level)
+	lamps.setup(level, dressing.door_lamps)
 	if Config.of("look")["extras"]:
 		glare = Glare.new()
 		add_child(glare)
@@ -110,14 +114,26 @@ func _process(dt: float) -> void:
 	_turn = fmod(_turn + dt * 0.16, 1.0)
 	for fan: Node3D in dressing.fans:
 		fan.transform = fan.get_meta("at") * Transform3D(Basis(Vector3.BACK, _turn * TAU), Vector3.ZERO)
+	_step_outside(dt)
 	if level.haze == "sand":  # the wind does not blow indoors
-		var cam := get_viewport().get_camera_3d()
-		air.visible = cam != null and level.sky_over(level.cell(cam.position.x, cam.position.z))
+		air.visible = _outside > 0.5
 	_muzzle = move_toward(_muzzle, 0.0, dt * 7.0)
 	for f: Array in _flashes:
 		f[3] -= dt
 	_flashes = _flashes.filter(func(f: Array) -> bool: return f[3] > 0)
 	_update_lights()
+
+
+## Far away it is dark indoors, and dusty under the open sky.
+func _step_outside(dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if not cam or not _env:
+		return
+	var there := float(level.sky_over(level.cell(cam.position.x, cam.position.z)))
+	_outside = there if _outside < 0.0 else move_toward(_outside, there, dt * 1.6)
+	var own := Config.of("look")
+	var tone: Color = Lamps.GREY.get(level.music, Lamps.GREY["dock"]) * float(own["fog_light"])
+	_env.fog_light_color = tone.lerp(HAZE * float(own["haze"]), _outside).linear_to_srgb()
 
 
 ## A shot lights everything near the player for a moment.
@@ -155,8 +171,9 @@ func faint_map() -> Texture2D:
 ## The air of the level: the dark far away, what shines too bright for the eye, the tone of the picture.
 func environment() -> Environment:
 	var own := Config.of("look")
-	var tone: Color = Lamps.GREY.get(level.music, Lamps.GREY["dock"])
 	var e := Environment.new()
+	_env = e
+	_outside = -1.0
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color.BLACK
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -166,8 +183,6 @@ func environment() -> Environment:
 	e.tonemap_exposure = own["exposure"]
 	e.tonemap_white = 6.0
 	e.fog_enabled = true
-	e.fog_light_color = tone.linear_to_srgb()
-	e.fog_light_energy = own["fog_light"]
 	e.fog_density = own["fog"]
 	e.fog_sky_affect = 0.0
 	e.glow_enabled = true
@@ -178,6 +193,7 @@ func environment() -> Environment:
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	e.glow_hdr_threshold = 1.0
 	e.glow_hdr_scale = 2.0
+	e.glow_hdr_luminance_cap = 2.0  # else the core of the warden and its fire are only a white spot
 	return e
 
 
@@ -193,6 +209,8 @@ func _update_lights() -> void:
 	lamps.tick(time, eye, all)
 	if glare:
 		glare.tick(_turn)
+	for m: StandardMaterial3D in _beating:
+		m.albedo_color = _shining(_beating[m][0], Level.beat(_beating[m][1], 0.0, time))
 	if _mats.has("sky"):
 		_mats["sky"].set_shader_parameter("bolt", Level.lightning(time))
 
@@ -411,14 +429,21 @@ func _put(faces: Faces) -> Array[MeshInstance3D]:
 	return out
 
 
+static func _shining(color: Color, k: float) -> Color:
+	var c := color.srgb_to_linear()
+	return (Color(c.r * 3.0 + 0.25, c.g * 3.0 + 0.25, c.b * 3.0 + 0.25) * (0.05 + 0.95 * k)).linear_to_srgb()
+
+
 func _material(tex: String) -> Material:
-	if not _mats.has(tex) and tex.begins_with("#"):  # a colour that shines
-		var c := Color(tex).srgb_to_linear()
+	if not _mats.has(tex) and tex.begins_with("#"):  # a colour that shines, "#ff2010" or "#ff2010~blink"
+		var parts := tex.split("~")
 		var s := StandardMaterial3D.new()
 		s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		s.albedo_color = Color(c.r * 3.0 + 0.25, c.g * 3.0 + 0.25, c.b * 3.0 + 0.25).linear_to_srgb()
+		s.albedo_color = _shining(Color(parts[0]), 1.0)
 		s.disable_fog = true
 		_mats[tex] = s
+		if parts.size() > 1:
+			_beating[s] = [Color(parts[0]), parts[1]]
 	if not _mats.has(tex):
 		var m := ShaderMaterial.new()
 		_mats[tex] = m

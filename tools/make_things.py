@@ -356,6 +356,52 @@ def hole(seed):
     return img
 
 
+def drag(seed):
+    """Somebody was dragged along here: streaks from the top of the cell to its foot."""
+    y, x = np.mgrid[0:64, 0:64]
+    fine, slow = noise(seed, 32, 64)[9][None, :], noise(seed + 1, 4, 64)
+    side = (x - 31.5 - 3 * np.sin(y / 64 * 6.3)) / 14
+    v = 1.0 - np.abs(side) ** 2.2 + (fine - 0.5) * 1.5 + (slow - 0.5) * 0.9 + (noise(seed + 2, 32, 64) - 0.5) * 0.3
+    out = np.zeros((64, 64, 4), "uint8")
+    out[..., :3] = np.array([rgb(c) for c in RED[::-1]])[np.clip((v * 3.2).astype(int), 0, 4)]
+    out[..., 3] = np.where((v > 0.42) & (np.abs(side) < 1.25), 255, 0)
+    return Image.fromarray(out)
+
+
+def hand(seed):
+    """A hand on a wall that slid down."""
+    img, r = Image.new("RGBA", (64, 64)), rng(seed)
+    d = ImageDraw.Draw(img)
+    red = [tuple(int(v) for v in rgb(c)) + (255,) for c in RED]
+    for x, top, long in ((23, 12, 20), (28, 8, 27), (33, 9, 32), (38, 13, 24)):  # the fingers and how far each slid
+        for k in range(4):
+            if k != 1 or r.uniform() < 0.6:
+                d.line([x + k - 1, 24, x + k - 1, 30 + long * r.uniform(0.5, 1)], fill=red[2 + k % 2])
+        d.line([x + 0.5, top + 2, x + 0.5, 23], fill=red[1], width=4)
+        d.ellipse([x - 2, top, x + 3, top + 5], fill=red[0])
+    d.ellipse([22, 20, 41, 35], fill=red[1])
+    d.ellipse([26, 23, 37, 31], fill=red[3])
+    d.line([22, 28, 14, 20], fill=red[1], width=4)
+    d.ellipse([11, 17, 16, 22], fill=red[0])
+    return img
+
+
+def boots(seed):
+    """Two steps in blood, a left one and a right one."""
+    img, r = Image.new("RGBA", (64, 64)), rng(seed)
+    d = ImageDraw.Draw(img)
+    red = [tuple(int(v) for v in rgb(c)) + (255,) for c in RED]
+    for x, y in ((21, 33), (36, 5)):
+        d.ellipse([x, y, x + 9, y + 15], fill=red[2])
+        d.rectangle([x + 2, y + 8, x + 7, y + 18], fill=red[2])
+        d.ellipse([x + 1, y + 17, x + 8, y + 24], fill=red[1])
+        for k in range(y + 2, y + 24, 3):  # the sole
+            d.line([x, k, x + 10, k], fill=(0, 0, 0, 0))
+        for _ in range(9):
+            d.point([x + r.uniform(0, 9), y + r.uniform(0, 24)], fill=(0, 0, 0, 0))
+    return img
+
+
 def soot():
     y, x = np.mgrid[0:64, 0:64] - 31.5
     a, d = np.arctan2(y, x), np.hypot(x, y)
@@ -386,14 +432,15 @@ def small(rows, colors):
 
 
 def litter():
-    """Marks and pieces, 16 cells of 64 pixels = 1 m; the order is that of scripts/world/litter.gd."""
+    """Marks and pieces, cells of 64 pixels = 1 m; the order is that of scripts/world/litter.gd."""
     meat, brass = ["2a0605", "5c0d0a", "8a1a14", "b83a2a", "d8705a"], ["4a320c", "8a601a", "c8942a", "f6d678"]
     cells = [hole(41), hole(42), splat(51), splat(52), splat(53), blot(64, 27, 54, ["6a0d0a", "620c0a", "540a08", "440706", "340506"], 0.42, (2, 3, 5, 7)), soot(), shadow(),
              small(["..12", ".122", "1231", "011."], brass), small([".555", "2555", "2355", "234.", "11.."], [*brass, "8a1c14", "c23a26"]),
              small(["..111..", ".12321.", "1234321", "0123320", ".012210", "..000.."], meat), small([".110.", "12321", "13431", "01220", ".000."], meat),
              small(["11....", "1221..", ".1221.", "..1221", "....11"], ["6a6050", "b8ad96", "e6dcc4"]), small([".1.", "121", ".1."], ["ff9020", "ff9020", "ffe88c"]),
-             small(["110.", ".121", "..10"], ["3a3a3c", "77787c", "a8aab0"]), small([".1", "12", "01"], ["520908", "8a120e", "b8281c"])]
-    out = Image.new("RGBA", (512, 128))
+             small(["110.", ".121", "..10"], ["3a3a3c", "77787c", "a8aab0"]), small([".1", "12", "01"], ["520908", "8a120e", "b8281c"]),
+             drag(71), hand(72), boots(73)]
+    out = Image.new("RGBA", (512, 192))
     for i, c in enumerate(cells):
         out.paste(c, (i % 8 * 64, i // 8 * 64))
     return out
@@ -407,7 +454,7 @@ def look(path):
     out, x, y, low = Image.new("RGBA", (420, 560), (84, 82, 98, 255)), 2, 2, 0
     pictures = [Image.open(OUT / f"{n}.png").convert("RGBA") for n in [*THINGS, "puff", "spark", "bolt", "blood", "fireball", "explosion"]]
     marks = Image.open(OUT / "litter.png").convert("RGBA")
-    pictures[-1:-1] = [marks.crop((x, y, x + 256, y + 64)) for y in (0, 64) for x in (0, 256)]
+    pictures[-1:-1] = [marks.crop((x, y, x + 256, y + 64)) for y in (0, 64, 128) for x in (0, 256)][:5]
     pictures[-1:] = [pictures[-1].crop((i * 384, 0, min(pictures[-1].width, i * 384 + 384), 128)).resize((192, 64), 0) for i in range(4)]
     for p in pictures:
         if x + p.width > out.width:

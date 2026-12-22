@@ -4,7 +4,7 @@ render_mode cull_disabled, depth_draw_never, ambient_light_disabled;
 
 uniform sampler2D tex : source_color, filter_nearest, repeat_disable;
 uniform sampler2D faint : filter_nearest, repeat_disable; // the light that is everywhere in a region
-uniform vec2 cells = vec2(8.0, 2.0);
+uniform vec2 cells = vec2(8.0, 3.0);
 instance uniform float frame = 0.0;
 instance uniform float region = 0.0;
 instance uniform float opaque = 1.0;
@@ -18,9 +18,10 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(tex, UV);
-	float wet = step(1.5, frame) * step(frame, 5.5);
+	float wet = step(1.5, frame) * step(frame, 5.5) + step(15.5, frame);
 	ALBEDO = c.rgb * mix(1.0, 0.7, wet);
-	ROUGHNESS = mix(0.9, 0.16, wet);
+	ROUGHNESS = mix(0.9, 0.27, wet);
+	SPECULAR = mix(0.5, 0.3, wet);
 	EMISSION = c.rgb * around;
 	ALPHA = c.a * opaque;
 }

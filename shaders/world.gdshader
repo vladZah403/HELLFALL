@@ -13,10 +13,12 @@ uniform float flow = 0.0; // a liquid
 
 varying flat vec3 around;
 varying float shade;
+varying float above; // how much of the light from everywhere falls here: most of it comes from above
 
 void vertex() {
 	around = texelFetch(faint, ivec2(int(UV2.x + 0.5), 0), 0).rgb;
 	shade = UV2.y;
+	above = 0.85 + 0.3 * NORMAL.y;
 	UV *= size;
 }
 
@@ -32,5 +34,5 @@ void fragment() {
 	NORMAL_MAP = texture(relief, uv).rgb;
 	ROUGHNESS = m.g;
 	METALLIC = m.b * 0.8;
-	EMISSION = c * around * open + texture(shine, uv).rgb * glow;
+	EMISSION = c * around * open * above + texture(shine, uv).rgb * glow;
 }

@@ -2,20 +2,31 @@ class_name Lamps
 extends Node3D
 ## The lights of a level: its lamps, what glows by itself, the flashes of a fight.
 ## A level can list its lamps under "lights": {at, color, power, reach, and if wanted: to and cone (it shines
-## there), shadow, fx, in (a cell of its room, when it hangs in a wall), halo, beam and blades (see Glare)}. A room without any gets them from the
-## map: the lamps in its ceiling, its acid, else one in the middle.
+## there), shadow, fx, in (a cell of its room, when it hangs in a wall), halo, beam and blades (see Glare), extra}. A room without any, or only with extra ones, gets them from the
+## map: the lamps in its ceiling, its acid, else one in the middle. Under the open sky a low sun shines, and the lightning.
 
 const FLASHES := 8
 const FAR := 44.0  # metres; lamps farther away are off
+const NEAR := 6.5  # so far the player sees even where no lamp shines
 const CEILINGS := ["ceil_lamp", "ceil_lab_lamp"]
-const GLOWS := {"acid": Color(0.26, 1.0, 0.1), "coolant": Color(0.16, 0.7, 1.0), "slag": Color(1.0, 0.32, 0.05)}
+const GLOWS := {"acid": [Color(0.26, 1.0, 0.1), 2.6, 6.5], "coolant": [Color(0.16, 0.7, 1.0), 2.6, 6.5], "slag": [Color(1.0, 0.3, 0.04), 6.0, 8.5]}  # colour, power, reach
+const WALLS := {"wall_furnace": [Color(1.0, 0.4, 0.07), 7.0, 7.5], "wall_cryo": [Color(0.1, 0.72, 0.95), 3.4, 6.5]}  # these shine too: a lamp for every 3 metres
+const CEILING := {"forge": Color(0.44, 0.36, 1.0)}  # over the fire the lamps are cold
+const SUN := Color(1.0, 0.4, 0.13)
+const SUN_WAY := Vector3(-0.66, -0.46, -0.42)  # the way its light goes
+const SHADE := Color(0.62, 0.34, 0.56)  # what the sky gives where the sun does not reach
+const BOLT := Color(0.62, 0.72, 1.0)
 const GREY := {"dock": Color(0.42, 0.38, 1.0), "lab": Color(0.4, 0.7, 1.0), "plateau": Color(0.75, 0.5, 0.42), "forge": Color(1.0, 0.52, 0.26)}
 
 var level: Level
 var _own := Config.of("look")
 var all: Array[Lamp] = []
+var _rooms := {}  # room -> its lamps
 var _flashes: Array[OmniLight3D] = []
 var _next := 0.0  # when the shadows are given out again
+var _near: OmniLight3D
+var _sun: DirectionalLight3D
+var _bolt: DirectionalLight3D
 
 
 class Lamp:
@@ -33,17 +44,20 @@ class Lamp:
 	var blades := 0  # of the fan before it
 
 
-func setup(l: Level) -> void:
+## `doors`: what hangs over them, [where, colour, how it shines, room].
+func setup(l: Level, doors: Array) -> void:
 	level = l
 	var done := {}  # rooms that have their own
 	for d: Dictionary in level.lights:
-		done[_listed(d).room] = true
+		var lamp := _listed(d)
+		if not d.get("extra", false):
+			done[lamp.room] = true
 	for r in level.regions:
 		var c := r.cells[0]
 		if level.room[c] < 0 or done.has(level.room[c]):
 			continue
 		if level.legend[r.kind].get("ceil_tex", "") in CEILINGS:
-			_hang(r, _middle(r.cells), 1.0).halo = 2.4
+			_hang(r, _middle(r.cells), 1.0, CEILING.get(level.music, tint(r))).halo = 2.4
 	var lit := {}
 	for lamp in all:
 		lit[lamp.room] = true
@@ -54,16 +68,93 @@ func setup(l: Level) -> void:
 		var glow: String = level.legend[r.kind].get("floor_tex", "")
 		if GLOWS.has(glow):
 			for p in _spread(r, 5.0):
-				_make(Vector3(p.x, level.floor_h[c] + 0.9, p.y), GLOWS[glow], 2.2, 6.5, r.fx, r.phase, level.room[c])
+				_make(Vector3(p.x, level.floor_h[c] + 0.9, p.y), GLOWS[glow][0], GLOWS[glow][1], GLOWS[glow][2], r.fx, r.phase, level.room[c])
 		elif not lit.has(level.room[c]) and not level.sky_over(c) and r.cells.size() > 3:
 			for p in _spread(r, 7.0):
-				_hang(r, p, 0.7)
+				_hang(r, p, 0.7, tint(r))
+	_open_sky()
+	_from_walls()
+	for d: Array in doors:
+		small(d[0], d[1], 2.2, 4.5, d[2], d[3]).halo = 0.9
+	_near = OmniLight3D.new()
+	_near.omni_range = NEAR
+	_near.omni_attenuation = 0.6
+	_near.light_energy = _own["near"]
+	_near.light_color = Color(0.86, 0.9, 1.0)
+	_near.light_specular = 0.0
+	add_child(_near)
 	for i in FLASHES:
 		var f := OmniLight3D.new()
 		f.visible = false
 		f.light_specular = 0.6
 		add_child(f)
 		_flashes.append(f)
+
+
+## What shines in a wall lights the room before it; the lamp is in the wall, nothing keeps its light in.
+func _from_walls() -> void:
+	var parts := {}  # [room, texture, square] -> [cells, floor of the room]
+	for c in level.w * level.h:
+		var tex: String = level.legend[level.kind[c]].get("wall", "")
+		if level.region[c] >= 0 or not WALLS.has(tex):
+			continue
+		for d in LevelView.WALL_DIRS:
+			var n := level.cell(c % level.w + 0.5 + d.x, c / level.w + 0.5 + d.y)
+			if n < 0 or level.room[n] < 0:
+				continue
+			var key := [level.room[n], tex, Vector2i((c % level.w) / 3, (c / level.w) / 3)]
+			if not parts.has(key):
+				parts[key] = [PackedInt32Array(), level.floor_h[n]]
+			if not c in parts[key][0]:
+				parts[key][0].append(c)
+	for key: Array in parts:
+		var middle := _middle(parts[key][0])
+		var own: Array = WALLS[key[1]]
+		_make(Vector3(middle.x, parts[key][1] + 1.7, middle.y), own[0], own[1], own[2], "fire" if key[1] == "wall_furnace" else "", middle.x * 3.1 + middle.y, key[0])
+
+
+## A lamp that only shines on what is near.
+func small(at: Vector3, color: Color, power: float, reach: float, fx: String, room: int) -> Lamp:
+	return _make(at, color.srgb_to_linear(), power, reach, fx, at.x + at.z, room)
+
+
+func put_out(lamp: Lamp) -> void:
+	all.erase(lamp)
+	(_rooms[lamp.room] as Array).erase(lamp)
+	lamp.node.queue_free()
+
+
+func _open_sky() -> void:
+	var under := 0
+	for r in level.regions:
+		var c := r.cells[0]
+		if level.sky_over(c) and level.room[c] >= 0:
+			under |= LevelView.layer(level.room[c])
+	if under == 0:
+		return
+	_sun = _far_light(SUN, SUN_WAY, under)
+	_sun.light_energy = _own["sun"]
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun.directional_shadow_max_distance = 55.0
+	_bolt = _far_light(BOLT, Vector3(0.35, -0.85, 0.3), under)
+
+
+func _far_light(color: Color, way: Vector3, rooms: int) -> DirectionalLight3D:
+	var d := DirectionalLight3D.new()
+	d.light_color = color.linear_to_srgb()
+	d.light_cull_mask = rooms
+	d.basis = Basis.looking_at(way.normalized())
+	d.shadow_bias = 0.05
+	d.shadow_normal_bias = 1.2
+	d.shadow_blur = 0.6
+	add_child(d)
+	return d
+
+
+## The sun does not reach a place in the shade of a rock.
+func _sunny(p: Vector3) -> bool:
+	return level.is_sky(level.ray(p + Vector3(0, 0.3, 0), -SUN_WAY.normalized(), 60.0))
 
 
 func _middle(cells: PackedInt32Array) -> Vector2:
@@ -90,10 +181,11 @@ func _spread(r: Level.Region, every: float) -> Array[Vector2]:
 	return out
 
 
-func _hang(r: Level.Region, p: Vector2, k: float) -> Lamp:
+func _hang(r: Level.Region, p: Vector2, k: float, color: Color) -> Lamp:
 	var c := r.cells[0]
 	var tall := level.ceil_h[c] - level.floor_h[c]
-	return _make(Vector3(p.x, level.ceil_h[c] - minf(0.5, tall * 0.15), p.y), tint(r), r.light.get_luminance() * k * (1.4 + tall * 0.75), 4.0 + tall * 1.7, r.fx, r.phase, level.room[c])
+	var bright := (r.light.get_luminance() + maxf(r.light.r, maxf(r.light.g, r.light.b))) / 2  # red and blue look darker than they are
+	return _make(Vector3(p.x, level.ceil_h[c] - minf(0.5, tall * 0.15), p.y), color, bright * k * (1.4 + tall * 0.75), 4.0 + tall * 1.7, r.fx, r.phase, level.room[c])
 
 
 func _listed(d: Dictionary) -> Lamp:
@@ -141,6 +233,9 @@ func _make(at: Vector3, color: Color, power: float, reach: float, fx: String, ph
 	lamp.phase = phase
 	lamp.room = room
 	all.append(lamp)
+	if not _rooms.has(room):
+		_rooms[room] = []
+	_rooms[room].append(lamp)
 	return lamp
 
 
@@ -155,16 +250,22 @@ func tint(r: Level.Region) -> Color:
 
 ## The faint light that is everywhere in a region.
 func faint(r: Level.Region, time: float) -> Color:
-	var k := float(_own["faint"]) * r.light.get_luminance() * Level.beat(r.fx, r.phase, time)
-	return tint(r) * k + Color(0.35, 0.33, 1.0) * float(_own["night"])
+	var k: float = _own["faint"][level.music] * r.light.get_luminance() * Level.beat(r.fx, r.phase, time)
+	if level.sky_over(r.cells[0]):
+		return SHADE * k * float(_own["sky_light"])
+	return tint(r) * k + Color(0.35, 0.33, 1.0) * float(_own["night"][level.music])
 
 
 ## `flashes`: [position, radius, colour, seconds left, seconds in all] of what burns for a moment.
 func tick(time: float, eye: Vector3, flashes: Array) -> void:
 	_next -= 1.0
+	_near.position = eye
 	for lamp in all:
 		lamp.node.visible = eye.distance_to(lamp.at) < FAR
 		lamp.node.light_energy = lamp.power * Level.beat(lamp.fx, lamp.phase, time) * float(_own["lamps"])
+	if _bolt:
+		_bolt.light_energy = Level.lightning(time) * float(_own["storm"])
+		_bolt.visible = _bolt.light_energy > 0.01
 	if _next <= 0.0:
 		_next = 20.0
 		_give_shadows(eye)
@@ -193,7 +294,10 @@ func _give_shadows(eye: Vector3) -> void:
 
 ## What the lamps and flashes give at a place, as the eye sees it: 0 dark, 1 full light.
 func at(p: Vector3, time: float) -> Color:
-	return (sum(p, time) * 0.5).clamp().linear_to_srgb()
+	var c := sum(p, time)
+	if _sun and level.sky_over(level.cell(p.x, p.z)) and not _sunny(p):
+		c -= SUN * _sun.light_energy * 0.35
+	return (c * 0.5).clamp().linear_to_srgb()
 
 
 ## The same as light: more than 1 is brighter than the picture that it falls on.
@@ -202,11 +306,14 @@ func sum(p: Vector3, time: float) -> Color:
 	if not r:
 		return Color(0.2, 0.2, 0.2)
 	var out := faint(r, time)
+	if _sun and level.sky_over(r.cells[0]):
+		out += SUN * _sun.light_energy * 0.4
+		if _bolt.visible:
+			out += BOLT * _bolt.light_energy * 0.6
 	var room := level.room[level.cell(p.x, p.z)]
-	for lamp in all:
-		if room >= 0 and lamp.room != room or not lamp.node.visible:
-			continue
-		out += lamp.color * _reaches(lamp.node, p)
+	for lamp: Lamp in (_rooms.get(room, []) if room >= 0 else all):
+		if lamp.node.visible:
+			out += lamp.color * _reaches(lamp.node, p)
 	for f in _flashes:
 		if f.visible:
 			out += f.light_color.srgb_to_linear() * _reaches(f, p)

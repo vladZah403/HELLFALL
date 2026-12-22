@@ -604,7 +604,8 @@ def from_picture(name):
     s.c = a
     v = a.mean(2)
     s.h = (v - s.blur(v, 12)) * 2.6
-    s.glow = a * (GLOWS.get(name, 0) * step(0.35, 0.85, a.max(2)))[..., None]
+    bright = step(0.03, 0.3, a[..., 2] - a[..., 0]) if name == "wall_cryo" else step(0.35, 0.85, a.max(2))  # the water in the tanks, not the metal
+    s.glow = a * (GLOWS.get(name, 0) * bright)[..., None]
     return s
 
 
@@ -630,7 +631,7 @@ def main(names):
         sheet.save(names[1])
         return
     for name in names or own:
-        own[name]().save(name)
+        (own[name]() if name in own else from_picture(name)).save(name)
         print(name)
     if not names:
         for f in sorted((ROOT / "assets/textures").glob("*.png")):

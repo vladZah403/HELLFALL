@@ -3,7 +3,7 @@
 A ring of rooms round the cryo hall. The red card lies on an island in the
 coolant; the bridge to it is raised from the balcony behind the blue door.
 """
-from level_kit import Map
+from level_kit import AMBER, DRAG, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
 
 m = Map(72, 62)
 rect = m.rect
@@ -224,5 +224,36 @@ things = [
     ["medkit_small", 56.6, 51.4], ["medkit_small", 61.2, 51.4],
 ]
 
-m.save("lab", "Сектор Ноль: лаборатории", "lab", [3.2, 28.9, 0], legend, things,
+# what the lamps of the map do not do
+warning, beacon = alarm([50.0, 2.35, 43.5], [-1, 0, 0])
+lights = [
+    warning,
+    # over the red card: warm, the only place in the hall that is
+    {"at": [32.0, 5.6, 31.0], "to": [32.0, 0, 31.1], "cone": 40, "color": AMBER, "power": 26, "reach": 9, "shadow": True, "halo": 2.2,
+     "beam": [0.35, 2.4, 0.16, 5.4, 0.0], "extra": True},
+]
+props = [
+    beacon,
+    {"what": "shade", "at": [32.0, 5.8, 31.0], "rod": 0.9, "color": AMBER},
+    # the way in: somebody got out here and did not get far
+    stain(POOL, 4.4, 0, 27.2, 1.6), *trail((4.6, 27.4), (6.8, 28.8)), stain(SPLAT2, 5.2, 0, 29.6, 0.9),
+    *torn([5.4, 3.15, 26.5], [5.6, 1.95, 26.3]), cable([2.1, 3.0, 26.4], [5.3, 3.15, 26.6], 0.35),
+    *trail((8.6, 29.0), (12.0, 29.4), (16.4, 28.6)), stain(HAND, 11.6, 1.35, 27.0, 0.62, out=[0, 0, 1], turn=0),
+    stain(STEPS, 10.2, 0, 28.2, 0.75, turn=90), stain(STEPS, 11.6, 0, 28.3, 0.75, turn=90), stain(STEPS, 13.0, 0, 28.1, 0.75, turn=90),
+    # the cryo hall
+    stain(POOL, 21.2, 0, 26.4, 1.8), stain(SPLAT, 22.4, 0, 27.6, 1.0), stain(POOL, 40.8, 0, 26.8, 1.6), stain(SPLAT3, 34.6, 0, 40.2, 1.2),
+    *trail((24.6, 22.6), (27.6, 22.2), (30.4, 22.9)), stain(POOL, 31.2, 0, 23.0, 1.5),
+    cable([18.1, 6.2, 24.0], [28.0, 6.9, 22.4], 1.1), cable([36.0, 6.9, 39.0], [45.9, 6.0, 36.0], 1.2), cable([18.1, 6.0, 37.0], [24.0, 6.9, 40.8], 0.8),
+    {"what": "steam", "at": [25.15, -0.9, 29.5], "way": [1.0, 0.5, 0.0], "on": 1.8, "off": 3.4, "power": 3.0},
+    {"what": "steam", "at": [38.85, -0.9, 34.0], "way": [-1.0, 0.5, 0.1], "on": 1.4, "off": 4.2, "power": 3.0},
+    # the laboratories
+    *trail((19.0, 43.6), (23.0, 43.2), (27.4, 43.8)), stain(POOL, 28.0, 0, 43.7, 1.5), stain(HAND, 26.0, 1.3, 42.0, 0.62, out=[0, 0, 1], turn=0),
+    *torn([33.6, 2.95, 42.4], [33.8, 1.95, 42.2]), stain(SPLAT, 37.5, 1.2, 45.0, 1.0, out=[0, 0, -1]),
+    stain(POOL, 18.6, 0, 50.6, 1.6), stain(SPLAT2, 17.2, 0, 52.0, 1.0), *trail((38.0, 47.4), (38.6, 50.0), (37.2, 52.6)), stain(POOL, 37.0, 0, 53.4, 1.7),
+    # the last hall
+    stain(POOL, 56.6, 0, 33.4, 1.7), *trail((56.8, 34.0), (58.6, 36.2)), stain(SPLAT3, 62.6, 0, 40.6, 1.2), stain(POOL, 58.4, 0, 43.0, 1.4),
+    cable([52.1, 5.6, 28.0], [59.0, 6.4, 30.0], 0.9), cable([58.0, 6.4, 40.0], [65.9, 5.4, 44.0], 1.0),
+]
+
+m.save("lab", "Сектор Ноль: лаборатории", "lab", [3.2, 28.9, 0], legend, things, lights=lights, props=props,
        par=420, after=["Приказ один: погасить ядро. Шахта к нему", "начинается наверху, на другом краю плато."])

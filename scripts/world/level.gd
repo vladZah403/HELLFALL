@@ -497,6 +497,10 @@ static func beat(fx: String, phase: float, time: float) -> float:
 			k = 0.72 + 0.28 * sin(time * 2.4 + phase)
 		"storm":  # under the open sky
 			k = 1.0 + lightning(time) * 1.3
+		"fire":
+			k = 0.84 + 0.1 * sin(time * 7.3 + phase) + 0.08 * sin(time * 13.7 + phase * 2.0)
+		"blink":  # an alarm; all of them together
+			k = 0.03 + 0.97 * smoothstep(0.0, 0.5, sin(time * 3.6))
 		"strobe":
 			k = 1.0 if fmod(time + phase, 1.1) < 0.16 else 0.4
 	return k

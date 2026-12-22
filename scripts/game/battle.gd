@@ -821,6 +821,7 @@ func boss_died(b: Boss) -> void:
 
 func _blow_up(c: Canister) -> void:
 	canisters.erase(c)
+	c.put_out(view)
 	c.queue_free()
 	_blast(c.position + Vector3(0, 0.6, 0), Canister.POWER, Canister.BLAST)
 

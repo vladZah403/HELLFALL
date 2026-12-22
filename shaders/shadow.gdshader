@@ -3,7 +3,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled, d
 // The dark spot under everything that stands. One mesh for all of them; per spot: the frame of the atlas, how dark.
 
 uniform sampler2D tex : filter_nearest, repeat_disable;
-uniform vec2 cells = vec2(8.0, 2.0);
+uniform vec2 cells = vec2(8.0, 3.0);
 
 varying flat vec2 own;
 

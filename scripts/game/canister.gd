@@ -5,7 +5,10 @@ extends Target
 const BLAST := 4.2
 const POWER := 80.0
 
+const SHINE := Color(0.3, 0.8, 1.0)
+
 var fuse := -1.0  # seconds to the blast once it is broken
+var _lamp: Lamps.Lamp
 
 
 func place(at: Vector3) -> Canister:
@@ -28,9 +31,18 @@ func hit(damage: float, delay := 0.0) -> void:
 func tick(dt: float, view: LevelView) -> bool:
 	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
 	show_frame(1 if fmod(view.time + position.x, 1.6) < 0.25 or fuse >= 0.0 else 0)
+	if not _lamp:
+		_lamp = view.lamps.small(position + Vector3.UP * 0.6, SHINE, 1.1, 2.6, "pulse", view.level.room[view.level.cell(position.x, position.z)])
+	_lamp.node.position.y = position.y + 0.6
 	view.shine_on(self, position + Vector3.UP * 0.5)
 	fade_white(dt)
 	if fuse >= 0.0:
 		fuse -= dt
 		return fuse <= 0.0
 	return false
+
+
+func put_out(view: LevelView) -> void:
+	if _lamp:
+		view.lamps.put_out(_lamp)
+		_lamp = null
