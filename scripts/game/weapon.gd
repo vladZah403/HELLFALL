@@ -19,15 +19,21 @@ var crit_damage := 1.0
 var pierce := false
 var lobs := false  # throws a charge that flies in an arc and blows up
 var blast := 0.0  # how far that reaches
-var times: Array = []  # seconds each frame after the shot is shown
+var times: Array = []  # seconds each picture after the shot is shown
+var order: Array = []  # which pictures these are; empty: one after the other
+var flash := "flash"  # the picture of its flash
 var light := 0.7
 var kick := 0.0
 var noise := 20.0
 var jolt := 0.0  # how far the view jumps, radians
-var case := false  # throws out a cartridge case
+var case := ""  # the picture of what it throws out
+var case_at := 0.0  # and how long after the shot
 var case_from: Array = [0.16, -0.16, -0.45]  # where it appears in the world: metres right, up and back from the eye
 
+var pump_at := 0.0  # when the pump begins to move, if it has one
+
 var _since := 9.0
+var _before := 9.0  # the same one step earlier
 
 
 static func make(which: String) -> Weapon:
@@ -42,6 +48,7 @@ static func make(which: String) -> Weapon:
 
 
 func tick(dt: float) -> void:
+	_before = _since
 	_since += dt
 
 
@@ -50,11 +57,17 @@ func since() -> float:
 	return _since
 
 
+## True in the one step in which `at` seconds since the shot go by.
+func passed(at: float) -> bool:
+	return _before < at and _since >= at
+
+
 func ready_to_fire() -> bool:
 	return _since >= pause
 
 
 func fire() -> void:
+	_before = -1.0
 	_since = 0.0
 
 
@@ -63,12 +76,12 @@ func frame() -> int:
 	for i in times.size():
 		t -= float(times[i])
 		if t < 0.0:
-			return i + 1
+			return i + 1 if order.is_empty() else int(order[i])
 	return 0
 
 
 func frames() -> int:
-	return times.size() + 1
+	return times.size() + 1 if order.is_empty() else int(order.max()) + 1
 
 
 func roll_damage() -> float:

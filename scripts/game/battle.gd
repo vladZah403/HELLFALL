@@ -228,6 +228,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		elif arsenal.dry():
 			sounds.play("denied")
 			arsenal.select_best()
+	_after_shot(arsenal.current)
 	if arsenal.lands(dt) and player.alive:
 		_bash()
 	for e in enemies:
@@ -413,15 +414,21 @@ func _bleed(at: Vector3, dir: Vector3, drops: int) -> void:
 		litter.toss(Litter.DROP, at, dir * randf_range(0.5, 3.5) + Vector3(randf_range(-1.5, 1.5), randf_range(0.5, 3.0), randf_range(-1.5, 1.5)), 1.5)
 
 
+## The case falls beside the player, sooner or later after the shot; the pump clacks.
+func _after_shot(w: Weapon) -> void:
+	if w.case != "" and w.passed(w.case_at):
+		var out := player.view() * Vector3(w.case_from[0], w.case_from[1], w.case_from[2])
+		var side := player.forward()
+		litter.toss(Litter.SHELL if w.case == "shell" else Litter.CASE, player.eye() + out, Vector3(-side.y, 1.1, side.x) * randf_range(1.6, 2.4), 8.0, 0.35)
+	if w.pump_at > 0.0 and w.passed(w.pump_at):
+		sounds.play("pump")
+
+
 func _shoot(w: Weapon) -> void:
 	arsenal.spend()
 	sounds.play(w.id)
 	view.muzzle_flash(w.light)
 	player.jolt(w.jolt)
-	if w.case:
-		var out := player.view() * Vector3(w.case_from[0], w.case_from[1], w.case_from[2])
-		var side := player.forward()
-		litter.toss(Litter.CASE, player.eye() + out, Vector3(-side.y, 1.1, side.x) * randf_range(1.6, 2.4), 8.0, 0.35)
 	player.vel -= player.forward() * w.kick
 	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.state == Enemy.SLEEP):
 		air.update(player.pos, 1.0)

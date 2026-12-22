@@ -18,8 +18,8 @@ const PLATE := preload("res://assets/ui/panel.png")  # two pixels to one of the 
 const PLATE_SIDE := preload("res://assets/ui/panel_side.png")
 const FACE := preload("res://assets/ui/face.png")
 const ICONS := preload("res://assets/ui/weapons.png")
-const FLASH := preload("res://assets/weapons/flash.png")  # four of them
-const CASE := preload("res://assets/weapons/case.png")  # once round
+const FLASHES := {"flash": preload("res://assets/weapons/flash.png"), "flash_big": preload("res://assets/weapons/flash_big.png")}  # four of each
+const CASES := {"case": preload("res://assets/weapons/case.png"), "shell": preload("res://assets/weapons/shell.png")}  # once round
 const SHARP := preload("res://shaders/sharp.gdshader")
 enum { AHEAD, LEFT, RIGHT, PAIN, GRIN }  # the columns of the face
 
@@ -40,10 +40,8 @@ var _hands := Control.new()  # the weapon, its flash and cases: under everything
 var _gun := Config.of("gun")
 var _cross := Config.of("crosshair")
 var _points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))  # weapon -> {muzzle, window}
-var _shown := ""  # the weapon of the last tick and how long ago it had fired then
-var _since := 0.0
 var _burst := 0  # which flash it was
-var _cases: Array = []  # [pixels from the crosshair, pixels a second, frame, seconds left]
+var _cases: Array = []  # [pixels from the crosshair, pixels a second, frame, seconds left, picture]
 var _pain := 0.0
 var _beat := 0.0
 var _met := ""  # what the last shot did, see Battle.struck
@@ -86,7 +84,6 @@ func setup(b: Battle) -> void:
 	_had = b.arsenal.weapons.size()
 	_held = b.arsenal.current.id
 	_slots_for = 0.0
-	_shown = ""
 	_cases.clear()
 
 
@@ -152,7 +149,7 @@ func tick(dt: float) -> void:
 	_hands.queue_redraw()
 
 
-## A new shot picks its flash and throws out a case; the cases fly to the right and up, then fall.
+## A new shot picks its flash, a case is thrown out at once or by the pump; the cases fly to the right and up, then fall.
 func _tick_shot(dt: float) -> void:
 	var w := battle.arsenal.current
 	var own: Dictionary = _gun["case"]
@@ -162,15 +159,15 @@ func _tick_shot(dt: float) -> void:
 		c[2] += float(own["spin"]) * dt
 		c[3] -= dt
 	_cases = _cases.filter(func(c: Array) -> bool: return c[3] > 0.0)
-	if w.id == _shown and w.since() < _since and _points.has(w.id):
+	if not _points.has(w.id):
+		return
+	if w.passed(0.0):
 		_burst = (_burst + randi_range(1, 15)) % 16  # never the same twice running
-		if w.case:
-			var loose := float(own["scatter"])
-			var from: Array = _points[w.id]["window"]
-			_cases.append([Vector2(from[0], from[1]), Vector2(own["speed"][0], own["speed"][1]) * Vector2(randf_range(1.0 - loose, 1.0 + loose),
-					randf_range(1.0 - loose, 1.0 + loose)), randf() * 10.0, float(own["seconds"])])
-	_shown = w.id
-	_since = w.since()
+	if w.case != "" and w.passed(w.case_at):
+		var loose := float(own["scatter"])
+		var from: Array = _points[w.id]["window"]
+		_cases.append([Vector2(from[0], from[1]), Vector2(own["speed"][0], own["speed"][1]) * Vector2(randf_range(1.0 - loose, 1.0 + loose),
+				randf_range(1.0 - loose, 1.0 + loose)), randf() * 10.0, float(own["seconds"]), CASES[w.case]])
 
 
 func _draw() -> void:
@@ -283,21 +280,23 @@ func _draw_hands() -> void:
 		base = Vector2(size.x * 0.52 - muzzle.x * zoom, base.y + half * (size.y / 2 / half - zoom))
 	var tint := _light()
 	for c: Array in _cases:
-		var n := CASE.get_height()
-		_hands.draw_texture_rect_region(CASE, Rect2(base + (c[0] - Vector2(n, n) / 2) * zoom, Vector2(n, n) * zoom),
-				Rect2(posmod(int(c[2]), CASE.get_width() / n) * n, 0, n, n), tint)
+		var look: Texture2D = c[4]
+		var n := look.get_height()
+		_hands.draw_texture_rect_region(look, Rect2(base + (c[0] - Vector2(n, n) / 2) * zoom, Vector2(n, n) * zoom),
+				Rect2(posmod(int(c[2]), look.get_width() / n) * n, 0, n, n), tint)
 	var kick: Dictionary = _gun["recoil"]
 	var back := maxf(0.0, 1.0 - w.since() / float(kick["seconds"]))
-	var shift := muzzle.normalized() * float(kick["push"]) * back * back  # along the barrel, away from the crosshair
+	var shift := muzzle.normalized() * float(kick["push"][w.id]) * back * back  # along the barrel, away from the crosshair
 	shift += (player.sway() + Vector2(_lag.x, maxf(_lag.y, 0.0))) * 1.6 + Vector2(0, battle.arsenal.lowered() * half + player.recoil * 150.0)
 	var blow := battle.arsenal.thrust()  # the gun comes up big and to the left
 	shift -= Vector2(70, 34) * blow
 	zoom *= 1.0 + 0.34 * blow
 	var f := w.frame()
 	if f == 1:
-		var n := FLASH.get_height()
+		var fire: Texture2D = FLASHES[w.flash]
+		var n := fire.get_height()
 		var at := base + (muzzle - muzzle.normalized() * float(_gun["flash"]["ahead"]) + shift - Vector2(n, n) / 2) * zoom
-		_hands.draw_texture_rect_region(FLASH, Rect2(at.round(), Vector2(n, n) * zoom * Vector2(1 if _burst & 4 else -1, 1 if _burst & 8 else -1)), Rect2((_burst & 3) * n, 0, n, n))
+		_hands.draw_texture_rect_region(fire, Rect2(at.round(), Vector2(n, n) * zoom * Vector2(1 if _burst & 4 else -1, 1 if _burst & 8 else -1)), Rect2((_burst & 3) * n, 0, n, n))
 	var part: Array = _gun["canvas"]
 	var whole := Vector2(part[2], part[3])
 	var where := Rect2((base + (Vector2(part[0], part[1]) + shift) * zoom).round(), whole * zoom)

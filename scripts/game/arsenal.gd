@@ -5,13 +5,13 @@ extends RefCounted
 const MOST := {"shells": 50, "bullets": 200, "cells": 80, "grenades": 12}
 const BASH := 0.5  # seconds a blow with the butt takes
 const LANDS := 0.13  # when in that time it lands
-const LOWER := 0.16  # seconds to put a weapon away; as long to raise the next
 
 var weapons: Array[Weapon] = [Weapon.make("pistol")]
 var ammo := {"shells": 0, "bullets": 0, "cells": 0, "grenades": 0}
 var keys: Array[String] = []
 var current: Weapon = weapons[0]
 
+var _change := float(Config.of("gun")["change"])  # seconds to put a weapon away; as long to raise the next
 var _next: Weapon = null
 var _swap := 0.0
 var _bash := BASH  # since the blow began
@@ -21,12 +21,12 @@ func tick(dt: float) -> void:
 	current.tick(dt)
 	_bash = minf(BASH, _bash + dt)
 	if _next:
-		_swap += dt / LOWER
+		_swap += dt / _change
 		if _swap >= 1.0:
 			current = _next
 			_next = null
 	else:
-		_swap = maxf(0.0, _swap - dt / LOWER)
+		_swap = maxf(0.0, _swap - dt / _change)
 
 
 ## 0 in hand, 1 out of sight.

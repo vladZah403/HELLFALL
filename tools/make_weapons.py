@@ -25,9 +25,8 @@ MATS = {"gun": GUN, "dark": "050506 0e1012 1a1d20 2a2e32 3e4449",
 FIRE = ["ffffff", "fff2a8", "ffc23c", "f07a18"]
 COLD = ["ffffff", "c8ffff", "4fdcec", "1a8aa8"]
 # name: size, where the muzzle is in the picture, the flash's colours, frames: (kick, flash size).
-# The pistol and the rifle are made by make_guns.py. The other guns and hands are drawn from 3D models by render_guns.gd, frame by frame as listed there.
+# The pistol, the shotgun and the rifle are made by make_guns.py. The other guns and hands are drawn from 3D models by render_guns.gd, frame by frame as listed there.
 HELD = {
-    "shotgun": ((216, 156), (108, 29), FIRE, [(0, 0), (1.4, 36), (2.4, 22), (1.2, 0), (0.6, 0), (0.4, 0), (0.2, 0), (0.1, 0)]),
     "lance": ((216, 156), (108, 33), COLD, [(0, 0), (0.8, 33), (1.6, 21), (0.8, 0), (0.2, 0)]),
     "launcher": ((216, 156), (108, 24), FIRE, [(0, 0), (1.6, 28), (2.8, 18), (1.6, 0), (0.7, 0)]),
 }
@@ -157,7 +156,7 @@ def effects():
 
 def main(names):
     guns = [n for n in HELD if not names or n in names]
-    things = [n for n in [*THINGS, "gun_shotgun", "gun_rifle", "gun_lance", "gun_launcher"] if not names or n in names]
+    things = [n for n in [*THINGS, "gun_lance", "gun_launcher"] if not names or n in names]
     with ProcessPoolExecutor(8) as pool:
         frames = dict(pool.map(held, [(n, i) for n in guns for i in range(len(HELD[n][3]))]))
         for n in guns:

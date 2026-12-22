@@ -994,7 +994,7 @@ func _check_hands() -> void:
 					near = minf(near, Vector2(x % int(part[2]) + int(part[0]), y + int(part[1])).length())
 		check(near > reach + 22.4 + 4.0, "%s keeps off the crosshair, %d pixels, even when the view turns" % [id, near])
 		check(float(w.times[0]) >= 0.04 and float(w.times[0]) <= 0.05, "%s: the flash burns 40 to 50 ms" % id)
-		if w.case:
+		if w.case != "":
 			var out := Vector3(w.case_from[0], w.case_from[1], w.case_from[2])
 			check(out.length() > 0.7 and out.y < -0.5, "%s: the case that falls in the level starts out of sight" % id)
 	g.hud.tick(0.01)
@@ -1013,3 +1013,39 @@ func _check_hands() -> void:
 	g.hud._cases.clear()
 	g.hud.tick(0.016)
 	check(g.hud._cases.is_empty(), "a change of weapon throws out none")
+	_check_pump()
+
+
+## The shotgun: the hand pulls the pump back, the shell flies out then and not before.
+func _check_pump() -> void:
+	var a: Arsenal = g.battle.arsenal
+	a.take_weapon("shotgun")
+	a.hold("shotgun")
+	var w := a.current
+	g.hud._cases.clear()
+	w.fire()
+	var seen: Array[int] = []
+	var out := -1.0
+	var most := 0
+	for i in 60:
+		g.hud.tick(0.01)
+		if out < 0.0 and not g.hud._cases.is_empty():
+			out = w.since()
+		most = maxi(most, g.hud._cases.size())
+		if seen.is_empty() or seen[-1] != w.frame():
+			seen.append(w.frame())
+		a.tick(0.01)
+	var whole: Array[int] = [1, 0, 2, 3, 4, 5, 4, 3, 2, 0]
+	check(seen == whole, "the pump goes back and forward: %s" % [seen])
+	check(most == 1 and absf(out - w.case_at) < 0.011, "one shell flies out, %.2f s after the shot" % out)
+	check(w.pause > 0.05 + w.times.reduce(func(sum: float, t: float) -> float: return sum + t, 0.0), "the pump is closed before the next shot")
+	a.select("rifle")
+	var down := 0.0
+	while a.current == w and down < 1.0:
+		a.tick(0.001)
+		down += 0.001
+	var up := 0.0
+	while a.lowered() > 0.0 and up < 1.0:
+		a.tick(0.001)
+		up += 0.001
+	check(absf(down - 0.15) < 0.003 and absf(up - 0.15) < 0.003, "a weapon goes down and the next comes up in %.3f and %.3f s" % [down, up])

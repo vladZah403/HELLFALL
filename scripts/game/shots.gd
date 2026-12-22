@@ -119,12 +119,13 @@ func _gun(id: String, v: Array) -> void:
 	_run(230)  # the title of the level has gone
 	_calm()
 	await _shot(id + "_rest")
-	for i in 16:
+	var w: Weapon = g.battle.arsenal.current
+	for i in maxi(16, ceili(w.times.reduce(func(sum: float, t: float) -> float: return sum + t, 0.1) / 0.016)):
 		_run(1, 0 if i == 0 else 1 << 20)
 		g.hud.queue_redraw()
 		await _shot("%s_%02d" % [id, i])
 	_run(40)
-	for i in 60:  # a burst and its end
+	for i in 60 if w.pause < 0.2 else 0:  # a burst and its end
 		_run(1, 0 if i < 34 else 1 << 20)
 		await _shot("%s_burst%02d" % [id, i])
 

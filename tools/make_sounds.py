@@ -154,4 +154,8 @@ q = t(3.6)
 save("thunder", low(noise(3.6), 90 + 900 * np.exp(-q * 4)) * (np.exp(-q * 1.3) + 0.7 * np.exp(-np.abs(q - 0.8) * 3)) * (0.7 + 0.3 * np.sin(q * 17 + 2 * np.sin(q * 5))) * 2.6, 0.85)
 q = t(0.5)
 save("fuse", np.sign(np.sin(2 * np.pi * np.cumsum(500 + 1500 * (q / 0.5) ** 2) / SR)) * 0.35 * (0.3 + 0.7 * q / 0.5) + low(noise(0.5), 2600) * q, 0.5)
+q = t(0.36)  # the pump of the shotgun: back, forward
+back, forth = np.exp(-np.abs(q - 0.06) * 75), np.exp(-np.abs(q - 0.24) * 95)
+save("pump", low(noise(0.36), 1500 + 2600 * forth) * (back + 1.25 * forth) * 2.2
+     + 0.3 * (np.sin(2 * np.pi * 1180 * q) + 0.6 * np.sin(2 * np.pi * 2630 * q)) * (back ** 3 + forth ** 3), 0.5)
 print(sorted(p.name for p in OUT.glob("*.wav")))

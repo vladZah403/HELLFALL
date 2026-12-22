@@ -40,8 +40,8 @@ target by itself.
 - Monsters, weapons and items are sculpted in code and rendered to pixel
   sheets: `python tools/make_monsters.py`, `python tools/make_weapons.py`
 - Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`
-- Weapons in hand: `python tools/make_guns.py rifle` renders one from its 3D
-  model with the camera of `data/config.json`; `look rifle FILE.png` is a quick
+- Weapons in hand: `python tools/make_guns.py shotgun` renders one from its 3D
+  model with the camera of `data/config.json`; `look shotgun FILE.png` is a quick
   preview with guides, `icons` updates the panel, `fire` the flashes and cases
 - Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`; sizes
   and times of the screen: `data/config.json`
@@ -59,10 +59,7 @@ target by itself.
   that weapon through a shot, `--size=1920x1080` is exact on any desktop
 
 The font is Press Start 2P (SIL Open Font License, see `assets/fonts`).
-The shotgun, the lance and the launcher in hand are still the older pictures:
+The lance and the launcher in hand are still the older pictures:
 `godot --path . -s res://tools/render_guns.gd` renders them, then
-`python tools/make_weapons.py` adds the outline and the muzzle flash. The
-shotgun model is "LowPoly Shotguns Pixel Texture" by Juan Villegas
-(https://juan-villegas.itch.io/lowpoly-shotguns-pixel-texture, see
-`assets/models/CREDITS.md`); the other guns are built in that script from
-simple shapes. Everything else is original.
+`python tools/make_weapons.py` adds the outline and the muzzle flash.
+Everything else is original.
