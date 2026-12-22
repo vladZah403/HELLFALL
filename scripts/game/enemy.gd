@@ -46,6 +46,15 @@ var _held := 0.0  # how long it has had its turn and not struck
 var _sway := Vector2.ZERO  # its picture gives way to a hit
 var _leans := false
 
+var blade := Vector3.ZERO  # the next hit cuts, this way
+var cut := false  # it was cut in two: `half` is its upper part
+var half: Billboard = null
+var _hurt: Array = []  # with wounds, cut in two: [picture, relief] of each, or nothing
+var _wounded := false
+var _half_v := Vector3.ZERO
+var _half_t := 0.0
+var _half_lies := false
+
 
 static func knows(which: String) -> bool:
 	if _all.is_empty():
@@ -61,6 +70,9 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> 
 	var many: bool = e.def.has("stride")
 	e._moves = MANY if many else FEW
 	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", 18 if many else 12)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 9 if many else 8).glowing(0.75)
+	if e.def.has("gore"):  # kept from now on: nothing is loaded in the middle of a fight
+		for what: String in ["hurt", "cut"]:
+			e._hurt.append([load("res://assets/sprites/%s_%s.png" % [which, what]), load("res://assets/sprites/%s_%s_n.png" % [which, what])])
 	e.mat.set_shader_parameter("orbs", float(e.def.has("power")))
 	e.hp = float(e.def["hp"])
 	e.full = e.hp
@@ -120,20 +132,27 @@ func wake() -> void:
 		_battle.voice(self, "wake")
 
 
-func hit(damage: float, _delay := 0.0) -> void:
+func hit(damage: float, delay := 0.0) -> void:
 	if not alive():
 		return
 	hp -= damage
 	flash_white()
+	var edge := blade
+	blade = Vector3.ZERO
+	if hp < full * float(_fight["wounded"]):
+		_show_wounds()
 	if hp <= 0.0:
 		_set_state(DYING)
 		if def.has("power"):  # goes off, whoever did it
 			_battle.go_off(self)
-		if def.has("power") or hp < -full * float(def.get("tough", 0.4)):
+		var clean := edge != Vector3.ZERO and not _hurt.is_empty() and delay == 0.0  # a blade cuts however strong it is, a blast tears to pieces
+		if def.has("power") or (not clean and hp < -full * float(def.get("tough", 0.4))):
 			_set_state(DEAD)
 			burst = true
 			visible = false
 		_die(damage > full * 0.4 or _push.length() > 3.0)
+		if edge != Vector3.ZERO and not burst and not _hurt.is_empty():
+			_fall_apart(edge)
 		_battle.voice(self, "death")
 		_battle.enemy_died(self)
 		return
@@ -149,6 +168,66 @@ func _flinch() -> void:
 	_way = randi() % 2
 
 
+func _show_wounds() -> void:
+	if _wounded or _hurt.is_empty():
+		return
+	_wounded = true
+	wear(_hurt[0][0], _hurt[0][1], frames, 9)
+
+
+## Cut in two: what stands falls, the rest flies along `dir`.
+func _fall_apart(dir: Vector3) -> void:
+	cut = true
+	_way = 0
+	var pixel := (mesh as QuadMesh).size.x / (float((mat.get_shader_parameter("tex") as Texture2D).get_width()) / frames)
+	wear(_hurt[1][0], _hurt[1][1], 8, 2)
+	half = Billboard.new().setup("res://assets/sprites/%s_cut.png" % id, 8, pixel * PX_PER_M, true, 2)
+	half.top_level = true
+	half.mat.set_shader_parameter("row", 1.0)
+	half.mat.set_shader_parameter("mirror", mat.get_shader_parameter("mirror"))
+	add_child(half)
+	half.position = position + Vector3(0, height * 0.75, 0)
+	var speed: Array = _fight["cut_throw"]
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized().rotated(Vector3.UP, randf_range(-0.5, 0.5))
+	_half_v = flat * float(speed[0]) * randf_range(0.8, 1.2) + Vector3.UP * float(speed[1]) * randf_range(0.85, 1.15)
+	_battle.cut_down(self, half.position, dir)
+	_fly(0.0)
+
+
+## The upper part flies, strikes walls and comes to lie.
+func _fly(dt: float) -> void:
+	_half_t += dt
+	var level := _battle.level
+	if _half_lies:
+		half.mat.set_shader_parameter("body", 0.4 * minf((_half_t) * 4.0, 1.0))
+		half.position.y = level.floor_h[level.cell(half.position.x, half.position.z)]  # it rides on lifts
+		_battle.view.shine_on(half, half.position + Vector3(0, 0.5, 0))
+		return
+	_half_v.y -= Litter.PULL * dt
+	var step := _half_v.length() * dt
+	var wall := level.ray(half.position, _half_v.normalized(), step + 0.3) if step > 0.0 else {}
+	if wall.is_empty():
+		half.position += _half_v * dt
+	elif wall["what"] == "floor":
+		_half_lies = true
+		_half_t = 0.0
+		var at: Vector3 = wall["pos"]
+		half.position = at
+		var q := half.mesh as QuadMesh
+		q.center_offset = Vector3(0, q.size.y / 2.0, 0)
+		half.show_frame(7)
+		_battle.noise("splat", at, 0.6)
+		_battle.litter.stain(Litter.POOL, at, 0.9)
+		return
+	else:
+		var out: Vector3 = wall["normal"]
+		_half_v = _half_v.bounce(out) * 0.35
+	half.show_frame(int(_half_t * float(_fight["cut_spin"])) % 7)
+	if _turn_no % 3 == 0:
+		_battle.litter.toss(Litter.DROP, half.position, _half_v * 0.4, 1.5)
+	_battle.view.shine_on(half, half.position)
+
+
 ## A heavy blow throws it on its back, otherwise it falls as it happens; half of them to the other side.
 func _die(hard: bool) -> void:
 	_way = 0 if hard else randi() % 2
@@ -161,6 +240,7 @@ func lie_dead(at: Vector3) -> void:
 	position = at
 	hp = 0.0
 	_set_state(DEAD)
+	_show_wounds()
 	_die(false)
 	if def.has("power"):
 		burst = true
@@ -243,6 +323,8 @@ func tick(dt: float) -> void:
 	_stood += dt
 	_breath += dt * (0.8 if state == SLEEP else 1.7)
 	_turn_no += 1
+	if half and (not _half_lies or _half_t < 0.6 or _turn_no % 4 == 0):
+		_fly(dt)
 	if presses and state == CHASE:
 		_held += dt
 	if _sway != Vector2.ZERO:
@@ -512,7 +594,7 @@ func _show() -> void:
 	var to := Vector2(eye.x - position.x, eye.z - position.z)
 	view.shine_on(self, position + Vector3.UP)
 	show_frame(_frame())
-	var row := posmod(roundi((to.angle() - angle) / (PI / 4)), 8) if alive() else (8 if _moves == MANY else 0)
+	var row := posmod(roundi((to.angle() - angle) / (PI / 4)), 8) if alive() else (8 if _moves == MANY and not cut else 0)
 	mat.set_shader_parameter("row", float(row))
 	if state == DEAD:  # it lies in its blood, and who walks over it looks down on it: it does not fill the view
 		mat.set_shader_parameter("body", minf(radius, 0.55) * minf(_t * 2.0, 1.0))

@@ -16,7 +16,9 @@ extends RefCounted
 ##   down as near as it gets at `prowl` of it. Before a blow a monster draws back by so many metres, rises by a share
 ##   of its height and its fire burns up by `heat`; then it comes forward by `thrust`. A hit makes it `sway` by so many
 ##   metres for a point of damage, `sway_most` at most, and pushes it back by `shove` metres a second for a point, both
-##   divided by its `mass` in data/enemies.json.
+##   divided by its `mass` in data/enemies.json. One with `gore` there shows wounds from the share `wounded` of its health
+##   down; a weapon that `cuts` (metres, data/weapons.json) and kills cuts it in two: the upper part flies off (`cut_throw`:
+##   metres a second along the shot, up) and turns over, `cut_spin` pictures a second.
 ## look: `rows` of the room's picture, `shapes` built round the level, `extras` in the air; `exposure`; `fog` for each
 ##   metre, how much of the lamps' light hangs in it, how thick the `haze` under the open sky is; `bloom`; `contrast`,
 ##   `colour` and `vignette` of the finished picture; how strong the shine round a lamp (`halo`), a cone of light

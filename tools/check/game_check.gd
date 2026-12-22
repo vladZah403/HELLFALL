@@ -163,6 +163,7 @@ func _blows() -> void:
 	e.hit(31.0)
 	run(1.0)
 	check(not e.burst and e.visible and e.state == Enemy.DEAD, "just enough damage: a body stays")
+	_check_gore()
 	fresh(20.0, 28.0, 90)
 	b.arsenal.take_weapon("rifle")
 	b.arsenal.ammo["bullets"] = 200
@@ -172,6 +173,38 @@ func _blows() -> void:
 
 
 ## Every movement of every monster has its pictures, seen from all sides.
+## Wounds are seen from half its health down; a shotgun nearby cuts in two, from afar or a rifle does not.
+func _check_gore() -> void:
+	var one := add("hunter", 24.0, 28.0, 180)
+	var clean: Texture2D = one.mat.get_shader_parameter("tex")
+	var size := (one.mesh as QuadMesh).size
+	one.hit(30.0)
+	check(one.mat.get_shader_parameter("tex") == clean, "a little hurt: no wounds yet")
+	one.hit(10.0)
+	check(one.mat.get_shader_parameter("tex") != clean and (one.mesh as QuadMesh).size == size, "less than half its health: wounds, as large as before")
+	one.hit(40.0)
+	run(1.5)
+	check(not one.cut and one.half == null and one.state == Enemy.DEAD, "without a blade it falls whole")
+	for t: Array in [["shotgun", 3.0, true], ["shotgun", 9.0, false], ["rifle", 3.0, false], ["lance", 9.0, true]]:
+		fresh(20.0, 28.0, 0)
+		one = add("hunter", 20.0 + float(t[1]), 28.0, 180)
+		one.speed = 0.0
+		one.hp = 3.0
+		b.free_aim = true
+		p.pitch = atan2(1.1 - Player.EYE, float(t[1]))
+		_hold(t[0])
+		b.arsenal.current._since = 9.0
+		for i in 30:
+			g.tick(DT, Vector2.ZERO, 0.0, one.alive())
+		check(not one.alive() and one.cut == t[2], "%s from %.0f m: %s" % [t[0], t[1], "cut in two" if t[2] else "whole"])
+		if one.cut:
+			run(3.0)
+			var at := one.half.position
+			check(one._half_lies and one.state == Enemy.DEAD and at.distance_to(one.position) < 8.0 and b.level.region_at(at + Vector3(0, 0.1, 0)) != null, "its upper part lies in the room, %.1f m away" % at.distance_to(one.position))
+	b.free_aim = false
+	p.pitch = 0.0
+
+
 func _sheets() -> void:
 	fresh(20.0, 28.0, 0)
 	Enemy.knows("")

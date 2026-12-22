@@ -1,10 +1,12 @@
-"""Sculpts and draws HELLFALL's monsters: python tools/make_monsters.py [name ...]
+"""Sculpts and draws HELLFALL's monsters: python tools/make_monsters.py [name ... | name:whole | name:hurt | name:cut]
 
 Rows are the monster turned by 45 degrees each, the first one looks at the player.
 Those of figures.py have bones and many pictures: 18 columns (2 of rest, 8 steps, 3 of
 winding up, 3 of the blow, 2 of pain), a ninth row holds two ways to die, 8 pictures each.
 The others have 12 columns: 4 steps, wind-up, strike, pain, 5 of dying in the first row
 only (the warden has 2 more: it opens its ribs, it throws fire).
+NAME_hurt.png is the same sheet with wounds. NAME_cut.png: 8 columns, the first row a body without its
+upper part falls, the second row that part turns over in the air (7), then lies.
 NAME_n.png beside a sheet is for the lamps: red and green where a pixel faces, blue 1 what
 glows, 0.5 the outline, where the light draws a rim.
 """
@@ -18,7 +20,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from clay import Clay, turn  # noqa: E402
-from figures import FIGURES, FRAMES, ROOM, picture, smooth  # noqa: E402
+from figures import CUTS, FIGURES, FLIES, FRAMES, ROOM, WOUNDS, picture, smooth  # noqa: E402
 from make_art import outline, rim  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "assets/sprites"
@@ -231,9 +233,38 @@ ALIVE = [(m, i) for m in FRAMES if m not in DEATHS for i in range(FRAMES[m])]
 
 
 def draw_figure(job):
-    name, row, col = job
+    name, row, col, what = job
     move, i = ALIVE[col] if row < 8 else (DEATHS[col // FRAMES["death"]], col % FRAMES["death"])
-    return job, *picture(name, move, i, row * 45 if row < 8 else 0)
+    return (row, col), *picture(name, move, i, row * 45 if row < 8 else 0, what=what)
+
+
+def draw_cut(job):
+    name, row, col = job
+    return (row, col), *picture(name, "death", col, what=("lower", "upper")[row])
+
+
+def in_two(name, pool):
+    """The sheet of a body cut in two. It falls as fit() lets one fall; the part that flies is in the middle of its picture."""
+    done = {at: (img, relief) for at, img, relief in pool.map(draw_cut, [(name, r, c) for r in range(2) for c in range(FLIES + 1)])}
+    fine = done[0, 0][0].width // ROOM[0]
+    w, low = ROOM[0] * fine, (ROOM[1] - ROOM[2]) * fine + fine
+    box = {at: img.getbbox() for at, (img, _relief) in done.items()}
+    end = box[0, FLIES]
+    moved = {c: round((w - end[0] - end[2]) / 2 * smooth(c / FLIES)) for c in range(FLIES + 1)}
+    half = max(max(w // 2 - box[0, c][0] - m, box[0, c][2] + m - w // 2) for c, m in moved.items())
+    wide = max(half * 2, *(box[1, c][2] - box[1, c][0] for c in range(FLIES + 1)))
+    high = max(max(min(low, b[3]) - b[1] for (r, _c), b in box.items() if r == 0), *(box[1, c][3] - box[1, c][1] for c in range(FLIES + 1)))
+    wide, high = -(-wide // 8) * 8, -(-high // 8) * 8
+    whole = sheet((wide, high), FLIES + 1, 2)
+    for (r, c), pair in done.items():
+        x0, y0, x1, y1 = box[r, c]
+        if r == 0:
+            x, y = w // 2 - wide // 2 - moved[c], max(low, y1) - high
+        else:
+            x, y = (x0 + x1 - wide) // 2, y1 - high if c == FLIES else (y0 + y1 - high) // 2
+        for to, part in zip(whole, pair):
+            to.paste(part.crop((x, y, x + wide, y + high)), (c * wide, r * high))
+    return whole
 
 
 def fit(pictures):
@@ -261,7 +292,9 @@ def sheet(size, columns, rows):
 
 def main(names):
     names = names or list(MONSTERS) + list(FIGURES)
-    plain, full = [n for n in names if n in MONSTERS], [n for n in names if n in FIGURES]
+    plain = [n for n in names if n in MONSTERS]
+    full = [(n.split(":")[0], what) for n in names if n.split(":")[0] in FIGURES for what in ([n.split(":")[1]] if ":" in n else ["whole", "hurt", "cut"])]
+    full = [(n, what) for n, what in full if what == "whole" or n in {"hurt": WOUNDS, "cut": CUTS}[what]]
     wide = {n: COLUMNS + 2 if n == "warden" else COLUMNS for n in plain}
     size = {n: (MONSTERS[n][1][0] * SCALE.get(n, 2), MONSTERS[n][1][1] * SCALE.get(n, 2)) for n in plain}
     sheets = {n: sheet(size[n], wide[n], 8) for n in plain}
@@ -269,14 +302,18 @@ def main(names):
         for (n, r, c), img, relief in pool.map(draw, [(n, r, c) for n in plain for r in range(8) for c in range(wide[n]) if c < DEATH or c >= OPEN or r == 0], chunksize=4):
             sheets[n][0].paste(img, (c * size[n][0], r * size[n][1]))
             sheets[n][1].paste(relief, (c * size[n][0], r * size[n][1]))
-        for n in full:
-            jobs = [(n, r, c) for r in range(8) for c in range(len(ALIVE))] + [(n, 8, c) for c in range(FRAMES["death"] * len(DEATHS))]
-            pictures = {(r, c): (img, relief) for (_n, r, c), img, relief in pool.map(draw_figure, jobs, chunksize=2)}
+        for n, what in full:
+            if what == "cut":
+                sheets[n + "_cut"] = in_two(n, pool)
+                continue
+            look, to = ("whole", n) if what == "whole" else ("wound", n + "_hurt")
+            jobs = [(n, r, c, look) for r in range(8) for c in range(len(ALIVE))] + [(n, 8, c, look) for c in range(FRAMES["death"] * len(DEATHS))]
+            pictures = {at: (img, relief) for at, img, relief in pool.map(draw_figure, jobs, chunksize=2)}
             (w, h), corner = fit(pictures)
-            sheets[n] = sheet((w, h), len(ALIVE), 9)
+            sheets[to] = sheet((w, h), len(ALIVE), 9)
             for (r, c), pair in pictures.items():
                 x, y = corner[r, c]
-                for whole, part in zip(sheets[n], pair):
+                for whole, part in zip(sheets[to], pair):
                     whole.paste(part.crop((x, y, x + w, y + h)), (c * w, r * h))
     for n, (img, relief) in sheets.items():
         img.save(OUT / f"{n}.png")

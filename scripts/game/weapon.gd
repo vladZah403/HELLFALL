@@ -17,6 +17,7 @@ var cost := 1
 var crit := 0.0
 var crit_damage := 1.0
 var pierce := false
+var cuts := 0.0  # who dies of it nearer than this falls in two, if there are pictures of that
 var lobs := false  # throws a charge that flies in an arc and blows up
 var blast := 0.0  # how far that reaches
 var times: Array = []  # seconds each picture after the shot is shown

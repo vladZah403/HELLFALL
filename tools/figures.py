@@ -1,5 +1,6 @@
 """Four monsters: what they look like and how they move. Used by make_monsters.py; to look at them:
-python tools/figures.py FILE.png NAME [--yaw=0,45] [--only=walk,death:5-7] [--fine=1] [--sharp=1] [--zoom=3]
+python tools/figures.py FILE.png NAME [--yaw=0,45] [--only=walk,death:5-7] [--fine=1] [--sharp=1] [--zoom=3] [--what=wound]
+--what: "wound", "lower" (cut in two, what stands) or "upper" (what flies off: --only=death), for those that have WOUNDS and CUTS.
 
 A shape is made from its bones at rest (see bones.py), so a pose moves every part with its pattern.
 """
@@ -13,7 +14,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bones import SIDES, Body, at, axes, between, blend, bone, keyed, rot, slerp, stride, unit  # noqa: E402
-from clay import Clay, turn  # noqa: E402
+from clay import Clay, hexes, turn  # noqa: E402
 from make_art import outline, rim  # noqa: E402
 
 V = np.array
@@ -863,6 +864,99 @@ FIGURES = {"hunter": (hunter, hunter_moves), "brute": (brute, brute_moves), "cra
            "shooter": (shooter, shooter_moves)}
 
 
+# ---------- wounds, and a body cut in two ----------
+
+GORE = "420609 7a0d10 b01c1a e0483a f6806a"  # the torn edge, bright: a body may be red already
+HOLE = "0a0102 1e0305 3c070a 640d10"  # its inside, dark
+# where (the chest, or a side's thigh from hip to knee), from its middle, how large
+WOUNDS = {"hunter": [("chest", (0.1, 0.02, 0.12), 0.085), ("chest", (-0.2, 0.14, 0.06), 0.06), ("chest", (-0.13, -0.02, -0.06), 0.07),
+                     (0, (-0.07, 0.0, 0.05), 0.06), (1, (0.07, -0.05, 0.05), 0.055)]}
+CUTS = {"hunter": ((0.0, -0.03, 0.0), (0.85, 1.0, 0.0), (0.0, -0.02, -0.075))}  # a point of the plane, to where the upper part is, the spine; from the chest
+BODIES = {"hunter": HORNED}
+
+
+def carve(c, away, spare=()):
+    """Takes away what `away` covers (a distance, negative inside) from every part but the spared ones."""
+    c.parts = [part if k in spare else ((lambda f: lambda p: np.maximum(f(p), -away(p)))(part[0]), *part[1:]) for k, part in enumerate(c.parts)]
+
+
+def along(c, line, near=0.13):
+    """Which parts have their middle beside the line."""
+    def far(m):
+        return min(np.linalg.norm(m - a - np.clip((m - a) @ (b - a) / max((b - a) @ (b - a), 1e-9), 0, 1) * (b - a)) for a, b in zip(line, line[1:]))
+    return {k for k, (m, _r) in enumerate(c.balls) if far(m) < near}
+
+
+def drop(c, gone):
+    keep = [k for k in range(len(c.parts)) if k not in gone]
+    c.parts, c.balls, c.homes = ([q[k] for k in keep] for q in (c.parts, c.balls, c.homes))
+
+
+def hurt(c, name, p, what):
+    """What fights did to a finished figure: "wound", or cut in two, of which "lower" or "upper" is left. All of it goes
+    along with the pose. First everything is carved, then painted."""
+    for title, shades in (("gore", GORE), ("hole", HOLE), ("open bone", BONE)):
+        c.names.append(title)
+        c.ramps.append(hexes(shades))
+        c.glows.append(False)
+    c.feel = {**c.feel, "gore": ("sinew", 0.16)}
+    b = BODIES[name]
+    chest = b.trunk(p)
+    spots = []
+    for where, by, r in WOUNDS[name]:
+        if where == "chest":
+            spots.append((at(chest, b.chest0 + by), r))
+        else:
+            hip, knee = b.leg(p, where)[1][:2]
+            spots.append((hip * 0.55 + knee * 0.45 + b.pelvis(p)[0] @ V(by), r))
+    for q, r in spots:
+        carve(c, lambda x, q=q, r=r: np.linalg.norm(x - q, axis=1) - r)
+    if what != "wound":
+        point, way, spine = CUTS[name]
+        n, o, up = chest[0] @ unit(V(way)), at(chest, b.chest0 + point), chest[0][:, 1]
+        skull = b.skull(p)[1]
+        head = {k for k, home in enumerate(c.homes) if home and np.allclose(home[1], skull)}  # it hangs or turns past the plane, and still belongs to the upper part
+        gone, whole = (set(), head) if what == "upper" else (head, set())
+        for j in (0, 1):  # an arm goes with its shoulder, or its hand would hang in the air
+            a, e, w = b.arm(p, j)[1]
+            arm = along(c, [a, e, w, w + unit(p["reach"][j]) * 0.35])
+            if ((a - o) @ n > 0) == (what == "upper"):
+                whole |= arm
+            else:
+                gone |= arm
+        if what == "lower":
+            carve(c, lambda x: np.maximum(-((x - o) @ n), -0.3 - (x - o) @ up), whole)  # below the hips nothing: a knee may be raised that far
+        else:
+            carve(c, lambda x: (x - o) @ n, whole)
+        drop(c, gone - whole)
+        side = unit(np.cross(n, (0, 0, 1.0)))
+        c.box(o, (0.3, 0.012, 0.3), "gore", "paint", 0.001, rot=np.stack([side, n, np.cross(side, n)], 1))
+        c.ball(at(chest, b.chest0 + spine), 0.034, "open bone", "paint")
+    for q, r in spots:
+        c.ball(q, r * 1.3, "gore", "paint")
+        c.ball(q, r * 1.05, "hole", "paint")
+    return c
+
+
+FLIES = 7  # pictures of the upper part turning over once; one more shows it on the floor
+
+
+def upper(name, i, fine=2, sharp=2):
+    """The upper part of one cut in two, as it flies, or as it lies."""
+    shape, moves = FIGURES[name]
+    p = moves("pain", 0)
+    p["fire"] = 0.0
+    p["gape"] = 1.0
+    c = hurt(shape(p), name, p, "upper")
+    w, h, foot = ROOM
+    lies = i == FLIES
+    r = turn("z", 118 if lies else -360 / FLIES * i)
+    img = c.statue(w * fine, h * fine, 32.0 * fine, 0, (r, V((0, 1.7, 0)) - r @ at(BODIES[name].trunk(p), BODIES[name].chest0 + (0, 0.2, 0.1))), foot=foot * fine,
+                   scale=sharp, feel=c.feel, pitch=ABOVE if lies else LEVEL)
+    img = tidy(img, 40)
+    return outline(img), rim(c.relief, img)
+
+
 def lamps(img, relief, lights=((-0.6, 0.55, 0.58, 1.0, 0.72, 0.42, 1.5), (0.75, 0.35, 0.2, 0.42, 0.42, 1.0, 1.3)), dim=0.22):
     """About as the level lights it: a warm lamp on the left, a cold one on the right."""
     a, m = np.array(img).astype(float), np.array(relief).astype(float) / 255
@@ -886,16 +980,19 @@ LEVEL, ABOVE = -4.0, -24.0  # how it is looked at: a living one nearly level, on
 ROOM = (200, 124, 24)  # a picture is drawn on this many pixels (at 32 to the metre), its feet so high above the edge
 
 
-def picture(name, move, i, yaw=0, fine=2, sharp=2):
-    """One frame and its relief on a sheet with room all round: `fine` times 32 pixels to the metre."""
+def picture(name, move, i, yaw=0, fine=2, sharp=2, what="whole"):
+    """One frame and its relief on a sheet with room all round: `fine` times 32 pixels to the metre. `what`: see hurt()."""
+    if what == "upper":
+        return upper(name, i, fine, sharp)
     n = FRAMES[move]
     t = i / n if move == "walk" else (i + 1) / n if move == "wind" else i / max(1, n - 1)
     shape, moves = FIGURES[name]
-    figure = shape(moves(move, t))
+    p = moves(move, t)
+    figure = shape(p) if what == "whole" else hurt(shape(p), name, p, what)
     dying = move.startswith("death")
     w, h, foot = ROOM
     img = figure.statue(w * fine, h * fine, 32.0 * fine, yaw, foot=foot * fine, scale=sharp, feel=figure.feel, pitch=LEVEL + (ABOVE - LEVEL) * smooth(t * 1.3) if dying else LEVEL, floor=dying)
-    img = tidy(img)
+    img = tidy(img, 40 if what == "lower" else 16)
     return outline(img), rim(figure.relief, img)
 
 
@@ -919,8 +1016,7 @@ def tidy(img, least=16):
 
 
 def _strip(job):
-    name, move, i, yaw, fine, sharp = job
-    return picture(name, move, i, yaw, fine, sharp)
+    return picture(*job)
 
 
 def main(args):
@@ -928,13 +1024,14 @@ def main(args):
     where, name = [a for a in args if not a.startswith("--")]
     fine, sharp, zoom = int(option.get("--fine", 1)), int(option.get("--sharp", 1)), int(option.get("--zoom", 3))
     moves = option.get("--only", ",".join(FRAMES)).split(",")
+    what = option.get("--what", "whole")
     yaws = [int(y) for y in option.get("--yaw", "0").split(",")]
     lines = []
     for m in moves:
         m, _, some = m.partition(":")
         a, _, z = some.partition("-")
         span = range(int(a), int(z or a) + 1) if some else range(FRAMES[m])
-        lines += [[(name, m, i, y, fine, sharp) for i in span] for y in (yaws if not m.startswith("death") else [0])]
+        lines += [[(name, m, i, y, fine, sharp, what) for i in span] for y in (yaws if not m.startswith("death") else [0])]
     with ProcessPoolExecutor(8) as pool:
         done = iter(list(pool.map(_strip, [j for line in lines for j in line])))
     rows = [[next(done) for _ in line] for line in lines]

@@ -544,6 +544,8 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 			continue
 		var head := free_aim and t is Enemy and (t as Enemy).in_head(from, dir)
 		var hurt := w.roll_damage() * (HEAD if head else 1.0)
+		if t is Enemy and float(m[0]) < w.cuts:
+			(t as Enemy).blade = dir
 		t.hit(hurt)
 		if t is Enemy:
 			(t as Enemy).rock(dir, hurt)
@@ -701,6 +703,15 @@ func add_enemy(id: String, at: Vector3, degrees: float) -> Enemy:
 	return enemies[-1]
 
 
+## One is cut in two: blood where it was cut.
+func cut_down(e: Enemy, at: Vector3, dir: Vector3) -> void:
+	noise("gib", at, 0.6)
+	_effect("blood", at, 1.6, 0.06, 0.0)
+	litter.burst([Litter.MEAT, Litter.MEAT2], 4, at, 3.0, 14.0)
+	_bleed(at, dir, 9)
+	_bleed(at, dir.rotated(Vector3.UP, 0.5), 0)
+
+
 ## A body comes to rest, or flies to pieces.
 func fell_down(e: Enemy) -> void:
 	if e is Boss:
@@ -852,6 +863,7 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 			var k := 1.0 - d / reach
 			if t is Enemy:
 				(t as Enemy).throw(Vector2(at.x - mid.x, at.z - mid.z).normalized() * 14.0 * k)
+				(t as Enemy).blade = (at - mid).normalized()
 				k = minf(1.0, k * 1.5) * float((t as Enemy).def.get("blast", 1.0))
 			var lived: bool = t is Enemy and (t as Enemy).alive()
 			t.hit(power * k, 0.06 + d * 0.06)

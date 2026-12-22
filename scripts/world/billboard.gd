@@ -30,6 +30,21 @@ func setup(path: String, frame_count := 1, zoom := 1.0, centred := false, rows :
 	return self
 
 
+## Another sheet for the same thing, with pixels as large as before.
+func wear(tex: Texture2D, relief: Texture2D, frame_count: int, rows: int) -> void:
+	var was: Texture2D = mat.get_shader_parameter("tex")
+	var q := mesh as QuadMesh
+	var pixel := q.size.x / (float(was.get_width()) / frames)
+	q.size = Vector2(float(tex.get_width()) / frame_count, float(tex.get_height()) / rows) * pixel
+	q.center_offset.y = q.size.y / 2 if q.center_offset.y > 0.0 else 0.0
+	extra_cull_margin = q.size.x
+	frames = frame_count
+	mat.set_shader_parameter("tex", tex)
+	mat.set_shader_parameter("relief", relief)
+	mat.set_shader_parameter("frames", float(frame_count))
+	mat.set_shader_parameter("rows", float(rows))
+
+
 ## A picture `metres` wide, whatever its pixels.
 func as_wide(metres: float) -> Billboard:
 	var q := mesh as QuadMesh

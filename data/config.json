@@ -39,7 +39,10 @@
 	"sway_most": 0.2,
 	"sway_seconds": 0.13,
 	"shove": 0.05,
-	"shove_most": 4.5
+	"shove_most": 4.5,
+	"wounded": 0.5,
+	"cut_throw": [3.4, 4.6],
+	"cut_spin": 15
 },
 "look": {
 	"rows": 540,
