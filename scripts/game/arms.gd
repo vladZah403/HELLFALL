@@ -17,6 +17,7 @@ var _burst := 0
 var _around := Vector3.ZERO  # the light of the place
 var _turn := 0.0  # of the disc
 var _screen := Vector2(960, 540)
+var _ready_made: Array[Texture2D] = []  # kept, so that taking a weapon up never waits for the disk
 
 
 static func has(id: String) -> bool:
@@ -24,6 +25,9 @@ static func has(id: String) -> bool:
 
 
 func _init() -> void:
+	for id: String in _own["weapons"]:
+		for what: String in ["", "_n", "_m"]:
+			_ready_made.append(load(WAY % [id, what]))
 	_gun = _sheet(126)
 	_saw = _sheet(127)
 	_dress(_saw, "cutter", (_own["own"]["cutter"]["canvas"] as Array)[2])
