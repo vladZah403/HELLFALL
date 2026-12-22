@@ -20,7 +20,9 @@ var steady: Array = []  # lights that move, set anew every step: [position, radi
 var air: MultiMeshInstance3D
 
 var dressing: Dressing
+var glare: Glare
 var _shapes: bool = Config.of("look")["shapes"]
+var _turn := 0.0  # of the fans
 var _mats := {}  # texture name -> its material
 var _moving := {}  # Mover -> MeshInstance3D
 var _switches: Array[MeshInstance3D] = []
@@ -47,6 +49,10 @@ func setup(l: Level) -> void:
 		_reshape(m)
 	add_child(lamps)
 	lamps.setup(level)
+	if Config.of("look")["extras"]:
+		glare = Glare.new()
+		add_child(glare)
+		glare.setup(lamps.all)
 	_fill_air(l.haze)
 	_update_lights()
 
@@ -100,8 +106,9 @@ func _process(dt: float) -> void:
 	for m in level.movers:
 		if m.moved:
 			_reshape(m)
-	for s: Array in dressing.spinning:
-		(s[0] as Node3D).rotate_object_local(Vector3.BACK, dt * TAU * float(s[1]))
+	_turn = fmod(_turn + dt * 0.16, 1.0)
+	for fan: Node3D in dressing.fans:
+		fan.transform = fan.get_meta("at") * Transform3D(Basis(Vector3.BACK, _turn * TAU), Vector3.ZERO)
 	if level.haze == "sand":  # the wind does not blow indoors
 		var cam := get_viewport().get_camera_3d()
 		air.visible = cam != null and level.sky_over(level.cell(cam.position.x, cam.position.z))
@@ -182,6 +189,8 @@ func _update_lights() -> void:
 	if _muzzle > 0.0 and cam:
 		all.push_front([eye - cam.basis.z * 0.9 + cam.basis.x * 0.25 - cam.basis.y * 0.15, 11.0, Color(1.0, 0.62, 0.26), _muzzle, 1.0])
 	lamps.tick(time, eye, all)
+	if glare:
+		glare.tick(_turn)
 	if _mats.has("sky"):
 		_mats["sky"].set_shader_parameter("bolt", Level.lightning(time))
 

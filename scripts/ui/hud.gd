@@ -40,6 +40,8 @@ var best := 0  # the record of the arena
 var _guns := {}  # weapon -> its picture
 var _hands := Control.new()  # the weapon, its flash and cases: under everything else, at any size
 var _gun := Config.of("gun")
+var _look_of := Config.of("look")
+var _shine := Color(0.6, 0.6, 0.6)  # the light on the weapon
 var _cross := Config.of("crosshair")
 var _points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))  # weapon -> {muzzle, and in the moment of the shot: flash, window}
 var _burst := 0  # which flash it was
@@ -141,6 +143,8 @@ func tick(dt: float) -> void:
 			_make_face(AHEAD if absf(side) < 0.4 else (RIGHT if side > 0.0 else LEFT), 0.8)
 		else:
 			_make_face([AHEAD, AHEAD, LEFT, RIGHT][randi() % 4], randf_range(0.6, 1.8))
+	var l := battle.view.light_at(player.eye())
+	_shine = _shine.lerp(l.lerp(Color(l.v, l.v, l.v), float(_look_of["weapon_grey"])), 1.0 - exp(-dt / 0.15))
 	_lag *= exp(-10.0 * dt)
 	for b: Array in _blows:
 		b[1] -= dt * 1.1
@@ -262,9 +266,8 @@ func _picture(id: String) -> Texture2D:
 
 ## The light of the place falls on the weapon, `m` is what a shot adds.
 func _light(m := 0.0) -> Color:
-	var l := battle.view.light_at(player.pos)
-	l = l.lerp(Color(l.v, l.v, l.v), 0.6)  # only a hint of the room's colour
-	return Color(clampf(l.r + m, 0.3, 1.0), clampf(l.g + m * 0.85, 0.3, 1.0), clampf(l.b + m * 0.6, 0.3, 1.0))
+	var least := float(_look_of["weapon_least"])  # it can always be seen
+	return Color(clampf(_shine.r + m, least, 1.0), clampf(_shine.g + m * 0.85, least, 1.0), clampf(_shine.b + m * 0.6, least, 1.0))
 
 
 ## A weapon seen by the camera of data/config.json. The pictures are parts of a screen `rows` pixels high,
@@ -280,7 +283,9 @@ func _draw_hands() -> void:
 	if size.x < size.y:  # an upright view: the weapon stands on the lower edge, below the crosshair
 		zoom = size.y / 2 / half * 0.72
 		base = Vector2(size.x * 0.52 - muzzle.x * zoom, base.y + half * (size.y / 2 / half - zoom))
-	var tint := _light()
+	elif _look_of["extras"]:
+		zoom *= float(_look_of["weapon"])
+	var tint := _light(battle.view.muzzle() * 0.8)
 	for c: Array in _cases:
 		var look: Texture2D = c[4]
 		var n := look.get_height()

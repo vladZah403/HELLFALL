@@ -26,6 +26,7 @@ var carry := {}  # what the player had at the start of this level
 var files := "user://"  # settings.cfg and save.cfg; the checks use their own
 
 var _look := Config.of("look")
+var _grade := ShaderMaterial.new()
 var _shots: Shots
 var _frame := SubViewportContainer.new()
 var _world := SubViewport.new()
@@ -45,6 +46,7 @@ func _ready() -> void:
 	_frame.stretch = true
 	_frame.texture_filter = TEXTURE_FILTER_NEAREST
 	_frame.mouse_filter = MOUSE_FILTER_IGNORE
+	_grade.shader = preload("res://shaders/grade.gdshader")
 	_world.own_world_3d = true
 	_world.handle_input_locally = false
 	_world.gui_disable_input = true
@@ -70,10 +72,14 @@ func _ready() -> void:
 	for a in args:  # to compare: --look=light or --look=shapes, --rows=1080
 		if a.begins_with("--look="):
 			_look["shapes"] = a != "--look=light"
-			_look["extras"] = false
+			_look["extras"] = a == "--look=all"
 		if a.begins_with("--rows="):
 			_look["rows"] = int(a.trim_prefix("--rows="))
 	_load()
+	if _look["extras"]:
+		_frame.material = _grade
+		for id: String in ["contrast", "colour", "vignette"]:
+			_grade.set_shader_parameter(id, _look[id])
 	get_window().size_changed.connect(_fit)
 	_fit()
 	to_menu()

@@ -34,7 +34,8 @@ func setup(view: LevelView) -> void:
 	var flat := _look(preload("res://shaders/mark.gdshader"))
 	flat.set_shader_parameter("faint", view.faint_map())
 	var square := QuadMesh.new()
-	for i in MARKS:
+	var old := level.props.filter(func(p: Dictionary) -> bool: return p["what"] == "stain")
+	for i in MARKS + old.size():
 		var node := MeshInstance3D.new()
 		node.mesh = square
 		node.material_override = flat
@@ -42,6 +43,13 @@ func setup(view: LevelView) -> void:
 		node.visible = false
 		add_child(node)
 		_marks.append(node)
+	for p: Dictionary in old:  # what was there before the player came
+		var out: Array = p.get("out", [0, 1, 0])
+		mark(int(p["frame"]), Vector3(p["at"][0], p["at"][1], p["at"][2]), Vector3(out[0], out[1], out[2]), p["size"])
+	for i in old.size():  # these are not used again
+		_marks.pop_front()
+	_next_mark = 0
+	_marked = 0
 
 
 func _look(shader: Shader) -> ShaderMaterial:

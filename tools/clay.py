@@ -109,8 +109,10 @@ class Clay:
                 mat = np.where(f(p) < 0, m, mat)
         return mat
 
-    def shoot(self, origin, direction, w, h, pose, melt, reach, grain, light):
-        """March all rays at once; `pose` = (rotation, shift) puts the figure into the scene."""
+    def shoot(self, origin, direction, w, h, pose, melt, reach, grain, light, lit=False):
+        """March all rays at once; `pose` = (rotation, shift) puts the figure into the scene.
+        `lit`: the lamps of the game will light the picture, so it has only faint shadows of its own.
+        self.relief is made beside it: red and green where a pixel faces, blue what glows."""
         rot, shift = pose
         o = (origin - shift) @ rot
         v = direction @ rot
@@ -142,7 +144,15 @@ class Clay:
         key /= np.linalg.norm(key)
         room = np.clip(self.field(p + n * 0.09, melt)[0] / 0.09, 0, 1)
         facing = np.clip(-(world * direction[i]).sum(axis=1), 0, 1)
-        shade = 0.1 + 0.72 * np.clip(world @ key, 0, 1) + 0.14 * facing + 0.1 * np.clip(world[:, 1], 0, 1)
+        if lit:
+            shade = 0.36 + 0.3 * np.clip(world @ key, 0, 1) + 0.16 * facing + 0.1 * np.clip(world[:, 1], 0, 1)
+        else:
+            shade = 0.1 + 0.72 * np.clip(world @ key, 0, 1) + 0.14 * facing + 0.1 * np.clip(world[:, 1], 0, 1)
+        way = np.full((w * h, 3), 0.5)
+        way[:, 2] = 0
+        way[i, :2] = world[:, :2] * 0.5 + 0.5
+        way[i, 2] = np.array(self.glows, float)[mat]
+        self.relief = Image.fromarray((way.reshape(h, w, 3) * 255 + 0.5).astype("uint8"))
         shade *= 0.45 + 0.55 * room
         g = np.sin(p[:, 0] * 41 + 2 * np.sin(p[:, 1] * 23)) * np.sin(p[:, 1] * 37 + 2 * np.sin(p[:, 2] * 29)) * np.sin(p[:, 2] * 43 + p[:, 0] * 17)
         shade += grain * g
@@ -162,7 +172,7 @@ class Clay:
         rgba[i, 3] = 255
         return Image.fromarray(rgba.reshape(h, w, 4))
 
-    def stand(self, w, h, ppm, yaw=0.0, pose=None, melt=0.03, pitch=9.0, grain=0.07, foot=2):
+    def stand(self, w, h, ppm, yaw=0.0, pose=None, melt=0.03, pitch=9.0, grain=0.07, foot=2, lit=False):
         """A picture from the side, as the player sees a figure; its feet `foot` pixels above the edge."""
         j, i = np.mgrid[0:h, 0:w].reshape(2, -1)
         cam = turn("x", pitch)
@@ -170,7 +180,7 @@ class Clay:
         v = np.tile(np.array([0, 0, -1.0]) @ cam.T, (len(i), 1))
         rot, shift = pose if pose else (np.eye(3), np.zeros(3))
         spin = turn("y", yaw)
-        return self.shoot(o, v, w, h, (spin @ rot, spin @ shift), melt, 6.5, grain, (-0.5, 0.8, 0.6))
+        return self.shoot(o, v, w, h, (spin @ rot, spin @ shift), melt, 6.5, grain, (-0.5, 0.8, 0.6), lit)
 
     def in_hand(self, w, h, zoom=1.0, shift=(0, 0, 0), melt=0.008, grain=0.04):
         """A picture of a weapon held before the eyes: it points along -z, the edge above is the crosshair."""

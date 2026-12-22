@@ -14,7 +14,7 @@ var view: LevelView
 var level: Level
 var faces: Faces
 var cuts := {}  # Vector2i(cell, side) -> Vector2(from, to): here a wall has an opening
-var spinning: Array = []  # [node, turns a second]
+var fans: Array[Node3D] = []
 
 
 class Run:  # a straight piece of wall
@@ -380,7 +380,7 @@ func _edges() -> void:
 			var n := view._next(c, d)
 			if n >= 0 and level.region[n] >= 0 and not view._mover(n) and level.floor_h[n] < level.floor_h[c] - 0.4:
 				var y := level.floor_h[c]
-				_box(_on_wall(c, d), Vector3(0, y - 0.1, -0.06), Vector3(1, y + 0.025, 0.13), "trim", view._own(c))
+				_box(_on_wall(c, d), Vector3(0, y - 0.1, -0.06), Vector3(1, y + 0.025, 0.13), "trim", view._own(c), 1.0, true)
 
 
 # ---------- what a level asks for ----------
@@ -434,8 +434,9 @@ func _fan(p: Dictionary) -> void:
 	node.mesh = faces.meshes(view._material)[0][0]
 	node.transform = t * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.65))
 	node.layers = LevelView.layer(own.y)
+	node.set_meta("at", node.transform)
 	view.add_child(node)
-	spinning.append([node, p.get("speed", 0.16)])
+	fans.append(node)
 	faces = was
 
 
@@ -445,6 +446,15 @@ func _curve(t: Transform3D, a: Vector2, b: Vector2, w0: float, w1: float, inward
 	var nb := Vector3(b.x, b.y, 0).normalized() * k
 	var way := Vector3(b.x - a.x, b.y - a.y, 0)
 	_bent(t, [Vector3(a.x, a.y, w0), Vector3(b.x, b.y, w0), Vector3(b.x, b.y, w1), Vector3(a.x, a.y, w1)], [na, nb, nb, na], way.normalized(), Vector3.BACK, tex, own)
+
+
+## Blood on the floor, see Litter; a torn cable, see Battle.
+func _stain(_p: Dictionary) -> void:
+	pass
+
+
+func _sparks(_p: Dictionary) -> void:
+	pass
 
 
 ## A bridge of girders from wall to wall with pipes on it.

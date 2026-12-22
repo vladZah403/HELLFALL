@@ -51,7 +51,7 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> 
 	var e: Enemy = Boss.new() if _all[which].has("attacks") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
 	e.id = which
 	e.def = _all[which]
-	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", COLUMNS)), 1.0, false, 8).glowing(0.75)
+	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", COLUMNS)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 8).glowing(0.75)
 	e.hp = float(e.def["hp"])
 	e.full = e.hp
 	e.radius = float(e.def["radius"])

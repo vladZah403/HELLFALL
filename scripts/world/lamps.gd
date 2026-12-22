@@ -2,18 +2,18 @@ class_name Lamps
 extends Node3D
 ## The lights of a level: its lamps, what glows by itself, the flashes of a fight.
 ## A level can list its lamps under "lights": {at, color, power, reach, and if wanted: to and cone (it shines
-## there), shadow, fx, in (a cell of its room, when it hangs in a wall)}. A room without any gets them from the
+## there), shadow, fx, in (a cell of its room, when it hangs in a wall), halo, beam and blades (see Glare)}. A room without any gets them from the
 ## map: the lamps in its ceiling, its acid, else one in the middle.
 
 const FLASHES := 8
 const FAR := 44.0  # metres; lamps farther away are off
 const CEILINGS := ["ceil_lamp", "ceil_lab_lamp"]
 const GLOWS := {"acid": Color(0.26, 1.0, 0.1), "coolant": Color(0.16, 0.7, 1.0), "slag": Color(1.0, 0.32, 0.05)}
-const GREY := {"dock": Color(0.34, 0.33, 1.0), "lab": Color(0.4, 0.7, 1.0), "plateau": Color(0.75, 0.5, 0.42), "forge": Color(1.0, 0.52, 0.26)}
+const GREY := {"dock": Color(0.42, 0.38, 1.0), "lab": Color(0.4, 0.7, 1.0), "plateau": Color(0.75, 0.5, 0.42), "forge": Color(1.0, 0.52, 0.26)}
 
 var level: Level
 var _own := Config.of("look")
-var _lamps: Array[Lamp] = []
+var all: Array[Lamp] = []
 var _flashes: Array[OmniLight3D] = []
 var _next := 0.0  # when the shadows are given out again
 
@@ -28,6 +28,9 @@ class Lamp:
 	var phase := 0.0
 	var shadow := false
 	var room := 0
+	var halo := 0.0  # metres of shine round it
+	var beam: Array = []  # its light in the dust, see Glare
+	var blades := 0  # of the fan before it
 
 
 func setup(l: Level) -> void:
@@ -40,9 +43,9 @@ func setup(l: Level) -> void:
 		if level.room[c] < 0 or done.has(level.room[c]):
 			continue
 		if level.legend[r.kind].get("ceil_tex", "") in CEILINGS:
-			_hang(r, _middle(r.cells), 1.0)
+			_hang(r, _middle(r.cells), 1.0).halo = 2.4
 	var lit := {}
-	for lamp in _lamps:
+	for lamp in all:
 		lit[lamp.room] = true
 	for r in level.regions:
 		var c := r.cells[0]
@@ -87,10 +90,10 @@ func _spread(r: Level.Region, every: float) -> Array[Vector2]:
 	return out
 
 
-func _hang(r: Level.Region, p: Vector2, k: float) -> void:
+func _hang(r: Level.Region, p: Vector2, k: float) -> Lamp:
 	var c := r.cells[0]
 	var tall := level.ceil_h[c] - level.floor_h[c]
-	_make(Vector3(p.x, level.ceil_h[c] - minf(0.5, tall * 0.15), p.y), tint(r), r.light.get_luminance() * k * (1.4 + tall * 0.75), 4.0 + tall * 1.7, r.fx, r.phase, level.room[c])
+	return _make(Vector3(p.x, level.ceil_h[c] - minf(0.5, tall * 0.15), p.y), tint(r), r.light.get_luminance() * k * (1.4 + tall * 0.75), 4.0 + tall * 1.7, r.fx, r.phase, level.room[c])
 
 
 func _listed(d: Dictionary) -> Lamp:
@@ -101,6 +104,9 @@ func _listed(d: Dictionary) -> Lamp:
 	var c := level.cell(inside[0], inside[1])
 	var lamp := _make(at, Color(d["color"]).srgb_to_linear(), d["power"], d["reach"], d.get("fx", ""), at.x + at.z, level.room[c], d.get("to", []), d.get("cone", 50.0))
 	lamp.shadow = d.get("shadow", false)
+	lamp.halo = d.get("halo", 0.0)
+	lamp.beam = d.get("beam", [])
+	lamp.blades = d.get("blades", 0)
 	return lamp
 
 
@@ -134,7 +140,7 @@ func _make(at: Vector3, color: Color, power: float, reach: float, fx: String, ph
 	lamp.fx = fx
 	lamp.phase = phase
 	lamp.room = room
-	_lamps.append(lamp)
+	all.append(lamp)
 	return lamp
 
 
@@ -156,7 +162,7 @@ func faint(r: Level.Region, time: float) -> Color:
 ## `flashes`: [position, radius, colour, seconds left, seconds in all] of what burns for a moment.
 func tick(time: float, eye: Vector3, flashes: Array) -> void:
 	_next -= 1.0
-	for lamp in _lamps:
+	for lamp in all:
 		lamp.node.visible = eye.distance_to(lamp.at) < FAR
 		lamp.node.light_energy = lamp.power * Level.beat(lamp.fx, lamp.phase, time) * float(_own["lamps"])
 	if _next <= 0.0:
@@ -177,7 +183,7 @@ func tick(time: float, eye: Vector3, flashes: Array) -> void:
 
 ## Only the nearest lamps throw shadows: every one costs six views of the room.
 func _give_shadows(eye: Vector3) -> void:
-	var near := _lamps.filter(func(l: Lamp) -> bool: return l.shadow and l.node.visible)
+	var near := all.filter(func(l: Lamp) -> bool: return l.shadow and l.node.visible)
 	near.sort_custom(func(a: Lamp, b: Lamp) -> bool: return a.at.distance_to(eye) - a.reach < b.at.distance_to(eye) - b.reach)
 	for i in near.size():
 		var on: bool = i < int(_own["shadows"])
@@ -197,7 +203,7 @@ func sum(p: Vector3, time: float) -> Color:
 		return Color(0.2, 0.2, 0.2)
 	var out := faint(r, time)
 	var room := level.room[level.cell(p.x, p.z)]
-	for lamp in _lamps:
+	for lamp in all:
 		if room >= 0 and lamp.room != room or not lamp.node.visible:
 			continue
 		out += lamp.color * _reaches(lamp.node, p)

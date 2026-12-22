@@ -51,6 +51,7 @@ var _later: Array = []  # blasts to come: [seconds, where]
 var free_aim := false  # the mouse aims up and down; otherwise a shot finds the height itself
 var _aimed := INF  # how far away the last shot found something
 var _marks: Array = []  # checkpoints not reached yet: [where, angle]
+var _torn: Array = []  # cables that throw sparks: [where, seconds until the next]
 
 
 func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> void:
@@ -69,6 +70,9 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 			noise("casing", at, 2.0)
 		elif randf() < 0.3:
 			noise("splat", at, 2.0))
+	for p: Dictionary in level.props:
+		if p["what"] == "sparks":
+			_torn.append([Vector3(p["at"][0], p["at"][1], p["at"][2]), randf_range(0.5, 3.0)])
 	player.spawn(level)
 	player.toughness = HURTS[skill]
 	if not carry.is_empty():
@@ -248,6 +252,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		waves.tick(dt)
 	_tick_pickups(dt)
 	_tick_effects(dt)
+	_tick_torn(dt)
 	litter.tick(dt)
 	_shade()
 	_light_up()
@@ -282,6 +287,15 @@ func _light_up() -> void:
 	for c: Array in _charges:
 		view.steady.append([(c[0] as Node3D).position, 2.4, Color(0.6, 0.35, 0.1), 1.0, 1.0])
 	view.steady.sort_custom(func(a: Array, b: Array) -> bool: return far(a[0]) < far(b[0]))
+
+
+func _tick_torn(dt: float) -> void:
+	for t: Array in _torn:
+		t[1] -= dt
+		if t[1] <= 0.0:
+			t[1] = randf_range(0.08, 0.3) if randf() < 0.55 else randf_range(1.5, 5.0)
+			litter.burst([Litter.EMBER], 6, t[0], 2.0, 0.7, 0.3, 1.0)
+			view.flash(t[0], 4.5, Color(0.55, 0.7, 1.2), 0.12)
 
 
 ## Under the open sky the thunder comes a second after the lightning.

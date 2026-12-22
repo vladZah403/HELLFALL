@@ -1,10 +1,11 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, ambient_light_disabled, specular_disabled;
-// A flat picture that always faces the player and stays upright. `relief` tells where its pixels
-// face; the light of the lamps falls on them in steps, the rim on the lit side is brighter.
+// A flat picture that always faces the player and stays upright. `relief` (see tools/make_monsters.py)
+// tells where its pixels face, which of them glow and which are the outline: the light of the lamps
+// falls on them in steps and draws a thin rim on the lit side.
 
-uniform sampler2D tex : source_color, filter_nearest, repeat_disable;
-uniform sampler2D relief : filter_nearest, repeat_disable;
+uniform sampler2D tex : source_color, filter_nearest_mipmap, repeat_disable;
+uniform sampler2D relief : filter_nearest_mipmap, repeat_disable;
 uniform float solid = 0.0; // it has a relief
 uniform float frames = 1.0;
 uniform float frame = 0.0;
@@ -13,6 +14,8 @@ uniform float row = 0.0;
 uniform vec3 faint = vec3(0.1); // the light that is everywhere
 uniform float glow = 0.0; // bright pixels shine by themselves
 uniform float white = 0.0; // a hit
+
+varying float edge; // this pixel belongs to the outline
 
 void vertex() {
 	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
@@ -23,21 +26,28 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(tex, UV);
-	if (c.a < 0.5) {
+	if (c.a < 0.4) {
 		discard;
 	}
 	vec3 right = normalize(mat3(VIEW_MATRIX) * vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
 	vec3 up = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0);
-	vec3 n = mix(vec3(0.0, 0.3, 0.95), texture(relief, UV).rgb * 2.0 - 1.0, solid);
+	vec3 n = vec3(0.0, 0.3, 0.95);
+	float bright = smoothstep(0.1, 0.6, max(c.r, max(c.g, c.b)));
+	edge = 0.0;
+	if (solid > 0.5) {
+		vec3 m = texture(relief, UV).rgb;
+		n.xy = m.xy * 2.0 - 1.0;
+		n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
+		bright = step(0.75, m.b);
+		edge = step(0.25, m.b) - bright;
+	}
 	NORMAL = normalize(right * n.x + up * n.y + cross(right, up) * n.z);
-	float bright = glow * smoothstep(0.1, 0.6, max(c.r, max(c.g, c.b)));
-	ALBEDO = c.rgb;
-	EMISSION = mix(c.rgb * (faint + bright * 1.6), vec3(1.0), white);
+	ALBEDO = mix(c.rgb, vec3(0.5), edge);
+	EMISSION = mix(c.rgb * (faint + bright * glow * 2.2), vec3(1.0), white * (1.0 - edge));
 }
 
 void light() {
 	float facing = dot(NORMAL, LIGHT);
 	float k = floor(clamp((facing + 0.35) / 1.35, 0.0, 1.0) * 6.0 + 0.5) / 6.0;
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5) * step(0.05, facing) * solid;
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * (k + rim * 1.6);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * mix(k, smoothstep(0.3, 0.9, facing), edge);
 }

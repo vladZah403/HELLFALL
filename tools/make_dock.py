@@ -203,22 +203,23 @@ things = [
 ]
 
 # The hall is lit by its own lamps, the other rooms by those that Lamps finds on the map.
-COLD, FIRE, ACID = "7a76ff", "ff8f30", "58ff28"
+COLD, FIRE, ACID = "a29cff", "ff8f30", "58ff28"
 lights = [
     # under the roof
-    {"at": [20.0, 7.2, 28.5], "color": COLD, "power": 9, "reach": 13},
-    {"at": [27.0, 7.2, 29.5], "color": COLD, "power": 13, "reach": 15, "shadow": True},
-    {"at": [34.0, 7.2, 24.5], "color": COLD, "power": 9, "reach": 12, "fx": "flicker"},
-    {"at": [24.0, 7.2, 17.5], "color": COLD, "power": 13, "reach": 15, "shadow": True},
+    {"at": [20.0, 7.2, 28.5], "color": COLD, "power": 9, "reach": 13, "halo": 2.6},
+    {"at": [27.0, 7.2, 29.5], "color": COLD, "power": 13, "reach": 15, "shadow": True, "halo": 2.6},
+    {"at": [34.0, 7.2, 24.5], "color": COLD, "power": 9, "reach": 12, "fx": "flicker", "halo": 2.6},
+    {"at": [24.0, 7.2, 17.5], "color": COLD, "power": 13, "reach": 15, "shadow": True, "halo": 2.6},
     # the fire behind the fan over the red door
-    {"at": [39.8, 5.6, 25.0], "to": [26.0, 0.6, 23.6], "cone": 38, "color": FIRE, "power": 60, "reach": 26, "shadow": True, "in": [37.5, 25.0]},
-    {"at": [37.3, 3.3, 25.0], "color": "ff3a18", "power": 3.5, "reach": 6, "fx": "pulse"},
+    {"at": [39.8, 5.6, 25.0], "to": [26.0, 0.6, 23.6], "cone": 38, "color": FIRE, "power": 110, "reach": 26, "shadow": True, "in": [37.5, 25.0],
+     "halo": 7, "beam": [1.5, 4.0, 0.23, 14, 1.9], "blades": 5},
+    {"at": [37.3, 3.3, 25.0], "color": "ff3a18", "power": 3.5, "reach": 6, "fx": "pulse", "halo": 1.6},
     # on the pillars and under the gallery
-    {"at": [21.3, 2.7, 25.5], "color": FIRE, "power": 3.2, "reach": 6.5},
-    {"at": [32.7, 2.7, 19.5], "color": FIRE, "power": 3.2, "reach": 6.5},
+    {"at": [21.3, 2.7, 25.5], "color": FIRE, "power": 3.2, "reach": 6.5, "halo": 1.5},
+    {"at": [32.7, 2.7, 19.5], "color": FIRE, "power": 3.2, "reach": 6.5, "halo": 1.5},
     # hanging from the bridge
-    {"at": [30.0, 5.3, 20.5], "to": [30.0, 0.0, 20.6], "cone": 58, "color": FIRE, "power": 9, "reach": 9},
-    {"at": [30.0, 5.3, 26.5], "to": [30.0, 0.0, 26.6], "cone": 58, "color": FIRE, "power": 9, "reach": 9, "fx": "flicker"},
+    {"at": [30.0, 5.3, 20.5], "to": [30.0, 0.0, 20.6], "cone": 58, "color": FIRE, "power": 14, "reach": 9, "halo": 2.0, "beam": [0.35, 2.6, 0.22, 5.2, 0.0]},
+    {"at": [30.0, 5.3, 26.5], "to": [30.0, 0.0, 26.6], "cone": 58, "color": FIRE, "power": 14, "reach": 9, "halo": 2.0, "beam": [0.35, 2.6, 0.22, 5.2, 0.0]},
     {"at": [23.0, 6.1, 11.8], "color": FIRE, "power": 5, "reach": 8.5},
     {"at": [32.0, 6.1, 11.8], "color": COLD, "power": 5, "reach": 8.5, "fx": "flicker"},
     # the acid
@@ -240,6 +241,17 @@ props = [
     {"what": "cable", "from": [30.0, 6.8, 29.0], "to": [20.5, 6.6, 31.8], "sag": 1.3},
     {"what": "cable", "from": [30.6, 6.8, 23.0], "to": [37.8, 7.4, 20.5], "sag": 0.9},
     {"what": "cable", "from": [18.2, 6.0, 20.0], "to": [18.2, 5.4, 26.0], "sag": 0.7},
+    # a torn one over the pit
+    {"what": "cable", "from": [26.0, 7.9, 21.0], "to": [26.4, 4.4, 21.6], "sag": 0.15},
+    {"what": "sparks", "at": [26.4, 4.35, 21.6]},
+    # somebody was here before
+    {"what": "stain", "at": [22.9, 0, 27.9], "frame": 5, "size": 1.9},
+    {"what": "stain", "at": [21.6, 0, 17.6], "frame": 5, "size": 1.5},
+    {"what": "stain", "at": [23.0, 0, 17.0], "frame": 3, "size": 0.9},
+    {"what": "stain", "at": [33.2, 0, 23.1], "frame": 5, "size": 1.7},
+    {"what": "stain", "at": [34.4, 0, 22.3], "frame": 2, "size": 0.9},
+    {"what": "stain", "at": [23.4, 0, 23.3], "frame": 4, "size": 0.9},
+    {"what": "stain", "at": [33.0, 1.5, 27.5], "out": [-1, 0, 0], "frame": 2, "size": 0.9},
 ]
 
 m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 25.8, 0], legend, things,

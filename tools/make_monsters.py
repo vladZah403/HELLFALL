@@ -3,7 +3,8 @@
 A sheet has 12 columns: 4 steps, wind-up, strike, pain, 5 of dying (the warden
 has 2 more: it opens its ribs, it throws fire); and 8 rows:
 the monster turned by 45 degrees each (the first one looks at the player).
-Dying is drawn in the first row only.
+Dying is drawn in the first row only. NAME_n.png beside it is for the lamps: red and
+green where a pixel faces, blue 1 what glows, 0.5 the outline, where the light draws a rim.
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -373,27 +374,51 @@ def dying(name, n):
     return turn("x", -over), np.array([0, thick * sin(np.radians(over)), 0.1 * sin(np.radians(over))])
 
 
+SCALE = {"warden": 1}  # pixels: 32 to the metre, all others twice as many
+
+
+def rim(relief, img):
+    """The outline of a figure faces outwards."""
+    a, solid = np.array(relief), np.array(img)[..., 3] > 0
+    pad = np.pad(solid, 1)
+    x, y, near = np.zeros(solid.shape), np.zeros(solid.shape), np.zeros(solid.shape, bool)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            s = pad[1 - dy:pad.shape[0] - 1 - dy, 1 - dx:pad.shape[1] - 1 - dx]
+            x += s * dx
+            y -= s * dy
+            near |= s & (dx * dy == 0)
+    on = near & ~solid
+    n = np.maximum(np.hypot(x, y), 1e-6)
+    a[on] = np.stack([x / n * 0.48 + 0.5, y / n * 0.48 + 0.5, np.full_like(x, 0.5)], 2)[on] * 255
+    return Image.fromarray(a)
+
+
 def draw(job):
     name, row, col = job
     f, (w, h), _ = MONSTERS[name]
+    k = SCALE.get(name, 2)
     if col < DEATH or col >= OPEN:
         figure, pose = f(col, col if col < STEPS else 0), None
     else:
         figure, pose = f(PAIN, 0), dying(name, col - DEATH)
-    return job, outline(figure.stand(w, h, 32.0, row * 45.0, pose))
+    img = figure.stand(w * k, h * k, 32.0 * k, row * 45.0, pose, foot=2 * k, lit=name != "warden")
+    return job, outline(img), rim(figure.relief, img)
 
 
 def main(names):
     names = names or list(MONSTERS)
     wide = {n: COLUMNS + 2 if n == "warden" else COLUMNS for n in names}
     jobs = [(n, r, c) for n in names for r in range(8) for c in range(wide[n]) if c < DEATH or c >= OPEN or r == 0]
-    sheets = {n: Image.new("RGBA", (MONSTERS[n][1][0] * wide[n], MONSTERS[n][1][1] * 8)) for n in names}
+    size = {n: (MONSTERS[n][1][0] * SCALE.get(n, 2), MONSTERS[n][1][1] * SCALE.get(n, 2)) for n in names}
+    sheets = {n: (Image.new("RGBA", (size[n][0] * wide[n], size[n][1] * 8)), Image.new("RGB", (size[n][0] * wide[n], size[n][1] * 8), (128, 128, 0))) for n in names}
     with ProcessPoolExecutor(8) as pool:
-        for (n, r, c), img in pool.map(draw, jobs, chunksize=4):
-            w, h = MONSTERS[n][1]
-            sheets[n].paste(img, (c * w, r * h))
-    for n, s in sheets.items():
+        for (n, r, c), img, relief in pool.map(draw, jobs, chunksize=4):
+            sheets[n][0].paste(img, (c * size[n][0], r * size[n][1]))
+            sheets[n][1].paste(relief, (c * size[n][0], r * size[n][1]))
+    for n, (s, relief) in sheets.items():
         s.save(OUT / f"{n}.png")
+        relief.save(OUT / f"{n}_n.png")
         print(n, s.size)
 
 

@@ -56,7 +56,10 @@ func take(game: Variant, to: String) -> void:
 				_run(3)
 				_calm()
 				await _shot(name)
-				await _measure(name)
+				if OS.get_cmdline_user_args().has("--fight"):
+					await _fight(name)
+				else:
+					await _measure(name)
 			g.get_tree().quit()
 			return
 	if id == "dock":
@@ -81,6 +84,26 @@ func take(game: Variant, to: String) -> void:
 	_run(70)
 	await _shot("finish")
 	g.get_tree().quit()
+
+
+## The same place in the middle of a fight.
+func _fight(name: String) -> void:
+	var b: Battle = g.battle
+	var f := b.player.forward()
+	var side := Vector2(-f.y, f.x)
+	for t: Array in [["hunter", 4.2, -0.5], ["crawler", 3.4, 0.7], ["shooter", 7.5, 1.0]]:
+		var p := Vector2(b.player.pos.x, b.player.pos.z) + f * float(t[1]) + side * float(t[2])
+		var e := Enemy.make(t[0], Vector3(p.x, b.player.pos.y, p.y), rad_to_deg(b.player.angle) + 180.0, b)
+		b.enemies.append(e)
+		g._world.add_child(e)
+		e.wake()
+	_run(14)
+	var near: Array = b.canisters.duplicate()
+	near.sort_custom(func(x: Canister, y: Canister) -> bool: return absf(x.position.distance_to(b.player.pos) - 8.0) < absf(y.position.distance_to(b.player.pos) - 8.0))
+	b._blow_up(near[0])
+	_run(5)
+	_run(2, 0)
+	await _shot(name + "_fight")
 
 
 ## How long the graphics card and the processor need for a picture.
