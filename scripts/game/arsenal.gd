@@ -15,11 +15,14 @@ var _change := float(Config.of("gun")["change"])  # seconds to put a weapon away
 var _next: Weapon = null
 var _swap := 0.0
 var _bash := BASH  # since the blow began
+var away := false  # the cutter is in hand: the weapon goes down and does not fire
+var _aside := 0.0
 
 
 func tick(dt: float) -> void:
 	current.tick(dt)
 	_bash = minf(BASH, _bash + dt)
+	_aside = move_toward(_aside, float(away), dt / 0.1)
 	if _next:
 		_swap += dt / _change
 		if _swap >= 1.0:
@@ -31,11 +34,11 @@ func tick(dt: float) -> void:
 
 ## 0 in hand, 1 out of sight.
 func lowered() -> float:
-	return clampf(_swap, 0.0, 1.0)
+	return clampf(maxf(_swap, _aside), 0.0, 1.0)
 
 
 func swing() -> bool:
-	if _bash < BASH or _next or _swap > 0.35:
+	if _bash < BASH or _next or _swap > 0.35 or _aside > 0.35:
 		return false
 	_bash = 0.0
 	return true
@@ -56,11 +59,11 @@ func left(w: Weapon) -> int:
 
 
 func can_fire() -> bool:
-	return not _next and _bash >= BASH * 0.8 and _swap < 0.35 and current.ready_to_fire() and (current.ammo == "" or left(current) >= current.cost)
+	return not away and _aside < 0.35 and not _next and _bash >= BASH * 0.8 and _swap < 0.35 and current.ready_to_fire() and (current.ammo == "" or left(current) >= current.cost)
 
 
 func dry() -> bool:
-	return not _next and current.ammo != "" and left(current) < current.cost
+	return not away and not _next and current.ammo != "" and left(current) < current.cost
 
 
 func spend() -> void:

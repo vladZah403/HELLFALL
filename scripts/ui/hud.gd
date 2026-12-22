@@ -95,6 +95,11 @@ func say(text: String, seconds := 2.5) -> void:
 	_message_for = seconds
 
 
+## How far the weapon hangs behind the view.
+func lag() -> Vector2:
+	return _lag
+
+
 func struck(what: String) -> void:
 	if _met == "kill" and what != "kill" and _met_for > 0.1:
 		return
@@ -166,7 +171,7 @@ func _tick_shot(dt: float) -> void:
 	_cases = _cases.filter(func(c: Array) -> bool: return c[3] > 0.0)
 	if w.passed(0.0):
 		_burst = (_burst + randi_range(1, 15)) % 16  # never the same twice running
-	if w.case != "" and w.passed(w.case_at):
+	if w.case != "" and w.passed(w.case_at) and not Arms.has(w.id):
 		var loose := float(own["scatter"])
 		var from: Array = _points[w.id]["window"]
 		_cases.append([Vector2(from[0], from[1]), Vector2(own["speed"][0], own["speed"][1]) * Vector2(randf_range(1.0 - loose, 1.0 + loose),
@@ -272,6 +277,8 @@ func _draw_hands() -> void:
 	if not player or not player.alive or battle.finished:
 		return
 	var w := battle.arsenal.current
+	if Arms.has(w.id):  # it hangs in the room, see Arms
+		return
 	var half := float(_gun["rows"]) / 2.0
 	var muzzle := Vector2(_points[w.id]["muzzle"][0], _points[w.id]["muzzle"][1])
 	var zoom := (size.y / 2 - (PANEL * k if classic else 0)) / half

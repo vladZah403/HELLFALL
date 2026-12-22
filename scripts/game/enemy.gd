@@ -49,6 +49,7 @@ var _leans := false
 var blade := Vector3.ZERO  # the next hit cuts, this way
 var cut := false  # it was cut in two: `half` is its upper part
 var half: Billboard = null
+var held := false  # the cutter is in it: it does nothing
 var _hurt: Array = []  # with wounds, cut in two: [picture, relief] of each, or nothing
 var _wounded := false
 var _half_v := Vector3.ZERO
@@ -166,6 +167,22 @@ func hit(damage: float, delay := 0.0) -> void:
 func _flinch() -> void:
 	_set_state(PAIN)
 	_way = randi() % 2
+
+
+func can_be_sawn() -> bool:
+	return not _hurt.is_empty() and hp <= full * float(_fight["wounded"])
+
+
+## Drawn to a place before the player, so the cutter meets it.
+func keep_at(place: Vector2, dt: float) -> void:
+	var by := (place - Vector2(position.x, position.z)).limit_length(4.0 * dt)
+	var cell := _battle.level.cell(position.x + by.x, position.z + by.y)
+	if cell >= 0 and _battle.level.region[cell] >= 0 and absf(_battle.level.floor_h[cell] - position.y) < 0.4:
+		position += Vector3(by.x, 0, by.y)
+
+
+func shudder() -> void:
+	_sway = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 0.05
 
 
 func _show_wounds() -> void:
@@ -338,6 +355,11 @@ func tick(dt: float) -> void:
 	var at := prey()
 	var to := Vector2(at.x - position.x, at.z - position.z)
 	var far := to.length()
+	if held and alive():
+		if state != PAIN:
+			_flinch()
+		_t = 0.0
+		_face(to.angle(), dt)
 	match state:
 		SLEEP:
 			_look -= dt

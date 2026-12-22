@@ -164,6 +164,7 @@ func _blows() -> void:
 	run(1.0)
 	check(not e.burst and e.visible and e.state == Enemy.DEAD, "just enough damage: a body stays")
 	_check_gore()
+	_check_saw()
 	fresh(20.0, 28.0, 90)
 	b.arsenal.take_weapon("rifle")
 	b.arsenal.ammo["bullets"] = 200
@@ -201,6 +202,51 @@ func _check_gore() -> void:
 			run(3.0)
 			var at := one.half.position
 			check(one._half_lies and one.state == Enemy.DEAD and at.distance_to(one.position) < 8.0 and b.level.region_at(at + Vector3(0, 0.1, 0)) != null, "its upper part lies in the room, %.1f m away" % at.distance_to(one.position))
+	b.free_aim = false
+	p.pitch = 0.0
+
+
+## The cutter: only for the wounded and near, over in 0.9 s, the view stays where it was.
+func _check_saw() -> void:
+	fresh(20.0, 28.0, 0)
+	b.free_aim = true
+	p.pitch = -0.05
+	_hold("shotgun")
+	var one := add("hunter", 21.6, 28.0, 180)
+	b.bash()
+	check(not b.sawing(), "unhurt: a blow with the butt, no cutter")
+	run(0.8)
+	for far: float in [6.0, 1.7]:
+		fresh(20.0, 28.0, 0)
+		_hold("shotgun")
+		p.pitch = -0.05
+		one = add("hunter", 20.0 + far, 28.0, 180)
+		one.hp = one.full * 0.4
+		b.bash()
+		check(b.sawing() == (far < 2.0), "wounded, %.1f m away: %s" % [far, "the cutter" if far < 2.0 else "no cutter"])
+	var way := Vector3(p.angle, p.pitch, p.recoil)
+	var t := 0.0
+	var still := true
+	var shots := b.arsenal.left(b.arsenal.current)
+	while b.sawing() and t < 3.0:
+		g.tick(DT, Vector2.ZERO, 0.0, true)
+		t += DT
+		still = still and way.is_equal_approx(Vector3(p.angle, p.pitch, p.recoil)) and g._shake == 0.0
+	check(t <= 0.9, "the cut takes %.2f s" % t)
+	check(still, "the crosshair stays where it was")
+	check(one.cut and one.half != null and not one.burst, "the body is in two parts")
+	check(b.arsenal.left(b.arsenal.current) == shots, "no shot while the cutter is in hand")
+	run(1.0)
+	check(b.arsenal.lowered() == 0.0 and b.arsenal.can_fire(), "the shotgun is back")
+	fresh(20.0, 28.0, 0)
+	_hold("shotgun")
+	one = add("hunter", 21.7, 28.0, 180)
+	one.hp = one.full * 0.4
+	b.bash()
+	run(0.2)
+	one.hit(500.0)
+	run(1.0)
+	check(not b.sawing() and not b.arsenal.away, "it dies of something else: the cutter goes away")
 	b.free_aim = false
 	p.pitch = 0.0
 
@@ -1200,16 +1246,16 @@ func _check_pump() -> void:
 	a.take_weapon("shotgun")
 	a.hold("shotgun")
 	var w := a.current
-	g.hud._cases.clear()
+	g.arms._flying.clear()
 	w.fire()
 	var seen: Array[int] = []
 	var out := -1.0
 	var most := 0
 	for i in 60:
-		g.hud.tick(0.01)
-		if out < 0.0 and not g.hud._cases.is_empty():
+		g.arms._fly(0.01, w)
+		if out < 0.0 and not g.arms._flying.is_empty():
 			out = w.since()
-		most = maxi(most, g.hud._cases.size())
+		most = maxi(most, g.arms._flying.size())
 		if seen.is_empty() or seen[-1] != w.frame():
 			seen.append(w.frame())
 		a.tick(0.01)

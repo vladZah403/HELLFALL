@@ -58,6 +58,10 @@ var free_aim := false  # the mouse aims up and down; otherwise a shot finds the 
 var _aimed := INF  # how far away the last shot found something
 var _marks: Array = []  # checkpoints not reached yet: [where, angle]
 var _look := Config.of("look")
+var _saw := Config.of("saw")
+var _saw_t := -1.0  # seconds since the cutter was drawn, less than 0: it is not in hand
+var _sawn: Enemy = null  # whom it cuts
+var _spray := 0.0
 var _muzzles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))
 var _wisp := 0.0  # seconds until the next bit of smoke out of the barrel
 var _fight := Config.of("fight")
@@ -239,7 +243,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 				bodies.append([e.position, e.radius, e.height])
 	for n: Array in level.move(dt, bodies):
 		noise("mover_" + n[1], _middle(n[0]))
-	player.tick(dt, go, slow, solids)
+	player.tick(dt, go * (float(_saw["walk"]) if sawing() else 1.0), slow, solids)
 	flow.update(player.pos, dt)
 	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.awake()):
 		air.update(player.pos, dt)
@@ -248,7 +252,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		lost = false
 	_look_round()
 	arsenal.tick(dt)
-	if firing and player.alive:
+	if firing and player.alive and not sawing():
 		if arsenal.can_fire():
 			_shoot(arsenal.current)
 		elif arsenal.dry():
@@ -257,6 +261,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_after_shot(arsenal.current)
 	if arsenal.lands(dt) and player.alive:
 		_bash()
+	_cut_on(dt)
 	_give_turns(dt)
 	for e in enemies:
 		e.tick(dt)
@@ -323,7 +328,7 @@ func _light_up() -> void:
 ## Where the barrel ends in the picture of the weapon, `far` metres into the room.
 func _barrel(w: Weapon, far: float) -> Vector3:
 	var p: Array = _muzzles[w.id]["muzzle"] if _muzzles.has(w.id) else [0.0, 60.0]
-	var k := tan(deg_to_rad(FOV) / 2.0) / 180.0 * float(_look["weapon"]) * far
+	var k := tan(deg_to_rad(FOV) / 2.0) / 180.0 * float(_look["weapon"]) * far  # Arms keeps the muzzle at the same place of the screen
 	return player.eye() + player.view() * Vector3(p[0] * k, -p[1] * k, -far)
 
 
@@ -443,8 +448,83 @@ func in_danger() -> bool:
 
 ## A blow with the gun, for whoever has come too close.
 func bash() -> void:
-	if player.alive and arsenal.swing():
+	if not player.alive or sawing():
+		return
+	var e := _for_saw()
+	if e:
+		_sawn = e
+		_saw_t = 0.0
+		_spray = 0.0
+		arsenal.away = true
+		e.held = true
+		sounds.play("saw")
+	elif arsenal.swing():
 		sounds.play("swing")
+
+
+func sawing() -> bool:
+	return _saw_t >= 0.0
+
+
+func saw_time() -> float:
+	return _saw_t
+
+
+## A wounded monster right before the player, one that has pictures of its halves.
+func _for_saw() -> Enemy:
+	var best: Enemy = null
+	var least := float(_saw["reach"])
+	var f := player.forward()
+	for e in enemies:
+		var d := Vector2(e.position.x - player.pos.x, e.position.z - player.pos.z)
+		if e.alive() and e.can_be_sawn() and d.length() < least and d.normalized().dot(f) > 0.8 and absf(e.position.y - player.pos.y) < 0.8 \
+				and level.sees(player.eye(), e.chest()):
+			best = e
+			least = d.length()
+	return best
+
+
+## The cutter goes in, through and out again; the view stays as the player holds it. In the middle the body parts.
+func _cut_on(dt: float) -> void:
+	if not sawing():
+		return
+	var before := _saw_t
+	_saw_t += dt
+	var e := _sawn
+	if e and (not is_instance_valid(e) or not e.alive() or not player.alive or far(e.position) > float(_saw["reach"]) + 1.2):
+		if is_instance_valid(e):
+			e.held = false
+		_sawn = null
+		e = null
+		_saw_t = maxf(_saw_t, float(_saw["parts"]))
+	if e:
+		var f := player.forward()
+		var right := Vector3(-f.y, 0, f.x)
+		var share := clampf((_saw_t - float(_saw["bites"])) / (float(_saw["parts"]) - float(_saw["bites"])), 0.0, 1.0)
+		var to := Vector3(f.x, 0, f.y)
+		var at := e.position + Vector3(0, e.height * 0.62, 0) - to * 0.3 + right * lerpf(0.3, -0.25, share)
+		e.keep_at(Vector2(player.pos.x, player.pos.z) + f * float(_saw["hold"]), dt)
+		if share > 0.0:
+			_spray -= dt
+			e.shudder()
+			if _spray <= 0.0:
+				_spray = 0.05
+				_effect("blood", at, 0.5 + share * 0.4, 0.04, 0.0)
+				for i in 2:
+					litter.toss(Litter.DROP, at, right * randf_range(1.0, 3.5) + Vector3(0, randf_range(1.0, 3.5), 0) - to * randf_range(-0.5, 1.2), 1.5)
+				litter.toss(Litter.EMBER, at, right * randf_range(1.5, 4.0) + Vector3(0, randf_range(0.5, 3.0), 0), 0.8, 1.0, 0.3)
+				view.flash(at - to * 0.3, 3.2, Color(1.0, 0.45, 0.15) * randf_range(0.3, 0.8), 0.07)
+		if before < float(_saw["parts"]) and _saw_t >= float(_saw["parts"]):
+			e.held = false
+			e.blade = to * 0.7 - right
+			_bleed(at, to, 6)
+			e.hit(e.hp + 1.0)
+			struck.emit("kill")
+			_sawn = null
+	if _saw_t >= float(_saw["seconds"]) - 0.1:
+		arsenal.away = false
+	if _saw_t >= float(_saw["seconds"]):
+		_saw_t = -1.0
 
 
 func _bash() -> void:

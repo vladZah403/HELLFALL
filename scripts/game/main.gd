@@ -30,6 +30,7 @@ var _grade := ShaderMaterial.new()
 var _shots: Shots
 var _frame := SubViewportContainer.new()
 var _world := SubViewport.new()
+var arms := Arms.new()
 var _mouse_turn := 0.0
 var _mouse_tilt := 0.0
 var mouse_aim := false  # the mouse has moved the view: shots go where the crosshair is
@@ -60,6 +61,7 @@ func _ready() -> void:
 	camera.near = 0.05
 	camera.far = 120.0
 	_world.add_child(camera)
+	camera.add_child(arms)
 	for c: Node in [hud, touch, map, menu, sounds, music, air]:
 		add_child(c)
 	menu.chosen.connect(_chosen)
@@ -287,6 +289,7 @@ func stop() -> void:
 
 func resume() -> void:
 	playing = true
+	arms.visible = true
 	menu.close()
 	hud.visible = true
 	if not touch.visible:
@@ -311,6 +314,7 @@ func _process(dt: float) -> void:
 	music.follow(playing and battle.in_danger(), dt)
 	air.follow(playing and not map.visible, battle.player.pos, music.fight(), dt)
 	if not playing:
+		arms.visible = hud.visible
 		if not hud.visible:  # behind the main menu: a slow look round the hall
 			_idle += dt
 			camera.position = Vector3(20.6, 3.4, 29.6)
@@ -373,6 +377,7 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 	_shake = maxf(0.0, _shake - dt * 2.2)
 	_place_camera()
 	hud.tick(dt)
+	arms.tick(battle, dt, hud.lag(), Vector2(_world.size))
 	_heart -= dt
 	if _heart <= 0.0 and battle.player.alive and battle.player.hp < 30.0 and not battle.finished:
 		_heart = lerpf(0.55, 1.0, battle.player.hp / 30.0)

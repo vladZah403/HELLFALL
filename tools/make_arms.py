@@ -1,0 +1,379 @@
+"""The weapons in hand for the lamps of the game: python tools/make_arms.py [name ... | fire | look name FILE [frame]]
+
+The shapes are those of make_guns.py. But nothing of the light is in the pictures: each says what a pixel is made of,
+and shaders/arms.gdshader lights it with the lamps of the room, their shadows and the flash of the shot. For each
+weapon three sheets, its frames side by side, one pixel to a pixel of the room's picture (data/config.json, "arms"):
+  NAME.png    colour; alpha 1, or 0.8 where it glows by itself
+  NAME_n.png  where it faces: red right, green up; blue: metres from the eye
+  NAME_m.png  red: rough; green: metal 1/3, on the outline + 2/3; blue: open to the light (0 in a fold)
+data/arms.json: where the muzzle is, the flash burns, the cases fly out, in pixels from the crosshair.
+"""
+import json
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import make_guns as guns  # noqa: E402
+from clay import Clay, turn  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets/arms"
+CONF = json.loads((ROOT / "data/config.json").read_text(encoding="utf-8"))["arms"]
+ROWS = CONF["rows"]
+SCALE = 3
+WEAPONS = ["shotgun", "cutter"]
+
+# colour, how rough, metal, its surface (see BUMP) and how deep
+STUFF = {
+    "blued": ("23272d", 0.3, 1, "steel", 0.5), "steel": ("5b6167", 0.27, 1, "steel", 0.6), "dark": ("16181b", 0.42, 1, "steel", 0.6), "shine": ("7b8288", 0.2, 1, "steel", 0.3),
+    "gun": ("2a2f35", 0.34, 1, "steel", 0.6), "black": ("060607", 0.8, 0, "", 0), "rubber": ("0d0d0e", 0.85, 0, "grain", 0.5),
+    "wood": ("3a1c0e", 0.72, 0, "wood", 0.8), "groove": ("120804", 0.9, 0, "", 0), "shell": ("6a100c", 0.55, 0, "grain", 0.3), "brass": ("8a6326", 0.3, 1, "steel", 0.4),
+    "skin": ("17181b", 0.7, 0, "glove", 0.9), "nail": ("17181b", 0.7, 0, "glove", 0.9), "cuff": ("111214", 0.8, 0, "weave", 0.7), "cloth": ("1a1f18", 0.92, 0, "folds", 1.0), "seam": ("08090a", 0.9, 0, "", 0),
+    "scarlet": ("8c140c", 0.45, 0, "grain", 0.4), "hot": ("ff8a2a", 0.5, 0, "", 0), "tooth": ("a9b0b4", 0.18, 1, "", 0),
+}
+GLOWS = ("hot",)
+SLEEVE = {"shotgun": (-0.93, -0.12, 0.35)}  # the way the forearm goes, where it differs: so near the eye its folds are to be seen
+guns.BAYER = np.zeros_like(guns.BAYER)  # the flash has no pattern of dots either
+
+
+def waves(p, f, twist=2.0):
+    x, y, z = p[:, 0] * f, p[:, 1] * f, p[:, 2] * f
+    return np.sin(x + twist * np.sin(y * 0.7 + 1.3)) * np.sin(y + twist * np.sin(z * 0.8 + 0.4)) * np.sin(z + twist * np.sin(x * 0.6 + 2.1))
+
+
+def folds(p, arm):
+    """Cloth lies in rings round an arm that bends, deeper near the wrist."""
+    way, wrist = arm
+    along = (p - wrist) @ way
+    side = np.cross(way, (0, 1, 0))
+    a = (p - wrist) @ side
+    big = np.sin(along * 125 + 2.2 * np.sin(a * 42 + 0.6) + 1.3 * np.sin(along * 38))
+    return 0.75 * np.sign(big) * np.abs(big) ** 0.7 + 0.3 * np.sin(along * 260 + a * 90) + 0.08 * waves(p, 900)
+
+
+BUMP = {  # how high a surface is, -1 .. 1; metres of its deepest part
+    "steel": (lambda p, arm: 0.5 * waves(p, 260) + 0.35 * np.sin(p[:, 0] * 1900 + 3 * np.sin(p[:, 2] * 60)) * (waves(p, 70) > 0.1) - 0.7 * (waves(p, 210, 3) > 0.86), 0.00035),
+    "grain": (lambda p, arm: waves(p, 700), 0.0003),
+    "wood": (lambda p, arm: np.sin(p[:, 1] * 2100 + 2.5 * np.sin(p[:, 2] * 34 + p[:, 0] * 60) + p[:, 0] * 900) * 0.45 + 0.4 * waves(p * (1, 1, 0.12), 420) + 0.25 * waves(p, 90), 0.0003),
+    "glove": (lambda p, arm: 0.55 * waves(p, 420) + 0.6 * waves(p, 150, 3), 0.0007),
+    "weave": (lambda p, arm: np.sin(((p - arm[1]) @ arm[0]) * 700), 0.0006),
+    "folds": (folds, 0.005),
+}
+
+
+def cutter(c, phase):
+    """A hand saw for metal: a toothed disc in a half guard on a short arm, an engine with a grip like the pistol's,
+    a red stripe. `phase`: how far the disc has turned, in teeth."""
+    mid, r, n = np.array((-0.012, 0.03, -0.335)), 0.128, 18
+    c.tube(mid - (0.0022, 0, 0), mid + (0.0022, 0, 0), r - 0.012, "gun")
+    c.tube(mid - (0.0026, 0, 0), mid + (0.0026, 0, 0), r - 0.012, "steel", inner=r - 0.026)
+    c.tube(mid - (0.0032, 0, 0), mid + (0.0032, 0, 0), r * 0.62, "dark", inner=r * 0.5)
+    for i in range(n):
+        a = 2 * np.pi * (i + phase) / n
+        u, v = np.array((0, np.sin(a), np.cos(a))), np.array((0, np.cos(a), -np.sin(a)))
+        c.limb(mid + u * (r - 0.017), mid + u * r + v * 0.012, 0.0085, 0.0022, "tooth", "hard")
+    for a in np.linspace(0, 2 * np.pi, 5)[:4] + 2 * np.pi * phase / n:
+        c.ball(mid + np.array((-0.004, np.sin(a) * 0.052, np.cos(a) * 0.052)), 0.007, "black", "paint")
+    c.tube(mid - (0.016, 0, 0), mid + (0.02, 0, 0), 0.026, "gun")
+    c.tube(mid - (0.02, 0, 0), mid - (0.014, 0, 0), 0.014, "steel")
+    ring = [mid + np.array((0.0, np.sin(a) * (r + 0.012), np.cos(a) * (r + 0.012))) for a in np.radians(np.linspace(-25, 115, 10))]
+    for a, b in zip(ring, ring[1:]):  # the guard behind and over the disc
+        c.limb(a + (-0.012, 0, 0), b + (-0.012, 0, 0), 0.0075, 0.0075, "gun", "hard")
+        c.limb(a + (0.012, 0, 0), b + (0.012, 0, 0), 0.0075, 0.0075, "gun", "hard")
+        c.limb(a + (0, 0.004, 0), b + (0, 0.004, 0), 0.011, 0.011, "gun", "hard")
+    c.box((0.006, 0.03, -0.2), (0.0125, 0.024, 0.115), "gun", edge=0.006)
+    c.box((-0.0065, 0.03, -0.19), (0.003, 0.0085, 0.07), "scarlet", edge=0.001)
+    # the engine: a drum with ribs, a tank, a handle over it
+    c.box((0.0, 0.028, -0.055), (0.033, 0.04, 0.062), "dark", edge=0.012)
+    for i in range(6):
+        c.box((0.0, 0.028, -0.103 + i * 0.019), (0.0365, 0.0425, 0.0045), "gun", edge=0.006)
+    c.tube((-0.036, 0.034, -0.055), (-0.045, 0.034, -0.055), 0.026, "steel")
+    c.tube((-0.044, 0.034, -0.055), (-0.047, 0.034, -0.055), 0.014, "black", "paint")
+    c.limb((0.012, 0.078, -0.09), (0.012, 0.078, -0.015), 0.013, 0.013, "rubber", "hard")
+    c.limb((0.02, 0.05, 0.02), (0.03, 0.02, 0.075), 0.011, 0.013, "steel", "hard")  # the exhaust
+    c.box((0, -0.0755, -0.0145), (0.0148, 0.05, 0.022), "rubber", edge=0.006, rot=turn("x", -15))
+
+
+guns.GUNS["cutter"] = {
+    "build": cutter, "hands": [(guns.right_hand, 0, {}, (0.2, -0.62, 0.75), 0)], "muzzle": (-0.012, 0.03, -0.463), "barrel": 0.3,
+    "window": (0, 0, 0), "butt": (0, 0, 0), "frames": [(0, 0, 0), (0, 0, 0.34), (0, 0, 0.67)],
+}
+
+
+class View(guns.View):
+    """make_guns.View in the pixels of the room's picture; `pose` in the config turns a thing freely instead of along its barrel."""
+
+    def __init__(self, name):
+        cam = {**CONF, **CONF["own"].get(name, {})}
+        self.muzzle, self.focal, self.far = cam["muzzle"], cam["focal"], cam["distance"]
+        self.left, self.top, self.w, self.h = cam["canvas"]
+        x, y = (self.muzzle[0] - 0.5) * ROWS * 16 / 9, (self.muzzle[1] - 0.5) * ROWS
+        if "pose" in cam:
+            yaw, pitch, roll = cam["pose"]
+            self.aim = turn("z", roll) @ turn("y", yaw) @ turn("x", pitch)
+        else:
+            self.aim = turn("y", cam["turn"]) @ turn("x", np.degrees(np.arctan(y / x * np.sin(np.radians(cam["turn"])))))
+        self.at = np.array((x / self.focal * self.far, -y / self.focal * self.far, -self.far)) - self.aim @ np.array(guns.GUNS[name]["muzzle"])
+
+
+def figure(name, i):
+    """The shapes of a frame, where they are, the pose, and the forearm: its way and its wrist."""
+    g = guns.GUNS[name]
+    view = View(name)
+    slide = g["frames"][i][2]
+    up, back, _s = g["frames"][i]
+    pose = guns.Pose(up, back, g["butt"])
+    c = Clay({k: "000000" for k in list(guns.PAINT) + [k for k in STUFF if k not in guns.PAINT]})
+    g["build"](c, slide)
+    arms = []
+    for hand, z, size, to, goes in g["hands"]:
+        to = np.array(SLEEVE.get(name, to), float)
+        to = view.aim.T @ (np.array(to) / np.linalg.norm(to))
+        arms.append((*hand(c, z + slide * goes, to, **size), to, slide * goes))
+    c.parts = [((lambda f: lambda p: f(pose.rest(p)))(f), m, k) for f, m, k in c.parts]
+    c.balls = [(pose.to(middle), radius) for middle, radius in c.balls]
+    arm = (np.array((0, 0, 1.0)), np.zeros(3))
+    for palm, wrist, to, gone in arms:
+        guns.forearm(c, pose.to(palm), pose.to(wrist), np.array(wrist) - (0, 0, gone) + to * 0.33)
+        arm = (to, pose.to(wrist))
+    return c, view, pose, arm
+
+
+LAYERS = 10  # material, colour 3, facing 3, distance, open, rough
+
+
+def tile(job):
+    """A piece of a frame: for every ray what it met."""
+    name, i, scale, rows, cols = job
+    c, view, pose, arm = figure(name, i) if name in guns.GUNS else case(name, i)
+    keep = []
+    for (middle, radius), part in zip(c.balls, c.parts):
+        x, y = view.seen(middle)
+        r = view.reach(middle, radius)
+        if cols.start - r < x - view.left < cols.stop + r and rows.start - r < y - view.top < rows.stop + r:
+            keep.append(part)
+    c.parts = keep
+    w, h = len(cols) * scale, len(rows) * scale
+    out = np.zeros((h * w, LAYERS), "float32")
+    out[:, 0] = -1
+    if any(kind != "paint" for _f, _m, kind in keep):
+        look(c, view, pose, arm, scale, rows, cols, out)
+    return out.reshape(h, w, LAYERS)
+
+
+def look(c, view, pose, arm, scale, rows, cols, out):
+    w, h = len(cols) * scale, len(rows) * scale
+    j, i = np.mgrid[0:h, 0:w].reshape(2, -1)
+    v = np.stack([(view.left + cols.start + (i + 0.5) / scale) / view.focal, -(view.top + rows.start + (j + 0.5) / scale) / view.focal, np.full(len(i), -1.0)], 1)
+    v = v / np.linalg.norm(v, axis=1)[:, None] @ view.aim
+    seen = -view.at @ view.aim
+    t = np.full(len(v), view.far * 0.35)
+    hit = np.zeros(len(v), bool)
+    live, end = np.arange(len(v)), view.far * 1.25
+    for _ in range(90):
+        if not len(live):
+            break
+        d, _m = c.field(seen + v[live] * t[live, None], 0.0022)
+        near = d < 0.0002
+        hit[live[near]] = True
+        t[live] += np.where(near, 0, np.maximum(d, 0.0002) * 0.92)
+        live = live[~near & (t[live] < end)]
+    hit = np.flatnonzero(hit)
+    if not len(hit):
+        return
+    p = seen + v[hit] * t[hit, None]
+    d0, m = c.field(p, 0.0022)
+    e = 0.0011
+    side = np.stack([[c.field(p + s * np.eye(3)[k] * e, 0.0022)[0] for s in (1, -1)] for k in range(3)])
+    n = (side[:, 0] - side[:, 1]).T
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+    bend = np.clip((side.sum((0, 1)) - 6 * d0) / e * 0.5, -1, 1)  # an edge or a fold
+    m = c.painted(p, m)
+    close = np.clip(c.field(p + n * 0.006, 0.0022)[0] / 0.006, 0, 1)
+    room = np.clip(c.field(p + n * 0.03, 0.0022)[0] / 0.03, 0, 1)
+    open_ = (0.35 + 0.65 * close) * (0.35 + 0.65 * room)
+    cloth = np.isin(m, [c.names.index(x) for x in ("cloth", "cuff", "seam")])
+    q = np.where(cloth[:, None], p, pose.rest(p))  # its pattern goes with it
+    colour, rough = np.zeros((len(p), 3)), np.zeros(len(p))
+    for name in c.names:
+        on = m == c.names.index(name)
+        if not on.any():
+            continue
+        shade, r, metal, bump, deep = STUFF[name] if name in STUFF else ("303030", 0.6, 0, "", 0)
+        base = np.array([int(shade[k:k + 2], 16) for k in (0, 2, 4)]) / 255
+        k, high = np.ones(on.sum()), np.zeros(on.sum())
+        if bump:
+            f, metres = BUMP[bump]
+            s = q[on]
+            high = f(s, arm)
+            slope = np.stack([f(s + np.eye(3)[a] * 0.0006, arm) - high for a in range(3)], 1) / 0.0006 * metres * deep
+            if not cloth[on].any():
+                slope = slope @ pose.rot.T
+            slope -= (slope * n[on]).sum(1)[:, None] * n[on]
+            far = np.linalg.norm(slope, axis=1)
+            slope *= (np.minimum(far, 0.75) / np.maximum(far, 1e-9))[:, None]
+            nn = n[on] - slope
+            n[on] = nn / np.linalg.norm(nn, axis=1)[:, None]
+            k = 1 + 0.22 * high
+        c0 = base * k[:, None]
+        rr = np.full(on.sum(), r) + 0.07 * high
+        if metal and name not in ("tooth", "shine", "brass"):  # bare metal where hands and holsters rub it, and only there
+            worn = np.clip((bend[on] - 0.3) * 2.2, 0, 1) * np.clip(0.55 + 0.9 * waves(q[on], 190, 3), 0, 1)
+            c0 = c0 * (1 - worn[:, None]) + np.array((0.5, 0.5, 0.5)) * worn[:, None]
+            rr = rr - 0.06 * worn
+        if name in ("skin", "nail"):  # seams and rubbed knuckles of the glove
+            c0 = c0 * (1 + 0.5 * np.clip(bend[on], 0, 1))[:, None]
+        colour[on], rough[on] = np.clip(c0, 0.008, 1), np.clip(rr, 0.12, 1)
+    far = np.clip(0.3 - pose.rest(p)[:, 2], 0.12, 1.0)  # as if the eye were where a shoulder holds it
+    out[hit, 0] = m
+    out[hit, 1:4] = colour
+    out[hit, 4:7] = n @ view.aim.T
+    out[hit, 7], out[hit, 8], out[hit, 9] = far, open_, rough
+
+
+def smaller(a, c, scale):
+    """Rays to pixels: a pixel is made of what most of its rays met. No line round it: its outermost pixels face outwards, for the light."""
+    h, w = a.shape[0] // scale, a.shape[1] // scale
+    b = a.reshape(h, scale, w, scale, LAYERS).transpose(0, 2, 1, 3, 4).reshape(h, w, scale * scale, LAYERS)
+    m = b[..., 0].astype(int)
+    votes = np.stack([(m == k).sum(2) for k in range(-1, len(c.names))], 2)
+    solid = (m >= 0).sum(2) * 2 > scale * scale
+    votes[..., 0] = np.where(solid, -1, 99)
+    best = votes.argmax(2) - 1
+    own = (m == best[..., None]) & solid[..., None]
+    mean = (b * own[..., None]).sum(2) / np.maximum(own.sum(2), 1)[..., None]
+    n = mean[..., 4:7]
+    pad = np.pad(solid, 2)
+    x, y, near = np.zeros((h, w)), np.zeros((h, w)), np.zeros((h, w), bool)
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            s = ~pad[2 + dy:2 + dy + h, 2 + dx:2 + dx + w]
+            x += s * dx
+            y -= s * dy
+            near |= s & (abs(dx) + abs(dy) == 1)
+    edge = near & solid
+    out = np.hypot(x, y)
+    to = np.stack([x, y, np.zeros_like(x)], 2) / np.maximum(out, 1e-6)[..., None]
+    n = np.where(edge[..., None], n * 0.35 + to * 0.8, n)
+    n /= np.maximum(np.linalg.norm(n, axis=2), 1e-9)[..., None]
+    glow = np.isin(best, [c.names.index(k) for k in GLOWS])
+    metal = np.isin(best, [c.names.index(k) for k in STUFF if STUFF[k][2]])
+    colour = np.dstack([mean[..., 1:4], np.where(solid, np.where(glow, 0.8, 1.0), 0.0)])
+    face = np.dstack([n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, mean[..., 7]])
+    made = np.dstack([mean[..., 9], metal / 3 + edge * 2 / 3, mean[..., 8]])
+    face[~solid], made[~solid] = (0.5, 0.5, 0), 0
+    return [Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("uint8")) for q in (colour, face, made)]
+
+
+def pictures(jobs, scale, size=None):
+    """`jobs`: [(name, frame)]."""
+    tiles = {}
+    for name, i in jobs:
+        view = View(name) if name in guns.GUNS else case(name, 0)[1]
+        down, across = ([round(s * k / n) for k in range(n + 1)] for s, n in ((view.h, max(1, view.h // 50)), (view.w, max(1, view.w // 50))))
+        tiles[name, i] = [(range(a, b), range(p, q)) for a, b in zip(down, down[1:]) for p, q in zip(across, across[1:])], view
+    with ProcessPoolExecutor(int(os.environ.get("WORKERS", 6))) as pool:
+        done = iter(pool.map(tile, [(n, i, scale, *t) for n, i in jobs for t in tiles[n, i][0]], chunksize=2))
+        out = {}
+        for job in jobs:
+            parts, view = tiles[job]
+            whole = np.zeros((view.h * scale, view.w * scale, LAYERS), "float32")
+            for rows, cols in parts:
+                whole[rows.start * scale:rows.stop * scale, cols.start * scale:cols.stop * scale] = next(done)
+            out[job] = smaller(whole, figure(*job)[0] if job[0] in guns.GUNS else case(*job)[0], scale)
+    return out
+
+
+class Far:
+    """A small thing seen from afar, in the middle of its picture."""
+
+    def __init__(self, size, spin, metres):
+        self.left = self.top = -size // 2
+        self.w = self.h = size
+        self.aim, self.far, self.focal = spin, 30.0, size * metres * 30.0
+        self.at = np.array((0, 0, -self.far))
+
+    seen, reach = guns.View.seen, guns.View.reach
+
+
+def case(name, k):
+    """The shell that is thrown out, once round."""
+    size, n = CONF["case"]["size"], CONF["case"]["frames"]
+    c = Clay({k: "000000" for k in list(guns.PAINT) + [k for k in STUFF if k not in guns.PAINT]})
+    s = 0.05
+    c.tube((-0.28 * s, 0, 0), (0.52 * s, 0, 0), 0.17 * s, "shell")
+    c.tube((-0.5 * s, 0, 0), (-0.25 * s, 0, 0), 0.18 * s, "brass")
+    c.tube((-0.5 * s, 0, 0), (-0.45 * s, 0, 0), 0.205 * s, "brass")
+    c.tube((0.515 * s, 0, 0), (0.525 * s, 0, 0), 0.125 * s, "black")
+    view = Far(size, turn("z", 360 / n * k + 20) @ turn("y", 38), 0.8 / s)
+    return c, view, guns.Pose(0, 0, (0, 0, 0)), (np.array((0, 0, 1.0)), np.zeros(3))
+
+
+def sheet(frames):
+    w, h = frames[0].size
+    out = Image.new(frames[0].mode, (w * len(frames), h))
+    for i, f in enumerate(frames):
+        out.paste(f, (i * w, 0))
+    return out
+
+
+def lit(three, lamps=(((-0.5, 0.7, 0.5), (1.0, 0.55, 0.25), 2.6), ((0.8, 0.5, 0.1), (0.3, 0.4, 1.0), 2.0)), faint=(0.02, 0.02, 0.045)):
+    """About as shaders/arms.gdshader draws it, for a look without the game."""
+    a, f, m = (np.array(q).astype(float) / 255 for q in three)
+    n = np.dstack([f[..., 0] * 2 - 1, f[..., 1] * 2 - 1, np.zeros(f.shape[:2])])
+    n[..., 2] = np.sqrt(np.clip(1 - n[..., 0] ** 2 - n[..., 1] ** 2, 0, 1))
+    c, rough, open_ = a[..., :3] ** 2.2, m[..., 0], m[..., 2]
+    edge, metal = m[..., 1] > 0.5, np.mod(m[..., 1], 2 / 3 - 0.01) > 0.2
+    out = c * np.array(faint) * open_[..., None]
+    for way, colour, k in lamps:
+        l_ = np.array(way) / np.linalg.norm(way)
+        half = l_ + (0, 0, 1)
+        half /= np.linalg.norm(half)
+        nl, nh = np.clip(n @ l_, 0, 1), np.clip(n @ half, 0, 1)
+        r2 = rough ** 4
+        spec = r2 / (np.pi * (nh ** 2 * (r2 - 1) + 1) ** 2) * 0.25
+        f0 = np.where(metal[..., None], c * 1.6 + 0.12, 0.04)
+        part = c * np.where(metal, 0.15, 1)[..., None] * nl[..., None] / np.pi * 3 + f0 * (spec * nl)[..., None] + (edge * np.clip(n @ l_, 0, 1) ** 2 * 0.12)[..., None]
+        out += part * np.array(colour) * k * open_[..., None]
+    img = np.dstack([np.clip(out, 0, 1) ** (1 / 2.2), a[..., 3] > 0])
+    return Image.fromarray((img * 255).astype("uint8"))
+
+
+def main(names):
+    if names[:1] == ["look"]:
+        name, i = names[1], int((names + [0])[3])
+        view = View(name)
+        big = Image.new("RGBA", (ROWS * 16 // 9, ROWS), "#17161f")
+        big.alpha_composite(lit(pictures([(name, i)], 1)[name, i]).crop((0, 0, min(view.w, ROWS * 8 // 9 - view.left), min(view.h, ROWS // 2 - view.top))), (ROWS * 8 // 9 + view.left, ROWS // 2 + view.top))
+        return big.convert("RGB").resize((1920, 1080), 0).save(names[2])
+    OUT.mkdir(exist_ok=True)
+    if names == ["fire"]:
+        size = CONF["flash"]["size"]
+        guns.sheet([guns.burst(size, size * 0.42, seed) for seed in (4, 11, 21, 30)]).save(OUT / "flash.png")
+        n = CONF["case"]["frames"]
+        done = pictures([("shell", k) for k in range(n)], SCALE)
+        for part, end in enumerate(("", "_n", "_m")):
+            sheet([done["shell", k][part] for k in range(n)]).save(OUT / f"shell{end}.png")
+        return None
+    names = names or WEAPONS
+    jobs = [(n, i) for n in names for i in range(len(guns.GUNS[n]["frames"]))]
+    done = pictures(jobs, SCALE)
+    points = ROOT / "data/arms.json"
+    where = json.loads(points.read_text(encoding="utf-8")) if points.exists() else {}
+    for n in names:
+        g, view = guns.GUNS[n], View(n)
+        for part, end in enumerate(("", "_n", "_m")):
+            sheet([done[n, i][part] for i in range(len(g["frames"]))]).save(OUT / f"{n}{end}.png")
+        shot = figure(n, 1)[2]
+        spots = {"muzzle": g["muzzle"], "flash": shot.to(g["muzzle"]), "window": shot.to(g["window"])}
+        where[n] = {"canvas": [view.left, view.top, view.w, view.h], **{k: [round(float(q), 1) for q in view.seen(p)] for k, p in spots.items()}}
+    points.write_text(json.dumps(where, indent="\t") + "\n", encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

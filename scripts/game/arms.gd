@@ -1,0 +1,187 @@
+class_name Arms
+extends Node3D
+## What the player holds, as a part of the room: it hangs before the camera in the picture of the room, pixel for pixel, and
+## the lamps light it (shaders/arms.gdshader). Its pictures are made by tools/make_arms.py; "arms" of
+## data/config.json lists the weapons that have them, the others are still drawn by the hud.
+
+const WAY := "res://assets/arms/%s%s.png"
+
+var _own := Config.of("arms")
+var _points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/arms.json"))
+var _gun: MeshInstance3D
+var _saw: MeshInstance3D
+var _fire: MeshInstance3D
+var _shells: Array[MeshInstance3D] = []
+var _flying: Array = []  # [pixels from the crosshair, pixels a second, frame, seconds left]
+var _burst := 0
+var _around := Vector3.ZERO  # the light of the place
+var _turn := 0.0  # of the disc
+var _screen := Vector2(960, 540)
+
+
+static func has(id: String) -> bool:
+	return id in Config.of("arms")["weapons"] and not "--arms=old" in OS.get_cmdline_user_args()
+
+
+func _init() -> void:
+	_gun = _sheet(126)
+	_saw = _sheet(127)
+	_dress(_saw, "cutter", (_own["own"]["cutter"]["canvas"] as Array)[2])
+	for id: String in ["power", "shine"]:  # its disc is flat and large
+		_saw.material_override.set_shader_parameter(id, Config.of("saw")[id])
+	for i in 3:
+		var s := _sheet(124)
+		_dress(s, "shell", _own["case"]["size"])
+		_shells.append(s)
+	_fire = _sheet(125)
+	var burning := ShaderMaterial.new()
+	burning.shader = preload("res://shaders/burst.gdshader")
+	burning.set_shader_parameter("tex", load(WAY % ["flash", ""]))
+	burning.render_priority = 125
+	_fire.material_override = burning
+
+
+func _sheet(before: int) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = QuadMesh.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/arms.gdshader")
+	mat.render_priority = before
+	mat.set_shader_parameter("rim", _own["rim"])
+	mat.set_shader_parameter("shine", _own["shine"])
+	mat.set_shader_parameter("power", _own["power"])
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = Vector3(0, 0, -0.6)
+	node.extra_cull_margin = 4.0
+	node.visible = false
+	add_child(node)
+	return node
+
+
+func _dress(node: MeshInstance3D, id: String, wide: float) -> void:
+	if node.get_meta("id", "") == id:
+		return
+	node.set_meta("id", id)
+	var look: Texture2D = load(WAY % [id, ""])
+	node.material_override.set_shader_parameter("tex", look)
+	node.material_override.set_shader_parameter("facing", load(WAY % [id, "_n"]))
+	node.material_override.set_shader_parameter("made", load(WAY % [id, "_m"]))
+	node.material_override.set_shader_parameter("frames", look.get_width() / wide)
+
+
+## `at`: the left upper corner in pixels from the crosshair; whole pixels of the room's picture.
+func _put(node: MeshInstance3D, at: Vector2, size: Vector2, zoom := 1.0) -> void:
+	var k := _screen.y / float(_own["rows"]) * zoom
+	var from := (at * k).round() if zoom == 1.0 else at * k
+	var middle := from + size * k / 2.0
+	node.material_override.set_shader_parameter("place", Vector4(middle.x * 2.0 / _screen.x, -middle.y * 2.0 / _screen.y, size.x * k / _screen.x, size.y * k / _screen.y))
+	node.visible = true
+
+
+## `lag`: how far the weapon hangs behind the view, in pixels of the old pictures (360 to a screen).
+func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
+	_screen = screen
+	var p := b.player
+	var w := b.arsenal.current
+	var on := p.alive and not b.finished
+	_gun.visible = false
+	_fire.visible = false
+	_saw.visible = false
+	_fly(dt, w)
+	for s in _shells:
+		s.visible = false
+	if not on:
+		return
+	var eye := p.eye()
+	var layer := b.view.layer_of(b.level.cell(eye.x, eye.z))
+	var region := b.level.region_at(p.pos)
+	var here := b.view.lamps.sum(eye, b.view.time)
+	_around = _around.lerp(Vector3(here.r, here.g, here.b).limit_length(2.5), 1.0 - exp(-dt / 0.12))
+	var faint := b.view.lamps.faint(region, b.view.time) if region else Color(0.02, 0.02, 0.03)
+	for node: MeshInstance3D in [_gun, _saw] + _shells:
+		node.layers = layer
+		node.material_override.set_shader_parameter("faint", Vector3(faint.r, faint.g, faint.b))
+		node.material_override.set_shader_parameter("around", _around)
+	var per := float(_own["rows"]) / 360.0
+	var hang := (p.sway() + Vector2(lag.x, maxf(lag.y, 0.0))) * 1.6 * per
+	if b.sawing():
+		_hold_saw(b, dt, hang)
+	if not has(w.id):
+		return
+	_dress(_gun, w.id, _points[w.id]["canvas"][2])
+	var spot: Dictionary = _points[w.id]
+	var muzzle := Vector2(spot["muzzle"][0], spot["muzzle"][1])
+	var way := muzzle.normalized()
+	var kick: Array = _own["recoil"][w.id]
+	var back := maxf(0.0, 1.0 - w.since() / float(kick[1]))
+	var shift := hang + way * float(kick[0]) * back * back + Vector2(0, b.arsenal.lowered() * float(_own["rows"]) * 0.5 + p.recoil * 150.0 * per)
+	var blow := b.arsenal.thrust()
+	shift -= Vector2(70, 34) * per * blow
+	var zoom := 1.0 + 0.34 * blow
+	var f := w.frame()
+	var part: Array = spot["canvas"]
+	_gun.material_override.set_shader_parameter("frame", float(f))
+	_put(_gun, Vector2(part[0], part[1]) + shift, Vector2(part[2], part[3]), zoom)
+	var glare := Color(w.glare[0], w.glare[1], w.glare[2])
+	var heat := (1.0 if f == 1 else maxf(0.0, 1.0 - w.since() / 0.1) * 0.35) * float(_own["fire"])
+	_gun.material_override.set_shader_parameter("fire", Vector3(glare.r, glare.g, glare.b) * heat)
+	if f == 1:
+		var n := float(_own["flash"]["size"])
+		var at := Vector2(spot["flash"][0], spot["flash"][1]) - way * float(_own["flash"]["ahead"]) + shift
+		var fire := at * tan(deg_to_rad(Battle.FOV) / 2.0) / (float(_own["rows"]) / 2.0) * 0.85
+		_gun.material_override.set_shader_parameter("fire_at", Vector3(fire.x - 0.02, -fire.y + 0.03, -0.92))
+		_fire.material_override.set_shader_parameter("frame", float(_burst & 3))
+		_fire.material_override.set_shader_parameter("turn", Vector2(1 if _burst & 4 else -1, 1 if _burst & 8 else -1))
+		_put(_fire, at - Vector2(n, n) / 2.0, Vector2(n, n), zoom)
+	for i in mini(_flying.size(), _shells.size()):
+		var c: Array = _flying[i]
+		var n := float(_own["case"]["size"])
+		_shells[i].material_override.set_shader_parameter("frame", float(posmod(int(c[2]), int(_own["case"]["frames"]))))
+		_put(_shells[i], c[0] - Vector2(n, n) / 2.0, Vector2(n, n))
+
+
+func _fly(dt: float, w: Weapon) -> void:
+	var own: Dictionary = _own["case"]
+	for c: Array in _flying:
+		c[1].y += float(own["fall"]) * dt
+		c[0] += c[1] * dt
+		c[2] += float(own["spin"]) * dt
+		c[3] -= dt
+	_flying = _flying.filter(func(c: Array) -> bool: return c[3] > 0.0)
+	if not has(w.id):
+		return
+	if w.passed(0.0):
+		_burst = (_burst + randi_range(1, 15)) % 16
+	if w.case != "" and w.passed(w.case_at):
+		var loose := float(own["scatter"])
+		var from: Array = _points[w.id]["window"]
+		_flying.append([Vector2(from[0], from[1]), Vector2(own["speed"][0], own["speed"][1]) * Vector2(randf_range(1.0 - loose, 1.0 + loose),
+				randf_range(1.0 - loose, 1.0 + loose)), randf() * 10.0, float(own["seconds"])])
+
+
+## The cutter comes in from the right, goes through from right to left while it shakes, and is gone.
+func _hold_saw(b: Battle, dt: float, hang: Vector2) -> void:
+	var own: Dictionary = Config.of("saw")
+	var t := b.saw_time()
+	var bites := float(own["bites"])
+	var parts := float(own["parts"])
+	var all := float(own["seconds"])
+	var out := Vector2(own["from"][0], own["from"][1])
+	var start := Vector2(own["start"][0], own["start"][1])
+	var end := Vector2(own["end"][0], own["end"][1])
+	var at := start
+	if t < bites:
+		at = out.lerp(start, ease(t / bites, 0.35))
+	elif t < parts:
+		var k := (t - bites) / (parts - bites)
+		at = start.lerp(end, k * k * 0.6 + k * 0.4) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(own["shake"])
+	else:
+		at = end.lerp(end + Vector2(-260, 460), ease((t - parts) / (all - parts), 1.8))
+	_turn += dt * float(own["spin"])
+	_saw.material_override.set_shader_parameter("frame", float(int(_turn) % 3))
+	var spray := 1.0 if t >= bites and t < parts else 0.0
+	_saw.material_override.set_shader_parameter("fire", Vector3(1.0, 0.5, 0.18) * spray * randf_range(0.2, 1.0) * float(own["glow"]))
+	_saw.material_override.set_shader_parameter("fire_at", Vector3(-0.08, 0.05, -0.8))
+	var part: Array = _points["cutter"]["canvas"]
+	_put(_saw, Vector2(part[0], part[1]) + at + hang, Vector2(part[2], part[3]))

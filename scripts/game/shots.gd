@@ -2,7 +2,8 @@ class_name Shots
 extends RefCounted
 ## Takes pictures of the game for a look at it without playing:
 ## godot --path . -- --shots=DIR [--level=1..4 or --arena] [--touch] [--gun=rifle] [--size=1920x1080]
-## --gun: only this weapon, at rest and in every moment of a shot; --size: larger than the desktop lets a window be;
+## --gun: only this weapon, at rest and in every moment of a shot (with --view=hall there, with --brief only its flash, with
+## --arms=old as the hud drew it before Arms); --size: larger than the desktop lets a window be;
 ## --view=hall,gallery: only these places (or any other: x;z;degrees, and a fourth number: so many degrees down),
 ## with the milliseconds that a picture takes; with --fight in a fight,
 ## with --blow=hunter [--far=3] a blow in four pictures and a hit,
@@ -45,7 +46,7 @@ func take(game: Variant, to: String) -> void:
 			g.menu.close()
 			g.hud.visible = true
 			_arm()
-			await _gun(a.trim_prefix("--gun="), VIEWS[id].values()[1])
+			await _gun(a.trim_prefix("--gun="), VIEWS[id][_option("--view=", VIEWS[id].keys()[1])], OS.get_cmdline_user_args().has("--brief"))
 			g.get_tree().quit()
 			return
 	for a: String in OS.get_cmdline_user_args():
@@ -263,7 +264,7 @@ func _views(views: Dictionary) -> void:
 
 
 ## One weapon at rest and through a shot, sixty pictures a second.
-func _gun(id: String, v: Array) -> void:
+func _gun(id: String, v: Array, brief := false) -> void:
 	_clear()
 	_stand(v[0], v[1], v[2])
 	g.battle.arsenal.hold(id)
@@ -275,6 +276,8 @@ func _gun(id: String, v: Array) -> void:
 		_run(1, 0 if i == 0 else 1 << 20)
 		g.hud.queue_redraw()
 		await _shot("%s_%02d" % [id, i])
+		if brief and i == 1:
+			return
 	_run(40)
 	for i in 60 if w.pause < 0.2 else 0:  # a burst and its end
 		_run(1, 0 if i < 34 else 1 << 20)
