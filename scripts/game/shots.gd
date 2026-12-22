@@ -5,7 +5,8 @@ extends RefCounted
 ## --gun: only this weapon, at rest and in every moment of a shot; --size: larger than the desktop lets a window be;
 ## --view=hall,gallery: only these places (or any other: x;z;degrees), with the milliseconds that a picture takes; with --fight in a fight,
 ## with --blow=hunter [--far=3] a blow in four pictures and a hit,
-## with --line=hunter,warden:5 [--far=6] these monsters stand there side by side, `:5` in that picture of theirs.
+## with --line=warden,hunter:wind [--far=6] these monsters stand there side by side; one rests, or does what is
+## told after its name: wind, strike, pain, dead, dead2.
 
 const VIEWS := {
 	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
@@ -113,15 +114,18 @@ func _line(name: String, ids: PackedStringArray, far: float) -> void:
 	for id in ids:
 		var e := Enemy.make(id.get_slice(":", 0), Vector3.ZERO, rad_to_deg(p.angle) + 180.0, g.battle)
 		var room := maxf(0.75, e.radius * 1.9)
-		line.append([e, wide + room, int(id.get_slice(":", 1)) if ":" in id else 0])
+		line.append([e, wide + room, id.get_slice(":", 1) if ":" in id else "rest"])
 		wide += room * 2.0
 	for l: Array in line:
 		var e: Enemy = l[0]
 		var at := Vector2(p.pos.x, p.pos.z) + f * far + side * (float(l[1]) - wide / 2.0)
 		e.position = Vector3(at.x, p.pos.y, at.y)
 		g._world.add_child(e)
+		var does: Array = {"rest": [Enemy.SLEEP, 0.0], "wind": [Enemy.WIND, 0.97], "strike": [Enemy.STRIKE, 0.35], "pain": [Enemy.PAIN, 0.0], "dead": [Enemy.DEAD, 9.0], "dead2": [Enemy.DEAD, 9.0]}[l[2]]
+		e.state = does[0]
+		e._way = int(l[2] == "dead2")
+		e._t = float(does[1]) * e._part("wind" if e.state == Enemy.WIND else "strike")
 		e._show()
-		e.show_frame(l[2])
 	g.battle.view._process(0.0)
 	await _shot(name + "_line")
 

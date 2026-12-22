@@ -42,8 +42,11 @@ target by itself.
 - Monsters, items and effects are sculpted in code and rendered to pixel sheets:
   `python tools/make_monsters.py`, `python tools/make_things.py`; `NAME_n.png`
   beside a sheet tells the lamps which way every pixel faces
-- New shapes of four monsters, not in the game yet: `python tools/new_monsters.py look
-  FILE.png [name ...]`; they are put together from the soft shapes of `tools/clay.py`
+- Four monsters have bones (`tools/bones.py`): a pose says where hips, feet, hands and
+  head are, the joints between them follow; shapes and movements are in `tools/figures.py`.
+  To look at a movement: `python tools/figures.py FILE.png hunter --only=walk,death
+  --yaw=0,45,90` (`--fine=2 --sharp=2` as in the game); how long the steps are and how
+  fast they fall: `stride` and `fall` in `data/enemies.json`
 - Arches, pillars, beams, pipes, lamps and the fan are built by the game round the
   plain grid of a level: `scripts/world/dressing.gd`; a level adds its own under
   `props` and `lights`, `tools/level_kit.py` has the colours of the lamps and short
@@ -63,16 +66,15 @@ target by itself.
   preview with guides, `icons` updates the panel, `fire` the flashes and cases
 - Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`; sizes
   and times of the screen: `data/config.json`
-- Checks: `godot --headless --path . -s res://tools/check/level_check.gd`
-  and `game_check.gd` (`-- --part=1` to `4` run side by side)
-- What a step of the game costs: `tools/check/speed_check.gd`; how evenly the pictures
-  of a real fight come: `godot --path . --resolution 1920x1080 --disable-vsync
-  -s res://tools/check/pace_check.gd -- --level=1 --gun=rifle`
-- How bright every room of a level is: `tools/check/light_check.gd` (in a window, too)
-- A bot that plays a level from start to exit:
-  `godot --headless --path . -s res://tools/check/play_check.gd -- --level=1 --skill=1`
-  It dies like a player does; `--level=3 --duels=5` fights only the boss and
-  prints how often it wins
+- Checks, all by `bash tools/check/run.sh` (Git Bash; without a word it lists them):
+  `checks` the levels and the rules; `bots 111 432` a bot plays from start to exit and
+  dies like a player does (level, skill, seed; `all` makes 60 runs); `pace 1 --gun=rifle`
+  how evenly the pictures of a real fight come at 1080p; `light 2` how bright the rooms of
+  a level are; `shots`, `film` pictures and films as below; `exe NAME` a build from a
+  clean copy of the last commit
+- The scripts behind them are in `tools/check`; `speed_check.gd` tells what a step of the
+  game costs, `play_check.gd -- --level=4 --duels=5` fights only the boss and prints how
+  often it wins
 - A film of the bot at play with a weapon: `python tools/film.py GODOT OUT.mp4
   --gun=rifle --level=2 --from=11 --seconds=10` (needs `pip install av`)
 - Pictures of a level: `godot --path . -- --shots=DIR --level=1` or
@@ -80,7 +82,8 @@ target by itself.
   that weapon through a shot, `--size=1920x1080` is exact on any desktop,
   `--view=hall,gallery` takes only these places (or `"x;z;degrees"`) and measures the
   frame rate,
-  `--fight` puts a fight there, `--line=hunter,warden` monsters side by side,
+  `--fight` puts a fight there, `--line=warden,hunter:wind,brute:dead` monsters side by
+  side, resting or as told (`wind strike pain dead dead2`),
   `--blow=hunter --far=3` shows step by step how one of them strikes
 - To compare the parts of the look: `-- --look=light` (lamps only), `shapes` (and
   the built geometry), `all`; `--rows=540` is the height of the room's picture

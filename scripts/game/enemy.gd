@@ -5,11 +5,9 @@ extends Target
 
 enum { SLEEP, ALERT, CHASE, WIND, STRIKE, PAIN, DYING, DEAD }
 
-const COLUMNS := 12
-const F_WIND := 4
-const F_STRIKE := 5
-const F_PAIN := 6
-const F_DEATH := 7
+## The columns of a sheet (see tools/make_monsters.py): where a movement begins and how many pictures it has.
+const FEW := {"idle": [0, 1], "walk": [0, 4], "wind": [4, 1], "strike": [5, 1], "pain": [6, 1], "death": [7, 5]}
+const MANY := {"idle": [0, 2], "walk": [2, 8], "wind": [10, 3], "strike": [13, 3], "pain": [16, 2], "death": [0, 8]}  # a ninth row holds two ways to die
 const STEP := 0.56
 
 static var _all := {}
@@ -30,7 +28,12 @@ var _battle: Battle
 var _foe_for := 0.0
 var _t := 0.0
 var _rest := 0.0  # until the next blow
-var _walk := randf() * 4.0
+var _moves := FEW
+var _walk := randf() * 8.0  # counts the pictures of its steps
+var _pace := 1.0  # pictures to the metre
+var _stood := 1.0  # seconds since its last step
+var _breath := randf() * 2.0
+var _way := 0  # which of its pains, which of its deaths
 var _fall := 0.0
 var _push := Vector2.ZERO  # thrown by a blast or its own leap
 var _side := 1.0 if randf() < 0.5 else -1.0
@@ -55,12 +58,15 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> 
 	var e: Enemy = Boss.new() if _all[which].has("attacks") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
 	e.id = which
 	e.def = _all[which]
-	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", COLUMNS)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 8).glowing(0.75)
+	var many: bool = e.def.has("stride")
+	e._moves = MANY if many else FEW
+	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", 18 if many else 12)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 9 if many else 8).glowing(0.75)
 	e.mat.set_shader_parameter("orbs", float(e.def.has("power")))
 	e.hp = float(e.def["hp"])
 	e.full = e.hp
 	e.radius = float(e.def["radius"])
 	e.height = float(e.def["height"])
+	e._pace = float(e._moves["walk"][1]) / float(e.def.get("stride", maxf(e.height, 1.0) * 1.54))
 	e.speed = float(e.def["speed"]) * randf_range(0.92, 1.08)
 	e.position = at
 	e.angle = deg_to_rad(degrees)
@@ -83,6 +89,23 @@ func awake() -> bool:
 
 func chest() -> Vector3:
 	return position + Vector3(0, height * 0.65, 0)
+
+
+## Whether a ray goes through the head of its picture, which stands in the middle of it.
+func in_head(from: Vector3, dir: Vector3) -> bool:
+	var band: Array = def.get("head", [])
+	var ahead := Vector2(dir.x, dir.z)
+	if band.is_empty() or ahead.length() < 0.01:
+		return false
+	var y := from.y - position.y + dir.y * Vector2(position.x - from.x, position.z - from.z).dot(ahead) / ahead.length_squared()
+	return y > float(band[0]) and y < float(band[1])
+
+
+## Where its shots come from: `muzzle` in its data is to the left of it, up, ahead.
+func muzzle() -> Vector3:
+	var at: Array = def["muzzle"]
+	var ahead := Vector2.from_angle(angle)
+	return position + Vector3(ahead.x, 0, ahead.y) * float(at[2]) + Vector3(ahead.y, 0, -ahead.x) * float(at[0]) + Vector3.UP * float(at[1])
 
 
 func _set_state(s: int) -> void:
@@ -110,14 +133,27 @@ func hit(damage: float, _delay := 0.0) -> void:
 			_set_state(DEAD)
 			burst = true
 			visible = false
+		_die(damage > full * 0.4 or _push.length() > 3.0)
 		_battle.voice(self, "death")
 		_battle.enemy_died(self)
 		return
 	if state == SLEEP:
 		wake()
 	if state != STRIKE and randf() < float(def["pain"]):
-		_set_state(PAIN)
+		_flinch()
 		_battle.voice(self, "pain")
+
+
+func _flinch() -> void:
+	_set_state(PAIN)
+	_way = randi() % 2
+
+
+## A heavy blow throws it on its back, otherwise it falls as it happens; half of them to the other side.
+func _die(hard: bool) -> void:
+	_way = 0 if hard else randi() % 2
+	if _moves == MANY and not def.has("one_sided"):
+		mat.set_shader_parameter("mirror", float(randi() % 2))
 
 
 ## Killed before the checkpoint.
@@ -125,6 +161,7 @@ func lie_dead(at: Vector3) -> void:
 	position = at
 	hp = 0.0
 	_set_state(DEAD)
+	_die(false)
 	if def.has("power"):
 		burst = true
 		visible = false
@@ -187,7 +224,7 @@ func wound() -> float:
 func stagger(by: Vector2) -> void:
 	throw(by)
 	if alive() and float(def["pain"]) > 0.2:
-		_set_state(PAIN)
+		_flinch()
 
 
 func throw(by: Vector2) -> void:
@@ -203,12 +240,14 @@ func tick(dt: float) -> void:
 	_t += dt
 	_rest -= dt
 	_eyes -= dt
+	_stood += dt
+	_breath += dt * (0.8 if state == SLEEP else 1.7)
 	_turn_no += 1
 	if presses and state == CHASE:
 		_held += dt
 	if _sway != Vector2.ZERO:
 		_sway = _sway.move_toward(Vector2.ZERO, float(_fight["sway_most"]) * dt / float(_fight["sway_seconds"]))
-	if state == DEAD and _push == Vector2.ZERO and _turn_no % 4 != 0 and _lies():
+	if state == DEAD and _t > 0.6 and _push == Vector2.ZERO and _turn_no % 4 != 0 and _lies():
 		return
 	if foe:
 		_foe_for -= dt
@@ -244,7 +283,7 @@ func tick(dt: float) -> void:
 			if _t > 0.22:
 				_set_state(CHASE)
 		DYING:
-			if _t > 5.0 * float(def.get("fall", 0.1)):
+			if _t > float(_moves["death"][1]) * float(def.get("fall", 0.1)):
 				_set_state(DEAD)
 				_battle.fell_down(self)
 	_settle(dt)
@@ -389,7 +428,10 @@ func _go(dir: Vector2, fast: float, dt: float, down: bool) -> void:
 			if _is_ledge(to):
 				_side = -_side
 				return
-	_walk += Vector2(to.x - position.x, to.z - position.z).length() * 2.6 / maxf(height, 1.0)
+	var gone := Vector2(to.x - position.x, to.z - position.z).length()
+	if gone > dt * 0.3:
+		_stood = 0.0
+	_walk += gone * _pace
 	position = to
 	_face(dir.angle(), dt)
 
@@ -470,8 +512,10 @@ func _show() -> void:
 	var to := Vector2(eye.x - position.x, eye.z - position.z)
 	view.shine_on(self, position + Vector3.UP)
 	show_frame(_frame())
-	var r := roundi((to.angle() - angle) / (PI / 4)) if alive() else 0
-	mat.set_shader_parameter("row", float(posmod(r, 8)))
+	var row := posmod(roundi((to.angle() - angle) / (PI / 4)), 8) if alive() else (8 if _moves == MANY else 0)
+	mat.set_shader_parameter("row", float(row))
+	if state == DEAD:  # who walks over a body looks down on it: it does not fill the view
+		mat.set_shader_parameter("body", minf(height, 1.4) * minf(_t * 2.0, 1.0))
 	_lean(to)
 
 
@@ -488,7 +532,8 @@ func _lean(to: Vector2) -> void:
 	if state == WIND:
 		var k := wound()
 		by -= ahead * float(_fight["draw_back"]) * sin(k * PI / 2.0)
-		tall += float(_fight["rise"]) * sin(k * PI / 2.0)
+		if _moves == FEW:  # the others draw themselves up in their pictures
+			tall += float(_fight["rise"]) * sin(k * PI / 2.0)
 		heat += float(_fight["heat"]) * k
 		if k > 0.55:  # it trembles
 			by += Vector2(randf_range(-0.02, 0.02), randf_range(-0.02, 0.02))
@@ -502,18 +547,24 @@ func _lean(to: Vector2) -> void:
 	glowing(heat)
 
 
+## Which column shows what it is doing.
 func _frame() -> int:
 	match state:
 		CHASE, ALERT:
-			return int(_walk) % 4
-		WIND:
-			return F_WIND
+			if _stood < 0.12:
+				return _column("walk", int(_walk) % int(_moves["walk"][1]))
+		WIND:  # the last picture stays longest: it is the one to be known by
+			return _column("wind", int(wound() * 5.0))
 		STRIKE:
-			return F_STRIKE
+			return _column("strike", int(_t / _part("strike") * 2.2 + 0.4))
 		PAIN:
-			return F_PAIN
-		DYING:
-			return F_DEATH + mini(4, int(_t / float(def.get("fall", 0.1))))
-		DEAD:
-			return F_DEATH + 4
-	return 0
+			return _column("pain", _way)
+		DYING, DEAD:
+			var last: int = _moves["death"][1] - 1
+			var i := last if state == DEAD else mini(last, int(_t / float(def.get("fall", 0.1))))
+			return _column("death", i) + (_way * (last + 1) if _moves == MANY else 0)
+	return _column("idle", int(_breath) % 2)
+
+
+func _column(move: String, i: int) -> int:
+	return int(_moves[move][0]) + mini(i, int(_moves[move][1]) - 1)

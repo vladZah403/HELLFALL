@@ -30,7 +30,7 @@ func _initialize() -> void:
 	g.files = "user://game_check%d_" % part  # never the player's own save
 	g.playing = false  # only the steps below move the game
 	var parts := [
-		[_canisters, _weapons, _cards_and_secrets, _trap],
+		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_ambush, _moths, _boss, _bursters, _plateau, _arena, _records],
@@ -140,16 +140,18 @@ func _blows() -> void:
 	b.bash()
 	run(0.3)
 	check(is_equal_approx(e.hp, 75.0 - Battle.BUTT), "the butt does not reach six metres")
-	for part: Array in [[0.92, "head"], [0.5, "hit"]]:
-		fresh(20.0, 28.0, 0)
-		b.struck.connect(func(what: String) -> void: seen.append(what))
-		e = add("shooter", 24.0, 28.0, 180)
-		e.hp = 500.0
-		seen.clear()
-		b.free_aim = true
-		p.pitch = atan2(e.height * float(part[0]) - Player.EYE, 4.0)
-		run(0.05, true)
-		check(seen.has(part[1]), "aimed at %.0f %% of its height: %s" % [part[0] * 100.0, seen])
+	for id: String in ["hunter", "shooter", "brute"]:
+		for what: String in ["head", "hit"]:
+			fresh(20.0, 28.0, 0)
+			b.struck.connect(func(how: String) -> void: seen.append(how))
+			e = add(id, 24.0, 28.0, 180)
+			e.hp = 500.0
+			seen.clear()
+			b.free_aim = true
+			var head: Array = e.def["head"]
+			p.pitch = atan2(((float(head[0]) + float(head[1])) / 2.0 if what == "head" else e.height * 0.45) - Player.EYE, 4.0)
+			run(0.05, true)
+			check(seen.has(what), "%s aimed at, %s: %s" % [id, what, seen])
 	fresh(20.0, 28.0, 0)
 	e = add("crawler", 23.0, 28.0, 180)
 	var kills := b.kills
@@ -167,6 +169,26 @@ func _blows() -> void:
 	run(0.5)
 	run(18.0, true)
 	check(b.litter.marks() <= Litter.MARKS and b.litter.bits() <= Litter.BITS and b.litter.marks() > 60, "the litter has its limits: %d marks, %d bits" % [b.litter.marks(), b.litter.bits()])
+
+
+## Every movement of every monster has its pictures, seen from all sides.
+func _sheets() -> void:
+	fresh(20.0, 28.0, 0)
+	Enemy.knows("")
+	for id: String in Enemy._all:
+		var e := add(id, 30.0, 28.0, 180)
+		var sheet: Image = (load("res://assets/sprites/%s.png" % id) as Texture2D).get_image()
+		var rows := 9 if e._moves == Enemy.MANY else 8
+		var cell := Vector2i(sheet.get_width() / e.frames, sheet.get_height() / rows)
+		var empty := []
+		for move: String in e._moves:
+			var from: int = e._moves[move][0]
+			var n: int = e._moves[move][1] * (2 if rows == 9 and move == "death" else 1)
+			for i in n:
+				for row: int in ([rows - 1 if rows == 9 else 0] if move == "death" else range(8)):
+					if sheet.get_region(Rect2i(Vector2i(from + i, row) * cell, cell)).get_used_rect().get_area() < 200:
+						empty.append("%s %d in row %d" % [move, i, row])
+		check(empty.is_empty() and cell * Vector2i(e.frames, rows) == sheet.get_size(), "all pictures of %s are there: %s" % [id, empty])
 
 
 func _monsters() -> void:

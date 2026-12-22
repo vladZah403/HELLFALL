@@ -16,16 +16,20 @@ uniform float glow = 0.0; // bright pixels shine by themselves
 uniform float orbs = 0.0; // what shines is round and full of fire: hot in the middle, dark at its rim
 uniform float white = 0.0; // a hit: so far on the way to white, as the eye sees it; the outline stays dark
 
+uniform float mirror = 0.0; // 1: the left side is seen on the right
 uniform vec3 shift = vec3(0.0); // it is seen beside its place
 uniform float tall = 1.0; // drawn up, and slimmer by as much
+uniform float body = 0.0; // it lies on the floor: under who steps over it, it sinks by so many metres
 
 varying float edge; // this pixel belongs to the outline
 
 void vertex() {
 	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
+	vec4 place = MODEL_MATRIX[3] + vec4(shift, 0.0);
+	place.y -= body * (1.0 - smoothstep(0.7, 2.0, distance(INV_VIEW_MATRIX[3].xz, place.xz)));
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right / tall, 0.0), vec4(0.0, tall, 0.0, 0.0),
-			vec4(cross(right, vec3(0.0, 1.0, 0.0)), 0.0), MODEL_MATRIX[3] + vec4(shift, 0.0));
-	UV = vec2((UV.x + frame) / frames, (UV.y + row) / rows);
+			vec4(cross(right, vec3(0.0, 1.0, 0.0)), 0.0), place);
+	UV = vec2((mix(UV.x, 1.0 - UV.x, mirror) + frame) / frames, (UV.y + row) / rows);
 }
 
 void fragment() {
@@ -40,7 +44,7 @@ void fragment() {
 	edge = 0.0;
 	if (solid > 0.5) {
 		vec3 m = texture(relief, UV).rgb;
-		n.xy = m.xy * 2.0 - 1.0;
+		n.xy = (m.xy * 2.0 - 1.0) * vec2(1.0 - 2.0 * mirror, 1.0);
 		n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
 		bright = step(0.75, m.b);
 		edge = step(0.25, m.b) - bright;

@@ -1,10 +1,12 @@
 """Sculpts and draws HELLFALL's monsters: python tools/make_monsters.py [name ...]
 
-A sheet has 12 columns: 4 steps, wind-up, strike, pain, 5 of dying (the warden
-has 2 more: it opens its ribs, it throws fire); and 8 rows:
-the monster turned by 45 degrees each (the first one looks at the player).
-Dying is drawn in the first row only. NAME_n.png beside it is for the lamps: red and
-green where a pixel faces, blue 1 what glows, 0.5 the outline, where the light draws a rim.
+Rows are the monster turned by 45 degrees each, the first one looks at the player.
+Those of figures.py have bones and many pictures: 18 columns (2 of rest, 8 steps, 3 of
+winding up, 3 of the blow, 2 of pain), a ninth row holds two ways to die, 8 pictures each.
+The others have 12 columns: 4 steps, wind-up, strike, pain, 5 of dying in the first row
+only (the warden has 2 more: it opens its ribs, it throws fire).
+NAME_n.png beside a sheet is for the lamps: red and green where a pixel faces, blue 1 what
+glows, 0.5 the outline, where the light draws a rim.
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -16,6 +18,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from clay import Clay, turn  # noqa: E402
+from figures import FIGURES, FRAMES, ROOM, picture, smooth  # noqa: E402
 from make_art import outline, rim  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "assets/sprites"
@@ -30,170 +33,6 @@ DARK = "070708 121215 202126 33353c 4a4d55"
 def both(f):
     for side in (-1, 1):
         f(side)
-
-
-def crawler(act, k):
-    """A low six-legged thing with a split shell; hunts in packs."""
-    c = Clay({"shell": "0b0d08 1f2614 3a4820 5c6f2c 86983c b3bd5c", "flesh": "1a0c0e 42191c 6f2b2a 9a4738",
-              "bone": BONE, "eye": ("glow", "c46a10 ffb020 ffe680"), "leg": "0a0907 1c1a12 343020 524c30 77704a"})
-    up = {WIND: 0.1, STRIKE: 0.16}.get(act, 0.0)
-    out = {STRIKE: 0.16, PAIN: -0.12}.get(act, 0.0)
-    both(lambda s: c.ball((s * 0.12, 0.4, -0.12), (0.19, 0.17, 0.36), "shell", "hard", turn("z", -s * 14)))
-    c.ball((0, 0.3, -0.06), (0.22, 0.13, 0.34), "flesh")
-    c.ball((0, 0.32 + up, 0.3 + out), (0.17, 0.13, 0.17), "shell")
-    for x, y in ((-0.08, 0.06), (0.08, 0.06), (0, 0.1), (-0.13, 0.01), (0.13, 0.01)):
-        c.ball((x, 0.31 + up + y, 0.43 + out), 0.034 if y < 0.05 else 0.045, "eye", "hard")
-    gape = 0.12 if act in (WIND, STRIKE, PAIN) else 0.04
-    both(lambda s: c.limb((s * 0.09, 0.22 + up, 0.4 + out), (s * (0.05 + gape), 0.14 + up, 0.62 + out), 0.04, 0.012, "bone", "hard"))
-    for n, z in enumerate((0.2, -0.06, -0.32)):
-        for s in (-1, 1):
-            swing = sin(k * pi / 2 + (n + (s > 0)) * pi)
-            lift = max(0, cos(k * pi / 2 + (n + (s > 0)) * pi)) * 0.1 if act < STEPS else 0
-            if act == STRIKE and n == 0:
-                swing, lift = 1.5, 0.3
-            foot = (s * 0.62, 0.02 + lift, z * 1.9 + swing * 0.12)
-            knee = (s * 0.46, 0.5 + lift * 0.5, z * 1.45 + swing * 0.05)
-            c.limb((s * 0.15, 0.3, z), knee, 0.05, 0.038, "leg", "hard")
-            c.limb(knee, foot, 0.038, 0.012, "leg", "hard")
-    for z in (-0.02, -0.18, -0.34):
-        c.limb((0, 0.52, z), (0, 0.64, z - 0.09), 0.035, 0.008, "bone", "hard")
-    return c
-
-
-def shooter(act, k):
-    """Somebody sealed in a containment suit with a discharge cannon for an arm."""
-    c = Clay({"suit": "140d08 3a2412 69421c 97652a c08a3e dcb265", "steel": STEEL, "rubber": DARK,
-              "glow": ("glow", "18a0b0 5ce6e6 d8ffff")})
-    s0 = sin(k * pi / 2) if act < STEPS else 0.35
-    lean = {PAIN: -0.12, WIND: 0.03, STRIKE: -0.04}.get(act, 0.03)
-    for s in (-1, 1):
-        z = s * s0 * 0.26
-        lift = max(0, cos(k * pi / 2) * s) * 0.1 if act < STEPS else 0
-        knee = (s * 0.17, 0.5 + lift * 0.6, z * 0.5 + 0.09)
-        c.limb((s * 0.12, 0.92, 0), knee, 0.125, 0.1, "suit")
-        c.limb(knee, (s * 0.17, 0.14 + lift, z), 0.1, 0.085, "suit")
-        c.ball((s * 0.17, 0.08 + lift, z + 0.06), (0.1, 0.085, 0.17), "rubber", "hard")
-        c.ball((knee[0], knee[1], knee[2] + 0.07), (0.08, 0.09, 0.05), "rubber", "hard")
-    c.ball((0, 1.12, lean * 0.5), (0.25, 0.3, 0.2), "suit")
-    c.ball((0, 1.32, lean), (0.3, 0.17, 0.2), "suit")
-    c.box((0, 0.93, 0.01), (0.23, 0.045, 0.19), "rubber")
-    c.box((0.02, 1.2, 0.2 + lean * 0.7), (0.12, 0.1, 0.045), "steel")
-    c.box((0.02, 1.2, 0.25 + lean * 0.7), (0.07, 0.025, 0.04), "glow", "paint")
-    both(lambda s: c.limb((s * 0.1, 1.42, -0.23), (s * 0.1, 1.04, -0.23), 0.09, 0.09, "steel", "hard"))
-    c.ball((0, 1.62, 0.02 + lean), (0.19, 0.2, 0.2), "steel")
-    c.ball((0, 1.62, 0.17 + lean), (0.145, 0.1, 0.1), "glow", "paint")
-    c.box((0, 1.62, 0.2 + lean), (0.012, 0.12, 0.1), "steel", "paint")
-    both(lambda s: c.limb((s * 0.1, 1.5, 0.17 + lean), (s * 0.16, 1.28, 0.2 + lean), 0.03, 0.03, "rubber", "hard"))
-    # the free arm
-    hand = (-0.4, 0.84, 0.12 - s0 * 0.14) if act != PAIN else (-0.5, 1.25, 0.2)
-    c.limb((-0.29, 1.36, lean), (-0.41, 1.08, 0), 0.1, 0.08, "suit")
-    c.limb((-0.41, 1.08, 0), hand, 0.08, 0.07, "suit")
-    c.ball(hand, 0.085, "rubber", "hard")
-    # the cannon
-    aim = {WIND: (0.24, 1.26, 0.56), STRIKE: (0.24, 1.32, 0.48), PAIN: (0.46, 0.9, 0.4)}.get(act, (0.34, 0.92, 0.46))
-    c.limb((0.29, 1.36, lean), (0.4, 1.12, 0.02), 0.11, 0.1, "suit")
-    d = np.array(aim) - (0.4, 1.12, 0.02)
-    d /= np.linalg.norm(d)
-    a = np.array((0.4, 1.12, 0.02))
-    c.tube(a, aim, 0.1, "steel")
-    c.tube(a + d * 0.12, a + d * 0.2, 0.125, "rubber")
-    c.tube(a + d * 0.3, a + d * 0.36, 0.12, "rubber")
-    c.ball(np.array(aim) + d * 0.02, 0.06 if act not in (WIND, STRIKE) else 0.11, "glow", "hard")
-    return c
-
-
-def hunter(act, k):
-    """Lean, bent forward, blades for hands and a mask of bone; runs around you."""
-    c = Clay({"skin": "0b0710 221432 3f2552 613c72 875a92 ad83b0", "bone": BONE, "eye": ("glow", "d02818 ff6a30 ffd080"), "dark": DARK})
-    s0 = sin(k * pi / 2) if act < STEPS else 0.5
-    bob = abs(cos(k * pi / 2)) * 0.05 if act < STEPS else {WIND: -0.05, STRIKE: -0.14}.get(act, 0.0)
-    fwd = {STRIKE: 0.2, PAIN: -0.16}.get(act, 0.04)
-    for s in (-1, 1):
-        z = s * s0 * 0.34
-        lift = max(0, cos(k * pi / 2) * s) * 0.16 if act < STEPS else 0
-        hip = (s * 0.12, 0.92 + bob, -0.12)
-        knee = (s * 0.2, 0.68 + lift + bob * 0.5, 0.16 + z * 0.6)
-        hock = (s * 0.2, 0.34 + lift, -0.16 + z)
-        foot = (s * 0.21, 0.05 + lift, 0.06 + z)
-        c.limb(hip, knee, 0.12, 0.075, "skin")
-        c.limb(knee, hock, 0.07, 0.045, "skin")
-        c.limb(hock, foot, 0.045, 0.05, "skin")
-        for x in (-0.05, 0.05):
-            c.limb(foot, (foot[0] + x, 0.02 + lift, foot[2] + 0.17), 0.035, 0.012, "bone", "hard")
-    c.ball((0, 0.96 + bob, -0.1), (0.16, 0.15, 0.15), "skin")
-    c.limb((0, 1.0 + bob, -0.08), (0, 1.26 + bob, 0.1 + fwd), 0.12, 0.17, "skin")
-    c.ball((0, 1.28 + bob, 0.1 + fwd), (0.25, 0.18, 0.2), "skin")
-    for y, z in ((1.08, -0.2), (1.24, -0.1), (1.38, 0.0)):
-        c.limb((0, y + bob, z + fwd * 0.7), (0, y + 0.13 + bob, z - 0.16 + fwd * 0.7), 0.045, 0.008, "bone", "hard")
-    for y in (1.12, 1.2, 1.28):
-        both(lambda s: c.limb((s * 0.04, y + bob, 0.25 + fwd), (s * 0.2, y + 0.03 + bob, 0.15 + fwd), 0.018, 0.014, "bone", "hard"))
-    head = np.array((0, 1.48 + bob, 0.3 + fwd))
-    c.limb((0, 1.36 + bob, 0.14 + fwd), head, 0.09, 0.1, "skin")
-    c.ball(head + (0, 0.01, 0.07), (0.125, 0.16, 0.12), "bone", "hard")
-    c.ball(head + (0, -0.12, 0.1), (0.08, 0.07, 0.08), "dark", "hard")
-    both(lambda s: c.ball(head + (s * 0.056, 0.025, 0.165), (0.044, 0.03, 0.035), "eye", "hard", turn("z", s * 28)))
-    both(lambda s: c.limb(head + (s * 0.08, 0.12, 0.03), head + (s * 0.17, 0.3, -0.12), 0.036, 0.008, "bone", "hard"))
-    for s in (-1, 1):
-        shoulder = np.array((s * 0.27, 1.34 + bob, 0.1 + fwd))
-        if act == WIND:
-            elbow, wrist, tip = (s * 0.46, 1.52, 0.06), (s * 0.36, 1.74, 0.2), (s * 0.2, 2.02, 0.62)
-        elif act == STRIKE:
-            elbow, wrist, tip = (s * 0.36, 1.12, 0.4), (s * 0.17, 0.98, 0.64), (-s * 0.08, 0.56, 0.96)
-        elif act == PAIN:
-            elbow, wrist, tip = (s * 0.5, 1.3, -0.04), (s * 0.62, 1.1, 0.12), (s * 0.82, 0.7, 0.3)
-        else:
-            elbow, wrist, tip = (s * 0.44, 1.06 + bob, 0.02 - s * s0 * 0.1), (s * 0.38, 0.86 + bob, 0.26 - s * s0 * 0.14), (s * 0.34, 0.34 + bob, 0.5 - s * s0 * 0.2)
-        c.limb(shoulder, elbow, 0.085, 0.055, "skin")
-        c.limb(elbow, wrist, 0.055, 0.05, "skin")
-        c.limb(wrist, tip, 0.06, 0.01, "bone", "hard")
-    return c
-
-
-def brute(act, k):
-    """A walking furnace with presses for fists; slow, but nothing stops it."""
-    c = Clay({"hide": "120807 33130f 5c241a 863c28 ad5f3e cc8a60", "steel": STEEL, "dark": DARK,
-              "fire": ("glow", "d8480f ff9020 ffe27a"), "paint": "1a1208 4a3208 8a5c0c c88a18 e8b030"})
-    s0 = sin(k * pi / 2) if act < STEPS else 0.3
-    roll = s0 * 0.05 if act < STEPS else 0
-    fwd = {STRIKE: 0.12, PAIN: -0.12}.get(act, 0.0)
-    for s in (-1, 1):
-        z = s * s0 * 0.24
-        lift = max(0, cos(k * pi / 2) * s) * 0.09 if act < STEPS else 0
-        c.limb((s * 0.24, 0.9, 0), (s * 0.32, 0.5 + lift, z * 0.6 + 0.08), 0.22, 0.17, "hide")
-        c.limb((s * 0.32, 0.5 + lift, z * 0.6 + 0.08), (s * 0.32, 0.18 + lift, z), 0.17, 0.15, "hide")
-        c.box((s * 0.32, 0.09 + lift, z + 0.05), (0.19, 0.09, 0.25), "steel")
-        c.box((s * 0.32, 0.5 + lift, z * 0.6 + 0.22), (0.12, 0.13, 0.05), "steel")
-    c.ball((roll, 1.06, 0.02), (0.42, 0.34, 0.34), "hide")
-    c.ball((roll, 1.46, fwd), (0.55, 0.44, 0.38), "hide")
-    # the furnace in the chest
-    f = np.array((roll, 1.36, 0.36 + fwd))
-    c.box(f, (0.27, 0.21, 0.07), "steel", edge=0.03)
-    for y in (-0.1, 0.0, 0.1):
-        c.box(f + (0, y, 0.07), (0.2, 0.031, 0.05), "fire", "paint", edge=0.0)
-    both(lambda s: c.tube((s * 0.2 + roll, 1.7, -0.3), (s * 0.24 + roll, 2.2, -0.42), 0.08, "dark", inner=0.05))
-    both(lambda s: c.ball((s * 0.24 + roll, 2.16, -0.41), 0.05, "fire", "hard"))
-    head = np.array((roll * 1.5, 1.88, 0.24 + fwd))
-    c.ball(head, (0.16, 0.17, 0.17), "hide")
-    c.box(head + (0, -0.11, 0.07), (0.15, 0.07, 0.13), "steel", edge=0.03)
-    both(lambda s: c.ball(head + (s * 0.065, 0.035, 0.15), (0.034, 0.022, 0.04), "fire", "hard"))
-    for s in (-1, 1):
-        shoulder = np.array((s * 0.56 + roll, 1.72, fwd))
-        c.ball(shoulder + (s * 0.04, 0.08, 0), (0.3, 0.23, 0.3), "steel", "hard", turn("z", -s * 18))
-        c.box(shoulder + (s * 0.1, 0.12, 0.26), (0.2, 0.03, 0.1), "paint", "paint")
-        if act == WIND:
-            elbow, fist = (s * 0.84, 2.02, 0.1), (s * 0.5, 2.42, 0.24)
-        elif act == STRIKE:
-            elbow, fist = (s * 0.74, 1.34, 0.46), (s * 0.3, 0.8, 0.82)
-        elif act == PAIN:
-            elbow, fist = (s * 0.95, 1.5, -0.05), (s * 1.05, 1.14, 0.2)
-        else:
-            elbow, fist = (s * 0.84, 1.3, 0.02 - s * s0 * 0.1), (s * 0.8, 0.84, 0.2 - s * s0 * 0.16)
-        c.limb(shoulder, elbow, 0.21, 0.17, "hide")
-        c.limb(elbow, fist, 0.16, 0.15, "hide")
-        c.box(fist, (0.21, 0.19, 0.21), "steel", edge=0.04)
-        c.box(np.array(fist) + (0, 0.0, 0.2), (0.17, 0.05, 0.06), "paint", "paint", edge=0.0)
-        c.tube(np.array(elbow) + (s * 0.1, 0, 0), np.array(fist) + (s * 0.12, 0.1, 0), 0.04, "dark")
-    return c
 
 
 def warden(act, k, ring=True, breath=0.0):
@@ -359,8 +198,6 @@ MONSTERS = {
     "burster": (burster, (64, 62), "back"),  # figure, picture size, the way it falls
     "moth": (moth, (72, 52), "over"),
     "warden": (warden, (136, 136), "back"),
-    "crawler": (crawler, (52, 42), "over"), "shooter": (shooter, (60, 68), "back"),
-    "hunter": (hunter, (64, 74), "back"), "brute": (brute, (88, 92), "back"),
 }
 
 
@@ -370,7 +207,7 @@ def dying(name, n):
     if MONSTERS[name][2] == "over":
         r = turn("z", [20, 75, 130, 170, 178][n])
         return r, np.array([0, [0.12, 0.42, 0.62, 0.6, 0.58][n], 0])
-    thick = {"warden": 0.85, "brute": 0.4, "shooter": 0.2, "hunter": 0.22, "burster": 0.4}[name]
+    thick = {"warden": 0.85, "burster": 0.4}[name]
     return turn("x", -over), np.array([0, thick * sin(np.radians(over)), 0.1 * sin(np.radians(over))])
 
 
@@ -389,20 +226,62 @@ def draw(job):
     return job, outline(img), rim(figure.relief, img)
 
 
+DEATHS = ["death", "death2"]
+ALIVE = [(m, i) for m in FRAMES if m not in DEATHS for i in range(FRAMES[m])]
+
+
+def draw_figure(job):
+    name, row, col = job
+    move, i = ALIVE[col] if row < 8 else (DEATHS[col // FRAMES["death"]], col % FRAMES["death"])
+    return job, *picture(name, move, i, row * 45 if row < 8 else 0)
+
+
+def fit(pictures):
+    """Cuts the room round the pictures of a figure away, as much as all of them allow. A body
+    that falls slides into the middle and is lifted until its lowest pixel is on the floor."""
+    fine = pictures[0, 0][0].width // ROOM[0]
+    w, base = ROOM[0] * fine, (ROOM[1] - ROOM[2]) * fine
+    box = {at: img.getbbox() for at, (img, _relief) in pictures.items()}
+    low = max(b[3] for (row, _col), b in box.items() if row < 8)
+    n = FRAMES["death"]
+    shift = {at: (0, 0) for at in pictures}
+    for col in range(n * len(DEATHS)):
+        end = box[8, col // n * n + n - 1]
+        shift[8, col] = (round((w - end[0] - end[2]) / 2 * smooth(col % n / (n - 1))), min(0, low - box[8, col][3]))
+    half = max(max(w // 2 - b[0] - shift[at][0], b[2] + shift[at][0] - w // 2) for at, b in box.items())
+    top = min(b[1] + shift[at][1] for at, b in box.items())
+    half, high = -(-half // 4) * 4, -(-(low - top) // 8) * 8  # whole blocks, so that small copies do not mix neighbours
+    print("  feet", low - base, "above the edge, half", half, "high", high)
+    return (half * 2, high), {at: (w // 2 - half - x, low - high - y) for at, (x, y) in shift.items()}
+
+
+def sheet(size, columns, rows):
+    return Image.new("RGBA", (size[0] * columns, size[1] * rows)), Image.new("RGB", (size[0] * columns, size[1] * rows), (128, 128, 0))
+
+
 def main(names):
-    names = names or list(MONSTERS)
-    wide = {n: COLUMNS + 2 if n == "warden" else COLUMNS for n in names}
-    jobs = [(n, r, c) for n in names for r in range(8) for c in range(wide[n]) if c < DEATH or c >= OPEN or r == 0]
-    size = {n: (MONSTERS[n][1][0] * SCALE.get(n, 2), MONSTERS[n][1][1] * SCALE.get(n, 2)) for n in names}
-    sheets = {n: (Image.new("RGBA", (size[n][0] * wide[n], size[n][1] * 8)), Image.new("RGB", (size[n][0] * wide[n], size[n][1] * 8), (128, 128, 0))) for n in names}
+    names = names or list(MONSTERS) + list(FIGURES)
+    plain, full = [n for n in names if n in MONSTERS], [n for n in names if n in FIGURES]
+    wide = {n: COLUMNS + 2 if n == "warden" else COLUMNS for n in plain}
+    size = {n: (MONSTERS[n][1][0] * SCALE.get(n, 2), MONSTERS[n][1][1] * SCALE.get(n, 2)) for n in plain}
+    sheets = {n: sheet(size[n], wide[n], 8) for n in plain}
     with ProcessPoolExecutor(8) as pool:
-        for (n, r, c), img, relief in pool.map(draw, jobs, chunksize=4):
+        for (n, r, c), img, relief in pool.map(draw, [(n, r, c) for n in plain for r in range(8) for c in range(wide[n]) if c < DEATH or c >= OPEN or r == 0], chunksize=4):
             sheets[n][0].paste(img, (c * size[n][0], r * size[n][1]))
             sheets[n][1].paste(relief, (c * size[n][0], r * size[n][1]))
-    for n, (s, relief) in sheets.items():
-        s.save(OUT / f"{n}.png")
+        for n in full:
+            jobs = [(n, r, c) for r in range(8) for c in range(len(ALIVE))] + [(n, 8, c) for c in range(FRAMES["death"] * len(DEATHS))]
+            pictures = {(r, c): (img, relief) for (_n, r, c), img, relief in pool.map(draw_figure, jobs, chunksize=2)}
+            (w, h), corner = fit(pictures)
+            sheets[n] = sheet((w, h), len(ALIVE), 9)
+            for (r, c), pair in pictures.items():
+                x, y = corner[r, c]
+                for whole, part in zip(sheets[n], pair):
+                    whole.paste(part.crop((x, y, x + w, y + h)), (c * w, r * h))
+    for n, (img, relief) in sheets.items():
+        img.save(OUT / f"{n}.png")
         relief.save(OUT / f"{n}_n.png")
-        print(n, s.size)
+        print(n, img.size)
 
 
 if __name__ == "__main__":

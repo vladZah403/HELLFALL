@@ -540,9 +540,9 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 	for m: Array in met:
 		var t: Target = m[1]
 		var at := from + dir * (float(m[0]) - 0.05)
-		var head: bool = free_aim and t is Enemy and (t as Enemy).def.get("head", false) and at.y > t.position.y + t.height * 0.8
 		if t is Enemy and not (t as Enemy).alive():
 			continue
+		var head := free_aim and t is Enemy and (t as Enemy).in_head(from, dir)
 		var hurt := w.roll_damage() * (HEAD if head else 1.0)
 		t.hit(hurt)
 		if t is Enemy:
@@ -720,9 +720,9 @@ func fell_down(e: Enemy) -> void:
 
 func enemy_fires(e: Enemy) -> void:
 	var to := e.foe.chest() if e.foe else player.pos + Vector3(0, 1.0, 0)
-	var from := e.position + Vector3(0, e.height * 0.7, 0)
+	var from := e.muzzle()
 	var dir := (to - from).normalized()
-	bolt(e, from + dir * 0.5, dir, float(e.def["bolt"]), float(e.def["damage"]), "bolt", 0.7)
+	bolt(e, from, dir, float(e.def["bolt"]), float(e.def["damage"]), "bolt", 0.7)
 	view.flash(from, 4.0, Color(0.3, 0.9, 1.0), 0.18)
 	noise("bolt", from, 0.7)
 

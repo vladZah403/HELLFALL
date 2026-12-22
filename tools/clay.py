@@ -4,6 +4,7 @@ pictures with a few shades per material. Used by make_monsters.py.
 Figures stand at the origin, look along +z, x to their left hand side as seen
 by the viewer's right, y up; metres.
 """
+from contextlib import contextmanager
 from math import pi
 
 import numpy as np
@@ -47,11 +48,36 @@ class Clay:
         self.glows = [isinstance(m, tuple) for m in materials.values()]
         self.parts = []  # (distance function, material, kind)
         self.balls = []  # for each a ball it is inside of: (middle, radius)
+        self.homes = []  # for each where its pattern is at home: (turned, shift), or None
+        self.place = self.home = None
 
     def _add(self, f, mat, kind, middle, radius):
+        if self.place:
+            turned, shift = self.place
+            own, middle = f, turned @ middle + shift
+
+            def f(p):
+                return own((p - shift) @ turned)
         self.parts.append((f, self.names.index(mat), kind))
         self.balls.append((middle, float(radius)))
+        self.homes.append(self.home or self.place)
         return self
+
+    @contextmanager
+    def put(self, turned, shift):
+        """What is made inside is turned, then shifted, and its pattern goes along with it."""
+        was = self.place
+        a, b = was or (np.eye(3), np.zeros(3))
+        self.place = (a @ turned, a @ np.array(shift, float) + b)
+        yield
+        self.place = was
+
+    @contextmanager
+    def along(self, turned, shift):
+        """What is made inside stays where it is, only its pattern belongs to a thing turned and shifted like that."""
+        was, self.home = self.home, (turned, np.array(shift, float))
+        yield
+        self.home = was
 
     def ball(self, c, r, mat, kind="soft", rot=None):
         c, r = np.array(c, float), np.broadcast_to(np.array(r, float), 3)
@@ -124,15 +150,16 @@ class Clay:
         return self._add(f, mat, kind, c, r.max() + thick)
 
     def field(self, p, melt):
-        """Distance and material. `soft` parts melt together, `paint` only colours what it covers."""
-        soft, hard, best, mat = [], None, np.full(len(p), np.inf), np.zeros(len(p), int)
-        for f, m, kind in self.parts:
+        """Distance and material. `soft` parts melt together, `paint` only colours what it covers.
+        self.who: which part is the nearest."""
+        soft, hard, best, who = [], None, np.full(len(p), np.inf), np.zeros(len(p), int)
+        for i, (f, _m, kind) in enumerate(self.parts):
             if kind == "paint":
                 continue
             d = f(p)
             near = d < best
             best = np.where(near, d, best)
-            mat = np.where(near, m, mat)
+            who = np.where(near, i, who)
             if kind == "soft":
                 soft.append(d)
             else:
@@ -142,7 +169,8 @@ class Clay:
             s = np.array(soft)
             low = s.min(axis=0)
             out = np.minimum(out, low - melt * np.log(np.exp(-(s - low) / melt).sum(axis=0)))
-        return out, mat
+        self.who = who
+        return out, np.array([m for _f, m, _kind in self.parts])[who]
 
     def painted(self, p, mat):
         for f, m, kind in self.parts:
@@ -223,10 +251,11 @@ class Clay:
         spin = turn("y", yaw)
         return self.shoot(o, v, w, h, (spin @ rot, spin @ shift), melt, 6.5, grain, (-0.5, 0.8, 0.6), lit)
 
-    def statue(self, w, h, ppm, yaw=0.0, pose=None, melt=0.02, pitch=9.0, foot=4, scale=2, feel=None):
+    def statue(self, w, h, ppm, yaw=0.0, pose=None, melt=0.02, pitch=9.0, foot=4, scale=2, feel=None, floor=False):
         """The same view for the lamps of the game, finer: `scale` x `scale` rays to a pixel, and a pixel takes what
         most of them met. The colours tell only of the thing itself: light edges, dark folds, its own pattern;
-        `feel`: for a material how its surface is, see FEEL. Returns the picture and its relief (see shoot)."""
+        `feel`: for a material how its surface is, see FEEL; `floor`: what is below it is not seen.
+        Returns the picture and its relief (see shoot)."""
         rot, shift = pose if pose else (np.eye(3), np.zeros(3))
         cam, spin = turn("x", pitch), turn("y", yaw)
         view = cam.T @ spin @ rot  # from the figure to the screen: x right, y up, z to the eye
@@ -234,20 +263,21 @@ class Clay:
         W, H = w * scale, h * scale
         mat, shade, depth, face = np.full((H, W), -1), np.zeros((H, W)), np.full((H, W), np.inf), np.zeros((H, W, 3))
         spots = [(view @ m + off, r + melt * 2.5) for m, r in self.balls]
-        whole = self.parts
+        whole, homes = self.parts, self.homes
         step = 24 * scale
         for y0 in range(0, H, step):
             for x0 in range(0, W, step):
                 j, i = np.mgrid[y0:min(H, y0 + step), x0:min(W, x0 + step)].reshape(2, -1)
                 sx, sy = (i + 0.5) / scale / ppm - w / 2 / ppm, (h - foot - (j + 0.5) / scale) / ppm
-                self.parts = [q for q, (m, r) in zip(whole, spots) if sx.min() - r < m[0] < sx.max() + r and sy.min() - r < m[1] < sy.max() + r]
+                seen = [n for n, (m, r) in enumerate(spots) if sx.min() - r < m[0] < sx.max() + r and sy.min() - r < m[1] < sy.max() + r]
+                self.parts, self.homes = [whole[n] for n in seen], [homes[n] for n in seen]
                 if not any(kind != "paint" for _f, _m, kind in self.parts):
                     continue
                 o = (np.stack([sx, sy, np.full(len(i), 3.0)], 1) - off) @ view
                 v = np.array([0, 0, -1.0]) @ view
-                k, s, d, n = self._carve(o, v, melt, feel or {})
+                k, s, d, n = self._carve(o, v, melt, feel or {}, floor)
                 mat[j, i], shade[j, i], depth[j, i], face[j, i] = k, s, d, n @ (spin @ rot).T
-        self.parts = whole
+        self.parts, self.homes = whole, homes
         cut = lambda a: a.reshape(h, scale, w, scale, *a.shape[2:]).swapaxes(1, 2).reshape(h, w, scale * scale, *a.shape[2:])  # noqa: E731
         m, s, z, f = cut(mat), cut(shade), cut(depth), cut(face)
         best = np.stack([(m == k).sum(2) for k in range(-1, len(self.names))], 2).argmax(2) - 1
@@ -274,7 +304,7 @@ class Clay:
         self.relief = Image.fromarray((relief * 255 + 0.5).astype("uint8"))
         return Image.fromarray(out)
 
-    def _carve(self, o, v, melt, feel):
+    def _carve(self, o, v, melt, feel, floor=False):
         """Rays with one direction: material, shade, depth and the way the surface faces."""
         n = len(o)
         t, mat, shade, face = np.zeros(n), np.full(n, -1), np.zeros(n), np.zeros((n, 3))
@@ -288,12 +318,17 @@ class Clay:
             t[live] += np.where(near, 0, np.maximum(d, 0.001) * 0.88)
             live = live[~near & (t[live] < 6.5)]
         i = np.concatenate(hit) if hit else np.zeros(0, int)
+        if floor:
+            i = i[o[i, 1] + v[1] * t[i] > -0.003]
         depth = np.full(n, np.inf)
         if not len(i):
             return mat, shade, depth, face
         depth[i] = t[i]
         p, e = o[i] + v * t[i, None], 0.007
         d0, m = self.field(p, melt)
+        own = [id(q) if q else 0 for q in self.homes]  # which parts share a pattern
+        homes = {id(q): q for q in self.homes if q}
+        home = np.array(own)[self.who]
         side = np.stack([[self.field(p + s * np.eye(3)[k] * e, melt)[0] for s in (1, -1)] for k in range(3)])
         g = (side[:, 0] - side[:, 1]).T
         g /= np.maximum(np.linalg.norm(g, axis=1), 1e-9)[:, None]
@@ -303,13 +338,15 @@ class Clay:
         room = np.clip(self.field(p + g * 0.12, melt)[0] / 0.12, 0, 1)
         s = 0.57 + 0.36 * bend + 0.16 * g[:, 1] - 0.3 * (1 - close) - 0.26 * (1 - room)
         for name, (kind, deep) in feel.items():
-            on = m == self.names.index(name)
-            if on.any():
-                f, q = FEEL[kind], p[on]
+            f, mine = FEEL[kind], m == self.names.index(name)
+            for h in np.unique(home[mine]):
+                on = mine & (home == h)
+                turned, shift = homes.get(h, (np.eye(3), np.zeros(3)))
+                q = (p[on] - shift) @ turned
                 a = f(q)
                 s[on] += a * deep
                 slope = np.stack([f(q + np.eye(3)[k] * 0.004) - a for k in range(3)], 1)  # and the lamps see it too
-                q = g[on] - slope * deep * 2.2
+                q = g[on] - slope @ turned.T * deep * 2.2
                 g[on] = q / np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]
         mat[i], shade[i], face[i] = m, s, g
         return mat, shade, depth, face

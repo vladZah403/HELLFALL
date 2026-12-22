@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Everything that checks the game, one word each. From the project folder, in Git Bash:
+#   bash tools/check/run.sh import              after new pictures, sounds or scripts
+#   bash tools/check/run.sh checks              the levels and the rules, five processes side by side
+#   bash tools/check/run.sh bots 111 432 ...    a bot plays them: level, skill 0-2, seed; "all" = every level and skill with 5 seeds
+#   bash tools/check/run.sh pace 1 --gun=rifle  how evenly the pictures of a real fight come at 1080p
+#   bash tools/check/run.sh light 2             how bright every room of a level is
+#   bash tools/check/run.sh shots DIR --level=1 "--view=30;12;-90" --look=all --size=1920x1080
+#   bash tools/check/run.sh film OUT.mp4 --level=2 --gun=shotgun --from=12 --seconds=10
+#   bash tools/check/run.sh exe NAME            HEAD from a clean copy -> export/windows/NAME.exe, started once
+# Logs are in $LOGS. Windows open off the screen and take no focus. Godot: $GODOT, or it is unpacked
+# from the official zip in Downloads.
+set -u
+LOGS="${LOGS:-${TEMP:-/tmp}/hellfall}"
+LOGS="${LOGS//\\//}"
+mkdir -p "$LOGS"
+if [ -z "${GODOT:-}" ]; then
+	home="${LOCALAPPDATA//\\//}/Temp/godot-4.6.3"
+	GODOT="$home/Godot_v4.6.3-stable_win64_console.exe"  # the console one starts the other, both are needed
+	[ -x "$GODOT" ] || python -m zipfile -e "${USERPROFILE//\\//}/Downloads/Godot_v4.6.3-stable_win64.exe.zip" "$home" || exit 1
+fi
+export GODOT LOGS
+NOISE='^Godot\|^Vulkan\|^$\|^D3D12\|^OpenGL\|leaked\|cleanup\|ObjectDB\|resources still\|clear (core'
+
+window() {  # a real window that takes no focus; the file must not stay: an export would take it along
+	[ -e override.cfg ] && { echo "override.cfg is there already"; exit 1; }
+	trap 'rm -f override.cfg' EXIT
+	printf '[display]\n\nwindow/size/no_focus=true\n' > override.cfg
+}
+
+play() {
+	nice -n 10 timeout 280 "$GODOT" --headless --path . -s res://tools/check/play_check.gd -- --level=${1:0:1} --skill=${1:1:1} --seed=${1:2:1} > "$LOGS/bot$1.txt" 2>&1
+	line=$(grep -h 'play_check\|SCRIPT ERROR\|stands' "$LOGS/bot$1.txt" | cut -c1-330)
+	echo "${line:-$1: no result, see $LOGS/bot$1.txt}"
+}
+export -f play
+
+what="${1:-}"; [ $# -gt 0 ] && shift
+case "$what" in
+import)
+	"$GODOT" --headless --path . --import 2>&1 | grep -i "error" | head -20
+	;;
+checks)
+	timeout 100 "$GODOT" --headless --path . -s res://tools/check/level_check.gd > "$LOGS/level.txt" 2>&1 &
+	for i in 1 2 3 4; do timeout 100 "$GODOT" --headless --path . -s res://tools/check/game_check.gd -- --part=$i > "$LOGS/part$i.txt" 2>&1 & done
+	wait
+	for f in level part1 part2 part3 part4; do echo "== $f"; grep -E 'FAIL|ERROR|error|_check:|at: ' "$LOGS/$f.txt" | head -12; done
+	;;
+bots)
+	if [ "${1:-}" = all ]; then
+		for seed in 1 2 3 4 5; do for skill in 0 1 2; do for level in 1 2 3 4; do echo "$level$skill$seed"; done; done; done
+	else
+		printf '%s\n' "$@"
+	fi | xargs -P 5 -I{} bash -c 'play {}'
+	;;
+pace)
+	level=$1; shift; window
+	timeout 150 "$GODOT" --path . --resolution 1920x1080 --position 4000,0 --disable-vsync -s res://tools/check/pace_check.gd -- --level=$level "$@" 2>&1 | grep -v "$NOISE"
+	;;
+light)
+	level=$1; shift; window
+	timeout 200 "$GODOT" --path . --resolution 480x270 --position 4000,0 --disable-vsync -s res://tools/check/light_check.gd -- --level=$level "$@" 2>&1 | grep -v "$NOISE"
+	;;
+shots)
+	dir=$1; shift; window
+	mkdir -p "$dir"
+	nice -n 10 timeout 200 "$GODOT" --path . --resolution 640x360 --position 4000,0 -- --shots="$(cygpath -m "$(realpath "$dir")" 2>/dev/null || realpath "$dir")" "$@" 2>&1 | grep -v "$NOISE"
+	ls "$dir"
+	;;
+film)
+	python tools/film.py "$GODOT" "$@"
+	;;
+exe)
+	name=$1; here="$PWD"; id=$(git rev-parse --short HEAD)
+	copy=$(mktemp -d "$LOGS/build_${id}_XXXX"); shots=$(mktemp -d "$LOGS/exe_${id}_XXXX")
+	git archive HEAD | tar -x -C "$copy"  # nobody's loose files get into it
+	[ -d assets/own ] && cp -r assets/own "$copy/assets/own"
+	cp -r .godot "$copy/.godot"; mkdir -p "$copy/export/windows"
+	cd "$copy" || exit 1
+	timeout 200 "$GODOT" --headless --path . --import 2>&1 | grep -i "^error" | head -3
+	timeout 300 "$GODOT" --headless --path . --export-release Windows 2>&1 | grep -i "error\|warn" | head -5
+	cd export/windows || exit 1
+	printf '[display]\n\nwindow/size/no_focus=true\n' > override.cfg
+	nice -n 10 timeout 100 ./HELLFALL.exe --resolution 640x360 --position 4000,0 -- --shots="$(cygpath -m "$shots")" --level=1 --gun=pistol --size=1280x720 > "$shots/log.txt" 2>&1
+	echo "it ended with $?, pictures: $(ls "$shots" | grep -c png), errors: $(grep -ci error "$shots/log.txt")"
+	cp HELLFALL.exe "$here/export/windows/$name.exe" || { echo "it is running: the new one is beside it"; cp HELLFALL.exe "$here/export/windows/$name.new"; }
+	ls -la "$here/export/windows"
+	;;
+*)
+	sed -n 2,12p "$0"
+	;;
+esac
