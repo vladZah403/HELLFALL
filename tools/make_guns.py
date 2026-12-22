@@ -1,10 +1,11 @@
 """The weapons in hand, all made the same way: python tools/make_guns.py [name ... | icons | fire | look name FILE]
 
 1. a weapon and the hands are sculpted from simple 3D shapes in real metres;
-2. one camera sees them all, its numbers are in data/config.json, "gun": the
-   middle of the screen is where the crosshair is, the muzzle has its place at
-   the lower right, the barrel is turned to the left and its line, drawn on,
-   goes through the crosshair;
+2. a camera sees it, its numbers are in data/config.json, "gun": the middle of
+   the screen is where the crosshair is, the muzzle has its place at the lower
+   right, the barrel is turned to the left and its line, drawn on, goes through
+   the crosshair. The pistol has a camera of its own there, as near and as wide
+   as the level's: from afar such a short weapon seems to point at the ceiling;
 3. the picture is taken SCALE times too big and made smaller without smoothing;
    only then come the palette, the dither and the outline.
 Frames differ by movement alone: the bolt runs back, the muzzle climbs a little.
@@ -33,7 +34,6 @@ SCALE = 3
 CONF = json.loads((ROOT / "data/config.json").read_text(encoding="utf-8"))["gun"]
 ROWS = CONF["rows"]  # the screen is so many pixels of these pictures high
 LEFT, TOP, W, H = CONF["canvas"]  # the part of it a picture shows, from the crosshair
-FOCAL = CONF["focal"]  # pixels per metre at one metre
 
 PAINT = {
     "gun": "0b0d0f 191e22 2a3238 3e4951 56636b 72828a 93a3a9 bccace", "shine": "56636b 93a3a9 c4d2d6 eef6f4 ffffff", "black": "030405 07090a 0d1012 15191c 20262a",
@@ -330,7 +330,7 @@ PUMP = -0.343  # the middle of the shotgun's pump at rest
 GUNS = {
     "pistol": {
         "build": pistol,
-        "hands": [(right_hand, 0, {}, (0.27, -0.6, 0.75), 0)],
+        "hands": [(right_hand, 0, {}, (0.16, -0.26, 0.95), 0)],
         "muzzle": (0, 0.0086, -0.2522),
         "barrel": 0.3,
         "window": (0.0045, 0.026, -0.105),
@@ -365,21 +365,29 @@ FIRE = ["ffffff", "ffffff", "fff6c0", "ffd860", "ff9a28", "e8601a"]
 WARM = np.array((255, 176, 72), float)
 
 
-def camera(name):
-    """The camera of data/config.json; a weapon may have a place of its own."""
-    return {**CONF, **CONF["own"].get(name, {})}
+class View:
+    """Where a weapon stands before the eye: its muzzle where data/config.json wants it, the line of its barrel
+    through the middle of the screen. A weapon may have a camera of its own there."""
 
+    def __init__(self, name):
+        cam = {**CONF, **CONF["own"].get(name, {})}
+        self.muzzle, self.focal, self.far = cam["muzzle"], cam["focal"], cam["distance"]
+        x = (self.muzzle[0] - 0.5) * ROWS * 16 / 9
+        y = (self.muzzle[1] - 0.5) * ROWS
+        up = np.degrees(np.arctan(y / x * np.sin(np.radians(cam["turn"]))))
+        self.aim = turn("y", cam["turn"]) @ turn("x", up)
+        self.at = np.array((x / self.focal * self.far, -y / self.focal * self.far, -self.far)) - self.aim @ np.array(GUNS[name]["muzzle"])
 
-def place(name):
-    """The turn and the shift that put a weapon before the eye: its muzzle where the config wants it, the line
-    of its barrel through the middle of the screen; `roll` turns it about the barrel."""
-    cam = camera(name)
-    x = (cam["muzzle"][0] - 0.5) * ROWS * 16 / 9
-    y = (cam["muzzle"][1] - 0.5) * ROWS
-    up = np.degrees(np.arctan(y / x * np.sin(np.radians(cam["turn"]))))
-    aim = turn("y", cam["turn"]) @ turn("x", up) @ turn("z", cam["roll"])
-    far = cam["distance"]
-    return aim, np.array((x / FOCAL * far, -y / FOCAL * far, -far)) - aim @ np.array(GUNS[name]["muzzle"])
+    def seen(self, p):
+        """Pixels from the crosshair."""
+        q = self.aim @ np.array(p, float) + self.at
+        return q[0] / -q[2] * self.focal, q[1] / q[2] * self.focal
+
+    def reach(self, middle, radius):
+        """How many pixels a ball takes up round its middle, at most: far from the crosshair it looks longer."""
+        off = np.hypot(*self.seen(middle)) / self.focal
+        near = max(0.05, -(self.aim @ middle + self.at)[2] - radius)
+        return (radius + 0.02) * self.focal * max(1.1, np.hypot(1, off)) / near
 
 
 class Pose:
@@ -401,22 +409,20 @@ def pose_of(name, i):
     up, back, _slide = g["frames"][i]
     side = 0.0
     if g.get("straight"):
-        aim, at = place(name)
-        rest = seen_at(g["muzzle"], aim, at)[0]
+        view = View(name)
         for _ in range(6):
-            side += (seen_at(Pose(up, back, g["butt"], side).to(g["muzzle"]), aim, at)[0] - rest) / 3
+            side += (view.seen(Pose(up, back, g["butt"], side).to(g["muzzle"]))[0] - view.seen(g["muzzle"])[0]) / 3
     return Pose(up, back, g["butt"], side)
 
 
 def tile(job):
     """A piece of one frame, for one of the workers. A coarse look first finds the rays that pass near the weapon."""
     name, i, scale, rows, cols = job
-    c, aim, at, pose, fire = sculpt(name, i)
-    far = camera(name)["distance"]
+    c, view, pose, fire = sculpt(name, i)
     keep = []
     for (middle, radius), part in zip(c.balls, c.parts):  # the parts that can be seen here, or darken what is
-        x, y = seen_at(middle, aim, at)
-        r = (radius + 0.02) * FOCAL * 1.1 / (-(aim @ middle + at)[2] - radius)
+        x, y = view.seen(middle)
+        r = view.reach(middle, radius)
         if cols.start - r < x - LEFT < cols.stop + r and rows.start - r < y - TOP < rows.stop + r:
             keep.append(part)
     c.parts = keep
@@ -426,14 +432,14 @@ def tile(job):
     near = None
     if scale > 1:
         wide = range(rows.start - 3, rows.stop + 3), range(cols.start - 3, cols.stop + 3)
-        near = trace(c, aim, at, pose, fire, 1, *wide, far, sketch=True)
+        near = trace(c, view, pose, fire, 1, *wide, sketch=True)
         for _ in range(3):
             near[1:] |= near[:-1]
             near[:-1] |= near[1:]
             near[:, 1:] |= near[:, :-1]
             near[:, :-1] |= near[:, 1:]
         near = np.repeat(np.repeat(near[3:-3, 3:-3], scale, 0), scale, 1).ravel()
-    return trace(c, aim, at, pose, fire, scale, rows, cols, far, near)
+    return trace(c, view, pose, fire, scale, rows, cols, near)
 
 
 def pictures(jobs, scale):
@@ -453,18 +459,18 @@ def pictures(jobs, scale):
     return out
 
 
-def trace(c, aim, at, pose, fire, scale, rows, cols, far, wanted=None, sketch=False):
+def trace(c, view, pose, fire, scale, rows, cols, wanted=None, sketch=False):
     """`fire`: where a flash burns and how far along the weapon it lights; a sketch tells only which rays meet something."""
     w, h = len(cols) * scale, len(rows) * scale
     j, i = np.mgrid[0:h, 0:w].reshape(2, -1)
-    v = np.stack([(LEFT + cols.start + (i + 0.5) / scale) / FOCAL, -(TOP + rows.start + (j + 0.5) / scale) / FOCAL, np.full(len(i), -1.0)], 1)
-    v = v / np.linalg.norm(v, axis=1)[:, None] @ aim
-    seen = -at @ aim  # the eye in the weapon's space
-    t = np.full(len(v), far * 0.35)
+    v = np.stack([(LEFT + cols.start + (i + 0.5) / scale) / view.focal, -(TOP + rows.start + (j + 0.5) / scale) / view.focal, np.full(len(i), -1.0)], 1)
+    v = v / np.linalg.norm(v, axis=1)[:, None] @ view.aim
+    seen = -view.at @ view.aim  # the eye in the weapon's space
+    t = np.full(len(v), view.far * 0.35)
     mat = np.full(len(v), -1)
     shade = np.zeros(len(v))
     live = np.arange(len(v)) if wanted is None else np.flatnonzero(wanted)
-    end = far * 1.15
+    end = view.far * 1.15
     for _ in range(90):
         if not len(live):
             break
@@ -539,26 +545,19 @@ def sculpt(name, i):
     """The figure of one frame, where it is and what its flash lights."""
     g = GUNS[name]
     slide = g["frames"][i][2]
-    aim, at = place(name)
-    pose = pose_of(name, i)
+    view, pose = View(name), pose_of(name, i)
     c = Clay(PAINT)
     g["build"](c, slide)
     arms = []
     for hand, z, size, to, goes in g["hands"]:
-        to = aim.T @ (np.array(to) / np.linalg.norm(to))
+        to = view.aim.T @ (np.array(to) / np.linalg.norm(to))
         arms.append((*hand(c, z + slide * goes, to, **size), to, slide * goes))
     c.parts = [((lambda f: lambda p: f(pose.rest(p)))(f), m, k) for f, m, k in c.parts]
     c.balls = [(pose.to(middle), radius) for middle, radius in c.balls]
     for palm, wrist, to, gone in arms:  # the elbow stays where it is
         forearm(c, pose.to(palm), pose.to(wrist), np.array(wrist) - (0, 0, gone) + to * 0.27)
     muzzle = pose.to(g["muzzle"])
-    return c, aim, at, pose, (muzzle + (0, 0.006, -0.03), muzzle[2], g["barrel"] * 0.25) if i == 1 else None
-
-
-def seen_at(p, aim, at):
-    """Pixels from the crosshair."""
-    q = aim @ np.array(p, float) + at
-    return q[0] / -q[2] * FOCAL, q[1] / q[2] * FOCAL
+    return c, view, pose, (muzzle + (0, 0.006, -0.03), muzzle[2], g["barrel"] * 0.25) if i == 1 else None
 
 
 def burst(size, radius, seed):
@@ -628,7 +627,7 @@ def guides(img, name):
     for x in GUNS[name]["box"]:
         d.line([(x * big.width, ROWS * 0.6), (x * big.width, ROWS)], "#ff40ff")
     d.line([(big.width * 0.55, 0.62 * ROWS), (big.width * 0.9, 0.62 * ROWS)], "#ff40ff")
-    mx, my = (np.array(camera(name)["muzzle"]) * big.size)
+    mx, my = np.array(View(name).muzzle) * big.size
     d.line([(cx, cy), (mx, my)], "#ffff40")
     d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], outline="#ffffff")
     return big
@@ -688,10 +687,9 @@ def main(names):
         g = GUNS[n]
         frames = [done[n, i][0] for i in range(len(g["frames"]))]
         sheet([*frames, done[n, 1][1]]).save(OUT / f"{n}.png")  # the last one: what the flash lights up
-        aim, at = place(n)
-        shot, out = pose_of(n, 1), pose_of(n, g.get("throws", 1))
+        view, shot, out = View(n), pose_of(n, 1), pose_of(n, g.get("throws", 1))
         spots = {"muzzle": g["muzzle"], "flash": shot.to(g["muzzle"]), "window": out.to(g["window"])}
-        where[n] = {k: [round(float(v), 1) for v in seen_at(p, aim, at)] for k, p in spots.items()}
+        where[n] = {k: [round(float(v), 1) for v in view.seen(p)] for k, p in spots.items()}
     points.write_text(json.dumps(where, indent="\t") + "\n", encoding="utf-8", newline="\n")
 
 
