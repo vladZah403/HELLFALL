@@ -196,6 +196,8 @@ lights = [
     {"at": [5.4, 5.6, 13.9], "color": COLD, "power": 9, "reach": 10, "fx": "flicker", "halo": 2.0},
     # the casting hall: lamps over the platform and the south, where no fire reaches
     *[{"at": [x, y, z], "to": [x, y - 5, z + 0.1], "color": AMBER, "power": 20, "reach": 10, "beam": [0.35, 2.9, 0.14, 4.4, 0.0], "extra": True, **DOWN} for x, y, z in ((20.4, 6.2, 14.6), (27.6, 6.2, 14.0), (18.6, 6.6, 22.6))],
+    {"at": [14.0, 5.25, 4.4], "color": AMBER, "power": 6, "reach": 9, "halo": 1.0, "extra": True},
+    {"at": [12.4, 5.25, 9.6], "color": AMBER, "power": 5, "reach": 8.5, "fx": "flicker", "halo": 1.0, "extra": True},
     # the fire of the cage falls into the armoury
     {"at": [37.0, -1.3, 37.6], "color": FIRE, "power": 9, "reach": 9.5, "fx": "fire", "extra": True},
     # the warden's hall: the slag lights it from below, the corners burn, over it two cold lamps
@@ -210,6 +212,8 @@ props = [
     # the way in
     stain(POOL, 5.0, 3, 12.6, 1.6), *trail((5.4, 12.8), (8.6, 13.9), y=3), stain(HAND, 9.0, 4.35, 12.4, 0.62, out=[-1, 0, 0], turn=0),
     # the casting hall
+    {"what": "bulb", "at": [14.0, 5.3, 4.0], "out": [0, 0, 1], "color": AMBER, "in": [14.0, 4.5]},
+    {"what": "bulb", "at": [12.0, 5.3, 9.6], "out": [1, 0, 0], "color": AMBER + "~flicker", "in": [12.5, 9.6]},
     *[{"what": "shade", "at": [x, y, z], "rod": round(8.95 - y, 2), "color": AMBER} for x, y, z in ((20.4, 6.5, 14.6), (27.6, 6.5, 14.0), (18.6, 6.9, 22.6))],
     cable([12.1, 7.6, 8.0], [23.0, 8.8, 11.0], 1.3), cable([25.0, 8.8, 18.5], [36.0, 8.8, 14.0], 1.5), cable([36.0, 8.8, 14.6], [41.9, 7.6, 18.0], 0.9),
     *torn([30.4, 8.8, 15.6], [30.6, 4.6, 15.9]),
