@@ -34,7 +34,7 @@ func _init() -> void:
 			_ready_made.append(load(WAY % [id, what]))
 	_gun = _sheet(126)
 	_saw = _sheet(127)
-	_dress(_saw, "cutter", (_own["own"]["cutter"]["canvas"] as Array)[2])
+	_dress(_saw, "cutter", _own["own"]["cutter"]["canvas"][2], _own["own"]["cutter"]["canvas"][3])
 	for id: String in ["power", "shine"]:  # its disc is flat and large
 		_saw.material_override.set_shader_parameter(id, Config.of("saw")[id])
 	for i in 9:  # the rifle has eight in the air
@@ -65,7 +65,8 @@ func _sheet(before: int) -> MeshInstance3D:
 	return node
 
 
-func _dress(node: MeshInstance3D, id: String, wide: float) -> void:
+## `wide`, `high`: of one frame, in rows of the screen; the picture itself may be finer.
+func _dress(node: MeshInstance3D, id: String, wide: float, high: float) -> void:
 	if node.get_meta("id", "") == id:
 		return
 	node.set_meta("id", id)
@@ -73,7 +74,7 @@ func _dress(node: MeshInstance3D, id: String, wide: float) -> void:
 	node.material_override.set_shader_parameter("tex", look)
 	node.material_override.set_shader_parameter("facing", load(WAY % [id, "_n"]))
 	node.material_override.set_shader_parameter("made", load(WAY % [id, "_m"]))
-	node.material_override.set_shader_parameter("frames", look.get_width() / wide)
+	node.material_override.set_shader_parameter("frames", roundf(look.get_width() * high / (look.get_height() * wide)))
 
 
 ## `at`: the left upper corner in pixels from the crosshair; whole pixels of the room's picture.
@@ -115,7 +116,7 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 		_hold_saw(b, dt, hang)
 	if not has(w.id):
 		return
-	_dress(_gun, w.id, _points[w.id]["canvas"][2])
+	_dress(_gun, w.id, _points[w.id]["canvas"][2], _points[w.id]["canvas"][3])
 	_gun.material_override.set_shader_parameter("shine", _own["own"].get(w.id, {}).get("shine", _own["shine"]))  # a flat top mirrors a lamp all at once
 	var spot: Dictionary = _points[w.id]
 	var muzzle := Vector2(spot["muzzle"][0], spot["muzzle"][1])
@@ -145,7 +146,7 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 	for i in mini(_flying.size(), _shells.size()):
 		var c: Array = _flying[i]
 		var n := float(_own["case"]["size"][c[4]])
-		_dress(_shells[i], c[4], n)
+		_dress(_shells[i], c[4], n, n)
 		_shells[i].material_override.set_shader_parameter("frame", float(posmod(int(c[2]), int(_own["case"]["frames"]))))
 		_put(_shells[i], c[0] - Vector2(n, n) / 2.0, Vector2(n, n))
 

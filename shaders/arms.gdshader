@@ -34,7 +34,7 @@ float gloss(vec3 n, vec3 l, float r) {
 	float a = r * r * r * r;
 	float nh = clamp(dot(n, normalize(l + vec3(0.0, 0.0, 1.0))), 0.0, 1.0);
 	float d = nh * nh * (a - 1.0) + 1.0;
-	return floor(min(a / (PI * d * d) * 0.25, 7.0) * 3.0 + 0.4) / 3.0; // in steps, as everything in the room
+	return floor(min(a / (PI * d * d) * 0.25, 7.0) * 10.0 + 0.4) / 10.0; // in fine steps
 }
 
 void fragment() {
@@ -75,7 +75,7 @@ void fragment() {
 
 void light() {
 	float nl = dot(NORMAL, LIGHT);
-	float k = floor(clamp((nl + 0.12) / 1.12, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
+	float k = floor(clamp((nl + 0.12) / 1.12, 0.0, 1.0) * 14.0 + 0.5) / 14.0;
 	vec3 come = min(LIGHT_COLOR * ATTENUATION, vec3(9.0)) * open * power;
 	DIFFUSE_LIGHT += come / PI * k * mix(1.0, 0.22, metal);
 	vec3 f0 = mix(vec3(0.04), ALBEDO * 1.6 + 0.12, metal);

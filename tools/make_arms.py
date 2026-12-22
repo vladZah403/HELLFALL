@@ -27,7 +27,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets/arms"
 CONF = json.loads((ROOT / "data/config.json").read_text(encoding="utf-8"))["arms"]
 ROWS = CONF["rows"]
-SCALE = 3
+FINE = 2  # pixels of a picture to one of the rows: a sharp screen shows the room at 1080 of them
+SCALE = 4
 WEAPONS = ["shotgun", "rifle", "pistol", "lance", "launcher", "cutter"]
 
 # colour, how rough, metal, its surface (see BUMP) and how deep
@@ -521,7 +522,7 @@ def pictures(jobs, scale, size=None):
         for job, whole in zip(with_them, pool.map(dressed, [(*job, scale, out[job]) for job in with_them])):
             out[job] = whole
         for job in jobs:
-            out[job] = smaller(out[job], figure(*job)[0] if job[0] in guns.GUNS else case(*job)[0], scale)
+            out[job] = smaller(out[job], figure(*job)[0] if job[0] in guns.GUNS else case(*job)[0], max(1, scale // FINE))
     return out
 
 
