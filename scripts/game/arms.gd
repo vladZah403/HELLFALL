@@ -118,6 +118,7 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 		return
 	_dress(_gun, w.id, _points[w.id]["canvas"][2], _points[w.id]["canvas"][3])
 	_gun.material_override.set_shader_parameter("shine", _own["own"].get(w.id, {}).get("shine", _own["shine"]))  # a flat top mirrors a lamp all at once
+	_gun.material_override.set_shader_parameter("power", _own["own"].get(w.id, {}).get("power", _own["power"]))  # pale paint needs less light than black steel
 	var spot: Dictionary = _points[w.id]
 	var muzzle := Vector2(spot["muzzle"][0], spot["muzzle"][1])
 	var way := muzzle.normalized()

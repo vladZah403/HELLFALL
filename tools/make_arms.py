@@ -20,6 +20,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hands  # noqa: E402
+import heavy  # noqa: E402
 import make_guns as guns  # noqa: E402
 from clay import Clay, turn  # noqa: E402
 
@@ -73,6 +74,10 @@ HOLDS = {
     "cutter": [("R", leaned((0.0, 0.004, 0.004)), {"ahead": LEAN @ (0.0, 0.12, -1), "palm": LEAN @ (-1, 0, 0), "reach": 0.08, "lift": 22}, 0),
                ("L", leaned((-0.134, -0.044, -0.165)), {"ahead": LEAN @ (0.5, 0.42, -0.8), "palm": LEAN @ (0, -0.9, -0.42), "reach": 0.086, "lift": 42}, 0)],
 }
+STUFF |= heavy.STUFF
+HOLDS |= heavy.HOLDS
+for _n, _g in heavy.GUNS.items():
+    guns.GUNS[_n] = {**guns.GUNS[_n], **_g}
 HANDS = {}  # (weapon, frame) -> the hands as they lie there
 SLEEVE = {"shotgun": (-0.93, -0.12, 0.35), "rifle": (-0.93, -0.12, 0.35), "lance": (-0.93, -0.12, 0.35), "launcher": (-0.93, -0.12, 0.35)}  # the way the forearm goes, where it differs: so near the eye its folds are to be seen
 guns.BAYER = np.zeros_like(guns.BAYER)  # the flash has no pattern of dots either
@@ -458,7 +463,7 @@ def dressed(job):
     c, view, pose, _arm = figure(name, i, False)
     for h in HANDS[name, i]:
         hands.draw(h, whole, view, scale, lambda p: c.field(p, 0.0022)[0], lambda p: np.clip(0.3 - pose.rest(p)[:, 2], 0.12, 1.0), c.names)
-    if name == "cutter":  # its lamps are weaker for the sake of the disc: the gloves are paler instead
+    if name == "cutter" or name in heavy.GUNS:  # their lamps are weaker for the sake of the disc and the pale paint: the gloves are paler instead
         glove = np.isin(whole[..., 0], [c.names.index(x) for x in ("leather", "sleeve", "shell_pad", "strap")])
         whole[glove, 1:4] *= 2.3
     return whole
@@ -621,7 +626,7 @@ def main(names):
     if names[:1] == ["look"]:
         name, i = names[1], int((names + [0])[3])
         view = View(name)
-        big = Image.new("RGBA", (ROWS * 16 // 9, ROWS), "#17161f")
+        big = Image.new("RGBA", (ROWS * 16 // 9, ROWS), "#3a3648")
         big.alpha_composite(lit(pictures([(name, i)], 1)[name, i]).crop((0, 0, min(view.w, ROWS * 8 // 9 - view.left), min(view.h, ROWS // 2 - view.top))), (ROWS * 8 // 9 + view.left, ROWS // 2 + view.top))
         return big.convert("RGB").resize((1920, 1080), 0).save(names[2])
     OUT.mkdir(exist_ok=True)

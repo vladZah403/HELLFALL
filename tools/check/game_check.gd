@@ -1256,13 +1256,14 @@ func _check_arms() -> void:
 		check(Vector2(spot["muzzle"][0], spot["muzzle"][1]).distance_to(place) < 0.2, "%s in the room: its muzzle is where the config wants it" % id)
 		var img: Image = load("res://assets/arms/%s.png" % id).get_image()
 		var w := Weapon.make(id)
-		check(img.get_width() >= int(part[2]) * w.frames() and img.get_width() % int(part[2]) == 0 and img.get_height() == int(part[3]), "%s in the room: a picture for every pose" % id)
+		var fine := img.get_height() / int(part[3])  # pixels of the picture to one of the rows
+		check(img.get_width() >= int(part[2]) * fine * w.frames() and img.get_width() % (int(part[2]) * fine) == 0 and img.get_height() == int(part[3]) * fine, "%s in the room: a picture for every pose" % id)
 		check(own["flash"]["size"].has(id) and own["recoil"].has(id) and (w.case == "" or own["case"]["size"].has(w.case)), "%s in the room: its flash, recoil and case" % id)
 		var near := INF
 		for y in img.get_height():
 			for x in img.get_width():
 				if img.get_pixel(x, y).a > 0.5:
-					near = minf(near, Vector2(x % int(part[2]) + int(part[0]), y + int(part[1])).length())
+					near = minf(near, Vector2(x % (int(part[2]) * fine) / float(fine) + int(part[0]), y / float(fine) + int(part[1])).length())
 		check(near > 60.0, "%s in the room keeps off the crosshair, %d pixels" % [id, near])
 
 
