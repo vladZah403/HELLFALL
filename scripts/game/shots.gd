@@ -3,7 +3,8 @@ extends RefCounted
 ## Takes pictures of the game for a look at it without playing:
 ## godot --path . -- --shots=DIR [--level=1..4 or --arena] [--touch] [--gun=rifle] [--size=1920x1080]
 ## --gun: only this weapon, at rest and in every moment of a shot; --size: larger than the desktop lets a window be;
-## --view=hall,gallery: only these places, with the milliseconds that a picture takes.
+## --view=hall,gallery: only these places, with the milliseconds that a picture takes; with --fight in a fight,
+## with --line=hunter,warden:5 [--far=6] these monsters stand there side by side, `:5` in that picture of theirs.
 
 const VIEWS := {
 	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
@@ -56,7 +57,10 @@ func take(game: Variant, to: String) -> void:
 				_run(3)
 				_calm()
 				await _shot(name)
-				if OS.get_cmdline_user_args().has("--fight"):
+				var line := _option("--line=", "")
+				if line != "":
+					await _line(name, line.split(","), float(_option("--far=", "6")))
+				elif OS.get_cmdline_user_args().has("--fight"):
 					await _fight(name)
 				else:
 					await _measure(name)
@@ -84,6 +88,36 @@ func take(game: Variant, to: String) -> void:
 	_run(70)
 	await _shot("finish")
 	g.get_tree().quit()
+
+
+func _option(id: String, otherwise: String) -> String:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with(id):
+			return a.trim_prefix(id)
+	return otherwise
+
+
+func _line(name: String, ids: PackedStringArray, far: float) -> void:
+	_clear()
+	var p: Player = g.battle.player
+	var f := p.forward()
+	var side := Vector2(-f.y, f.x)
+	var wide := 0.0
+	var line: Array = []
+	for id in ids:
+		var e := Enemy.make(id.get_slice(":", 0), Vector3.ZERO, rad_to_deg(p.angle) + 180.0, g.battle)
+		var room := maxf(0.75, e.radius * 1.9)
+		line.append([e, wide + room, int(id.get_slice(":", 1)) if ":" in id else 0])
+		wide += room * 2.0
+	for l: Array in line:
+		var e: Enemy = l[0]
+		var at := Vector2(p.pos.x, p.pos.z) + f * far + side * (float(l[1]) - wide / 2.0)
+		e.position = Vector3(at.x, p.pos.y, at.y)
+		g._world.add_child(e)
+		e._show()
+		e.show_frame(l[2])
+	g.battle.view._process(0.0)
+	await _shot(name + "_line")
 
 
 ## The same place in the middle of a fight.
