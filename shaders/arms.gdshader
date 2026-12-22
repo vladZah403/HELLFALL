@@ -15,6 +15,7 @@ uniform vec3 fire = vec3(0.0); // the flash of the shot
 uniform vec3 fire_at = vec3(0.1, -0.1, -0.9);
 uniform float rim = 0.5;
 uniform float shine = 1.0;
+uniform vec3 outline = vec3(0.0); // the rim of the hands where no lamp reaches them
 uniform float power = 1.0; // of the lamps: dark things in the hand would drown otherwise
 uniform vec3 around = vec3(0.0); // all the light of the place, bare metal mirrors it from above
 
@@ -69,7 +70,7 @@ void fragment() {
 	float above = dot(n, normalize(vec3(-0.25, 0.8, 0.55)));
 	float band = 1.8 * smoothstep(0.95, 0.98, above) + 0.08 * smoothstep(0.35, 0.8, above);
 	vec3 mirror = around * f0 * metal * band * (1.0 - rough) * open;
-	EMISSION = c.rgb * faint * open * power + glow + burn + mirror * shine * 0.5;
+	EMISSION = c.rgb * faint * open * power + glow + burn + mirror * shine * 0.5 + outline * edge * (1.0 - metal);
 }
 
 void light() {

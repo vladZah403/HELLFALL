@@ -8,6 +8,7 @@ weapon three sheets, its frames side by side, one pixel to a pixel of the room's
   NAME_m.png  red: rough; green: metal 1/3, on the outline + 2/3; blue: open to the light (0 in a fold)
 data/arms.json: where the muzzle is, the flash burns, the cases fly out, in pixels from the crosshair.
 """
+import copy
 import json
 import os
 import sys
@@ -18,6 +19,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hands  # noqa: E402
 import make_guns as guns  # noqa: E402
 from clay import Clay, turn  # noqa: E402
 
@@ -37,7 +39,40 @@ STUFF = {
     "scarlet": ("8c140c", 0.45, 0, "grain", 0.4), "hot": ("ff8a2a", 0.5, 0, "", 0), "tooth": ("a9b0b4", 0.18, 1, "", 0),
     "slide": ("0d0f12", 0.46, 1, "steel", 0.5), "plasma": ("0a5a70", 0.4, 0, "", 0), "volt": ("4cb4c4", 0.4, 0, "", 0), "spent": ("04181e", 0.25, 0, "", 0), "drab": ("1b2013", 0.5, 0, "steel", 0.8), "yellow": ("8a5a08", 0.5, 0, "grain", 0.4),
 }
+STUFF |= {  # the hands of tools/hands.py: the first three have their colours in the model
+    "flesh": ("7a5540", 0.5, 0, "", 0), "leather": ("17181b", 0.6, 0, "", 0), "sleeve": ("1a1f18", 0.92, 0, "", 0),
+    "shell_pad": ("15171a", 0.34, 0, "grain", 0.35), "strap": ("0e0f11", 0.8, 0, "weave", 0.5),
+}
 GLOWS = ("hot", "plasma", "volt")
+FORE = (-0.93, -0.12, 0.35)  # the way the left forearm goes, as the eye sees it
+
+
+def _lean():
+    yaw, pitch, roll = CONF["own"]["cutter"]["pose"]
+    aim = turn("z", roll) @ turn("y", yaw) @ turn("x", pitch)
+    return aim.T @ turn("z", 30) @ aim
+
+
+LEAN = _lean()  # the arm of the cutter has a bend, so that both hands are in sight while the disc keeps its slant
+
+
+def leaned(p):
+    bend = np.array((0.006, 0.03, -0.215))
+    return LEAN @ (np.array(p, float) - bend) + bend
+
+
+# hand, the middle of what it holds, half as wide as that is, where the fingers point, where the palm looks, the forearm
+# (as the eye sees it), the thumb before it bends (degrees), 1 if it goes with the bolt
+HOLDS = {
+    "shotgun": [("L", (0, -0.0095, guns.PUMP + 0.004), {"arm": FORE, "reach": 0.096, "lift": 20}, 1)],
+    "rifle": [("L", (0, -0.0135, -0.303), {"arm": FORE, "reach": 0.09, "lift": 20}, 0)],
+    "lance": [("L", (0, -0.0135, -0.299), {"arm": FORE, "reach": 0.092, "lift": 20}, 0)],
+    "launcher": [("L", (0, -0.0165, -0.317), {"arm": FORE, "reach": 0.098, "lift": 20}, 0)],
+    "pistol": [("R", (0, -0.078, -0.0205), {"arm": (0.16, -0.26, 0.95), "ahead": (0, 0.06, -1), "palm": (-1, 0, 0), "reach": 0.086, "lift": 20}, 0)],
+    "cutter": [("R", leaned((0.0, 0.004, 0.004)), {"ahead": LEAN @ (0.0, 0.12, -1), "palm": LEAN @ (-1, 0, 0), "reach": 0.08, "lift": 22}, 0),
+               ("L", leaned((-0.134, -0.044, -0.165)), {"ahead": LEAN @ (0.5, 0.42, -0.8), "palm": LEAN @ (0, -0.9, -0.42), "reach": 0.086, "lift": 42}, 0)],
+}
+HANDS = {}  # (weapon, frame) -> the hands as they lie there
 SLEEVE = {"shotgun": (-0.93, -0.12, 0.35), "rifle": (-0.93, -0.12, 0.35), "lance": (-0.93, -0.12, 0.35), "launcher": (-0.93, -0.12, 0.35)}  # the way the forearm goes, where it differs: so near the eye its folds are to be seen
 guns.BAYER = np.zeros_like(guns.BAYER)  # the flash has no pattern of dots either
 
@@ -87,17 +122,33 @@ def cutter(c, phase):
         c.limb(a + (-0.012, 0, 0), b + (-0.012, 0, 0), 0.0075, 0.0075, "gun", "hard")
         c.limb(a + (0.012, 0, 0), b + (0.012, 0, 0), 0.0075, 0.0075, "gun", "hard")
         c.limb(a + (0, 0.004, 0), b + (0, 0.004, 0), 0.011, 0.011, "gun", "hard")
-    c.box((0.006, 0.03, -0.2), (0.0125, 0.024, 0.115), "gun", edge=0.006)
-    c.box((-0.0065, 0.03, -0.19), (0.003, 0.0085, 0.07), "scarlet", edge=0.001)
-    # the engine: a drum with ribs, a tank, a handle over it
-    c.box((0.0, 0.028, -0.055), (0.033, 0.04, 0.062), "dark", edge=0.012)
-    for i in range(6):
-        c.box((0.0, 0.028, -0.103 + i * 0.019), (0.0365, 0.0425, 0.0045), "gun", edge=0.006)
-    c.tube((-0.036, 0.034, -0.055), (-0.045, 0.034, -0.055), 0.026, "steel")
-    c.tube((-0.044, 0.034, -0.055), (-0.047, 0.034, -0.055), 0.014, "black", "paint")
-    c.limb((0.012, 0.078, -0.09), (0.012, 0.078, -0.015), 0.013, 0.013, "rubber", "hard")
-    c.limb((0.02, 0.05, 0.02), (0.03, 0.02, 0.075), 0.011, 0.013, "steel", "hard")  # the exhaust
-    c.box((0, -0.0755, -0.0145), (0.0148, 0.05, 0.022), "rubber", edge=0.006, rot=turn("x", -15))
+    c.box((0.006, 0.03, -0.215), (0.0125, 0.024, 0.06), "gun", edge=0.006)
+    c.box((-0.0065, 0.03, -0.215), (0.003, 0.0085, 0.05), "scarlet", edge=0.001)
+
+    # behind the bend of the arm
+    def limb(a, b, *own):
+        c.limb(leaned(a), leaned(b), *own)
+
+    def box(at, half, paint, edge):
+        c.box(leaned(at), half, paint, edge=edge, rot=LEAN)
+
+    # the engine: a drum with ribs
+    box((0.0, 0.028, -0.147), (0.031, 0.038, 0.034), "dark", 0.012)
+    for i in range(4):
+        box((0.0, 0.028, -0.172 + i * 0.0165), (0.0345, 0.0405, 0.0042), "gun", 0.006)
+    c.tube(leaned((-0.034, 0.034, -0.147)), leaned((-0.042, 0.034, -0.147)), 0.02, "steel")
+    c.tube(leaned((-0.041, 0.034, -0.147)), leaned((-0.044, 0.034, -0.147)), 0.0105, "hole", "paint")
+    # the loop behind: two arms and the upright grip
+    limb((0, 0.068, -0.12), (0, -0.074, -0.12), 0.0115, 0.0115, "gun", "hard")
+    limb((0, 0.068, -0.12), (0, 0.072, 0.004), 0.0105, 0.0115, "gun", "hard")
+    limb((0, -0.074, -0.12), (0, -0.07, 0.004), 0.0105, 0.0115, "gun", "hard")
+    limb((0, 0.068, 0.004), (0, -0.066, 0.004), 0.0158, 0.0158, "rubber", "hard")
+    # the bar on its left for the other hand
+    limb((0, 0.01, -0.165), (0, -0.044, -0.165), 0.0115, 0.0115, "gun", "hard")
+    limb((0, -0.044, -0.165), (-0.078, -0.044, -0.165), 0.0095, 0.0095, "steel", "hard")
+    limb((-0.084, -0.044, -0.165), (-0.184, -0.044, -0.165), 0.0148, 0.0148, "rubber", "hard")
+    c.tube(leaned((-0.078, -0.044, -0.165)), leaned((-0.084, -0.044, -0.165)), 0.0185, "gun")
+    c.tube(leaned((-0.192, -0.044, -0.165)), leaned((-0.199, -0.044, -0.165)), 0.0178, "gun")
 
 
 def rifle(c, slide):
@@ -247,7 +298,35 @@ def glove(c, z, aside=0.005):
     c.limb(line[2] + (-0.008, 0.004, -0.006), line[3] + (-0.0065, 0.0035, 0.003), 0.0052, 0.0044, "rubber", "hard")
 
 
-def figure(name, i):
+def hold(name, frames):
+    """Lays the hands on a weapon at rest; in the other frames they go with it, but the elbow stays where it is."""
+    g, view = guns.GUNS[name], View(name)
+    c = Clay({k: "000000" for k in list(guns.PAINT) + [k for k in STUFF if k not in guns.PAINT]})
+    g["build"](c, g["frames"][0][2])
+    out = {i: [] for i in frames}
+    for side, at, own, goes in HOLDS[name]:
+        own = dict(own)
+        arm = view.aim.T @ hands.unit(own.pop("arm")) if "arm" in own else -own["ahead"]
+        ahead = own.pop("ahead", -arm)
+        h = hands.grip(side, lambda p: c.field(p, 0.0022)[0], ahead, own.pop("palm", (0, 1, 0)), at, arm=arm, **own)
+        print(name, side, hands.distance(h, lambda p: c.field(p, 0.0022)[0]), {k: round(float(v)) for k, v in h.said.items()})
+        elbow = h.joint_at("elbow")
+        for i in frames:
+            up, back, slide = g["frames"][i]
+            pose, m = guns.Pose(up, back, g["butt"]), np.eye(4)
+            m[:3, :3], m[:3, 3] = pose.rot, pose.to((0, 0, slide * goes))
+            n = copy.copy(h)
+            n.turns, n.lay = dict(h.turns), m @ h.lay
+            n.point_arm(elbow - n.joint_at("wrist"))
+            out[i].append(n)
+    return {(name, i): v for i, v in out.items()}
+
+
+def take(them):
+    HANDS.update(them)
+
+
+def figure(name, i, with_hands=True):
     """The shapes of a frame, where they are, the pose, and the forearm: its way and its wrist."""
     g = guns.GUNS[name]
     view = View(name)
@@ -257,7 +336,7 @@ def figure(name, i):
     c = Clay({k: "000000" for k in list(guns.PAINT) + [k for k in STUFF if k not in guns.PAINT]})
     g["build"](c, slide)
     arms = []
-    for hand, z, size, to, goes in g["hands"]:
+    for hand, z, size, to, goes in ([] if name in HOLDS else g["hands"]):
         to = np.array(SLEEVE.get(name, to), float)
         to = view.aim.T @ (np.array(to) / np.linalg.norm(to))
         arms.append((*hand(c, z + slide * goes, to, **size), to, slide * goes))
@@ -271,10 +350,13 @@ def figure(name, i):
     for palm, wrist, to, gone in arms:
         guns.forearm(c, pose.to(palm), pose.to(wrist), np.array(wrist) - (0, 0, gone) + to * 0.33)
         arm = (to, pose.to(wrist))
+    if with_hands:
+        for h in HANDS.get((name, i), []):
+            hands.armour(c, h)
     return c, view, pose, arm
 
 
-LAYERS = 10  # material, colour 3, facing 3, distance, open, rough
+LAYERS = 11  # material, colour 3, facing 3, distance, open, rough, metres along the ray
 
 
 def tile(job):
@@ -366,7 +448,19 @@ def look(c, view, pose, arm, scale, rows, cols, out):
     out[hit, 0] = m
     out[hit, 1:4] = colour
     out[hit, 4:7] = n @ view.aim.T
-    out[hit, 7], out[hit, 8], out[hit, 9] = far, open_, rough
+    out[hit, 7], out[hit, 8], out[hit, 9], out[hit, 10] = far, open_, rough, t[hit]
+
+
+def dressed(job):
+    """Lays the hands over a finished frame of the weapon."""
+    name, i, scale, whole = job
+    c, view, pose, _arm = figure(name, i, False)
+    for h in HANDS[name, i]:
+        hands.draw(h, whole, view, scale, lambda p: c.field(p, 0.0022)[0], lambda p: np.clip(0.3 - pose.rest(p)[:, 2], 0.12, 1.0), c.names)
+    if name == "cutter":  # its lamps are weaker for the sake of the disc: the gloves are paler instead
+        glove = np.isin(whole[..., 0], [c.names.index(x) for x in ("leather", "sleeve", "shell_pad", "strap")])
+        whole[glove, 1:4] *= 2.3
+    return whole
 
 
 def smaller(a, c, scale):
@@ -410,7 +504,11 @@ def pictures(jobs, scale, size=None):
         view = View(name) if name in guns.GUNS else case(name, 0)[1]
         down, across = ([round(s * k / n) for k in range(n + 1)] for s, n in ((view.h, max(1, view.h // 50)), (view.w, max(1, view.w // 50))))
         tiles[name, i] = [(range(a, b), range(p, q)) for a, b in zip(down, down[1:]) for p, q in zip(across, across[1:])], view
-    with ProcessPoolExecutor(int(os.environ.get("WORKERS", 6))) as pool:
+    held = {}
+    for name in {n for n, _i in jobs if n in HOLDS}:
+        held |= hold(name, [i for n, i in jobs if n == name])
+    take(held)
+    with ProcessPoolExecutor(int(os.environ.get("WORKERS", 6)), initializer=take, initargs=(held,)) as pool:
         done = iter(pool.map(tile, [(n, i, scale, *t) for n, i in jobs for t in tiles[n, i][0]], chunksize=2))
         out = {}
         for job in jobs:
@@ -418,7 +516,12 @@ def pictures(jobs, scale, size=None):
             whole = np.zeros((view.h * scale, view.w * scale, LAYERS), "float32")
             for rows, cols in parts:
                 whole[rows.start * scale:rows.stop * scale, cols.start * scale:cols.stop * scale] = next(done)
-            out[job] = smaller(whole, figure(*job)[0] if job[0] in guns.GUNS else case(*job)[0], scale)
+            out[job] = whole
+        with_them = [job for job in jobs if job in held]
+        for job, whole in zip(with_them, pool.map(dressed, [(*job, scale, out[job]) for job in with_them])):
+            out[job] = whole
+        for job in jobs:
+            out[job] = smaller(out[job], figure(*job)[0] if job[0] in guns.GUNS else case(*job)[0], scale)
     return out
 
 

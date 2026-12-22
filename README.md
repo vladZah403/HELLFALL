@@ -88,4 +88,8 @@ target by itself.
 - To compare the parts of the look: `-- --look=light` (lamps only), `shapes` (and
   the built geometry), `all`; `--rows=540` is the height of the room's picture
 
+The hands in the pictures of the weapons are made from a model by DJMaesen, CC BY 4.0: see
+[CREDITS.md](CREDITS.md). `tools/hands.py` lays them on a weapon, `python tools/make_arms.py
+shotgun` renders it.
+
 The font is Press Start 2P (SIL Open Font License, see `assets/fonts`).

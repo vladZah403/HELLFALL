@@ -1241,6 +1241,7 @@ func _check_hands() -> void:
 	check(g.arms._flying.is_empty(), "a change of weapon throws out none")
 	_check_arms()
 	_check_pump()
+	_check_lowering()
 
 
 ## The weapons lit by the room: a picture for every pose, its muzzle where the config wants it, off the crosshair.
@@ -1263,6 +1264,21 @@ func _check_arms() -> void:
 				if img.get_pixel(x, y).a > 0.5:
 					near = minf(near, Vector2(x % int(part[2]) + int(part[0]), y + int(part[1])).length())
 		check(near > 60.0, "%s in the room keeps off the crosshair, %d pixels" % [id, near])
+
+
+## For the cutter the weapon goes down in 80 ms, before the disc bites, and it comes back afterwards.
+func _check_lowering() -> void:
+	var a := Arsenal.new()
+	a.away = true
+	for i in 7:
+		a.tick(0.01)
+	check(a.lowered() < 1.0, "the weapon is still on its way down after 70 ms")
+	a.tick(0.0101)
+	check(a.lowered() > 0.999 and float(Config.of("saw")["lower"]) < float(Config.of("saw")["bites"]), "the weapon is down 80 ms after the blow began, before the disc bites")
+	a.away = false
+	for i in 9:
+		a.tick(0.01)
+	check(a.lowered() == 0.0, "the weapon is back in hand after the cutter")
 
 
 ## The shotgun: the hand pulls the pump back, the shell flies out then and not before.

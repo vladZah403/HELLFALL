@@ -17,12 +17,13 @@ var _swap := 0.0
 var _bash := BASH  # since the blow began
 var away := false  # the cutter is in hand: the weapon goes down and does not fire
 var _aside := 0.0
+var _lower := float(Config.of("saw")["lower"])  # seconds in which it goes down
 
 
 func tick(dt: float) -> void:
 	current.tick(dt)
 	_bash = minf(BASH, _bash + dt)
-	_aside = move_toward(_aside, float(away), dt / 0.1)
+	_aside = move_toward(_aside, float(away), dt / _lower)
 	if _next:
 		_swap += dt / _change
 		if _swap >= 1.0:

@@ -55,6 +55,7 @@ func _sheet(before: int) -> MeshInstance3D:
 	mat.set_shader_parameter("rim", _own["rim"])
 	mat.set_shader_parameter("shine", _own["shine"])
 	mat.set_shader_parameter("power", _own["power"])
+	mat.set_shader_parameter("outline", Vector3(_own["outline"][0], _own["outline"][1], _own["outline"][2]))
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = Vector3(0, 0, -0.6)
@@ -179,8 +180,9 @@ func _hold_saw(b: Battle, dt: float, hang: Vector2) -> void:
 	var start := Vector2(own["start"][0], own["start"][1])
 	var end := Vector2(own["end"][0], own["end"][1])
 	var at := start
+	var free := float(own["lower"])  # the weapon goes down first
 	if t < bites:
-		at = out.lerp(start, ease(t / bites, 0.35))
+		at = out.lerp(start, ease(maxf(t - free, 0.0) / (bites - free), 0.35))
 	elif t < parts:
 		var k := (t - bites) / (parts - bites)
 		at = start.lerp(end, k * k * 0.6 + k * 0.4) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(own["shake"])
