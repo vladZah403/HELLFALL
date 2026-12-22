@@ -10,6 +10,8 @@ extends RefCounted
 ##   recoil (for each weapon: pixels back along the barrel, seconds to return), the flash, the cartridge
 ##   case (pixels a second, right and up); change: seconds to lower a weapon, as long to raise the next.
 ##   How long the flash burns is the first of the weapon's `times` in data/weapons.json.
+## music: which song of assets/own (tools/cut_sounds.py) plays in the fights of a level, by the level's music;
+##   of a song: seconds of a phrase, it always starts with one; where it goes on after its end.
 ## crosshair: in pixels of the hud.
 
 static var _all := {}

@@ -23,6 +23,11 @@
 	"change": 0.15,
 	"case": {"size": {"case_short": 18, "case": 26, "shell": 40}, "frames": 10, "speed": [250, -330], "scatter": 0.18, "fall": 1050, "spin": 26, "seconds": 0.8}
 },
+"music": {
+	"songs": {"dock": "metal_1", "lab": "metal_2", "plateau": "metal_1", "forge": "metal_2"},
+	"metal_1": {"phrase": 3.42857, "back": 27.42857},
+	"metal_2": {"phrase": 6.19355, "back": 0.0}
+},
 "crosshair": {
 	"gap": 3,
 	"arm": 2,

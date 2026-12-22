@@ -39,7 +39,9 @@ target by itself.
 - Walls and floors: `python tools/make_art.py`
 - Monsters, weapons and items are sculpted in code and rendered to pixel
   sheets: `python tools/make_monsters.py`, `python tools/make_weapons.py`
-- Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`
+- Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`;
+  recordings of your own can take their place: `python tools/cut_sounds.py`
+  (they stay in `assets/own`, outside the repository)
 - Weapons in hand: `python tools/make_guns.py shotgun` renders one from its 3D
   model with the camera of `data/config.json`; `look shotgun FILE.png` is a quick
   preview with guides, `icons` updates the panel, `fire` the flashes and cases

@@ -1,0 +1,133 @@
+"""Cuts recordings into what the game plays: python tools/cut_sounds.py
+
+The recordings lie in the root of the project, the results go to assets/own. Git
+ignores both: it is not settled who may publish them. Without the results the
+game plays its own sounds from assets/sounds and assets/music. Needs PyAV.
+
+A shot has several takes (pistol_1, pistol_2 ...), the game picks another one
+each time. The pump of the shotgun is put together anew, its two strokes fall on
+the frames of the animation. The songs are cut at whole bars, what is quiet for
+long goes out; data/config.json, "music", says where a song loops and which level
+plays it.
+"""
+import wave
+from pathlib import Path
+
+import av
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets/own"
+SR = 44100
+
+PISTOL, SHOTGUN = "16558_1460656893.mp3", "dscnhtk.mp3"
+TAKES = [(0.011, 0.211), (0.430, 0.627), (0.842, 1.042), (1.664, 1.876), (2.753, 3.080)]  # single shots of a burst
+# file, beats a minute, second of the first beat of bar 0, the bars that are kept, the bar it goes back to
+SONGS = {
+    "metal_1": ("alec_koff-fps-metal-doom-493400.mp3", 140, 0.919, [(9, 71)], 25),
+    "metal_2": ("brightestavenue-aggressive-metal-sinister-111839.mp3", 155, 0.036, [(12, 48), (79, 95), (119, 167)], 12),
+}
+EARLY = 0.014  # a hit may come so much before its beat
+SEAM = 0.012
+LEVEL = -11.7  # of a song, the same as the game's own fights
+
+
+def load(name):
+    out = []
+    with av.open(str(ROOT / name)) as f:
+        to = av.AudioResampler(format="fltp", layout="stereo", rate=SR)
+        for frame in f.decode(f.streams.audio[0]):
+            out += [p.to_ndarray() for p in to.resample(frame)]
+        out += [p.to_ndarray() for p in to.resample(None)]
+    return np.concatenate(out, 1).astype(float)
+
+
+def weigh(x):
+    """As the ear hears it (the K curve of BS.1770)."""
+    n = x.shape[1]
+    s = 1j * np.fft.rfftfreq(2 * n, 1 / SR)
+    low, high, gain, q = s / 38, s / 1682, 10 ** (4 / 20), 0.7072
+    h = low ** 2 / (low ** 2 + 2 * low + 1) * (gain * high ** 2 + np.sqrt(gain) / q * high + 1) / (high ** 2 + high / q + 1)
+    return np.fft.irfft(np.fft.rfft(x, 2 * n) * h, 2 * n)[:, :n]
+
+
+def loudness(x, window=0.0):
+    """Of the whole, or of its loudest part of so many seconds."""
+    p = (weigh(x) ** 2).sum(0)
+    if window:
+        k = min(len(p), int(window * SR))
+        c = np.cumsum(np.r_[0, p])
+        return -0.691 + 10 * np.log10(((c[k:] - c[:-k]) / k).max())
+    return -0.691 + 10 * np.log10(p.mean())
+
+
+def drive(x, target):
+    """Louder without going over the top: the peaks are bent, not cut."""
+    lo, hi = 0.05, 20.0
+    for _ in range(24):
+        gain = (lo * hi) ** 0.5
+        lo, hi = (gain, hi) if loudness(0.96 * np.tanh(x * gain / 0.96), 0.1) < target else (lo, gain)
+    return 0.96 * np.tanh(x * gain / 0.96)
+
+
+def cut(x, start, end, out=0.025):
+    y = x[:, int((start - 0.002) * SR):int(end * SR)].copy()
+    n, m = int(0.001 * SR), int(out * SR)
+    y[:, :n] *= np.linspace(0, 1, n)
+    y[:, -m:] *= np.linspace(1, 0, m) ** 1.5
+    return y
+
+
+def song(name, bpm, first, parts, back):
+    x = load(name)
+    at = lambda bar: int(round((first + bar * 240 / bpm - EARLY) * SR))  # noqa: E731
+    n = int(SEAM * SR)
+    fade = np.linspace(0, 1, n)
+    out = []
+    for i, (a, b) in enumerate(parts):
+        y = x[:, at(a):at(b)].copy()
+        to = at(parts[i + 1][0] if i + 1 < len(parts) else back)  # what comes after the seam is already heard before it
+        y[:, -n:] = y[:, -n:] * np.sqrt(1 - fade) + x[:, to - n:to] * np.sqrt(fade)
+        out.append(y)
+    y = np.concatenate(out, 1)
+    return y * 10 ** ((LEVEL - loudness(y)) / 20)
+
+
+def save(name, x):
+    OUT.mkdir(parents=True, exist_ok=True)
+    peak = np.abs(x).max()
+    with wave.open(str(OUT / f"{name}.wav"), "wb") as f:
+        f.setnchannels(2)
+        f.setsampwidth(2)
+        f.setframerate(SR)
+        f.writeframes((np.clip(x, -1, 1).T * 32767).astype("<i2").tobytes())
+    print(f"{name}: {x.shape[1] / SR:.3f} s, peak {peak:.2f}")
+
+
+def main():
+    if (ROOT / PISTOL).exists():
+        x = load(PISTOL)
+        for i, (a, b) in enumerate(TAKES):
+            save(f"pistol_{i + 1}", drive(cut(x, a, b), -5.0))
+    if (ROOT / SHOTGUN).exists():
+        x = load(SHOTGUN)
+        save("shotgun", drive(cut(x, 1.428, 3.03, 0.4), -0.3))
+        pump = np.zeros((2, int(0.4 * SR)))
+        for a, b, when, target in ((0.150, 0.330, 0.0, -10.5), (0.538, 0.720, 0.195, -9.0)):  # back, forward
+            y = drive(cut(x, a, b, 0.04), target)
+            i = int(when * SR)
+            pump[:, i:i + y.shape[1]] += y
+        save("pump", pump)
+    for name, (file, bpm, first, parts, back) in SONGS.items():
+        if (ROOT / file).exists():
+            y = song(file, bpm, first, parts, back)
+            save(name, y)
+            done, bar = 0, 240 / bpm
+            for a, b in parts:
+                if a <= back < b:
+                    print(f"  a bar {bar:.5f} s, it goes back to {(done + back - a) * bar:.5f} s")
+                done += b - a
+
+
+if __name__ == "__main__":
+    main()

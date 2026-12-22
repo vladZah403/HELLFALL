@@ -654,10 +654,19 @@ func _menu() -> void:
 	g.playing = false
 	var m: Music = g.music
 	m.follow(true, 2.0)
-	var loud := m._both.get_sync_stream_volume(Music.FIGHT)
+	var loud := m.fight()
+	check(m.song.stream == null or m.song.playing, "a song breaks in with the fight, if there is one")
 	m.follow(false, 9.0)
 	m.follow(false, 9.0)
-	check(loud > -1.0 and m._both.get_sync_stream_volume(Music.FIGHT) < -40.0, "the music follows the fight")
+	check(loud > 0.9 and m.fight() < 0.01 and not m.song.playing, "the music follows the fight")
+	if m.song.stream:
+		m._at = 5.0
+		var on := m._next_phrase()
+		m._at = m.song.stream.get_length() - 1.0
+		check(is_equal_approx(on, 2.0 * m._phrase) and m._next_phrase() < 30.0, "a song goes on with a whole phrase")
+	var takes := range(12).map(func(_i: int) -> AudioStream: return g.sounds._take("pistol"))
+	var same := range(1, 12).filter(func(i: int) -> bool: return takes[i] == takes[i - 1]).size()
+	check(same == (0 if g.sounds._takes["pistol"].size() > 1 else 11), "never the same take of a shot twice in a row")
 	check(m.playing and m.stream.get_sync_stream(0).loop_end > 1400000, "and plays in a loop")
 
 

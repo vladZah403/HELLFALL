@@ -3,3 +3,8 @@ export/
 *.tmp
 __pycache__/
 override.cfg
+# recordings that may not be published, and what is cut from them
+assets/own/
+/*.mp3
+/*.mp3.import
+/*.rar
