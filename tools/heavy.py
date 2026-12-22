@@ -4,8 +4,8 @@ make_arms.py takes their shapes, their paint and where they stand from here; -z 
 import numpy as np
 
 STUFF = {  # colour, rough, metal, relief, how deep
-    "plate": ("7a8087", 0.5, 0, "steel", 0.7), "iron": ("33383e", 0.5, 0, "steel", 0.6), "enamel": ("7e120b", 0.36, 0, "steel", 0.3),
-    "gilt": ("a5782c", 0.32, 0, "steel", 0.4), "grip": ("1a1b1e", 0.75, 0, "steel", 0.3), "cartridge": ("8c170e", 0.45, 0, "steel", 0.15),
+    "plate": ("7a8087", 0.5, 0, "steel", 0.7), "iron": ("33383e", 0.5, 0, "steel", 0.6), "enamel": ("7e120b", 0.3, 0, "steel", 0.3),
+    "gilt": ("a5782c", 0.32, 0, "steel", 0.4), "grip": ("1a1b1e", 0.75, 0, "steel", 0.3), "cartridge": ("8c170e", 0.52, 0, "steel", 0.15),
 }
 PUMP = -0.318
 
@@ -86,8 +86,13 @@ def shotgun(c, slide):
         c.tube((-0.053, -0.001, z), (-0.053, 0.0135, z), 0.0148, "gilt")
         c.tube((-0.053, 0.013, z), (-0.053, 0.0147, z), 0.0055, "iron")
     hull(c, (-0.053, -0.022, -0.095), (0.0168, 0.0068, 0.0875), 0.0062, "iron", 0.006)
+    # its back: a pale plate with four bolts
+    hull(c, (0, 0.005, 0.0245), (0.0305, 0.0435, 0.0055), 0.0195, "plate", 0.005)
+    for x in (-1, 1):
+        for y in (-0.026, 0.036):
+            c.ball((x * 0.0205, y, 0.0295), (0.0046, 0.0046, 0.0032), "gilt", "hard")
     # what the shoulder holds
-    c.limb((0, 0.0, 0.01), (0, -0.05, 0.12), 0.03, 0.034, "grip", "hard")
+    c.limb((0, 0.0, 0.02), (0, -0.05, 0.12), 0.019, 0.026, "grip", "hard")
 
 
 GUNS = {
