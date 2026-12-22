@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vwxmett08etq"
-path="res://.godot/imported/flash.png-7465f80dd456a9770cdcf1f9fa0e3f99.ctex"
+uid="uid://ci6xrou7qc0h4"
+path="res://.godot/imported/case.png-760e3224487d3d36dd13e89289671fb7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/arms/flash.png"
-dest_files=["res://.godot/imported/flash.png-7465f80dd456a9770cdcf1f9fa0e3f99.ctex"]
+source_file="res://assets/arms/case.png"
+dest_files=["res://.godot/imported/case.png-760e3224487d3d36dd13e89289671fb7.ctex"]
 
 [params]
 
@@ -31,10 +31,10 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=false
+process/fix_alpha_border=true
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

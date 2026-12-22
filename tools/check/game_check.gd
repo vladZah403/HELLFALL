@@ -1221,23 +1221,47 @@ func _check_hands() -> void:
 	small.fire()
 	small.tick(small.case_at + 0.001)
 	check(small.frame() == 2, "its case flies out when the slide is back")
-	g.hud.tick(0.01)
-	g.hud._cases.clear()
-	g.battle.arsenal.current.fire()
-	g.hud.tick(0.016)
-	check(g.hud._cases.size() == 1, "a shot throws out one case")
-	var from: Vector2 = g.hud._cases[0][0]
+	var held: Weapon = g.battle.arsenal.current
+	g.arms._fly(0.01, held)
+	g.arms._flying.clear()
+	held.fire()
+	g.arms._fly(0.016, held)
+	check(g.arms._flying.size() == 1 and g.arms._flying[0][4] == held.case, "a shot throws out one case")
+	var from: Vector2 = g.arms._flying[0][0]
 	for i in 12:
-		g.battle.arsenal.current.tick(0.016)
-		g.hud.tick(0.016)
-	check(g.hud._cases.size() == 1 and g.hud._cases[0][0].x > from.x + 20.0 and g.hud._cases[0][0].y < from.y - 20.0, "it flies to the right and up")
+		held.tick(0.016)
+		g.arms._fly(0.016, held)
+	check(g.arms._flying.size() == 1 and g.arms._flying[0][0].x > from.x + 20.0 and g.arms._flying[0][0].y < from.y - 20.0, "it flies to the right and up")
 	g.battle.arsenal.hold("pistol")
-	g.hud.tick(0.016)
+	g.arms._fly(0.016, g.battle.arsenal.current)
 	g.battle.arsenal.hold("rifle")
-	g.hud._cases.clear()
-	g.hud.tick(0.016)
-	check(g.hud._cases.is_empty(), "a change of weapon throws out none")
+	g.arms._flying.clear()
+	g.arms._fly(0.016, g.battle.arsenal.current)
+	check(g.arms._flying.is_empty(), "a change of weapon throws out none")
+	_check_arms()
 	_check_pump()
+
+
+## The weapons lit by the room: a picture for every pose, its muzzle where the config wants it, off the crosshair.
+func _check_arms() -> void:
+	var own := Config.of("arms")
+	var rows := float(own["rows"])
+	for id: String in own["weapons"]:
+		var spot: Dictionary = g.arms._points[id]
+		var part: Array = spot["canvas"]
+		var wanted: Array = own["own"].get(id, own)["muzzle"]
+		var place := Vector2((float(wanted[0]) - 0.5) * rows * 16.0 / 9.0, (float(wanted[1]) - 0.5) * rows)
+		check(Vector2(spot["muzzle"][0], spot["muzzle"][1]).distance_to(place) < 0.2, "%s in the room: its muzzle is where the config wants it" % id)
+		var img: Image = load("res://assets/arms/%s.png" % id).get_image()
+		var w := Weapon.make(id)
+		check(img.get_width() >= int(part[2]) * w.frames() and img.get_width() % int(part[2]) == 0 and img.get_height() == int(part[3]), "%s in the room: a picture for every pose" % id)
+		check(own["flash"]["size"].has(id) and own["recoil"].has(id) and (w.case == "" or own["case"]["size"].has(w.case)), "%s in the room: its flash, recoil and case" % id)
+		var near := INF
+		for y in img.get_height():
+			for x in img.get_width():
+				if img.get_pixel(x, y).a > 0.5:
+					near = minf(near, Vector2(x % int(part[2]) + int(part[0]), y + int(part[1])).length())
+		check(near > 60.0, "%s in the room keeps off the crosshair, %d pixels" % [id, near])
 
 
 ## The shotgun: the hand pulls the pump back, the shell flies out then and not before.

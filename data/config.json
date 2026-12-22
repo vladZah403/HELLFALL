@@ -25,7 +25,7 @@
 },
 "arms": {
 	"rows": 540,
-	"weapons": ["shotgun"],
+	"weapons": ["shotgun", "rifle"],
 	"canvas": [-70, 40, 580, 260],
 	"focal": 2020,
 	"muzzle": [0.6322, 0.7083],
@@ -36,9 +36,9 @@
 	"rim": 0.9,
 	"shine": 2.4,
 	"fire": 13.0,
-	"flash": {"size": 264, "ahead": 20},
-	"case": {"size": 90, "frames": 10, "speed": [560, -740], "scatter": 0.18, "fall": 2360, "spin": 26, "seconds": 0.8},
-	"recoil": {"shotgun": [34, 0.08]}
+	"flash": {"size": {"shotgun": 264, "rifle": 168}, "ahead": 20},
+	"case": {"size": {"shell": 90, "case": 58}, "frames": 10, "speed": [560, -740], "scatter": 0.18, "fall": 2360, "spin": 26, "seconds": 0.8},
+	"recoil": {"shotgun": [34, 0.08], "rifle": [15, 0.08]}
 },
 "saw": {
 	"reach": 2.1,

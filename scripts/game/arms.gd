@@ -12,7 +12,7 @@ var _gun: MeshInstance3D
 var _saw: MeshInstance3D
 var _fire: MeshInstance3D
 var _shells: Array[MeshInstance3D] = []
-var _flying: Array = []  # [pixels from the crosshair, pixels a second, frame, seconds left]
+var _flying: Array = []  # [pixels from the crosshair, pixels a second, frame, seconds left, its picture]
 var _burst := 0
 var _around := Vector3.ZERO  # the light of the place
 var _turn := 0.0  # of the disc
@@ -28,19 +28,20 @@ func _init() -> void:
 	for id: String in _own["weapons"]:
 		for what: String in ["", "_n", "_m"]:
 			_ready_made.append(load(WAY % [id, what]))
+		_ready_made.append(load(WAY % ["flash_", id]))
+	for id: String in _own["case"]["size"]:
+		for what: String in ["", "_n", "_m"]:
+			_ready_made.append(load(WAY % [id, what]))
 	_gun = _sheet(126)
 	_saw = _sheet(127)
 	_dress(_saw, "cutter", (_own["own"]["cutter"]["canvas"] as Array)[2])
 	for id: String in ["power", "shine"]:  # its disc is flat and large
 		_saw.material_override.set_shader_parameter(id, Config.of("saw")[id])
-	for i in 3:
-		var s := _sheet(124)
-		_dress(s, "shell", _own["case"]["size"])
-		_shells.append(s)
+	for i in 9:  # the rifle has eight in the air
+		_shells.append(_sheet(124))
 	_fire = _sheet(125)
 	var burning := ShaderMaterial.new()
 	burning.shader = preload("res://shaders/burst.gdshader")
-	burning.set_shader_parameter("tex", load(WAY % ["flash", ""]))
 	burning.render_priority = 125
 	_fire.material_override = burning
 
@@ -131,7 +132,8 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 	var heat := (1.0 if f == 1 else maxf(0.0, 1.0 - w.since() / 0.1) * 0.35) * float(_own["fire"])
 	_gun.material_override.set_shader_parameter("fire", Vector3(glare.r, glare.g, glare.b) * heat)
 	if f == 1:
-		var n := float(_own["flash"]["size"])
+		var n := float(_own["flash"]["size"][w.id])
+		_fire.material_override.set_shader_parameter("tex", load(WAY % ["flash_", w.id]))
 		var at := Vector2(spot["flash"][0], spot["flash"][1]) - way * float(_own["flash"]["ahead"]) + shift
 		var fire := at * tan(deg_to_rad(Battle.FOV) / 2.0) / (float(_own["rows"]) / 2.0) * 0.85
 		_gun.material_override.set_shader_parameter("fire_at", Vector3(fire.x - 0.04, -fire.y + 0.06, -0.68))
@@ -140,7 +142,8 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 		_put(_fire, at - Vector2(n, n) / 2.0, Vector2(n, n), zoom)
 	for i in mini(_flying.size(), _shells.size()):
 		var c: Array = _flying[i]
-		var n := float(_own["case"]["size"])
+		var n := float(_own["case"]["size"][c[4]])
+		_dress(_shells[i], c[4], n)
 		_shells[i].material_override.set_shader_parameter("frame", float(posmod(int(c[2]), int(_own["case"]["frames"]))))
 		_put(_shells[i], c[0] - Vector2(n, n) / 2.0, Vector2(n, n))
 
@@ -161,7 +164,7 @@ func _fly(dt: float, w: Weapon) -> void:
 		var loose := float(own["scatter"])
 		var from: Array = _points[w.id]["window"]
 		_flying.append([Vector2(from[0], from[1]), Vector2(own["speed"][0], own["speed"][1]) * Vector2(randf_range(1.0 - loose, 1.0 + loose),
-				randf_range(1.0 - loose, 1.0 + loose)), randf() * 10.0, float(own["seconds"])])
+				randf_range(1.0 - loose, 1.0 + loose)), randf() * 10.0, float(own["seconds"]), w.case])
 
 
 ## The cutter comes in from the right, goes through from right to left while it shakes, and is gone.

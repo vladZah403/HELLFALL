@@ -26,18 +26,18 @@ OUT = ROOT / "assets/arms"
 CONF = json.loads((ROOT / "data/config.json").read_text(encoding="utf-8"))["arms"]
 ROWS = CONF["rows"]
 SCALE = 3
-WEAPONS = ["shotgun", "cutter"]
+WEAPONS = ["shotgun", "rifle", "cutter"]
 
 # colour, how rough, metal, its surface (see BUMP) and how deep
 STUFF = {
     "blued": ("1b1f25", 0.27, 1, "steel", 0.16), "steel": ("5b6167", 0.27, 1, "steel", 0.6), "dark": ("16181b", 0.42, 1, "steel", 0.6), "shine": ("7b8288", 0.2, 1, "steel", 0.3),
-    "gun": ("20242a", 0.3, 1, "steel", 0.25), "black": ("060607", 0.8, 0, "", 0), "rubber": ("0d0d0e", 0.85, 0, "grain", 0.5),
+    "gun": ("20242a", 0.3, 1, "steel", 0.25), "black": ("060607", 0.8, 0, "", 0), "coat": ("101317", 0.22, 1, "steel", 0.16), "stripe": ("5c0d08", 0.6, 0, "grain", 0.3), "hole": ("020203", 1.0, 0, "", 0), "rubber": ("0d0d0e", 0.85, 0, "grain", 0.5),
     "wood": ("3a1c0e", 0.72, 0, "wood", 0.8), "groove": ("120804", 0.9, 0, "", 0), "shell": ("6a100c", 0.55, 0, "grain", 0.3), "brass": ("8a6326", 0.3, 1, "steel", 0.4),
     "skin": ("17181b", 0.7, 0, "glove", 0.9), "nail": ("17181b", 0.7, 0, "glove", 0.9), "cuff": ("111214", 0.8, 0, "weave", 0.7), "cloth": ("1a1f18", 0.92, 0, "folds", 1.0), "seam": ("08090a", 0.9, 0, "", 0),
     "scarlet": ("8c140c", 0.45, 0, "grain", 0.4), "hot": ("ff8a2a", 0.5, 0, "", 0), "tooth": ("a9b0b4", 0.18, 1, "", 0),
 }
 GLOWS = ("hot",)
-SLEEVE = {"shotgun": (-0.93, -0.12, 0.35)}  # the way the forearm goes, where it differs: so near the eye its folds are to be seen
+SLEEVE = {"shotgun": (-0.93, -0.12, 0.35), "rifle": (-0.93, -0.12, 0.35)}  # the way the forearm goes, where it differs: so near the eye its folds are to be seen
 guns.BAYER = np.zeros_like(guns.BAYER)  # the flash has no pattern of dots either
 
 
@@ -99,6 +99,61 @@ def cutter(c, phase):
     c.box((0, -0.0755, -0.0145), (0.0148, 0.05, 0.022), "rubber", edge=0.006, rot=turn("x", -15))
 
 
+def rifle(c, slide):
+    """A short automatic: a heavy dark shroud with deep holes round the barrel, a drum on its left, a back that
+    runs out smooth like a drop. One red stripe, nothing else on it has a colour."""
+    b = 0.016  # the height of the barrel
+    # the brake: a thick ring, slots, the bore
+    c.tube((0, b, -0.468), (0, b, -0.428), 0.0165, "coat")
+    c.tube((0, b, -0.4708), (0, b, -0.4655), 0.0178, "steel", inner=0.0098)
+    c.tube((0, b, -0.4712), (0, b, -0.4652), 0.0098, "hole", "paint")
+    for i in range(2):
+        c.box((-0.0135, b + 0.004, -0.4545 + i * 0.0135), (0.009, 0.0105, 0.0036), "hole", "paint", edge=0.001)
+    c.tube((0, b, -0.43), (0, b, -0.38), 0.0105, "steel")
+    # the shroud: rings at its ends, three rows of holes, each with a worn lip
+    c.tube((0, b, -0.402), (0, b, -0.232), 0.0212, "coat")
+    c.tube((0, b, -0.4055), (0, b, -0.3945), 0.0232, "steel")
+    c.tube((0, b, -0.249), (0, b, -0.236), 0.0236, "steel")
+    for i in range(5):
+        z = -0.3795 + i * 0.0275
+        for row, a in enumerate((178, 128, 78)):
+            at = z + (0.01375 if row == 1 else 0)
+            if at > -0.26:
+                continue
+            x, y = np.cos(np.radians(a)), np.sin(np.radians(a))
+            c.limb((x * 0.0208, b + y * 0.0208, at - 0.004), (x * 0.0208, b + y * 0.0208, at + 0.004), 0.0079, 0.0079, "steel", "paint")
+            c.limb((x * 0.0212, b + y * 0.0212, at - 0.004), (x * 0.0212, b + y * 0.0212, at + 0.004), 0.0064, 0.0064, "hole", "paint")
+    c.box((0, b + 0.0265, -0.4), (0.0034, 0.0085, 0.0062), "dark", edge=0.0014)  # the front sight
+    # the fore-end the hand holds
+    c.box((0, -0.0135, -0.2952), (0.0152, 0.0145, 0.05), "rubber", edge=0.006)
+    # the receiver: one smooth body, higher in the middle, thinner to the back
+    line = [((0, 0.013, -0.228), 0.0235), ((0, 0.0155, -0.15), 0.0258), ((0, 0.0145, -0.06), 0.0262), ((0, 0.008, 0.02), 0.0235), ((0, -0.002, 0.1), 0.0175)]
+    for (p, r), (q, s) in zip(line, line[1:]):
+        c.limb(p, q, r, s, "coat", "hard")
+    c.box((0, 0.006, -0.13), (0.0225, 0.021, 0.098), "coat", edge=0.009)
+    # the stripe on its left shoulder, over the drum where it is seen; the bolt runs under it
+    up = np.array((np.cos(np.radians(128)), np.sin(np.radians(128)), 0))
+    for (p, r), (q, t) in zip(line[:3], line[1:4]):
+        c.limb(np.array(p) + up * r, np.array(q) + up * t, 0.0034, 0.0034, "stripe", "paint")
+    c.box((-0.0245, 0.0045, -0.11), (0.0016, 0.0042, 0.048), "hole", "paint", edge=0.001)
+    c.box((-0.027, 0.0045, -0.142 + slide), (0.0065, 0.0044, 0.0078), "steel", edge=0.0018)
+    # a low rib along its back, the rear sight grows out of it
+    c.box((0, 0.0405, -0.12), (0.0072, 0.0042, 0.1), "dark", edge=0.0024)
+    c.limb((0, 0.043, -0.108), (0, 0.0405, -0.03), 0.0098, 0.0055, "coat", "hard")
+    c.box((0.0165, 0.0345, -0.15), (0.0085, 0.0045, 0.022), "black", "paint", edge=0.001)  # where the cases fly out
+    # the drum behind the hand: dark, ribbed
+    d = np.array((-0.0435, 0.008, -0.2015))
+    c.box(d + (0.019, 0.002, 0), (0.0125, 0.0135, 0.0165), "dark", edge=0.003)
+    c.tube(d + (0, 0, -0.021), d + (0, 0, 0.0185), 0.0256, "dark")
+    for z in (-0.025, -0.0065, 0.012):
+        c.tube(d + (0, 0, z), d + (0, 0, z + 0.0075), 0.0274, "coat")
+    c.tube(d + (0, 0, 0.018), d + (0, 0, 0.0225), 0.0166, "steel", inner=0.0105)
+    c.ball(d + (0, 0, 0.0195), 0.0055, "steel", "hard")
+    # what the edge of the screen hides
+    c.box((0, -0.057, -0.042), (0.0132, 0.045, 0.0235), "rubber", edge=0.004, rot=turn("x", -15))
+
+
+guns.GUNS["rifle"] = {**guns.GUNS["rifle"], "build": rifle, "window": (0.018, 0.037, -0.15)}
 guns.GUNS["cutter"] = {
     "build": cutter, "hands": [(guns.right_hand, 0, {}, (0.2, -0.62, 0.75), 0)], "muzzle": (-0.012, 0.03, -0.463), "barrel": 0.3,
     "window": (0, 0, 0), "butt": (0, 0, 0), "frames": [(0, 0, 0), (0, 0, 0.34), (0, 0, 0.67)],
@@ -211,6 +266,7 @@ def look(c, view, pose, arm, scale, rows, cols, out):
     close = np.clip(c.field(p + n * 0.006, 0.0022)[0] / 0.006, 0, 1)
     room = np.clip(c.field(p + n * 0.03, 0.0022)[0] / 0.03, 0, 1)
     open_ = (0.35 + 0.65 * close) * (0.35 + 0.65 * room)
+    open_ = np.where(m == c.names.index("hole"), 0.04, open_)  # no lamp shines into it
     cloth = np.isin(m, [c.names.index(x) for x in ("cloth", "cuff", "seam")])
     q = np.where(cloth[:, None], p, pose.rest(p))  # its pattern goes with it
     colour, rough = np.zeros((len(p), 3)), np.zeros(len(p))
@@ -316,14 +372,21 @@ class Far:
 
 
 def case(name, k):
-    """The shell that is thrown out, once round."""
-    size, n = CONF["case"]["size"], CONF["case"]["frames"]
+    """What is thrown out, once round: the shell of the shotgun, the case of the rifle."""
+    size, n = CONF["case"]["size"][name], CONF["case"]["frames"]
     c = Clay({k: "000000" for k in list(guns.PAINT) + [k for k in STUFF if k not in guns.PAINT]})
     s = 0.05
-    c.tube((-0.28 * s, 0, 0), (0.52 * s, 0, 0), 0.17 * s, "shell")
-    c.tube((-0.5 * s, 0, 0), (-0.25 * s, 0, 0), 0.18 * s, "brass")
-    c.tube((-0.5 * s, 0, 0), (-0.45 * s, 0, 0), 0.205 * s, "brass")
-    c.tube((0.515 * s, 0, 0), (0.525 * s, 0, 0), 0.125 * s, "black")
+    if name == "case":
+        c.tube((-0.5 * s, 0, 0), (0.28 * s, 0, 0), 0.165 * s, "brass")
+        c.limb((0.26 * s, 0, 0), (0.36 * s, 0, 0), 0.15 * s, 0.115 * s, "brass", "hard")
+        c.tube((0.34 * s, 0, 0), (0.52 * s, 0, 0), 0.118 * s, "brass")
+        c.tube((-0.5 * s, 0, 0), (-0.45 * s, 0, 0), 0.185 * s, "brass")
+        c.tube((0.515 * s, 0, 0), (0.525 * s, 0, 0), 0.085 * s, "black")
+    else:
+        c.tube((-0.28 * s, 0, 0), (0.52 * s, 0, 0), 0.17 * s, "shell")
+        c.tube((-0.5 * s, 0, 0), (-0.25 * s, 0, 0), 0.18 * s, "brass")
+        c.tube((-0.5 * s, 0, 0), (-0.45 * s, 0, 0), 0.205 * s, "brass")
+        c.tube((0.515 * s, 0, 0), (0.525 * s, 0, 0), 0.125 * s, "black")
     view = Far(size, turn("z", 360 / n * k + 20) @ turn("y", 38), 0.8 / s)
     return c, view, guns.Pose(0, 0, (0, 0, 0)), (np.array((0, 0, 1.0)), np.zeros(3))
 
@@ -367,12 +430,13 @@ def main(names):
         return big.convert("RGB").resize((1920, 1080), 0).save(names[2])
     OUT.mkdir(exist_ok=True)
     if names == ["fire"]:
-        size = CONF["flash"]["size"]
-        guns.sheet([guns.burst(size, size * 0.42, seed) for seed in (4, 11, 21, 30)]).save(OUT / "flash.png")
+        for name, size in CONF["flash"]["size"].items():
+            guns.sheet([guns.burst(size, size * 0.42, seed) for seed in (4, 11, 21, 30)]).save(OUT / f"flash_{name}.png")
         n = CONF["case"]["frames"]
-        done = pictures([("shell", k) for k in range(n)], SCALE)
-        for part, end in enumerate(("", "_n", "_m")):
-            sheet([done["shell", k][part] for k in range(n)]).save(OUT / f"shell{end}.png")
+        done = pictures([(name, k) for name in CONF["case"]["size"] for k in range(n)], SCALE)
+        for name in CONF["case"]["size"]:
+            for part, end in enumerate(("", "_n", "_m")):
+                sheet([done[name, k][part] for k in range(n)]).save(OUT / f"{name}{end}.png")
         return None
     names = names or WEAPONS
     jobs = [(n, i) for n in names for i in range(len(guns.GUNS[n]["frames"]))]
