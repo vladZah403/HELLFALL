@@ -16,7 +16,7 @@ from PIL import Image
 MODEL = Path(__file__).resolve().parent / "models/first_person_arms.glb"
 KIND = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
-SIZE = 0.8  # of the hands: the model has a middle finger of 107 mm, a man has one of about 85
+SIZE = 0.727  # of the hands: the model has a middle finger of 107 mm, a man has one of about 85
 FINGERS = ("point", "middle", "ring", "pink")
 
 
