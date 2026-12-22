@@ -10,7 +10,12 @@ extends RefCounted
 ##   recoil (for each weapon: pixels back along the barrel, seconds to return), the flash, the cartridge
 ##   case (pixels a second, right and up); change: seconds to lower a weapon, as long to raise the next.
 ##   How long the flash burns is the first of the weapon's `times` in data/weapons.json.
-## fight: what is hit is pale for so many seconds, so far on the way to white.
+## fight: what is hit is pale for so many seconds, so far on the way to white. `attackers`: so many monsters at a time
+##   press the player, for each skill; `between` two blows at least so many seconds; who waits goes round the player at
+##   `circle` of its speed, who has struck gets back at `back_off` of it. Before a blow a monster draws back by so many
+##   metres, rises by a share of its height and its fire burns up by `heat`; then it comes forward by `thrust`. A hit
+##   makes it `sway` by so many metres for a point of damage, `sway_most` at most, and pushes it back by `shove` metres
+##   a second for a point, both divided by its `mass` in data/enemies.json.
 ## look: `rows` of the room's picture, `shapes` built round the level, `extras` in the air; `exposure`; `fog` for each
 ##   metre and how much of the lamps' light hangs in it; `bloom`; `contrast`, `colour` and `vignette` of the finished
 ##   picture; how strong the shine round a lamp (`halo`), a cone of light (`beam`) and `smoke` are; the size of the

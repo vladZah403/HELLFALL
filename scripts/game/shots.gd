@@ -4,6 +4,7 @@ extends RefCounted
 ## godot --path . -- --shots=DIR [--level=1..4 or --arena] [--touch] [--gun=rifle] [--size=1920x1080]
 ## --gun: only this weapon, at rest and in every moment of a shot; --size: larger than the desktop lets a window be;
 ## --view=hall,gallery: only these places, with the milliseconds that a picture takes; with --fight in a fight,
+## with --blow=hunter [--far=3] a blow in four pictures and a hit,
 ## with --line=hunter,warden:5 [--far=6] these monsters stand there side by side, `:5` in that picture of theirs.
 
 const VIEWS := {
@@ -58,7 +59,9 @@ func take(game: Variant, to: String) -> void:
 				_calm()
 				await _shot(name)
 				var line := _option("--line=", "")
-				if line != "":
+				if _option("--blow=", "") != "":
+					await _blow(name, _option("--blow=", ""), float(_option("--far=", "3")))
+				elif line != "":
 					await _line(name, line.split(","), float(_option("--far=", "6")))
 				elif OS.get_cmdline_user_args().has("--fight"):
 					await _fight(name)
@@ -118,6 +121,30 @@ func _line(name: String, ids: PackedStringArray, far: float) -> void:
 		e.show_frame(l[2])
 	g.battle.view._process(0.0)
 	await _shot(name + "_line")
+
+
+## A monster draws itself up and strikes; then a shot meets it.
+func _blow(name: String, id: String, far: float) -> void:
+	_clear()
+	var b: Battle = g.battle
+	var at := b.player.pos + Vector3(b.player.forward().x, 0, b.player.forward().y) * far
+	var e := Enemy.make(id, at, rad_to_deg(b.player.angle) + 180.0, b)
+	b.enemies.append(e)
+	g._world.add_child(e)
+	e.speed = 0.0
+	for part: Array in [["1_rest", Enemy.CHASE, 0.0], ["2_half", Enemy.WIND, 0.5], ["3_wound", Enemy.WIND, 0.97], ["4_blow", Enemy.STRIKE, 0.0]]:
+		e.position = at
+		e.state = part[1]
+		e._t = e._part("wind") * float(part[2])
+		e._show()
+		b._light_up()
+		b.view._process(0.0)
+		await _shot("%s_%s_%s" % [name, id, part[0]])
+	e.state = Enemy.CHASE
+	e.rock(Vector3(b.player.forward().x, 0, b.player.forward().y), 40.0)
+	e.flash_white()
+	e._show()
+	await _shot("%s_%s_5_hit" % [name, id])
 
 
 ## The same place in the middle of a fight.

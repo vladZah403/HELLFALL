@@ -50,8 +50,11 @@ func show_frame(i: int) -> void:
 ## The light that is everywhere around it, and the layer of the lamps that reach it.
 func lit(faint: Color, layer := 1) -> void:
 	mat.set_shader_parameter("faint", Vector3(faint.r, faint.g, faint.b))
-	if layers != layer:
+	if layers != layer:  # out of sight for the change: else the engine keeps it tied to the lamps of its last room
+		var seen := visible
+		visible = false
 		layers = layer
+		visible = seen
 
 
 func glowing(k: float) -> Billboard:

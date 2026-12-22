@@ -350,13 +350,18 @@ func _boss_shown() -> bool:
 	return battle.boss != null and battle.boss.awake()
 
 
+## The part of its health that is left: the bar never leaves its frame.
+static func boss_share(b: Boss) -> float:
+	return clampf(b.hp / b.full, 0.0, 1.0)
+
+
 func _draw_boss() -> void:
 	var w := 200.0 * k
 	var at := Vector2(size.x / 2 - w / 2, 18 * k)
 	_text("СТРАЖ ЯДРА", Vector2(size.x / 2, 6 * k), 1, Color("ffd27a"), 0)
 	draw_rect(Rect2(at - Vector2(k, k), Vector2(w + 2 * k, 8 * k)), EDGE)
 	draw_rect(Rect2(at, Vector2(w, 6 * k)), DARK)
-	var left := battle.boss.hp / battle.boss.full
+	var left := boss_share(battle.boss)
 	draw_rect(Rect2(at, Vector2(roundf(w * left / k) * k, 6 * k)), Color("d8341c"))
 	draw_rect(Rect2(at, Vector2(roundf(w * left / k) * k, 2 * k)), Color("ff7a4a"))
 	for s in Boss.STAGES:

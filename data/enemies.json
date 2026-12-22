@@ -1,14 +1,14 @@
 {
-"crawler": {"hp": 30, "speed": 5.6, "radius": 0.4, "height": 0.8, "reach": 1.35, "damage": 7, "wind": 0.28, "strike": 0.3, "rest": 0.5, "lunge": 7.0, "sight": 18, "pain": 1.0, "weave": 0.5, "pitch": 1.5, "drop": "", "voice": "hiss"},
-"shooter": {"head": true, "hp": 55, "speed": 3.3, "radius": 0.36, "height": 1.8, "reach": 20, "damage": 12, "bolt": 12.0, "keep": 5.5, "wind": 0.5, "strike": 0.3, "rest": 1.3, "sight": 26, "pain": 0.8, "weave": 0.0, "pitch": 1.1, "drop": "bullets", "voice": "static"},
-"hunter":  {"head": true, "hp": 75, "speed": 6.3, "radius": 0.38, "height": 1.75, "reach": 1.9, "damage": 14, "wind": 0.34, "strike": 0.26, "rest": 0.45, "lunge": 5.0, "sight": 24, "pain": 0.55, "weave": 0.9, "pitch": 1.2, "drop": "medkit_small", "voice": "shriek"},
-"brute":   {"head": true, "hp": 190, "speed": 2.7, "radius": 0.55, "height": 2.2, "reach": 2.3, "damage": 28, "wind": 0.6, "strike": 0.4, "rest": 0.7, "lunge": 4.0, "sight": 26, "pain": 0.15, "weave": 0.0, "pitch": 0.75, "drop": "shells", "voice": "roar"},
-"moth":    {"hp": 40, "speed": 5.2, "radius": 0.36, "height": 0.95, "reach": 8.5, "damage": 11, "dive": 12.5, "wind": 0.5, "strike": 0.75, "rest": 1.3, "sight": 26, "pain": 0.9, "weave": 0.3, "drop": "cells", "voice": "flutter"},
-"burster": {"hp": 45, "speed": 4.6, "radius": 0.44, "height": 1.45, "reach": 1.7, "damage": 0, "power": 80, "blast_reach": 3.8, "wind": 0.6, "strike": 0.1, "rest": 0.4, "sight": 26, "pain": 0.35, "weave": 0.3, "drop": "", "voice": "gurgle"},
-"warden":  {"hp": 1400, "speed": 3.6, "radius": 0.85, "height": 3.3, "reach": 3.2, "damage": 30, "wind": 0.6, "strike": 0.45, "rest": 1.2, "sight": 60, "pain": 0.0, "tough": 999, "weave": 0.0, "fall": 0.28, "columns": 14, "pixels": 32, "blast": 0.8, "drop": "", "voice": "warden",
+"crawler": {"hp": 30, "speed": 5.6, "radius": 0.4, "height": 0.8, "reach": 1.35, "damage": 7, "wind": 0.4, "strike": 0.3, "rest": 0.6, "ring": 3.3, "mass": 0.7, "lunge": 7.0, "sight": 18, "pain": 1.0, "weave": 0.5, "pitch": 1.5, "drop": "", "voice": "hiss"},
+"shooter": {"head": true, "hp": 55, "speed": 3.3, "radius": 0.36, "height": 1.8, "reach": 20, "damage": 12, "bolt": 12.0, "keep": 5.5, "wind": 0.6, "strike": 0.3, "rest": 1.2, "mass": 1.0, "glare": [0.1, 0.55, 0.7], "sight": 26, "pain": 0.8, "weave": 0.0, "pitch": 1.1, "drop": "bullets", "voice": "static"},
+"hunter":  {"head": true, "hp": 75, "speed": 6.3, "radius": 0.38, "height": 1.75, "reach": 1.9, "damage": 14, "wind": 0.45, "strike": 0.26, "rest": 0.6, "ring": 4.2, "mass": 1.0, "lunge": 6.0, "sight": 24, "pain": 0.55, "weave": 0.9, "pitch": 1.2, "drop": "medkit_small", "voice": "shriek"},
+"brute":   {"head": true, "hp": 190, "speed": 2.7, "radius": 0.55, "height": 2.2, "reach": 2.3, "damage": 28, "wind": 0.7, "strike": 0.4, "rest": 0.7, "ring": 3.4, "mass": 3.0, "skin": "clang", "glare": [0.8, 0.32, 0.08], "lunge": 5.0, "sight": 26, "pain": 0.15, "weave": 0.0, "pitch": 0.75, "drop": "shells", "voice": "roar"},
+"moth":    {"hp": 40, "speed": 5.2, "radius": 0.36, "height": 0.95, "reach": 8.5, "damage": 11, "dive": 12.5, "mass": 0.6, "wind": 0.5, "strike": 0.75, "rest": 1.3, "sight": 26, "pain": 0.9, "weave": 0.3, "drop": "cells", "voice": "flutter"},
+"burster": {"hp": 45, "speed": 4.6, "radius": 0.44, "height": 1.45, "reach": 1.7, "damage": 0, "power": 80, "blast_reach": 3.8, "mass": 1.2, "glare": [0.5, 0.6, 0.1], "wind": 0.6, "strike": 0.1, "rest": 0.4, "sight": 26, "pain": 0.35, "weave": 0.3, "drop": "", "voice": "gurgle"},
+"warden":  {"hp": 1400, "speed": 3.6, "radius": 0.85, "height": 3.3, "reach": 3.2, "damage": 30, "wind": 0.6, "strike": 0.45, "rest": 1.2, "sight": 60, "pain": 0.0, "mass": 14.0, "skin": "clang", "tough": 999, "weave": 0.0, "fall": 0.28, "columns": 14, "pixels": 32, "blast": 0.8, "drop": "", "voice": "warden",
 	"attacks": {
 		"claws": {"wind": 0.5, "reach": 3.5, "damage": 15},
-		"fan":   {"wind": 0.65, "damage": 7, "speed": 11.5, "count": 5, "gap": 0.17},
+		"fan":   {"wind": 0.65, "damage": 7, "speed": 11.5, "count": 5, "gap": 0.21, "wide": 0.62},
 		"stamp": {"wind": 0.95, "strike": 0.6, "damage": 12, "speed": 10.0}
 	}}
 }

@@ -158,4 +158,9 @@ q = t(0.36)  # the pump of the shotgun: back, forward
 back, forth = np.exp(-np.abs(q - 0.06) * 75), np.exp(-np.abs(q - 0.24) * 95)
 save("pump", low(noise(0.36), 1500 + 2600 * forth) * (back + 1.25 * forth) * 2.2
      + 0.3 * (np.sin(2 * np.pi * 1180 * q) + 0.6 * np.sin(2 * np.pi * 2630 * q)) * (back ** 3 + forth ** 3), 0.5)
+q = t(0.13)  # a shot meets flesh, or armour
+save("thud", low(noise(0.13), 380 + 2600 * np.exp(-q * 90)) * np.exp(-q * 42) * 2.4 + sweep(0.13, 190, 62, 7) * np.exp(-q * 34) * 1.2, 0.6)
+q = t(0.2)
+save("clang", (np.sin(2 * np.pi * 1730 * q) + 0.7 * np.sin(2 * np.pi * 2590 * q + 0.6) + 0.4 * np.sin(2 * np.pi * 4170 * q)) * np.exp(-q * 38) * 0.6
+     + low(noise(0.2), 900 + 3000 * np.exp(-q * 90)) * np.exp(-q * 50) * 1.8 + sweep(0.2, 240, 90, 7) * np.exp(-q * 40) * 0.8, 0.5)
 print(sorted(p.name for p in OUT.glob("*.wav")))

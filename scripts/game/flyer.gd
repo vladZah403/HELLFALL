@@ -25,11 +25,10 @@ func tick(dt: float) -> void:
 
 func _chase(to: Vector2, far: float, dt: float) -> void:
 	_look -= dt
-	if _rest <= 0.0 and _look <= 0.0 and far < float(def["reach"]):
+	if _rest <= 0.0 and _look <= 0.0 and far < float(def["reach"]) and _may_strike():
 		_look = 0.1
 		if _sees():
-			_set_state(WIND)
-			_battle.voice(self, "attack")
+			_wind_up()
 			return
 	_walk_to(to, far, dt)
 
@@ -111,7 +110,7 @@ func _rest_on_floor(dt: float) -> void:
 				high = minf(high, level.ceil_h[next])
 			aim = low + 1.2
 	aim = maxf(minf(aim + sin(_beat * 0.35) * 0.14, high - height - 0.12), low + 0.2)
-	position.y = move_toward(position.y, aim, dt * 4.0) if _placed else aim
+	position.y = maxf(move_toward(position.y, aim, dt * 4.0) if _placed else aim, level.floor_h[c] + 0.02)  # a step came up under it
 	_placed = true
 
 

@@ -42,6 +42,7 @@ var skill := 1
 var boss: Boss = null
 var waves: Waves = null  # only in the arena
 var slow_for := 0.0  # the moment the warden falls
+var breath := 0.0  # until the next monster may begin a blow
 var reached := {}  # the run as it was at the checkpoint of this level
 
 var _world: Node
@@ -57,6 +58,9 @@ var _marks: Array = []  # checkpoints not reached yet: [where, angle]
 var _look := Config.of("look")
 var _muzzles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))
 var _wisp := 0.0  # seconds until the next bit of smoke out of the barrel
+var _fight := Config.of("fight")
+var _turns_in := 0.0  # until it is settled again whose turn it is
+var _thud := false  # this shot has been heard to hit
 var _torn: Array = []  # cables that throw sparks: [where, seconds until the next]
 
 
@@ -247,6 +251,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_after_shot(arsenal.current)
 	if arsenal.lands(dt) and player.alive:
 		_bash()
+	_give_turns(dt)
 	for e in enemies:
 		e.tick(dt)
 	_tick_bolts(dt)
@@ -301,6 +306,11 @@ func _light_up() -> void:
 		view.steady.append([s.position, 3.4, Color(0.7, 0.34, 0.1) if b[6] == "fireball" else Color(0.12, 0.6, 0.7), 1.0, 1.0])
 	for c: Array in _charges:
 		view.steady.append([(c[0] as Node3D).position, 2.4, Color(0.6, 0.35, 0.1), 1.0, 1.0])
+	for e in enemies:  # a blow shows in the light before it falls
+		if e.state == Enemy.WIND and e.def.has("glare"):
+			var c: Array = e.def["glare"]
+			var k := e.wound()
+			view.steady.append([e.chest(), 1.5 + 2.5 * k, Color(c[0], c[1], c[2]) * (0.3 + k), 1.0, 1.0])
 	view.steady.sort_custom(func(a: Array, b: Array) -> bool: return far(a[0]) < far(b[0]))
 
 
@@ -473,6 +483,7 @@ func _after_shot(w: Weapon) -> void:
 
 func _shoot(w: Weapon) -> void:
 	arsenal.spend()
+	_thud = false
 	sounds.play(w.id)
 	view.muzzle_flash(w.light, w.glare)
 	player.jolt(w.jolt)
@@ -526,8 +537,13 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 		var head: bool = free_aim and t is Enemy and (t as Enemy).def.get("head", false) and at.y > t.position.y + t.height * 0.8
 		if t is Enemy and not (t as Enemy).alive():
 			continue
-		t.hit(w.roll_damage() * (HEAD if head else 1.0))
+		var hurt := w.roll_damage() * (HEAD if head else 1.0)
+		t.hit(hurt)
 		if t is Enemy:
+			(t as Enemy).rock(dir, hurt)
+			if not _thud:
+				_thud = true
+				noise((t as Enemy).def.get("skin", "thud"), at, 0.5, randf_range(0.88, 1.14))
 			_effect("blood", at, 0.95, 0.05, 0.0)
 			if w.pellets == 1 or randf() < 0.4:
 				_bleed(at, dir, 1)
@@ -636,6 +652,26 @@ func _tick_charges(dt: float) -> void:
 
 # ---------- monsters ----------
 
+## Only a few press the player at a time; the others keep round them until it is their turn.
+func _give_turns(dt: float) -> void:
+	breath -= dt
+	_turns_in -= dt
+	if _turns_in > 0.0:
+		return
+	_turns_in = 0.12
+	var most := int(_fight["attackers"][skill]) - (1 if boss and boss.awake() else 0)
+	var all := []
+	for e in enemies:
+		if e.awake() and not e.foe and e != boss:
+			all.append([e.longing(), e])
+		else:
+			e.presses = false
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in all.size():
+		(all[i][1] as Enemy).presses = i < most
+
+
+
 func voice(e: Enemy, what: String) -> void:
 	noise("%s_%s" % [e.def["voice"], what], e.position, 0.7)
 
@@ -717,6 +753,7 @@ func _tick_bolts(dt: float) -> void:
 			elif (t as Enemy).id != (b[5] as Enemy).id:  # its own kind does not mind
 				(t as Enemy).provoke(b[5])
 				t.hit(float(b[3]) * 1.5)
+				(t as Enemy).rock(dir, float(b[3]))
 		if gone and not wall.is_empty() and level.is_sky(wall):
 			_bolts.erase(b)
 			s.queue_free()

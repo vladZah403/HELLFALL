@@ -32,7 +32,7 @@ func _initialize() -> void:
 	var parts := [
 		[_canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _touch, _switches, _campaign, _launcher, _aim, _map],
-		[_monsters, _quarrels, _skills],
+		[_monsters, _turns, _quarrels, _skills],
 		[_ambush, _moths, _boss, _bursters, _plateau, _arena, _records],
 	]
 	for i in parts.size():
@@ -302,6 +302,48 @@ func _trap() -> void:
 
 
 ## A bolt that hits another kind starts a quarrel; its own kind does not mind.
+func _turns() -> void:
+	var fight := Config.of("fight")
+	fresh(34.0, 20.5, 90)
+	for i in 7:
+		add("hunter" if i % 2 else "crawler", 32.5 + (i % 4) * 0.9, 26.0 + (i / 4) * 1.2, -90).wake()
+	var most := 0
+	var blows := 0
+	var gap := 0.0
+	var n := 0
+	var was := {}
+	for i in 60 * 12:
+		p.hp = 100.0
+		g.tick(DT, Vector2.ZERO, 0.0, false)
+		var now := 0
+		for e: Enemy in b.enemies:
+			if e.state in [Enemy.WIND, Enemy.STRIKE]:
+				now += 1
+				blows += 1 if e.state == Enemy.STRIKE and was.get(e) != Enemy.STRIKE else 0
+			elif not e.presses and i > 200:
+				gap += b.far(e.position)
+				n += 1
+			was[e] = e.state
+		most = maxi(most, now)
+	check(most >= 2 and most <= int(fight["attackers"][b.skill]), "seven come, %d at most strike at once" % most)
+	check(blows > 12, "and they do strike: %d times in 12 s" % blows)
+	check(n > 0 and gap / n > 2.6, "who waits for its turn stays %.1f m away" % (gap / maxi(1, n)))
+	# a hit: it is pushed away from the shot and sways, a heavy one hardly
+	var moved := {}
+	for id: String in ["hunter", "brute"]:
+		fresh(20.0, 28.0, 0)
+		var e := add(id, 25.0, 28.0, 180)
+		e.def = e.def.duplicate()
+		e.def["speed"] = 0.0
+		e.speed = 0.0
+		e.rock(Vector3.RIGHT, 60.0)
+		check(e._sway.length() > 0.01 and e._sway.length() < float(fight["sway_most"]) + 0.001, "%s sways: %.2f m" % [id, e._sway.length()])
+		run(0.5)
+		moved[id] = e.position.x - 25.0
+		check(e._sway == Vector2.ZERO, "and stands still again")
+	check(moved["hunter"] > 0.2 and moved["brute"] < moved["hunter"] * 0.5, "a shot pushes it back: %s" % [moved])
+
+
 func _quarrels() -> void:
 	fresh(19.0, 28.0, 0)
 	var s := add("shooter", 31.0, 28.0, 180)
@@ -588,6 +630,7 @@ func _boss() -> void:
 	w.hit(w.hp - w.full * 0.6)
 	run(1.2)
 	check(w.stage == 1 and doors.call("boss_1") and not doors.call("boss_2"), "at two thirds the first walls open")
+	check(is_equal_approx(Hud.boss_share(w), w.hp / w.full), "its bar shows what is left: %.2f" % Hud.boss_share(w))
 	p.hp = 100.0
 	w.hit(w.hp - w.full * 0.3)
 	run(1.2)

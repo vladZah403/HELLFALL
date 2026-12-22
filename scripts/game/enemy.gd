@@ -22,6 +22,7 @@ var state := SLEEP
 var angle := 0.0
 var speed := 4.0
 
+var presses := false  # its turn to attack the player, see Battle.give_turns; the others keep round them
 var waits := false  # an ambush: noise does not wake it, only the sight of the player
 var foe: Enemy = null  # another monster that hurt it; otherwise it is after the player
 
@@ -38,6 +39,9 @@ var _look := randf() * 0.2
 var _eyes := 0.0  # until it looks again whether it sees its prey
 var _seen := false
 var _turn_no := randi() % 4  # what need not be done in every step
+var _held := 0.0  # how long it has had its turn and not struck
+var _sway := Vector2.ZERO  # its picture gives way to a hit
+var _leans := false
 
 
 static func knows(which: String) -> bool:
@@ -144,6 +148,40 @@ func _prey_alive() -> bool:
 	return foe != null or _battle.player.alive
 
 
+## A shot met it: it sways and gives way, the heavier it is the less.
+func rock(way: Vector3, damage: float) -> void:
+	var force := Vector2(way.x, way.z).normalized() * damage / float(def.get("mass", 1.0))
+	_sway = (_sway + force * float(_fight["sway"])).limit_length(float(_fight["sway_most"]))
+	if _push.length() < float(_fight["shove_most"]):
+		_push += force * float(_fight["shove"]) * (1.0 if alive() else 2.0)
+
+
+## Its turn to attack comes the sooner the smaller this is.
+func longing() -> float:
+	if state == WIND or state == STRIKE:
+		return -100.0
+	return _battle.far(position) * (0.5 if def.has("bolt") else 1.0) - (1.5 if presses else 0.0) + _held \
+			+ (6.0 if _rest > 0.0 else 0.0) + (0.0 if _seen else 10.0)
+
+
+## Who fights another monster asks nobody.
+func _may_strike() -> bool:
+	return foe != null or (presses and _battle.breath <= 0.0)
+
+
+func _wind_up() -> void:
+	_set_state(WIND)
+	_held = 0.0
+	if not foe:
+		_battle.breath = float(_fight["between"])
+	_battle.voice(self, "attack")
+
+
+## 0..1 while it draws itself up for a blow.
+func wound() -> float:
+	return clampf(_t / _part("wind"), 0.0, 1.0) if state == WIND else 0.0
+
+
 ## A blow with the butt of a gun: thrown back and out of what it was doing.
 func stagger(by: Vector2) -> void:
 	throw(by)
@@ -165,6 +203,10 @@ func tick(dt: float) -> void:
 	_rest -= dt
 	_eyes -= dt
 	_turn_no += 1
+	if presses and state == CHASE:
+		_held += dt
+	if _sway != Vector2.ZERO:
+		_sway = _sway.move_toward(Vector2.ZERO, float(_fight["sway_most"]) * dt / float(_fight["sway_seconds"]))
 	if state == DEAD and _push == Vector2.ZERO and _turn_no % 4 != 0 and _lies():
 		return
 	if foe:
@@ -230,11 +272,10 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 	var up := absf(prey().y - position.y)
 	var ranged := def.has("bolt")
 	var reach := float(def["reach"])
-	if _rest <= 0.0 and far < reach and (ranged or up < 1.3) and _look <= 0.0:
+	if _rest <= 0.0 and far < reach and (ranged or up < 1.3) and _look <= 0.0 and _may_strike():
 		_look = 0.1
 		if _sees():
-			_set_state(WIND)
-			_battle.voice(self, "attack")
+			_wind_up()
 			return
 	_walk_to(to, far, dt)
 
@@ -242,11 +283,12 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 func _walk_to(to: Vector2, far: float, dt: float) -> void:
 	var up := absf(prey().y - position.y)
 	var ranged := def.has("bolt")
+	var ahead := to / maxf(far, 0.01)
+	var ring := float(def.get("ring", 0.0))
 	_side_for -= dt
 	if _side_for <= 0.0:
 		_side_for = randf_range(0.7, 2.0)
-		_side = -_side
-	var ahead := to / maxf(far, 0.01)
+		_side = -_side if presses or foe or ring <= 0.0 else _free_side(ahead)
 	var across := Vector2(-ahead.y, ahead.x) * _side
 	if ranged and far < 13.0 and _sees():
 		# keeps its distance and steps from side to side between shots
@@ -254,6 +296,13 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 		_go((across + ahead * back).normalized(), speed * 0.6, dt, false)
 		_face(to.angle(), dt)
 		return
+	if not foe and ring > 0.0 and up < 1.5:
+		if not presses and far < ring + 1.5 and _sees():
+			_circle(to, far, ring, float(_fight["circle"]), dt)
+			return
+		if presses and _rest > 0.12 and far < float(def["reach"]) + 0.7:  # it has struck: out of the way for a moment
+			_circle(to, far, ring, float(_fight["back_off"]), dt)
+			return
 	if not ranged and far < float(def["reach"]) * 0.6 and up < 1.0:
 		_face(to.angle(), dt)
 		return
@@ -280,6 +329,34 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 		if far > 4.0 and _side_for > 0.5 and _sees():
 			dir = (dir + Vector2(-dir.y, dir.x) * _side * float(def["weave"])).normalized()
 		_go(dir, speed, dt, level.floor_h[next] < position.y - STEP)
+
+
+## Goes round the player, `ring` metres away, with its eyes on them.
+func _circle(to: Vector2, far: float, ring: float, share: float, dt: float) -> void:
+	var was := position
+	var ahead := to / maxf(far, 0.01)
+	var turned := angle
+	_go((Vector2(-ahead.y, ahead.x) * _side + ahead * clampf((far - ring) * 0.8, -1.2, 1.0)).normalized(), speed * share, dt, false)
+	angle = turned
+	_face(to.angle(), dt)
+	if Vector2(position.x - was.x, position.z - was.z).length() < speed * share * dt * 0.3:  # a wall
+		_side_for -= dt * 5.0
+		if _side_for <= 0.0:
+			_side_for = randf_range(0.8, 1.6)
+			_side = -_side
+
+
+## The way round the player that leads away from the next monster.
+func _free_side(ahead: Vector2) -> float:
+	var mine := (-ahead).angle()
+	var next := 9.0
+	var p := prey()
+	for e in _battle.enemies:
+		if e != self and e.awake() and not e.foe and _battle.far(e.position) < 9.0:
+			var gap := angle_difference(mine, Vector2(e.position.x - p.x, e.position.z - p.z).angle())
+			if absf(gap) < absf(next):
+				next = gap
+	return signf(next) if next < 9.0 and next != 0.0 else -_side
 
 
 ## Walks; will not step off a ledge unless its way leads down there.
@@ -311,7 +388,9 @@ func _settle(dt: float) -> void:
 	if _push.length() <= 0.05:
 		_push = Vector2.ZERO
 	else:
-		position = _battle.level.slide(position, _push * dt, radius, height, 0.1 if alive() else STEP)
+		var to := _battle.level.slide(position, _push * dt, radius, height, 0.1 if alive() else STEP)
+		if not (alive() and _push.length() < 6.0 and _is_ledge(to)):  # shots do not push it over an edge
+			position = to
 		_push *= exp(-7.0 * dt)
 	_rest_on_floor(dt)
 
@@ -375,6 +454,34 @@ func _show() -> void:
 	show_frame(_frame())
 	var r := roundi((to.angle() - angle) / (PI / 4)) if alive() else 0
 	mat.set_shader_parameter("row", float(posmod(r, 8)))
+	_lean(to)
+
+
+## Before a blow it draws back and up and its fire burns brighter, in the blow it comes forward; a hit makes it sway.
+func _lean(to: Vector2) -> void:
+	var leans := state == WIND or state == STRIKE or _sway != Vector2.ZERO
+	if not leans and not _leans:
+		return
+	_leans = leans
+	var by := _sway
+	var tall := 1.0
+	var heat := 0.75
+	var ahead := to.normalized()
+	if state == WIND:
+		var k := wound()
+		by -= ahead * float(_fight["draw_back"]) * sin(k * PI / 2.0)
+		tall += float(_fight["rise"]) * sin(k * PI / 2.0)
+		heat += float(_fight["heat"]) * k
+		if k > 0.55:  # it trembles
+			by += Vector2(randf_range(-0.02, 0.02), randf_range(-0.02, 0.02))
+	elif state == STRIKE:
+		var k := 1.0 - clampf(_t / _part("strike"), 0.0, 1.0)
+		by += ahead * float(_fight["thrust"]) * k
+		heat += float(_fight["heat"]) * k
+	tall -= _sway.length() * 0.3
+	moved(Vector3(by.x, 0.0, by.y))
+	mat.set_shader_parameter("tall", tall)
+	glowing(heat)
 
 
 func _frame() -> int:

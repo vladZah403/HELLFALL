@@ -1,5 +1,5 @@
 """The new figures of four monsters, for a look before they are animated and take the place of the older ones:
-python tools/new_monsters.py look FILE.png [name ...] [--row=0] [--act=1]
+python tools/new_monsters.py look FILE.png [name ...] [--row=0] [--act=1] [--fine=2]
 python tools/new_monsters.py sheet DIR [name ...]   one picture of each, from 8 sides, in sheets like those of the game
 The figures have the poses of make_monsters.py.
 """
@@ -546,14 +546,12 @@ def shooter(act, k):
 
 
 NEW = {"hunter": (hunter, (64, 74)), "brute": (brute, (88, 92)), "crawler": (crawler, (52, 42)), "shooter": (shooter, (60, 68))}
-SHARP = 2  # times 32 pixels to the metre
-
-
 def draw(job):
-    name, row, act = job
+    """`fine` times 32 pixels to the metre."""
+    name, row, act, fine = job
     f, (w, h) = NEW[name]
     figure = f(act, act if act < STEPS else 0)
-    img = figure.statue(w * SHARP, h * SHARP, 32.0 * SHARP, row * 45.0, foot=2 * SHARP, feel=figure.feel)
+    img = figure.statue(w * fine, h * fine, 32.0 * fine, row * 45.0, foot=2 * fine, feel=figure.feel)
     return outline(img), rim(figure.relief, img)
 
 
@@ -579,11 +577,11 @@ def lamps(img, relief, lights=((-0.6, 0.55, 0.58, 1.0, 0.72, 0.42, 1.5), (0.75, 
 def main(args):
     option = {a.split("=")[0]: a.split("=")[1] for a in args if a.startswith("--")}
     what, where, *names = [a for a in args if not a.startswith("--")]
-    names = names or list(NEW)
+    names, fine = names or list(NEW), int(option.get("--fine", 2))
     if what == "look":
         rows = [int(r) for r in option.get("--row", "0,1,2,4").split(",")]
         acts = [int(r) for r in option.get("--act", "1").split(",")]
-        jobs = [(n, r, a) for n in names for a in acts for r in rows]
+        jobs = [(n, r, a, fine) for n in names for a in acts for r in rows]
         k = int(option.get("--zoom", 3))
         with ProcessPoolExecutor(8) as pool:
             done = list(pool.map(draw, jobs))
@@ -595,17 +593,17 @@ def main(args):
             out.alpha_composite(lamps(img, relief), (x, y + high))
         out.resize((out.width * k, out.height * k), 0).convert("RGB").save(where)
         return
-    jobs = [(n, r, int(option.get("--act", 1))) for n in names for r in range(8)]
+    jobs = [(n, r, int(option.get("--act", 1)), fine) for n in names for r in range(8)]
     with ProcessPoolExecutor(8) as pool:
         done = dict(zip(jobs, pool.map(draw, jobs)))
     for n in names:
         w, h = NEW[n][1]
-        size = (w * SHARP * COLUMNS, h * SHARP * 8)
+        size = (w * fine * COLUMNS, h * fine * 8)
         a, b = Image.new("RGBA", size), Image.new("RGB", size, (128, 128, 0))
-        for (m, r, _act), (img, relief) in done.items():
+        for (m, r, *_), (img, relief) in done.items():
             if m == n:
-                a.paste(img, (0, r * h * SHARP))
-                b.paste(relief, (0, r * h * SHARP))
+                a.paste(img, (0, r * h * fine))
+                b.paste(relief, (0, r * h * fine))
         a.save(Path(where) / f"{n}.png")
         b.save(Path(where) / f"{n}_n.png")
 
