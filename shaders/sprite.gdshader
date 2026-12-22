@@ -19,16 +19,23 @@ uniform float white = 0.0; // a hit: so far on the way to white, as the eye sees
 uniform float mirror = 0.0; // 1: the left side is seen on the right
 uniform vec3 shift = vec3(0.0); // it is seen beside its place
 uniform float tall = 1.0; // drawn up, and slimmer by as much
-uniform float body = 0.0; // it lies on the floor: under who steps over it, it sinks by so many metres
+uniform float body = 0.0; // it lies on the floor, so far around its place, and leans away from who looks down on it
 
 varying float edge; // this pixel belongs to the outline
 
 void vertex() {
 	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
 	vec4 place = MODEL_MATRIX[3] + vec4(shift, 0.0);
-	place.y -= body * (1.0 - smoothstep(0.7, 2.0, distance(INV_VIEW_MATRIX[3].xz, place.xz)));
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right / tall, 0.0), vec4(0.0, tall, 0.0, 0.0),
-			vec4(cross(right, vec3(0.0, 1.0, 0.0)), 0.0), place);
+	vec3 front = cross(right, vec3(0.0, 1.0, 0.0));
+	vec3 up = vec3(0.0, 1.0, 0.0);
+	if (body > 0.0) { // bodies are drawn as seen from 24 degrees (0.42) above; their lowest pixels are their near edge
+		vec3 to = INV_VIEW_MATRIX[3].xyz - place.xyz;
+		float far = length(to.xz);
+		float lean = clamp(atan(to.y - 0.3, far) - 0.42, 0.0, 1.0) * min(body * 3.0, 1.0);
+		place.xz += to.xz * min(body / max(far, 0.01), 0.4);
+		up = up * cos(lean) - front * sin(lean);
+	}
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right / tall, 0.0), vec4(up * tall, 0.0), vec4(front, 0.0), place);
 	UV = vec2((mix(UV.x, 1.0 - UV.x, mirror) + frame) / frames, (UV.y + row) / rows);
 }
 

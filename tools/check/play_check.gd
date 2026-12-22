@@ -62,6 +62,7 @@ var rooms := {}  # where the health went
 var _last_hp := 100.0
 var _clock := 0.0  # over all lives
 var _above := {}  # cells of medkits one can jump down from, but not get up to
+var _kit := Vector3.INF  # the medkit it is on its way to
 var _side := 1.0
 var _side_for := 0.0
 var _stuck := 0.0
@@ -154,8 +155,11 @@ func _medkit() -> Vector3:
 	var near := 24.0
 	for i in b.pickups:
 		if i.data.has("hp") and not _above.has(b.level.cell(i.position.x, i.position.z)) and flow.steps_from(i.position) < Flow.FAR and i.position.distance_to(p.pos) < near:
+			if i.position == _kit:  # it does not change its mind: between two of them it would go to and fro for ever
+				return _kit
 			near = i.position.distance_to(p.pos)
 			best = i.position
+	_kit = best
 	return best
 
 
@@ -284,6 +288,7 @@ func _take_over() -> void:
 	_last_hp = p.hp
 	_foe = null
 	_above = {}
+	_kit = Vector3.INF
 
 
 func _place() -> String:

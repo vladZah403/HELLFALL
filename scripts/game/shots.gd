@@ -3,7 +3,8 @@ extends RefCounted
 ## Takes pictures of the game for a look at it without playing:
 ## godot --path . -- --shots=DIR [--level=1..4 or --arena] [--touch] [--gun=rifle] [--size=1920x1080]
 ## --gun: only this weapon, at rest and in every moment of a shot; --size: larger than the desktop lets a window be;
-## --view=hall,gallery: only these places (or any other: x;z;degrees), with the milliseconds that a picture takes; with --fight in a fight,
+## --view=hall,gallery: only these places (or any other: x;z;degrees, and a fourth number: so many degrees down),
+## with the milliseconds that a picture takes; with --fight in a fight,
 ## with --blow=hunter [--far=3] a blow in four pictures and a hit,
 ## with --line=warden,hunter:wind [--far=6] these monsters stand there side by side; one rests, or does what is
 ## told after its name: wind, strike, pain, dead, dead2.
@@ -57,6 +58,7 @@ func take(game: Variant, to: String) -> void:
 			for name in a.trim_prefix("--view=").split(","):
 				var v: Array = Array(name.split_floats(";")) if ";" in name else VIEWS[id][name]
 				_stand(v[0], v[1], v[2])
+				g.battle.player.pitch = -deg_to_rad(v[3]) if v.size() > 3 else 0.0
 				if ";" in name:
 					name = name.replace(";", "_")
 				_run(3)

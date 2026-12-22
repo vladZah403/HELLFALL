@@ -80,7 +80,7 @@ target by itself.
 - Pictures of a level: `godot --path . -- --shots=DIR --level=1` or
   `--arena` (add `--touch` for the phone controls); `--gun=rifle` takes only
   that weapon through a shot, `--size=1920x1080` is exact on any desktop,
-  `--view=hall,gallery` takes only these places (or `"x;z;degrees"`) and measures the
+  `--view=hall,gallery` takes only these places (or `"x;z;degrees"`, a fourth number looks so many degrees down) and measures the
   frame rate,
   `--fight` puts a fight there, `--line=warden,hunter:wind,brute:dead` monsters side by
   side, resting or as told (`wind strike pain dead dead2`),

@@ -748,7 +748,9 @@ func _tick_bolts(dt: float) -> void:
 		var d := s.position - player.pos
 		if not gone and player.alive and Vector2(d.x, d.z).length() < Player.RADIUS + 0.18 and d.y > -0.1 and d.y < Player.TALL + 0.1:
 			player.damage(float(b[3]) * randf_range(0.8, 1.2), s.position - dir * 6.0)
-			gone = true
+			_bolts.erase(b)  # no sparks right before the eyes: the whole view tells of it
+			s.queue_free()
+			continue
 		for t in _targets():
 			var e := s.position - t.position
 			if gone or t == b[5] or Vector2(e.x, e.z).length() > t.radius + 0.12 or e.y < 0.0 or e.y > t.height:
