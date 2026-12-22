@@ -10,12 +10,14 @@ const FAR := 44.0  # metres; lamps farther away are off
 const NEAR := 6.5  # so far the player sees even where no lamp shines
 const CEILINGS := ["ceil_lamp", "ceil_lab_lamp"]
 const GLOWS := {"acid": [Color(0.26, 1.0, 0.1), 2.6, 6.5], "coolant": [Color(0.16, 0.7, 1.0), 2.6, 6.5], "slag": [Color(1.0, 0.3, 0.04), 6.0, 8.5]}  # colour, power, reach
-const WALLS := {"wall_furnace": [Color(1.0, 0.4, 0.07), 7.0, 7.5], "wall_cryo": [Color(0.1, 0.72, 0.95), 3.4, 6.5]}  # these shine too: a lamp for every 3 metres
+const WALLS := {"wall_furnace": [Color(1.0, 0.4, 0.07), 7.0, 7.5], "wall_cryo": [Color(0.1, 0.72, 0.95), 3.4, 6.5], "wall_tech": [Color(0.1, 0.85, 0.55), 2.0, 5.0]}  # these shine too: a lamp for every 3 metres
 const CEILING := {"forge": Color(0.44, 0.36, 1.0)}  # over the fire the lamps are cold
 const SUN := Color(1.0, 0.4, 0.13)
 const SUN_WAY := Vector3(-0.66, -0.46, -0.42)  # the way its light goes
-const SHADE := Color(0.62, 0.34, 0.56)  # what the sky gives where the sun does not reach
+const SHADE := Color(0.42, 0.42, 1.3)  # what the sky gives where the sun does not reach
 const BOLT := Color(0.62, 0.72, 1.0)
+const SMALL := "ffa040"  # the lamps on the walls
+const DARK := 1.1  # places with less light than that get one
 const GREY := {"dock": Color(0.42, 0.38, 1.0), "lab": Color(0.4, 0.7, 1.0), "plateau": Color(0.75, 0.5, 0.42), "forge": Color(1.0, 0.52, 0.26)}
 
 var level: Level
@@ -89,6 +91,39 @@ func setup(l: Level, doors: Array) -> void:
 		f.light_specular = 0.6
 		add_child(f)
 		_flashes.append(f)
+
+
+## Where the lamps of a room leave it dark, small ones hang on its walls. `spots`: where they can [frame on the
+## wall, own (its second number is the room)]; -> those that have one now, with its colour and how it shines.
+func fill(spots: Array) -> Array:
+	var out := []
+	var free := {}
+	for s: Array in spots:
+		if not free.has(s[1].y):
+			free[s[1].y] = []
+		free[s[1].y].append(s)
+	for room: int in free:
+		while true:
+			var darkest: Array = []
+			var least := DARK
+			for s: Array in free[room]:
+				var c := sum(s[0] * Vector3(0, -0.6, 1.5), 0.0)
+				var k := maxf(c.r, maxf(c.g, c.b))
+				if k < least:
+					least = k
+					darkest = s
+			if darkest.is_empty():
+				break
+			var at: Transform3D = darkest[0]
+			var r := level.region_at(at * Vector3(0, 0, 0.5))
+			var color := SMALL
+			if minf(r.light.r, minf(r.light.g, r.light.b)) < 0.6 * maxf(r.light.r, maxf(r.light.g, r.light.b)):  # a room of one colour keeps it
+				color = tint(r).linear_to_srgb().to_html(false)
+			var how := "flicker" if out.size() % 5 == 3 else ""
+			small(at * Vector3(0, 0, 0.35), Color(color), 3.0, 7.0, how, room).halo = 0.9
+			out.append(darkest + [color + ("~" + how if how != "" else "")])
+			free[room] = free[room].filter(func(s: Array) -> bool: return s[0].origin.distance_to(at.origin) > 3.5)
+	return out
 
 
 ## What shines in a wall lights the room before it; the lamp is in the wall, nothing keeps its light in.
@@ -221,6 +256,7 @@ func _make(at: Vector3, color: Color, power: float, reach: float, fx: String, ph
 		var way := (Vector3(to[0], to[1], to[2]) - at).normalized()
 		lamp.node.basis = Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT)
 	lamp.node.light_color = color.linear_to_srgb()
+	lamp.node.light_energy = power
 	lamp.node.light_cull_mask = LevelView.layer(room)
 	lamp.node.shadow_bias = 0.06
 	lamp.node.shadow_normal_bias = 1.2
@@ -262,7 +298,7 @@ func tick(time: float, eye: Vector3, flashes: Array) -> void:
 	_near.position = eye
 	for lamp in all:
 		lamp.node.visible = eye.distance_to(lamp.at) < FAR
-		lamp.node.light_energy = lamp.power * Level.beat(lamp.fx, lamp.phase, time) * float(_own["lamps"])
+		lamp.node.light_energy = lamp.power * Level.beat(lamp.fx, lamp.phase, time) * float(_own["lamps"][level.music])
 	if _bolt:
 		_bolt.light_energy = Level.lightning(time) * float(_own["storm"])
 		_bolt.visible = _bolt.light_energy > 0.01

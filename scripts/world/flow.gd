@@ -12,6 +12,7 @@ var steps := PackedInt32Array()
 var _from := -1
 var _age := 0.0
 var _wet := PackedByteArray()  # cells that hurt
+var _lifts := {}  # cell -> [lowest, highest]: where a lift takes who stands on it
 # the work that goes on: `steps` stays as it was until it is done
 var _new := PackedInt32Array()
 var _new_from := -1
@@ -25,6 +26,10 @@ func _init(l: Level) -> void:
 	_wet.resize(l.w * l.h)
 	for c in _wet.size():
 		_wet[c] = 1 if level.legend[level.kind[c]].has("hurt") else 0
+	for m in l.movers:
+		if not m.door and m.trap == "":
+			for c in l.regions[m.region].cells:
+				_lifts[c] = [minf(m.home, m.far), maxf(m.home, m.far)]
 
 
 ## Worked out again when the player changes the cell, and now and then for doors and
@@ -85,8 +90,14 @@ func _hurts(c: int) -> bool:
 
 ## Can one walk from cell a to its neighbour b?
 func passes(a: int, b: int) -> bool:
-	if level.region[a] < 0 or level.region[b] < 0 or level.floor_h[b] > level.floor_h[a] + STEP:
+	if level.region[a] < 0 or level.region[b] < 0:
 		return false
+	if level.floor_h[b] > level.floor_h[a] + STEP:
+		if not (_lifts.has(a) or _lifts.has(b)):
+			return false
+		var from: float = _lifts[a][1] if _lifts.has(a) else level.floor_h[a]
+		if (_lifts[b][0] if _lifts.has(b) else level.floor_h[b]) > from + STEP:
+			return false
 	for c: int in [a, b]:
 		var m := level.regions[level.region[c]].mover
 		if m and m.door and (m.key != "" or m.secret or m.trap != "") and m.pos < m.far - 0.5:

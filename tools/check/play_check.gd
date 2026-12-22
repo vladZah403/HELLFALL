@@ -43,14 +43,10 @@ class BotFlow extends Flow:
 				return false
 			if m and m.door and (m.secret or m.trap != ""):
 				return false
-		return _floor(b, false) <= _floor(a, true) + STEP
+		return _floor(b, 0) <= _floor(a, 1) + STEP
 
-	## A lift is at its lower end for who steps on and at the upper one for who leaves.
-	func _floor(c: int, leaves: bool) -> float:
-		var m := level.regions[level.region[c]].mover
-		if not m or m.door or m.trap != "":
-			return level.floor_h[c]
-		return maxf(m.home, m.far) if leaves else minf(m.home, m.far)
+	func _floor(c: int, end: int) -> float:
+		return _lifts[c][end] if _lifts.has(c) else level.floor_h[c]
 
 
 var g: Variant

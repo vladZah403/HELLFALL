@@ -49,7 +49,8 @@ target by itself.
   `props` and `lights`, `tools/level_kit.py` has the colours of the lamps and short
   ways to write traces of blood, torn cables and alarm lamps
 - Light: `scripts/world/lamps.gd` hangs a lamp under every light of a ceiling, over
-  doors, at slag, acid and furnaces, and a sun under the open sky. Every room is a
+  doors, at slag, acid and furnaces, and a sun under the open sky; where a room stays
+  dark, small lamps appear on its walls. Every room is a
   layer of its own, so no lamp shines through a wall. The game draws with Forward+;
   phones, browsers and a computer without Vulkan get the Compatibility renderer
 - Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`;
@@ -65,6 +66,7 @@ target by itself.
 - What a step of the game costs: `tools/check/speed_check.gd`; how evenly the pictures
   of a real fight come: `godot --path . --resolution 1920x1080 --disable-vsync
   -s res://tools/check/pace_check.gd -- --level=1 --gun=rifle`
+- How bright every room of a level is: `tools/check/light_check.gd` (in a window, too)
 - A bot that plays a level from start to exit:
   `godot --headless --path . -s res://tools/check/play_check.gd -- --level=1 --skill=1`
   It dies like a player does; `--level=3 --duels=5` fights only the boss and
@@ -74,7 +76,8 @@ target by itself.
 - Pictures of a level: `godot --path . -- --shots=DIR --level=1` or
   `--arena` (add `--touch` for the phone controls); `--gun=rifle` takes only
   that weapon through a shot, `--size=1920x1080` is exact on any desktop,
-  `--view=hall,gallery` takes only these places and measures the frame rate,
+  `--view=hall,gallery` takes only these places (or `"x;z;degrees"`) and measures the
+  frame rate,
   `--fight` puts a fight there, `--line=hunter,warden` monsters side by side,
   `--blow=hunter --far=3` shows step by step how one of them strikes
 - To compare the parts of the look: `-- --look=light` (lamps only), `shapes` (and

@@ -32,7 +32,7 @@ func _initialize() -> void:
 	var parts := [
 		[_canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _touch, _switches, _campaign, _launcher, _aim, _map],
-		[_monsters, _turns, _quarrels, _skills],
+		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_ambush, _moths, _boss, _bursters, _plateau, _arena, _records],
 	]
 	for i in parts.size():
@@ -299,6 +299,38 @@ func _trap() -> void:
 	var back := b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "armor_big")
 	run(1.0)
 	check(p.armor == 100.0 and back.size() == 2 and back.all(func(m: Level.Mover) -> bool: return m.pos > m.far - 0.1), "the bait in the last hall opens its walls too")
+
+
+## The player stands where no monster gets to: they come to the foot of that place.
+func _siege() -> void:
+	visit(0, 25.5, 35.5, -90)  # behind the blue door
+	var all: Array[Enemy] = [add("hunter", 35.5, 28.5, 90), add("brute", 21.0, 16.5, 90)]
+	for e in all:
+		e.wake()
+	run(0.6)
+	check(all.all(func(e: Enemy) -> bool: return b.flow.steps_from(e.position) == Flow.FAR), "no way leads to the player")
+	var far := all.map(func(e: Enemy) -> float: return b.far(e.position))
+	run(6.0)
+	var now := all.map(func(e: Enemy) -> float: return b.far(e.position))
+	check(now[0] < far[0] - 4.0 and now[1] < far[1] - 2.0, "they come as near as they can: %.1f m and %.1f m, before %.1f and %.1f" % [now[0], now[1], far[0], far[1]])
+	var walked := 0.0
+	var was := all[0].position
+	for i in 180:
+		g.tick(DT, Vector2.ZERO, 0.0, false)
+		walked += all[0].position.distance_to(was)
+		was = all[0].position
+	check(walked > 1.5 and b.far(was) < now[0] + 2.0, "and do not stand still there: %.1f m in 3 s" % walked)
+	check(all.all(func(e: Enemy) -> bool: return not b.level.def_at(e.position).has("hurt")), "none of them in the acid")
+	visit(3, 51.5, 14.5, 90)  # high up, only a lift goes there
+	var e := add("hunter", 44.5, 26.5, -90)
+	e.wake()
+	var after := 0.0
+	while e.position.y < 3.0 and after < 40.0:
+		p.hp = 100.0
+		run(0.5)
+		after += 0.5
+	check(e.position.y > 3.0, "a monster takes the lift: it is up after %.1f s" % after)
+	g.level_no = 0
 
 
 ## A bolt that hits another kind starts a quarrel; its own kind does not mind.

@@ -27,6 +27,8 @@ var litter := Litter.new()
 var smoke: Smoke  # and the streaks of the shots; only with the extras of the look
 var flow: Flow
 var air: AirFlow  # for those that fly
+var siege: NearFlow  # for those that cannot get to the player
+var lost := false  # there is one of these now
 var player := Player.new()
 var arsenal := Arsenal.new()
 var sounds: Sounds
@@ -69,6 +71,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	level = Level.load_file(path)
 	flow = Flow.new(level)
 	air = AirFlow.new(level)
+	siege = NearFlow.new(level)
 	sounds = s
 	_world = world
 	world.add_child(view)
@@ -240,6 +243,9 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	flow.update(player.pos, dt)
 	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.awake()):
 		air.update(player.pos, dt)
+	if lost:
+		siege.update(player.pos, dt)
+		lost = false
 	_look_round()
 	arsenal.tick(dt)
 	if firing and player.alive:

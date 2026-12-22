@@ -3,7 +3,7 @@
 Everything outside has "ceil_tex": "sky". Where two such cells of different
 height meet, the view draws sky between them, so rocks and walls end freely.
 """
-from level_kit import HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
+from level_kit import AMBER, COLD, DOWN, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
 
 m = Map(88, 54)
 rect = m.rect
@@ -202,7 +202,14 @@ things = [
 
 # the lamps at the corners of the landing pad still wait for somebody
 corners = [alarm([x, 1.1, z], [0, 1, 0], reach=7, power=5) for x, z in ((27.3, 20.3), (36.7, 20.3), (27.3, 31.7), (36.7, 31.7))]
-lights = [c[0] for c in corners]
+lights = [c[0] for c in corners] + [
+    # the store: cold, one lamp under a shade over the crates
+    {"at": [51.8, 2.75, 20.4], "to": [51.8, 0, 20.5], "color": AMBER, "power": 20, "reach": 7.5, "shadow": True, "beam": [0.35, 2.4, 0.2, 2.7, 0.0], **DOWN},
+    {"at": [49.0, 3.2, 15.6], "color": COLD, "power": 4.4, "reach": 8.5, "fx": "flicker", "halo": 1.8},
+    {"at": [55.0, 3.2, 23.0], "color": COLD, "power": 4.4, "reach": 8.5, "halo": 1.8},
+    # the hut of the crew: hardly more than its screens
+    {"at": [9.0, 5.6, 7.0], "color": "a8c4ff", "power": 4.5, "reach": 8, "halo": 2.4},
+]
 props = [
     *[c[1] for c in corners],
     # the way in
@@ -212,6 +219,7 @@ props = [
     *trail((29.8, 23.4), (28.4, 26.0), y=1.1), stain(SPLAT, 35.4, 1.1, 24.0, 1.1),
     stain(SOOT, 22.4, 0, 34.6, 2.4), stain(SOOT, 41.6, 0, 20.4, 2.0), stain(POOL, 24.6, 0, 18.4, 1.5),
     # the store, the bunker
+    {"what": "shade", "at": [51.8, 2.95, 20.4], "rod": 0.4, "color": AMBER},
     stain(POOL, 49.4, 0, 20.6, 1.6), *trail((49.6, 20.0), (51.6, 18.6), (54.4, 18.8)), cable([47.1, 4.2, 15.0], [56.9, 4.0, 17.0], 0.8),
     stain(POOL, 26.6, 0, 48.6, 1.7), *trail((27.0, 48.2), (29.6, 46.6), (30.6, 43.4)), stain(SPLAT3, 35.4, 0, 50.6, 1.2), stain(STEPS, 31.6, 0, 42.6, 0.75, turn=0),
     # the shaft

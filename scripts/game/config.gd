@@ -12,16 +12,18 @@ extends RefCounted
 ##   How long the flash burns is the first of the weapon's `times` in data/weapons.json.
 ## fight: what is hit is pale for so many seconds, so far on the way to white. `attackers`: so many monsters at a time
 ##   press the player, for each skill; `between` two blows at least so many seconds; who waits goes round the player at
-##   `circle` of its speed, who has struck gets back at `back_off` of it. Before a blow a monster draws back by so many
-##   metres, rises by a share of its height and its fire burns up by `heat`; then it comes forward by `thrust`. A hit
-##   makes it `sway` by so many metres for a point of damage, `sway_most` at most, and pushes it back by `shove` metres
-##   a second for a point, both divided by its `mass` in data/enemies.json.
+##   `circle` of its speed, who has struck gets back at `back_off` of it, who finds no way to the player walks up and
+##   down as near as it gets at `prowl` of it. Before a blow a monster draws back by so many metres, rises by a share
+##   of its height and its fire burns up by `heat`; then it comes forward by `thrust`. A hit makes it `sway` by so many
+##   metres for a point of damage, `sway_most` at most, and pushes it back by `shove` metres a second for a point, both
+##   divided by its `mass` in data/enemies.json.
 ## look: `rows` of the room's picture, `shapes` built round the level, `extras` in the air; `exposure`; `fog` for each
-##   metre, how much of the lamps' light hangs in it, how thick the `haze` under the open sky is; `bloom`; `contrast`, `colour` and `vignette` of the finished
-##   picture; how strong the shine round a lamp (`halo`), a cone of light (`beam`) and `smoke` are; the size of the
-##   weapon, how dark it can get at least and how much of the room's colour it loses; `lamps`, `flashes`, `near` the player, the light
-##   that is everywhere (`faint`, and `night`, which is violet, for each kind of level; `sky_light` times as much under the sky), the low `sun` there and the
-##   lightning (`storm`); how many lamps may throw shadows.
+##   metre, how much of the lamps' light hangs in it, how thick the `haze` under the open sky is; `bloom`; `contrast`,
+##   `colour` and `vignette` of the finished picture; how strong the shine round a lamp (`halo`), a cone of light
+##   (`beam`) and `smoke` are; the size of the weapon, how dark it can get at least and how much of the room's colour it
+##   loses; how strong the light is: `lamps` for each kind of level, `flashes`, `near` the player, what is everywhere
+##   (`faint`, and `night`, which is violet, for each kind of level; `sky_light` times as much under the sky), the low
+##   `sun` there and the lightning (`storm`); how many lamps may throw shadows.
 ## music: which song of assets/own (tools/cut_sounds.py) plays in the fights of a level, by the level's music;
 ##   of a song: seconds of a phrase, it always starts with one; where it goes on after its end.
 ## crosshair: in pixels of the hud.

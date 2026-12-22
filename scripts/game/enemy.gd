@@ -56,6 +56,7 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> 
 	e.id = which
 	e.def = _all[which]
 	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", COLUMNS)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 8).glowing(0.75)
+	e.mat.set_shader_parameter("orbs", float(e.def.has("power")))
 	e.hp = float(e.def["hp"])
 	e.full = e.hp
 	e.radius = float(e.def["radius"])
@@ -315,20 +316,37 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 	elif far < 2.6 and up < 0.5 and _sees():
 		_go(ahead, speed, dt, false)
 	elif way.is_empty():
-		_face(to.angle(), dt)  # no way there: waits below
+		_prowl(to, across, far, dt)
 	else:
-		var level := _battle.level
-		var next: int = way["next"]
-		var m := level.regions[level.region[next]].mover
-		if m and m.door and m.pos < m.far - 0.2:
-			if m.state != Level.Mover.GOING:
-				level.launch(m)
-			_face((way["dir"] as Vector2).angle(), dt)
-			return
-		var dir: Vector2 = way["dir"]
-		if far > 4.0 and _side_for > 0.5 and _sees():
-			dir = (dir + Vector2(-dir.y, dir.x) * _side * float(def["weave"])).normalized()
-		_go(dir, speed, dt, level.floor_h[next] < position.y - STEP)
+		_follow(way, far, dt)
+
+
+func _follow(way: Dictionary, far: float, dt: float) -> void:
+	var level := _battle.level
+	var next: int = way["next"]
+	var m := level.regions[level.region[next]].mover
+	if m and m.door and m.pos < m.far - 0.2:
+		if m.state != Level.Mover.GOING:
+			level.launch(m)
+		_face((way["dir"] as Vector2).angle(), dt)
+		return
+	var dir: Vector2 = way["dir"]
+	if far > 4.0 and _side_for > 0.5 and _sees():
+		dir = (dir + Vector2(-dir.y, dir.x) * _side * float(def["weave"])).normalized()
+	_go(dir, speed, dt, level.floor_h[next] < position.y - STEP)
+
+
+## No way leads to the player: it comes as near as it gets, and there it walks from side to side.
+func _prowl(to: Vector2, across: Vector2, far: float, dt: float) -> void:
+	_battle.lost = true
+	var way := _battle.siege.way(position)
+	if not way.is_empty():
+		_follow(way, far, dt)
+		return
+	var turned := angle
+	_go(across, speed * float(_fight["prowl"]), dt, false)
+	angle = turned
+	_face(to.angle(), dt)
 
 
 ## Goes round the player, `ring` metres away, with its eyes on them.

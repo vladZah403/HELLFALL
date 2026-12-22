@@ -9,6 +9,7 @@ extends RefCounted
 const ARCHED := 6.0  # rooms of this height get arches
 const NATURAL := ["wall_rock", "wall_basalt"]
 const STONE := ["wall_block", "wall_bunker"]  # their pillars are of concrete
+const BUSY := ["wall_tech", "wall_furnace", "wall_cryo"]  # screens and what shines: no place for a lamp
 
 var view: LevelView
 var level: Level
@@ -16,6 +17,7 @@ var faces: Faces
 var cuts := {}  # Vector2i(cell, side) -> Vector2(from, to): here a wall has an opening
 var fans: Array[Node3D] = []
 var door_lamps: Array = []  # [where, colour, how it shines, room]
+var spots: Array = []  # where a lamp can hang on a wall: [its frame, own]
 
 
 class Run:  # a straight piece of wall
@@ -158,6 +160,31 @@ func _dress(run: Run) -> void:
 				_arch(t, places[i] + wide / 2, places[i + 1] - wide / 2, run.hi, deep * 0.8, tex, run)
 	if run.picture == "wall_pipes":
 		_pipes_on(t, 0.0, long, run.lo, run.hi, run.own, run)
+	for i in places.size() - 1:
+		var u := (places[i] + places[i + 1]) / 2
+		var c := clampi(floori(u), 0, run.cells.size() - 1)
+		var at := t * Transform3D(Basis.IDENTITY, Vector3(u, run.lo + (2.55 if arched else minf(1.92, tall - 0.5)), 0))
+		if places[i + 1] - places[i] > 1.2 and not run.closed[c] and not run.picture in BUSY and _free(at.origin):
+			spots.append([at, view._own(run.cells[c])])
+
+
+## Nothing else hangs there.
+func _free(at: Vector3) -> bool:
+	for p: Dictionary in level.props:
+		if p.has("at") and _v(p["at"]).distance_to(at) < 1.1:
+			return false
+	for key: Vector2i in cuts:
+		if Vector2(key.x % level.w + 0.5, key.x / level.w + 0.5).distance_to(Vector2(at.x, at.z)) < 1.6:
+			return false
+	return true
+
+
+## Lamps on walls: [frame, own, colour and how it shines].
+func bulbs(at: Array) -> Faces:
+	faces = Faces.new()
+	for b: Array in at:
+		_cage(b[0], "#" + String(b[2]), b[1])
+	return faces
 
 
 ## Where the pillars of a wall stand: at its ends and evenly between.
@@ -540,10 +567,12 @@ func _cable(p: Dictionary) -> void:
 ## A lamp in a cage on a wall; `out`: away from it; its colour can end in "~" and how it shines.
 func _bulb(p: Dictionary) -> void:
 	var out := _v(p["out"])
-	var t := Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), _v(p["at"]))
-	var own := _inside(p)
+	_cage(Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), _v(p["at"])), "#" + String(p["color"]), _inside(p))
+
+
+func _cage(t: Transform3D, tex: String, own: Vector2i) -> void:
 	_box(t, Vector3(-0.13, -0.2, 0), Vector3(0.13, 0.2, 0.05), "trim", own)
-	_tube(t, [Vector3(0, -0.13, 0.13), Vector3(0, 0.13, 0.13)], 0.06, 8, "#" + String(p["color"]), own, true)
+	_tube(t, [Vector3(0, -0.13, 0.13), Vector3(0, 0.13, 0.13)], 0.06, 8, tex, own, true)
 	for y: float in [-0.16, 0.0, 0.16]:
 		_box(t, Vector3(-0.1, y - 0.012, 0.05), Vector3(0.1, y + 0.012, 0.22), "trim", own)
 	for x: float in [-0.1, 0.1]:

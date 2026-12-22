@@ -13,6 +13,7 @@ uniform float rows = 1.0;
 uniform float row = 0.0;
 uniform vec3 faint = vec3(0.1); // the light that is everywhere
 uniform float glow = 0.0; // bright pixels shine by themselves
+uniform float orbs = 0.0; // what shines is round and full of fire: hot in the middle, dark at its rim
 uniform float white = 0.0; // a hit: so far on the way to white, as the eye sees it; the outline stays dark
 
 uniform vec3 shift = vec3(0.0); // it is seen beside its place
@@ -46,8 +47,14 @@ void fragment() {
 	}
 	NORMAL = normalize(right * n.x + up * n.y + cross(right, up) * n.z);
 	float w = white * (1.0 - edge);
-	ALBEDO = mix(c.rgb, vec3(0.5), edge) * (1.0 - w);
-	EMISSION = c.rgb * (faint + bright * glow * 1.9 * mix(vec3(1.0), c.rgb * c.rgb, 0.9)) * (1.0 - w);
+	vec3 fire = glow * 1.9 * mix(vec3(1.0), c.rgb * c.rgb, 0.9);
+	if (orbs > 0.5 && bright > 0.5) {
+		float deep = n.z * n.z;
+		fire = glow * mix(vec3(0.34, 0.09, 0.02), mix(vec3(0.95, 0.42, 0.08), vec3(2.1, 1.7, 0.9), smoothstep(0.72, 1.0, deep)), smoothstep(0.15, 0.75, deep));
+		c.rgb *= 0.55 + 0.45 * deep;
+	}
+	ALBEDO = mix(c.rgb, vec3(0.5), edge) * (1.0 - w) * (1.0 - 0.6 * orbs * bright);
+	EMISSION = c.rgb * (faint + bright * fire) * (1.0 - w);
 	EMISSION += mix(vec3(1.0), c.rgb / max(0.04, max(c.r, max(c.g, c.b))), 0.35) * (OUTPUT_IS_SRGB ? w : pow(w, 2.2)) * 0.8;
 }
 

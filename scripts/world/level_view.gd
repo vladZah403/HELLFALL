@@ -54,6 +54,8 @@ func setup(l: Level) -> void:
 		_reshape(m)
 	add_child(lamps)
 	lamps.setup(level, dressing.door_lamps)
+	if _shapes:
+		_put(dressing.bulbs(lamps.fill(dressing.spots)))
 	if Config.of("look")["extras"]:
 		glare = Glare.new()
 		add_child(glare)
