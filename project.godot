@@ -27,6 +27,8 @@ pointing/emulate_mouse_from_touch=true
 
 [rendering]
 
+limits/opengl/max_renderable_lights=128
+limits/opengl/max_lights_per_object=16
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="gl_compatibility"

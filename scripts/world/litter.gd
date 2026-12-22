@@ -97,6 +97,7 @@ func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0, 
 			node.set_instance_shader_parameter("frame", float(frame))
 			node.set_instance_shader_parameter("region", float(level.region[c]))
 			node.set_instance_shader_parameter("opaque", opaque)
+			node.visible = false  # an old mark goes to another room: see Billboard.lit()
 			node.layers = _view.layer_of(c)
 			node.visible = true
 			_next_mark = (_next_mark + 1) % MARKS

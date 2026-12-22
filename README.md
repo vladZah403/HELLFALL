@@ -1,7 +1,7 @@
 # HELLFALL
 
 A fast first-person shooter in the spirit of the nineties, made with Godot 4.6.
-All levels, art and sounds are original, except the shotgun model (see below).
+All levels, art and sounds are original.
 
 **Status:** prototype, stage 6: a short campaign for the PC. Four levels (the
 loading dock, the laboratories, the plateau under a storm sky, the foundry) with
@@ -42,9 +42,16 @@ target by itself.
 - Monsters, items and effects are sculpted in code and rendered to pixel sheets:
   `python tools/make_monsters.py`, `python tools/make_things.py`; `NAME_n.png`
   beside a sheet tells the lamps which way every pixel faces
+- New shapes of four monsters, not in the game yet: `python tools/new_monsters.py look
+  FILE.png [name ...]`; they are put together from the soft shapes of `tools/clay.py`
 - Arches, pillars, beams, pipes, lamps and the fan are built by the game round the
   plain grid of a level: `scripts/world/dressing.gd`; a level adds its own under
-  `props` and `lights`
+  `props` and `lights`, `tools/level_kit.py` has the colours of the lamps and short
+  ways to write traces of blood, torn cables and alarm lamps
+- Light: `scripts/world/lamps.gd` hangs a lamp under every light of a ceiling, over
+  doors, at slag, acid and furnaces, and a sun under the open sky. Every room is a
+  layer of its own, so no lamp shines through a wall. The game draws with Forward+;
+  phones, browsers and a computer without Vulkan get the Compatibility renderer
 - Sounds and music: `python tools/make_sounds.py`, `python tools/make_music.py`;
   recordings of your own can take their place: `python tools/cut_sounds.py`
   (they stay in `assets/own`, outside the repository)
@@ -55,7 +62,9 @@ target by itself.
   and times of the screen: `data/config.json`
 - Checks: `godot --headless --path . -s res://tools/check/level_check.gd`
   and `game_check.gd` (`-- --part=1` to `4` run side by side)
-- What a step of the game costs: `tools/check/speed_check.gd`
+- What a step of the game costs: `tools/check/speed_check.gd`; how evenly the pictures
+  of a real fight come: `godot --path . --resolution 1920x1080 --disable-vsync
+  -s res://tools/check/pace_check.gd -- --level=1 --gun=rifle`
 - A bot that plays a level from start to exit:
   `godot --headless --path . -s res://tools/check/play_check.gd -- --level=1 --skill=1`
   It dies like a player does; `--level=3 --duels=5` fights only the boss and
@@ -66,9 +75,9 @@ target by itself.
   `--arena` (add `--touch` for the phone controls); `--gun=rifle` takes only
   that weapon through a shot, `--size=1920x1080` is exact on any desktop,
   `--view=hall,gallery` takes only these places and measures the frame rate,
-  `--fight` puts a fight there, `--line=hunter,warden` monsters side by side
+  `--fight` puts a fight there, `--line=hunter,warden` monsters side by side,
+  `--blow=hunter --far=3` shows step by step how one of them strikes
 - To compare the parts of the look: `-- --look=light` (lamps only), `shapes` (and
   the built geometry), `all`; `--rows=540` is the height of the room's picture
 
 The font is Press Start 2P (SIL Open Font License, see `assets/fonts`).
-Everything else is original.

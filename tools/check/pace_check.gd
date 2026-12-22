@@ -1,0 +1,73 @@
+extends "res://tools/check/film.gd"
+## How even the pictures come: the bot plays in a real window and every picture is timed.
+## godot --path . --resolution 1920x1080 --disable-vsync -s res://tools/check/pace_check.gd -- --level=1 [--from=0] [--seconds=40] [--gun=rifle]
+## Prints pictures a second, the slowest hundredth of them, and the longest waits with what was new just then.
+
+const LONG := 25.0  # ms; everybody sees that
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--gun="):
+			gun = a.trim_prefix("--gun=")
+	seed(_arg("seed", 1))
+	var t0 := Time.get_ticks_usec()
+	g = load("res://scenes/main.tscn").instantiate()
+	root.add_child(g)
+	no = _arg("level", 1) - 1
+	await process_frame
+	var t1 := Time.get_ticks_usec()
+	g.files = "user://pace_"
+	g.playing = false
+	g.menu.values["skill"] = 1.0
+	g.level_no = no
+	g.carry = GEAR3
+	g.begin()
+	var t2 := Time.get_ticks_usec()
+	_take_over()
+	b.arsenal.hold(gun)
+	g.menu.close()
+	g.hud.visible = true
+	g.sounds.volume = 0.0
+	beat = 1.0 / 60.0
+	for i in _arg("from", 0) * 60:
+		_on()
+	await process_frame
+	await process_frame
+	print("start of the game %d ms, of the level %d ms, its first pictures %d ms" % [(t1 - t0) / 1000, (t2 - t1) / 1000, (Time.get_ticks_usec() - t2) / 1000])
+	var times: Array[float] = []
+	var long: Array[String] = []
+	var was := Time.get_ticks_usec()
+	var begun := was
+	var played := 0.0
+	var busy := 0.0
+	while played < _arg("seconds", 40):
+		_on()
+		b.view._process(beat)
+		busy += (Time.get_ticks_usec() - was) / 1000.0
+		await process_frame
+		var now := Time.get_ticks_usec()
+		var ms := (now - was) / 1000.0
+		was = now
+		beat = clampf(ms / 1000.0, 0.001, 0.05)
+		played += beat
+		times.append(ms)
+		if ms > LONG:
+			long.append("%.1f s: %d ms (%s)" % [(now - begun) / 1e6, ms, _busy_with()])
+	times.sort()
+	var sum := 0.0
+	for t in times:
+		sum += t
+	var last := times.slice(int(times.size() * 0.99))
+	var slow := 0.0
+	for t in last:
+		slow += t
+	print("level %d with the %s: %d pictures, %.0f a second, the slowest hundredth %.0f a second, the game itself %.1f ms, the longest %.0f ms" % [
+			no + 1, gun, times.size(), 1000.0 * times.size() / sum, 1000.0 * last.size() / slow, busy / times.size(), times[-1]])
+	print("  longer than %d ms: %d%s" % [LONG, long.size(), "" if long.is_empty() else "\n    " + "\n    ".join(long.slice(0, 14))])
+	quit()
+
+
+func _busy_with() -> String:
+	return "%d bolts, %d effects, %d marks, %d bits, %d awake" % [b._bolts.size(), b._effects.size(), b.litter.marks(), b.litter.bits(),
+			b.enemies.filter(func(e: Enemy) -> bool: return e.awake()).size()]
