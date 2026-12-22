@@ -33,12 +33,12 @@ func take(which: String) -> void:
 	title = which
 	stop()
 	for i in 2:
-		_both.set_sync_stream(i, _loop("res://assets/music/%s_%s.wav" % [which, ["calm", "fight"][i]]))
+		_both.set_sync_stream(i, Sounds.loop("res://assets/music/%s_%s.wav" % [which, ["calm", "fight"][i]]))
 	song.stop()
 	song.stream = null
 	var own: String = _conf["songs"].get(which, "")
 	if own and ResourceLoader.exists("res://assets/own/%s.wav" % own):
-		song.stream = _loop("res://assets/own/%s.wav" % own, _conf[own]["back"])
+		song.stream = Sounds.loop("res://assets/own/%s.wav" % own, _conf[own]["back"])
 		_phrase = _conf[own]["phrase"]
 		_at = 0.0
 	_heat = 0.0
@@ -65,14 +65,6 @@ func follow(danger: bool, dt: float) -> void:
 ## How loud the music of the fight is now, 0 to 1.
 func fight() -> float:
 	return sin((_song_heat if song.stream else _heat) * PI / 2)
-
-
-func _loop(path: String, back := 0.0) -> AudioStreamWAV:
-	var s: AudioStreamWAV = load(path)
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_begin = roundi(back * s.mix_rate)
-	s.loop_end = roundi(s.get_length() * s.mix_rate)
-	return s
 
 
 func _next_phrase() -> float:

@@ -67,6 +67,16 @@ func play(id: String, far := 0.0, pitch := 1.0, side := 0.0) -> void:
 	v.play()
 
 
+## A recording that goes on and on, after its end from `back` seconds. It ends two samples early: the engine
+## blends the last ones with what lies behind the end of the file, which is silence, and that clicks.
+static func loop(path: String, back := 0.0) -> AudioStreamWAV:
+	var s: AudioStreamWAV = load(path)
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_begin = roundi(back * s.mix_rate)
+	s.loop_end = roundi(s.get_length() * s.mix_rate) - 2
+	return s
+
+
 ## Never the same take twice in a row.
 func _take(id: String) -> AudioStream:
 	if not _takes.has(id):

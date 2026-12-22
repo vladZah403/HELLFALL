@@ -61,6 +61,7 @@ var taken := 0.0
 var rooms := {}  # where the health went
 var _last_hp := 100.0
 var _clock := 0.0  # over all lives
+var _above := {}  # cells of medkits one can jump down from, but not get up to
 var _side := 1.0
 var _side_for := 0.0
 var _stuck := 0.0
@@ -152,7 +153,7 @@ func _medkit() -> Vector3:
 	var best := Vector3.INF
 	var near := 24.0
 	for i in b.pickups:
-		if i.data.has("hp") and flow.steps_from(i.position) < Flow.FAR and i.position.distance_to(p.pos) < near:
+		if i.data.has("hp") and not _above.has(b.level.cell(i.position.x, i.position.z)) and flow.steps_from(i.position) < Flow.FAR and i.position.distance_to(p.pos) < near:
 			near = i.position.distance_to(p.pos)
 			best = i.position
 	return best
@@ -187,6 +188,9 @@ func _play(goal: Vector3, press := false) -> void:
 		_side_for = randf_range(0.5, 1.3)
 		_side = -_side
 	var way := flow.way(p.pos)
+	var there := b.level.cell(goal.x, goal.z)
+	if p.hp < 45.0 and flow._from == there and flow.steps_from(p.pos) == Flow.FAR:
+		_above[there] = true
 	var dir: Vector2 = way.get("dir", Vector2(goal.x - p.pos.x, goal.z - p.pos.z).normalized())
 	if foe:
 		var to := Vector2(foe.position.x - p.pos.x, foe.position.z - p.pos.z)
@@ -279,6 +283,7 @@ func _take_over() -> void:
 	flow = BotFlow.new(b.level)
 	_last_hp = p.hp
 	_foe = null
+	_above = {}
 
 
 func _place() -> String:

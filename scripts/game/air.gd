@@ -104,12 +104,9 @@ func _echo(size: float, walls: float) -> void:
 
 
 func _put(p: AudioStreamPlayer, id: String) -> void:
-	var s: AudioStreamWAV = load("res://assets/sounds/air_%s.wav" % id)
-	if p.stream == s:
-		return
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_end = roundi(s.get_length() * s.mix_rate)
-	p.stream = s
+	var s := Sounds.loop("res://assets/sounds/air_%s.wav" % id)
+	if p.stream != s:
+		p.stream = s
 
 
 func _say(p: AudioStreamPlayer, id: String, loud: float) -> void:
