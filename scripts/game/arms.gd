@@ -115,6 +115,7 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 	if not has(w.id):
 		return
 	_dress(_gun, w.id, _points[w.id]["canvas"][2])
+	_gun.material_override.set_shader_parameter("shine", _own["own"].get(w.id, {}).get("shine", _own["shine"]))  # a flat top mirrors a lamp all at once
 	var spot: Dictionary = _points[w.id]
 	var muzzle := Vector2(spot["muzzle"][0], spot["muzzle"][1])
 	var way := muzzle.normalized()

@@ -25,20 +25,21 @@
 },
 "arms": {
 	"rows": 540,
-	"weapons": ["shotgun", "rifle"],
+	"weapons": ["shotgun", "rifle", "pistol", "lance", "launcher"],
 	"canvas": [-70, 40, 580, 260],
 	"focal": 2020,
 	"muzzle": [0.6322, 0.7083],
 	"turn": 21,
 	"distance": 1.569,
-	"own": {"cutter": {"canvas": [-190, -150, 560, 480], "focal": 760, "distance": 0.80, "muzzle": [0.5, 0.52], "pose": [38, 8, -34]}},
+	"own": {"pistol": {"canvas": [-110, 10, 440, 290], "muzzle": [0.5407, 0.6989], "focal": 647, "turn": 0.36, "distance": 0.716, "shine": 0.9},
+		"cutter": {"canvas": [-190, -150, 560, 480], "focal": 760, "distance": 0.80, "muzzle": [0.5, 0.52], "pose": [38, 8, -34]}},
 	"power": 3.0,
 	"rim": 0.9,
 	"shine": 2.4,
 	"fire": 13.0,
-	"flash": {"size": {"shotgun": 264, "rifle": 168}, "ahead": 20},
-	"case": {"size": {"shell": 90, "case": 58}, "frames": 10, "speed": [560, -740], "scatter": 0.18, "fall": 2360, "spin": 26, "seconds": 0.8},
-	"recoil": {"shotgun": [34, 0.08], "rifle": [15, 0.08]}
+	"flash": {"size": {"shotgun": 264, "rifle": 168, "pistol": 132, "lance": 240, "launcher": 264}, "ahead": 20},
+	"case": {"size": {"shell": 90, "case": 58, "case_short": 40}, "frames": 10, "speed": [560, -740], "scatter": 0.18, "fall": 2360, "spin": 26, "seconds": 0.8},
+	"recoil": {"shotgun": [34, 0.08], "rifle": [15, 0.08], "pistol": [8, 0.1], "lance": [25, 0.08], "launcher": [42, 0.08]}
 },
 "saw": {
 	"reach": 2.1,

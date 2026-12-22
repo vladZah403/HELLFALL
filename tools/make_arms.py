@@ -1,4 +1,4 @@
-"""The weapons in hand for the lamps of the game: python tools/make_arms.py [name ... | fire | look name FILE [frame]]
+"""The weapons in hand for the lamps of the game: python tools/make_arms.py [name ... | fire | icons | look name FILE [frame]]
 
 The shapes are those of make_guns.py. But nothing of the light is in the pictures: each says what a pixel is made of,
 and shaders/arms.gdshader lights it with the lamps of the room, their shadows and the flash of the shot. For each
@@ -26,7 +26,7 @@ OUT = ROOT / "assets/arms"
 CONF = json.loads((ROOT / "data/config.json").read_text(encoding="utf-8"))["arms"]
 ROWS = CONF["rows"]
 SCALE = 3
-WEAPONS = ["shotgun", "rifle", "cutter"]
+WEAPONS = ["shotgun", "rifle", "pistol", "lance", "launcher", "cutter"]
 
 # colour, how rough, metal, its surface (see BUMP) and how deep
 STUFF = {
@@ -35,9 +35,10 @@ STUFF = {
     "wood": ("3a1c0e", 0.72, 0, "wood", 0.8), "groove": ("120804", 0.9, 0, "", 0), "shell": ("6a100c", 0.55, 0, "grain", 0.3), "brass": ("8a6326", 0.3, 1, "steel", 0.4),
     "skin": ("17181b", 0.7, 0, "glove", 0.9), "nail": ("17181b", 0.7, 0, "glove", 0.9), "cuff": ("111214", 0.8, 0, "weave", 0.7), "cloth": ("1a1f18", 0.92, 0, "folds", 1.0), "seam": ("08090a", 0.9, 0, "", 0),
     "scarlet": ("8c140c", 0.45, 0, "grain", 0.4), "hot": ("ff8a2a", 0.5, 0, "", 0), "tooth": ("a9b0b4", 0.18, 1, "", 0),
+    "slide": ("0d0f12", 0.46, 1, "steel", 0.5), "plasma": ("0a5a70", 0.4, 0, "", 0), "volt": ("4cb4c4", 0.4, 0, "", 0), "spent": ("04181e", 0.25, 0, "", 0), "drab": ("1b2013", 0.5, 0, "steel", 0.8), "yellow": ("8a5a08", 0.5, 0, "grain", 0.4),
 }
-GLOWS = ("hot",)
-SLEEVE = {"shotgun": (-0.93, -0.12, 0.35), "rifle": (-0.93, -0.12, 0.35)}  # the way the forearm goes, where it differs: so near the eye its folds are to be seen
+GLOWS = ("hot", "plasma", "volt")
+SLEEVE = {"shotgun": (-0.93, -0.12, 0.35), "rifle": (-0.93, -0.12, 0.35), "lance": (-0.93, -0.12, 0.35), "launcher": (-0.93, -0.12, 0.35)}  # the way the forearm goes, where it differs: so near the eye its folds are to be seen
 guns.BAYER = np.zeros_like(guns.BAYER)  # the flash has no pattern of dots either
 
 
@@ -154,6 +155,64 @@ def rifle(c, slide):
 
 
 guns.GUNS["rifle"] = {**guns.GUNS["rifle"], "build": rifle, "window": (0.018, 0.037, -0.15)}
+class Repaint:
+    """Takes the shapes of a figure of make_guns.py in other materials; what has None is left out."""
+
+    def __init__(self, c, others):
+        self.c, self.others = c, others
+
+    def _to(self, shape, before, mat, *more, **own):
+        mat = self.others.get(mat, mat)
+        if mat:
+            getattr(self.c, shape)(*before, mat, *more, **own)
+
+    def box(self, at, half, mat, *more, **own):
+        self._to("box", (at, half), mat, *more, **own)
+
+    def ball(self, at, r, mat, *more, **own):
+        self._to("ball", (at, r), mat, *more, **own)
+
+    def tube(self, a, b, r, mat, *more, **own):
+        self._to("tube", (a, b, r), mat, *more, **own)
+
+    def limb(self, a, b, ra, rb, mat, *more, **own):
+        self._to("limb", (a, b, ra, rb), mat, *more, **own)
+
+
+# Dark metal everywhere, and one thing on each that has a colour: a red line, the light of the charge, a yellow ring.
+OTHERS = {
+    "pistol": {"gun": "slide", "steel": "dark", "shine": "steel", "lime": None, "cyan": None, "red": "stripe", "wood": "rubber"},
+    "lance": {"gun": "coat", "scarlet": "coat", "bone": "dark", "brass": "steel", "amber": None, "lime": None, "hot": "volt", "black": "hole"},
+    "launcher": {"gun": "coat", "olive": "drab", "brass": "steel", "scarlet": "dark", "amber": None, "lime": None, "black": "hole"},
+}
+
+
+def repainted(name):
+    own = guns.GUNS[name]["build"]
+
+    def build(c, slide):
+        own(Repaint(c, OTHERS[name]), slide)
+        if name == "pistol":  # its back is what the player sees most: a plate, the pin in it, the hammer below, the red line
+            g = guns.Bigger(c, 1.28, (0, -0.026, 0))
+            g.box((0, -0.0005, 0.0015 + slide), (0.0098, 0.0098, 0.0014), "dark", edge=0.001)
+            g.tube((0, 0.003, 0.0025 + slide), (0, 0.003, 0.0042 + slide), 0.0036, "steel")
+            g.tube((0, 0.003, 0.004 + slide), (0, 0.003, 0.0046 + slide), 0.0018, "hole")
+            g.box((0, 0.0112, 0.0022 + slide), (0.0072, 0.0011, 0.0012), "stripe", edge=0.0005)
+            g.limb((0, -0.0165, 0.001), (0, -0.0085, 0.0062), 0.0034, 0.0042, "steel")
+    return build
+
+
+def right_glove(c, palm, to):
+    """The seams of the right glove as they are seen from behind, and the strap round its wrist."""
+    for x in (-0.012, 0.03):
+        c.tube(palm + (x, 0, 0), palm + (x + 0.0016, 0, 0), 0.075, "seam", "paint")
+    c.tube(palm - to * 0.0235, palm - to * 0.022, 0.075, "seam", "paint")
+    c.tube(palm + to * 0.0, palm + to * 0.013, 0.06, "rubber", "paint")
+    c.limb(palm + (-0.002, 0.0165, -0.012), palm + (0.022, 0.0165, -0.012), 0.0105, 0.0105, "rubber", "hard")  # a pad over the knuckles
+
+
+for _name in OTHERS:
+    guns.GUNS[_name] = {**guns.GUNS[_name], "build": repainted(_name)}
 guns.GUNS["cutter"] = {
     "build": cutter, "hands": [(guns.right_hand, 0, {}, (0.2, -0.62, 0.75), 0)], "muzzle": (-0.012, 0.03, -0.463), "barrel": 0.3,
     "window": (0, 0, 0), "butt": (0, 0, 0), "frames": [(0, 0, 0), (0, 0, 0.34), (0, 0, 0.67)],
@@ -176,9 +235,9 @@ class View(guns.View):
         self.at = np.array((x / self.focal * self.far, -y / self.focal * self.far, -self.far)) - self.aim @ np.array(guns.GUNS[name]["muzzle"])
 
 
-def glove(c, z):
+def glove(c, z, aside=0.005):
     """What makes a glove of the hand: seams round the joints of the thumb, a pad on its back, a strap at the wrist."""
-    line = [np.array(q) + (-0.005, 0, z) for q in ((-0.066, -0.045, 0.03), (-0.0425, -0.0315, 0.0), (-0.0345, -0.0165, -0.0275), (-0.0275, -0.0065, -0.0495), (-0.0245, -0.0025, -0.0645))]
+    line = [np.array(q) + (-aside, 0, z) for q in ((-0.066, -0.045, 0.03), (-0.0425, -0.0315, 0.0), (-0.0345, -0.0165, -0.0275), (-0.0275, -0.0065, -0.0495), (-0.0245, -0.0025, -0.0645))]
     for a, b, at, r in ((0, 1, 0.55, 0.03), (1, 2, 0.05, 0.03), (1, 2, 0.75, 0.026), (2, 3, 0.45, 0.024), (3, 4, 0.1, 0.022)):
         u = (line[b] - line[a]) / np.linalg.norm(line[b] - line[a])
         m = line[a] + (line[b] - line[a]) * at
@@ -202,8 +261,10 @@ def figure(name, i):
         to = np.array(SLEEVE.get(name, to), float)
         to = view.aim.T @ (np.array(to) / np.linalg.norm(to))
         arms.append((*hand(c, z + slide * goes, to, **size), to, slide * goes))
+        if name == "pistol":
+            right_glove(c, arms[-1][0], to)
         if hand is guns.left_hand:
-            glove(c, z + slide * goes)
+            glove(c, z + slide * goes, *([size["wide"] - 0.0152] if name in OTHERS else []))
     c.parts = [((lambda f: lambda p: f(pose.rest(p)))(f), m, k) for f, m, k in c.parts]
     c.balls = [(pose.to(middle), radius) for middle, radius in c.balls]
     arm = (np.array((0, 0, 1.0)), np.zeros(3))
@@ -290,6 +351,8 @@ def look(c, view, pose, arm, scale, rows, cols, out):
             nn = n[on] - slope
             n[on] = nn / np.linalg.norm(nn, axis=1)[:, None]
             k = 1 + (0.1 if metal else 0.22) * high
+        if name in ("plasma", "volt"):  # a light inside: strong in the middle, faint towards the rim
+            k = 0.22 + 0.78 * np.clip(n[on] @ view.aim[2], 0, 1) ** 2.2 + 0.12 * waves(q[on], 150, 3)
         c0 = base * k[:, None]
         rr = np.full(on.sum(), r) + 0.07 * high
         if metal and name not in ("tooth", "shine", "brass"):  # bare metal where hands and holsters rub it, and only there
@@ -376,7 +439,11 @@ def case(name, k):
     size, n = CONF["case"]["size"][name], CONF["case"]["frames"]
     c = Clay({k: "000000" for k in list(guns.PAINT) + [k for k in STUFF if k not in guns.PAINT]})
     s = 0.05
-    if name == "case":
+    if name == "case_short":  # the pistol's: no neck
+        c.tube((-0.5 * s, 0, 0), (0.45 * s, 0, 0), 0.24 * s, "brass")
+        c.tube((0.445 * s, 0, 0), (0.455 * s, 0, 0), 0.185 * s, "black")
+        c.tube((-0.5 * s, 0, 0), (-0.43 * s, 0, 0), 0.265 * s, "brass")
+    elif name == "case":
         c.tube((-0.5 * s, 0, 0), (0.28 * s, 0, 0), 0.165 * s, "brass")
         c.limb((0.26 * s, 0, 0), (0.36 * s, 0, 0), 0.15 * s, 0.115 * s, "brass", "hard")
         c.tube((0.34 * s, 0, 0), (0.52 * s, 0, 0), 0.118 * s, "brass")
@@ -421,7 +488,32 @@ def lit(three, lamps=(((-0.5, 0.7, 0.5), (1.0, 0.55, 0.25), 2.6), ((0.8, 0.5, 0.
     return Image.fromarray((img * 255).astype("uint8"))
 
 
+RAMPS = {  # for the panel and the floor, where the kit paints with its shades
+    "coat": "0c0e11 15191d 22282d 323a41 48525a 65717a 8a979f b0bcc2", "slide": "0c0e11 15191d 22282d 323a41 48525a 65717a 8a979f b0bcc2", "hole": "020203 050607", "stripe": "3c0a08 6c1610 9c261a c4402c",
+    "drab": "0b0d08 161a10 232a19 333c24 465231 5d6b42", "plasma": ("glow", "0b5468 1888a2 36c2d0 86eeee"), "volt": ("glow", "7ceef2 c8ffff"), "spent": "04181e 08303a",
+}
+
+
+class Mirrored(Repaint):
+    """The other side of a thing: what it has on its left is seen from the right."""
+
+    def _to(self, shape, before, mat, *more, **own):
+        ends = 2 if shape in ("tube", "limb") else 1
+        getattr(self.c, shape)(*(np.array(q, float) * (-1, 1, 1) for q in before[:ends]), *before[ends:], mat, *more, **own)
+
+
+def icons():
+    """The row of weapons in the panel and those that lie on the floor, in the materials they have in the hand."""
+    guns.PAINT.update(RAMPS)
+    for n in ("pistol", "rifle", "lance", "launcher"):
+        _build, place, scale, middle = guns.SIDES[n]
+        guns.SIDES[n] = ((lambda own: lambda c, slide: own(Mirrored(c, {}), slide))(guns.GUNS[n]["build"]), place, scale, (0, -0.103, -0.177) if n == "rifle" else middle)
+    guns.icons()
+
+
 def main(names):
+    if names == ["icons"]:
+        return icons()
     if names[:1] == ["look"]:
         name, i = names[1], int((names + [0])[3])
         view = View(name)
@@ -431,7 +523,8 @@ def main(names):
     OUT.mkdir(exist_ok=True)
     if names == ["fire"]:
         for name, size in CONF["flash"]["size"].items():
-            guns.sheet([guns.burst(size, size * 0.42, seed) for seed in (4, 11, 21, 30)]).save(OUT / f"flash_{name}.png")
+            draw = guns.volts if name == "lance" else guns.burst
+            guns.sheet([draw(size, size * 0.42, seed) for seed in (4, 11, 21, 30)]).save(OUT / f"flash_{name}.png")
         n = CONF["case"]["frames"]
         done = pictures([(name, k) for name in CONF["case"]["size"] for k in range(n)], SCALE)
         for name in CONF["case"]["size"]:

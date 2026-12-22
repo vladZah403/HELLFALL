@@ -58,7 +58,7 @@ void fragment() {
 	NORMAL = n;
 	ALBEDO = c.rgb;
 	ALPHA = 1.0;
-	vec3 glow = c.a < 0.9 ? c.rgb * 3.0 : vec3(0.0);
+	vec3 glow = c.a < 0.9 ? c.rgb * 4.5 : vec3(0.0);
 	vec3 to = fire_at - here;
 	float gap = length(to);
 	vec3 l = to / max(gap, 0.01);
