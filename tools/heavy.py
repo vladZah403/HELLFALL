@@ -91,8 +91,10 @@ def shotgun(c, slide):
     for x in (-1, 1):
         for y in (-0.026, 0.036):
             c.ball((x * 0.0205, y, 0.0295), (0.0046, 0.0046, 0.0032), "gilt", "hard")
-    # what the shoulder holds
-    c.limb((0, 0.0, 0.02), (0, -0.05, 0.12), 0.019, 0.026, "grip", "hard")
+    # a ribbed pad for the shoulder: the camera is too near for a stock
+    hull(c, (0, 0.001, 0.0315), (0.0135, 0.0225, 0.006), 0.0125, "grip", 0.005)
+    for y in (-0.0095, 0.001, 0.0115):
+        c.limb((-0.0075, y, 0.0375), (0.0075, y, 0.0375), 0.0022, 0.0022, "iron", "hard")
 
 
 GUNS = {
