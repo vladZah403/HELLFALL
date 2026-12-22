@@ -2,7 +2,8 @@ class_name Litter
 extends Node3D
 ## What a fight leaves behind: holes, blood and soot on the walls, cartridge
 ## cases and pieces that fly and fall; also the shadows under everything that
-## stands. Three meshes in all, however much there is.
+## stands. The pieces and the shadows are a mesh each, however much there is; every
+## mark is one of its own, for the lamps.
 
 signal fell(kind: int, at: Vector3)
 
@@ -16,32 +17,52 @@ const PULL := 17.0
 
 var level: Level
 
-var _marks: MultiMesh
+var _view: LevelView
+var _marks: Array[MeshInstance3D] = []
 var _next_mark := 0
+var _marked := 0
 var _shadows: MultiMesh
 var _pieces: MultiMesh
-var _bits: Array = []  # [where, velocity, seconds left, frame, size, glow, lies still]
+var _bits: Array = []  # [where, velocity, seconds left, frame, size, glow, lies still, its light, seconds until that is looked up again]
 
 
 func setup(view: LevelView) -> void:
 	level = view.level
-	var tex: Texture2D = load("res://assets/sprites/litter.png")
-	var flat: ShaderMaterial = view.share("mark", preload("res://shaders/mark.gdshader"), tex)
-	_shadows = _pile(SHADOWS, flat)
-	_marks = _pile(MARKS, flat)
-	_pieces = _pile(BITS, view.share("bit", preload("res://shaders/bit.gdshader"), tex))
+	_view = view
+	_shadows = _pile(SHADOWS, _look(preload("res://shaders/shadow.gdshader")))
+	_pieces = _pile(BITS, _look(preload("res://shaders/bit.gdshader")))
+	var flat := _look(preload("res://shaders/mark.gdshader"))
+	flat.set_shader_parameter("faint", view.faint_map())
+	var square := QuadMesh.new()
+	for i in MARKS:
+		var node := MeshInstance3D.new()
+		node.mesh = square
+		node.material_override = flat
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visible = false
+		add_child(node)
+		_marks.append(node)
+
+
+func _look(shader: Shader) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	m.set_shader_parameter("tex", preload("res://assets/sprites/litter.png"))
+	return m
 
 
 func _pile(most: int, mat: Material) -> MultiMesh:
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
 	m.use_custom_data = true
+	m.use_colors = true
 	m.mesh = QuadMesh.new()
 	m.instance_count = most
 	m.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = m
 	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-10, -40, -10), Vector3(level.w + 20, 80, level.h + 20))
 	add_child(node)
 	return m
@@ -50,7 +71,7 @@ func _pile(most: int, mat: Material) -> MultiMesh:
 # ---------- marks ----------
 
 func marks() -> int:
-	return _marks.visible_instance_count
+	return _marked
 
 
 ## A mark on the surface at `at`; made smaller or left out where it would stick out over an edge.
@@ -61,11 +82,16 @@ func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0) 
 	for attempt in 3:
 		if _fits(at, normal, side * size * 0.4, up * size * 0.4):
 			var lift := 0.012 + 0.0004 * (_next_mark % 12)
-			_marks.set_instance_transform(_next_mark, Transform3D(Basis(side * size, up * size, normal), at + normal * lift))
 			var c := level.cell(at.x + normal.x * 0.1, at.z + normal.z * 0.1)
-			_marks.set_instance_custom_data(_next_mark, Color(frame, level.region[c], opaque))
+			var node := _marks[_next_mark]
+			node.transform = Transform3D(Basis(side * size, up * size, normal), at + normal * lift)
+			node.set_instance_shader_parameter("frame", float(frame))
+			node.set_instance_shader_parameter("region", float(level.region[c]))
+			node.set_instance_shader_parameter("opaque", opaque)
+			node.layers = _view.layer_of(c)
+			node.visible = true
 			_next_mark = (_next_mark + 1) % MARKS
-			_marks.visible_instance_count = maxi(_marks.visible_instance_count, _next_mark if _next_mark > 0 else MARKS)
+			_marked = mini(_marked + 1, MARKS)
 			return true
 		size *= 0.6
 	return false
@@ -105,7 +131,7 @@ func bits() -> int:
 func toss(frame: int, at: Vector3, v: Vector3, seconds: float, size := 1.0, glow := 0.0) -> void:
 	if _bits.size() >= BITS:
 		_bits.pop_front()
-	_bits.append([at, v, seconds, frame, size, glow, false])
+	_bits.append([at, v, seconds, frame, size, glow, false, Color.BLACK, 0.0])
 
 
 func burst(frames: Array, count: int, at: Vector3, speed: float, seconds: float, size := 1.0, glow := 0.0) -> void:
@@ -117,6 +143,10 @@ func burst(frames: Array, count: int, at: Vector3, speed: float, seconds: float,
 func tick(dt: float) -> void:
 	for b: Array in _bits:
 		b[2] -= dt
+		b[8] -= dt
+		if b[8] <= 0.0:
+			b[8] = 0.4
+			b[7] = _view.lamps.sum(b[0], _view.time)
 		if b[6]:
 			continue
 		var v: Vector3 = b[1]
@@ -150,7 +180,8 @@ func tick(dt: float) -> void:
 		if b[6] and r >= 0:
 			at.y = level.floor_h[c] + 0.03  # it rides on lifts
 		_pieces.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(b[4])), at))
-		_pieces.set_instance_custom_data(i, Color(b[3], maxi(r, 0), b[5]))
+		_pieces.set_instance_custom_data(i, Color(b[3], b[5], 0))
+		_pieces.set_instance_color(i, b[7])
 	_pieces.visible_instance_count = _bits.size()
 
 
@@ -170,6 +201,6 @@ func shade(bodies: Array, eye: Vector3) -> void:
 		var high := clampf((p.y - y) / 4.0, 0.0, 0.75)
 		var size := float(b[1]) * 2.9 * (1.0 - high * 0.5)
 		_shadows.set_instance_transform(n, Transform3D(Basis(Vector3.RIGHT * size, Vector3.FORWARD * size, Vector3.UP), Vector3(p.x, y + 0.01, p.z)))
-		_shadows.set_instance_custom_data(n, Color(SHADOW, level.region[c], 1.0 - high))
+		_shadows.set_instance_custom_data(n, Color(SHADOW, 1.0 - high, 0))
 		n += 1
 	_shadows.visible_instance_count = n

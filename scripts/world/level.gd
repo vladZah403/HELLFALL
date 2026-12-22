@@ -19,6 +19,9 @@ var movers: Array[Mover] = []
 var start := Vector3.ZERO
 var start_angle := 0.0
 var things: Array = []
+var lights: Array = []  # see Lamps
+var props: Array = []  # what stands or hangs there for the eye only, see Dressing
+var room := PackedInt32Array()  # cells that the same lamps reach have the same number, doors have -1
 var title := ""
 var music := "dock"
 var par := 0  # seconds a quick player needs
@@ -95,6 +98,9 @@ func _parse(data: Dictionary) -> void:
 			kind[c] = k
 			region[c] = SOLID if legend[k].get("solid", false) else -2
 	_find_regions()
+	_find_rooms()
+	lights = data.get("lights", [])
+	props = data.get("props", [])
 	var s: Array = data["start"]
 	start_angle = deg_to_rad(float(s[2]))
 	start = Vector3(float(s[0]), 0, float(s[1]))
@@ -122,6 +128,30 @@ func _find_regions() -> void:
 		regions.append(r)
 		_set_up(r, id)
 	assert(regions.size() <= MAX_REGIONS, "too many regions")
+
+
+## The level between its doors, also cut where the ceiling comes down.
+func _find_rooms() -> void:
+	room.resize(w * h)
+	room.fill(-1)
+	var id := 0
+	for c0 in w * h:
+		if room[c0] >= 0 or _between(c0):
+			continue
+		room[c0] = id
+		var todo := PackedInt32Array([c0])
+		while not todo.is_empty():
+			var c := todo[todo.size() - 1]
+			todo.remove_at(todo.size() - 1)
+			for n: int in [c - 1, c + 1, c - w, c + w]:
+				if n >= 0 and n < w * h and room[n] < 0 and not _between(n) and absf(ceil_h[n] - ceil_h[c]) <= 2.0:
+					room[n] = id
+					todo.append(n)
+		id += 1
+
+
+func _between(c: int) -> bool:
+	return region[c] < 0 or (regions[region[c]].mover != null and regions[region[c]].mover.door)
 
 
 func _set_up(r: Region, id: int) -> void:
@@ -456,21 +486,17 @@ static func lightning(time: float) -> float:
 	return 1.0 - t / 0.1 if t < 0.1 else (0.8 * (1.0 - (t - 0.2) / 0.42) if t > 0.2 else 0.0)
 
 
-func light_of(r: Region, time: float) -> Color:
+## How bright a lamp with this effect is now.
+static func beat(fx: String, phase: float, time: float) -> float:
 	var k := 1.0
-	match r.fx:
+	match fx:
 		"flicker":  # a failing lamp: mostly on, short drops
-			var n := sin(time * 11.0 + r.phase) + sin(time * 27.0 + r.phase * 3.0) + sin(time * 5.3)
+			var n := sin(time * 11.0 + phase) + sin(time * 27.0 + phase * 3.0) + sin(time * 5.3)
 			k = 0.35 if n > 1.25 else (0.7 if n > 0.9 else 1.0)
 		"pulse":
-			k = 0.72 + 0.28 * sin(time * 2.4 + r.phase)
+			k = 0.72 + 0.28 * sin(time * 2.4 + phase)
 		"storm":  # under the open sky
 			k = 1.0 + lightning(time) * 1.3
 		"strobe":
-			k = 1.0 if fmod(time + r.phase, 1.1) < 0.16 else 0.4
-	return r.light * k
-
-
-func light_at(p: Vector3, time: float) -> Color:
-	var r := region_at(p)
-	return light_of(r, time) if r else Color(0.5, 0.5, 0.5)
+			k = 1.0 if fmod(time + phase, 1.1) < 0.16 else 0.4
+	return k

@@ -1,10 +1,9 @@
 class_name LevelView
 extends Node3D
-## The level as meshes: one for everything that stays, one for each lift and door.
+## The level as meshes: what stays in pieces of 8 x 8 m, one for each lift and door. Its lamps are in Lamps.
 
 const WALL_DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
-const SHADE: Array[float] = [0.86, 1.0, 0.86, 1.0]  # walls along x a little darker: corners read better
-const M_PER_TEX := 2.0
+const M_PER_TEX := 2.0  # metres to one on the pictures; larger surfaces have their own `size`
 const MAX_FLASHES := 8
 const CONTACT := 0.7  # metres of wall that darken towards the floor and the ceiling
 const AIR := {  # colour, drift, size, sway, glimmer, how many
@@ -16,24 +15,38 @@ const AIR := {  # colour, drift, size, sway, glimmer, how many
 
 var level: Level
 var time := 0.0
-var _mats := {}  # texture name -> ShaderMaterial
-var _moving := {}  # Mover -> MeshInstance3D
-var _still: MeshInstance3D
-var _lights: Image
-var _lights_tex: ImageTexture
-var _flashes: Array = []  # [position, radius, colour, life, full life]
+var lamps := Lamps.new()
 var steady: Array = []  # lights that move, set anew every step: [position, radius, colour, 1, 1]
 var air: MultiMeshInstance3D
+
+var dressing: Dressing
+var _shapes: bool = Config.of("look")["shapes"]
+var _mats := {}  # texture name -> its material
+var _moving := {}  # Mover -> MeshInstance3D
+var _switches: Array[MeshInstance3D] = []
+var _faint_image: Image
+var _faint: ImageTexture  # a texel for each region: the light that is everywhere in it
+var _flashes: Array = []  # [position, radius, colour, life, full life]
 var _muzzle := 0.0
 
 
 func setup(l: Level) -> void:
 	level = l
-	_lights = Image.create(Level.MAX_REGIONS, 1, false, Image.FORMAT_RGBA8)
-	_lights_tex = ImageTexture.create_from_image(_lights)
-	_still = _add(_still_faces())
+	_faint_image = Image.create(Level.MAX_REGIONS, 1, false, Image.FORMAT_RGBAH)
+	_faint = ImageTexture.create_from_image(_faint_image)
+	dressing = Dressing.new(self)
+	_put(_still_faces(false))
+	_switches = _put(_still_faces(true))
+	if _shapes:
+		_put(dressing.build())
 	for m in level.movers:
-		_moving[m] = _add(_mover_faces(m))
+		var node := MeshInstance3D.new()
+		node.layers = layer_of(level.regions[m.region].cells[0])
+		add_child(node)
+		_moving[m] = node
+		_reshape(m)
+	add_child(lamps)
+	lamps.setup(level)
 	_fill_air(l.haze)
 	_update_lights()
 
@@ -55,34 +68,29 @@ func _fill_air(what: String) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = m
 	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-50, -50, -50), Vector3(level.w + 100, 100, level.h + 100))
 	add_child(node)
 	air = node
 
 
-## A material that is lit like the walls, for others who draw on them.
-func share(id: String, shader: Shader, tex: Texture2D) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = shader
-	m.set_shader_parameter("tex", tex)
-	m.set_shader_parameter("lights", _lights_tex)
-	_mats["*" + id] = m
-	return m
-
-
 ## The walls look different now: a switch was pressed.
 func rebuild() -> void:
-	_still.mesh = _mesh(_still_faces())
+	for node in _switches:
+		node.queue_free()
+	_switches = _put(_still_faces(true))
 
 
-func _still_faces() -> Dictionary:
-	var faces := {}
+## Everything that never moves: the switches or all the rest.
+func _still_faces(switches: bool) -> Faces:
+	var faces := Faces.new()
 	for c in level.w * level.h:
 		if level.region[c] >= 0 and not _mover(c):
-			_flat(faces, c)
+			if not switches:
+				_flat(faces, c)
 			for d in 4:
 				var n := _next(c, d)
-				if n < 0 or not _mover(n):
+				if (n < 0 or not _mover(n)) and switches == _switch(n):
 					_wall(faces, c, n, d)
 	return faces
 
@@ -91,7 +99,9 @@ func _process(dt: float) -> void:
 	time += dt
 	for m in level.movers:
 		if m.moved:
-			(_moving[m] as MeshInstance3D).mesh = _mesh(_mover_faces(m))
+			_reshape(m)
+	for s: Array in dressing.spinning:
+		(s[0] as Node3D).rotate_object_local(Vector3.BACK, dt * TAU * float(s[1]))
 	if level.haze == "sand":  # the wind does not blow indoors
 		var cam := get_viewport().get_camera_3d()
 		air.visible = cam != null and level.sky_over(level.cell(cam.position.x, cam.position.z))
@@ -113,44 +123,88 @@ func flash(at: Vector3, radius: float, color: Color, life: float) -> void:
 		_flashes.pop_front()
 
 
-## Light for a sprite that stands at `p`.
+## The light at a place, for what is not drawn in the room: 0 dark, 1 full light.
 func light_at(p: Vector3) -> Color:
-	var l := level.light_at(p, time)
-	for f: Array in _flashes + steady:
-		var k := maxf(0.0, 1.0 - p.distance_to(f[0]) / float(f[1])) * float(f[3]) / float(f[4])
-		l += (f[2] as Color) * k
-	return l
+	return lamps.at(p, time)
+
+
+## A sprite that stands at `p` belongs to the lamps of that room; `least`: it is never darker than that.
+func shine_on(s: Billboard, p: Vector3, least := 0.0) -> void:
+	var r := level.region_at(p)
+	var c := lamps.faint(r, time) if r else Color(0.02, 0.02, 0.03)
+	s.lit(Color(c.r + least, c.g + least, c.b + least), layer_of(level.cell(p.x, p.z)) if r else 1)
 
 
 func muzzle() -> float:
 	return _muzzle
 
 
+func faint_map() -> Texture2D:
+	return _faint
+
+
+## The air of the level: the dark far away, what shines too bright for the eye, the tone of the picture.
+func environment() -> Environment:
+	var own := Config.of("look")
+	var tone: Color = Lamps.GREY.get(level.music, Lamps.GREY["dock"])
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color.BLACK
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_energy = 0.0
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_exposure = own["exposure"]
+	e.tonemap_white = 6.0
+	e.fog_enabled = true
+	e.fog_light_color = tone.linear_to_srgb()
+	e.fog_light_energy = own["fog_light"]
+	e.fog_density = own["fog"]
+	e.fog_sky_affect = 0.0
+	e.glow_enabled = true
+	e.glow_normalized = false
+	e.glow_intensity = own["bloom"]
+	e.glow_strength = 1.0
+	e.glow_bloom = 0.0
+	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	e.glow_hdr_threshold = 1.0
+	e.glow_hdr_scale = 2.0
+	return e
+
+
 func _update_lights() -> void:
 	for i in level.regions.size():
-		var c := level.light_of(level.regions[i], time) * 0.5  # 0..2 kept in 0..1
-		_lights.set_pixel(i, 0, Color(minf(c.r, 1), minf(c.g, 1), minf(c.b, 1)))
-	_lights_tex.update(_lights)
-	var at := PackedVector4Array()
-	var color := PackedVector3Array()
+		_faint_image.set_pixel(i, 0, lamps.faint(level.regions[i], time))
+	_faint.update(_faint_image)
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var eye := cam.position if cam else level.start
 	var all := _flashes + steady
-	for i in MAX_FLASHES:
-		if i < all.size():
-			var f: Array = all[i]
-			var p: Vector3 = f[0]
-			var k := float(f[3]) / float(f[4])
-			var c: Color = f[2]
-			at.append(Vector4(p.x, p.y, p.z, f[1]))
-			color.append(Vector3(c.r, c.g, c.b) * k)
-		else:
-			at.append(Vector4(0, 0, 0, 0.001))
-			color.append(Vector3.ZERO)
-	for m: ShaderMaterial in _mats.values():
-		m.set_shader_parameter("muzzle", _muzzle)
-		m.set_shader_parameter("flash_at", at)
-		m.set_shader_parameter("flash_color", color)
+	if _muzzle > 0.0 and cam:
+		all.push_front([eye - cam.basis.z * 0.9 + cam.basis.x * 0.25 - cam.basis.y * 0.15, 11.0, Color(1.0, 0.62, 0.26), _muzzle, 1.0])
+	lamps.tick(time, eye, all)
 	if _mats.has("sky"):
 		_mats["sky"].set_shader_parameter("bolt", Level.lightning(time))
+
+
+# ---------- which lamps reach what ----------
+
+## Lamps shine through walls unless they throw a shadow, so each room has a layer of its own.
+static func layer(room: int) -> int:
+	return 1 << (maxi(room, 0) % 19)
+
+
+## A door belongs to the rooms on both sides.
+func layer_of(c: int) -> int:
+	if c < 0 or level.region[c] < 0:
+		return 1
+	if level.room[c] >= 0:
+		return layer(level.room[c])
+	var out := 0
+	for d in 4:
+		var n := _next(c, d)
+		if n >= 0 and level.region[n] >= 0 and level.room[n] >= 0:
+			out |= layer(level.room[n])
+	return maxi(out, 1)
 
 
 # ---------- building ----------
@@ -159,14 +213,18 @@ func _mover(c: int) -> bool:
 	return level.region[c] >= 0 and level.regions[level.region[c]].mover != null
 
 
+func _switch(n: int) -> bool:
+	return n >= 0 and level.region[n] < 0 and level.legend[level.kind[n]].has("switch")
+
+
 func _next(c: int, d: int) -> int:
 	var x := c % level.w + WALL_DIRS[d].x
 	var z := c / level.w + WALL_DIRS[d].y
 	return z * level.w + x if x >= 0 and z >= 0 and x < level.w and z < level.h else -1
 
 
-func _mover_faces(m: Level.Mover) -> Dictionary:
-	var faces := {}
+func _reshape(m: Level.Mover) -> void:
+	var faces := Faces.new(true)
 	for c in level.regions[m.region].cells:
 		_flat(faces, c)
 		for d in 4:
@@ -174,29 +232,31 @@ func _mover_faces(m: Level.Mover) -> Dictionary:
 			_wall(faces, c, n, d)
 			if n >= 0 and level.region[n] >= 0 and level.region[n] != m.region:
 				_wall(faces, n, c, (d + 2) % 4)
-	return faces
+	if _shapes:
+		dressing.on_door(faces, m)
+	(_moving[m] as MeshInstance3D).mesh = faces.meshes(_material)[0][0]
 
 
 func _tex(c: int, part: String, or_else: String) -> String:
 	return level.legend[level.kind[c]].get(part, or_else)
 
 
-func _flat(faces: Dictionary, c: int) -> void:
+func _own(c: int) -> Vector2i:
+	return Vector2i(level.region[c], level.room[c])
+
+
+func _flat(faces: Faces, c: int) -> void:
 	var x := float(c % level.w)
 	var z := float(c / level.w)
-	var y := level.floor_h[c]
-	var top := level.ceil_h[c]
-	var r := level.region[c]
-	var sq := [Vector2(x, z), Vector2(x + 1, z), Vector2(x + 1, z + 1), Vector2(x, z + 1)]
 	var fl: Array[Vector3] = []
 	var ce: Array[Vector3] = []
 	var uv: Array[Vector2] = []
-	for p: Vector2 in sq:
-		fl.append(Vector3(p.x, y, p.y))
-		ce.append(Vector3(p.x, top, p.y))
+	for p: Vector2 in [Vector2(x, z), Vector2(x + 1, z), Vector2(x + 1, z + 1), Vector2(x, z + 1)]:
+		fl.append(Vector3(p.x, level.floor_h[c], p.y))
+		ce.append(Vector3(p.x, level.ceil_h[c], p.y))
 		uv.append(p / M_PER_TEX)
-	_quad(faces, _tex(c, "floor_tex", "floor_slab"), fl, uv, r, _corners(c, true))
-	_quad(faces, _tex(c, "ceil_tex", "ceil_panel"), ce, uv, r, _corners(c, false))
+	faces.quad(_tex(c, "floor_tex", "floor_slab"), fl, uv, Vector3.UP, Vector3.RIGHT, _own(c), _corners(c, true))
+	faces.quad(_tex(c, "ceil_tex", "ceil_panel"), ce, uv, Vector3.DOWN, Vector3.RIGHT, _own(c), _corners(c, false))
 
 
 ## Corners are darker: how light each corner of a floor or a ceiling is.
@@ -211,7 +271,7 @@ func _corners(c: int, down: bool) -> Array[float]:
 		var over := _next(c, a)
 		if n == 0 and over >= 0 and _shut(c, _next(over, i), down):
 			n = 1
-		out.append([1.0, 0.8, 0.62][n])
+		out.append([1.0, 0.7, 0.45][n])
 	return out
 
 
@@ -224,7 +284,7 @@ func _shut(c: int, n: int, down: bool) -> bool:
 
 
 ## What is seen of the border between open cell `c` and its neighbour `n` from inside `c`.
-func _wall(faces: Dictionary, c: int, n: int, d: int) -> void:
+func _wall(faces: Faces, c: int, n: int, d: int) -> void:
 	var lo := level.floor_h[c]
 	var hi := level.ceil_h[c]
 	if hi - lo < 0.001:
@@ -232,12 +292,19 @@ func _wall(faces: Dictionary, c: int, n: int, d: int) -> void:
 	var wall := _tex(c, "wall", "wall_block")
 	if n < 0 or level.region[n] < 0:
 		if n >= 0:
-			if level.legend[level.kind[n]].has("switch"):  # one picture, the wall goes on above it
+			if _switch(n):  # one picture, the wall goes on above it
 				var top := minf(lo + M_PER_TEX, hi)
 				_strip(faces, _tex(n, "wall", wall), c, d, lo, top, lo)
 				_strip(faces, wall, c, d, top, hi, 0.0)
 				return
 			wall = _tex(n, "wall", wall)  # a wall letter with its own look
+		if not _shapes:
+			_strip(faces, wall, c, d, lo, hi, 0.0)
+			return
+		if wall == "wall_hazard" and hi - lo > 3.0:  # painted only as high as somebody could run into it
+			_strip(faces, wall, c, d, lo, lo + 2.0, 0.0)
+			_strip(faces, "wall_metal", c, d, lo + 2.0, hi, 0.0)
+			return
 		_strip(faces, wall, c, d, lo, hi, 0.0)
 		return
 	var fl := level.floor_h[n]
@@ -266,8 +333,13 @@ func _edge(r: int, d: int) -> float:
 	return least
 
 
-func _strip(faces: Dictionary, tex: String, c: int, d: int, y0: float, y1: float, peg: float, from := 0.0, tall := M_PER_TEX) -> void:
+func _strip(faces: Faces, tex: String, c: int, d: int, y0: float, y1: float, peg: float, from := 0.0, tall := M_PER_TEX) -> void:
 	if y1 - y0 < 0.001:
+		return
+	var cut: Vector2 = dressing.cuts.get(Vector2i(c, d), Vector2.ZERO) if _shapes else Vector2.ZERO
+	if y0 < cut.y and y1 > cut.x:  # an opening
+		_strip(faces, tex, c, d, y0, cut.x, peg, from, tall)
+		_strip(faces, tex, c, d, cut.y, y1, peg, from, tall)
 		return
 	var x := float(c % level.w)
 	var z := float(c / level.w)
@@ -288,8 +360,8 @@ func _strip(faces: Dictionary, tex: String, c: int, d: int, y0: float, y1: float
 	if d >= 2:  # so that pictures on the wall are not mirrored
 		ua = -ua
 		ub = -ub
-	var left := 0.78 if _shut_wall(c, (d + 3) % 4, y1) else 1.0
-	var right := 0.78 if _shut_wall(c, (d + 1) % 4, y1) else 1.0
+	var left := 0.6 if _shut_wall(c, (d + 3) % 4, y1) else 1.0
+	var right := 0.6 if _shut_wall(c, (d + 1) % 4, y1) else 1.0
 	var cuts: Array[float] = [y0]  # darker where it meets the floor and the ceiling
 	var low := absf(y0 - level.floor_h[c]) < 0.01
 	var high := absf(y1 - level.ceil_h[c]) < 0.01 and not level.sky_over(c)
@@ -299,15 +371,16 @@ func _strip(faces: Dictionary, tex: String, c: int, d: int, y0: float, y1: float
 		if high:
 			cuts.append(y1 - CONTACT)
 	cuts.append(y1)
+	var out := Vector3(-WALL_DIRS[d].x, 0, -WALL_DIRS[d].y)
 	for i in cuts.size() - 1:
 		var lo := cuts[i]
 		var hi := cuts[i + 1]
-		var k0 := SHADE[d] * (0.66 if low and i == 0 else 1.0)
-		var k1 := SHADE[d] * (0.72 if high and i == cuts.size() - 2 else 1.0)
+		var k0 := 0.45 if low and i == 0 else 1.0
+		var k1 := 0.55 if high and i == cuts.size() - 2 else 1.0
 		var at: Array[Vector3] = [Vector3(a.x, hi, a.y), Vector3(b.x, hi, b.y), Vector3(b.x, lo, b.y), Vector3(a.x, lo, a.y)]
 		var uv: Array[Vector2] = [Vector2(ua / M_PER_TEX, (peg - hi) / tall), Vector2(ub / M_PER_TEX, (peg - hi) / tall),
 				Vector2(ub / M_PER_TEX, (peg - lo) / tall), Vector2(ua / M_PER_TEX, (peg - lo) / tall)]
-		_quad(faces, tex, at, uv, level.region[c], [k1 * left, k1 * right, k0 * right, k0 * left])
+		faces.quad(tex, at, uv, out, Vector3(b.x - a.x, 0, b.y - a.y), _own(c), [k1 * left, k1 * right, k0 * right, k0 * left])
 
 
 ## A wall beside this one that reaches up to `y`: they meet in a corner.
@@ -316,54 +389,42 @@ func _shut_wall(c: int, d: int, y: float) -> bool:
 	return n < 0 or level.region[n] < 0 or (not _mover(n) and not _mover(c) and level.floor_h[n] >= y - 0.01)
 
 
-func _quad(faces: Dictionary, tex: String, at: Array[Vector3], uv: Array[Vector2], r: int, shade: Array[float]) -> void:
-	if not faces.has(tex):
-		faces[tex] = [PackedVector3Array(), PackedVector2Array(), PackedVector2Array()]
-	var f: Array = faces[tex]
-	# cut along the lighter diagonal: a dark corner stays in its corner
-	for i: int in [0, 1, 2, 0, 2, 3] if shade[0] + shade[2] >= shade[1] + shade[3] else [1, 2, 3, 1, 3, 0]:
-		f[0].append(at[i])
-		f[1].append(uv[i])
-		f[2].append(Vector2(r, shade[i]))
+func _put(faces: Faces) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for piece: Array in faces.meshes(_material):
+		var node := MeshInstance3D.new()
+		node.mesh = piece[0]
+		node.layers = layer(piece[1])
+		add_child(node)
+		out.append(node)
+	return out
 
 
-func _mesh(faces: Dictionary) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
-	for tex: String in faces:
-		var f: Array = faces[tex]
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = f[0]
-		arrays[Mesh.ARRAY_TEX_UV] = f[1]
-		arrays[Mesh.ARRAY_TEX_UV2] = f[2]
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, _material(tex))
-	return mesh
-
-
-func _add(faces: Dictionary) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = _mesh(faces)
-	add_child(node)
-	return node
-
-
-func _material(tex: String) -> ShaderMaterial:
+func _material(tex: String) -> Material:
+	if not _mats.has(tex) and tex.begins_with("#"):  # a colour that shines
+		var c := Color(tex).srgb_to_linear()
+		var s := StandardMaterial3D.new()
+		s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		s.albedo_color = Color(c.r * 3.0 + 0.25, c.g * 3.0 + 0.25, c.b * 3.0 + 0.25).linear_to_srgb()
+		s.disable_fog = true
+		_mats[tex] = s
 	if not _mats.has(tex):
 		var m := ShaderMaterial.new()
+		_mats[tex] = m
 		if tex == "sky":
 			m.shader = preload("res://shaders/sky.gdshader")
 			m.set_shader_parameter("tex", load("res://assets/textures/sky.png"))
 			m.set_shader_parameter("ridge", load("res://assets/sprites/ridge.png"))
-			_mats[tex] = m
 			return m
+		var path := "res://assets/surfaces/%s" % tex
+		var picture: Texture2D = load(path + ".png")
 		m.shader = preload("res://shaders/world.gdshader")
-		m.set_shader_parameter("tex", load("res://assets/textures/%s.png" % tex))
-		m.set_shader_parameter("lights", _lights_tex)
-		m.set_shader_parameter("glow", {"ceil_lamp": 1.0, "acid": 0.75, "wall_tech": 0.45, "exit_pad": 1.0,
-				"wall_door_red": 0.6, "wall_door_blue": 0.6,
-				"wall_lab_dark": 0.7, "wall_cryo": 0.5, "wall_rack": 0.7, "wall_switch": 0.8, "wall_switch_on": 0.8,
-				"wall_basalt": 0.9, "wall_furnace": 1.0, "ceil_lab_lamp": 1.0, "coolant": 0.6, "slag": 1.0}.get(tex, 0.0))
+		m.set_shader_parameter("tex", picture)
+		m.set_shader_parameter("relief", load(path + "_n.png"))
+		m.set_shader_parameter("matter", load(path + "_m.png"))
+		if ResourceLoader.exists(path + "_e.png"):
+			m.set_shader_parameter("shine", load(path + "_e.png"))
+		m.set_shader_parameter("faint", _faint)
+		m.set_shader_parameter("size", 0.5 if picture.get_width() > 256 else 1.0)
 		m.set_shader_parameter("flow", 1.0 if tex in ["acid", "coolant", "slag"] else 0.0)
-		_mats[tex] = m
 	return _mats[tex]

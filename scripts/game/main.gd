@@ -7,7 +7,6 @@ extends Control
 const LEVELS: Array[String] = ["dock", "lab", "plateau", "forge"]
 const OLD: Array[String] = ["dock", "lab", "forge"]  # what the numbers in the first saves meant
 const ARENA := "arena"
-const ROWS := 330.0  # the 3D picture is about this many pixels high
 const FOV := 64.0
 
 var battle: Battle
@@ -26,6 +25,7 @@ var best := [0, 0, 0]  # the last wave reached there, for each skill
 var carry := {}  # what the player had at the start of this level
 var files := "user://"  # settings.cfg and save.cfg; the checks use their own
 
+var _look := Config.of("look")
 var _shots: Shots
 var _frame := SubViewportContainer.new()
 var _world := SubViewport.new()
@@ -48,6 +48,10 @@ func _ready() -> void:
 	_world.own_world_3d = true
 	_world.handle_input_locally = false
 	_world.gui_disable_input = true
+	_world.use_debanding = true
+	_world.positional_shadow_atlas_size = 4096  # sixteen views of 1024: two for each lamp with shadows
+	for i in 4:
+		_world.set_positional_shadow_atlas_quadrant_subdiv(i, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4)
 	add_child(_frame)
 	_frame.add_child(_world)
 	camera.fov = FOV
@@ -63,6 +67,12 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		files = "user://check_"
+	for a in args:  # to compare: --look=light or --look=shapes, --rows=1080
+		if a.begins_with("--look="):
+			_look["shapes"] = a != "--look=light"
+			_look["extras"] = false
+		if a.begins_with("--rows="):
+			_look["rows"] = int(a.trim_prefix("--rows="))
 	_load()
 	get_window().size_changed.connect(_fit)
 	_fit()
@@ -84,7 +94,7 @@ func _ready() -> void:
 
 func _fit() -> void:
 	var s := get_window().size
-	_frame.stretch_shrink = maxi(1, roundi(minf(s.y, s.x) / (ROWS * float(menu.values["sharp"]))))
+	_frame.stretch_shrink = maxi(1, roundi(minf(s.y, s.x) / (float(_look["rows"]) * float(menu.values["sharp"]))))  # the 3D picture is about so many pixels high
 	camera.keep_aspect = Camera3D.KEEP_WIDTH if s.x < s.y else Camera3D.KEEP_HEIGHT
 
 
@@ -93,6 +103,7 @@ func begin() -> void:
 	if battle:
 		battle.free_nodes()
 	battle = Battle.new("res://data/levels/%s.json" % (ARENA if arena else LEVELS[level_no]), _world, sounds, int(menu.values["skill"]), carry)
+	camera.environment = battle.view.environment()
 	music.take(battle.level.music)
 	var p := battle.player
 	p.hurt.connect(func(n: int, from: Vector3) -> void:

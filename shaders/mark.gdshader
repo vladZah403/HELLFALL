@@ -1,26 +1,26 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled, depth_draw_never;
-// Flat marks on walls and floors: holes, blood, soot, shadows. One mesh for all
-// of them; per mark: the frame of the atlas, the region of its light, how opaque.
+render_mode cull_disabled, depth_draw_never, ambient_light_disabled;
+// A flat mark on a wall or a floor: a hole, blood, soot. Blood is wet, the lamps are mirrored in it.
 
-uniform sampler2D tex : filter_nearest, repeat_disable;
-uniform sampler2D lights : filter_nearest, repeat_disable;
+uniform sampler2D tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D faint : filter_nearest, repeat_disable; // the light that is everywhere in a region
 uniform vec2 cells = vec2(8.0, 2.0);
-uniform float muzzle = 0.0;
+instance uniform float frame = 0.0;
+instance uniform float region = 0.0;
+instance uniform float opaque = 1.0;
 
-varying flat vec3 own;
+varying flat vec3 around;
 
 void vertex() {
-	own = INSTANCE_CUSTOM.xyz;
-	UV = (UV * 0.998 + 0.001 + vec2(mod(own.x, cells.x), floor(own.x / cells.x))) / cells;
+	around = texelFetch(faint, ivec2(int(region + 0.5), 0), 0).rgb;
+	UV = (UV * 0.998 + 0.001 + vec2(mod(frame, cells.x), floor(frame / cells.x))) / cells;
 }
 
 void fragment() {
 	vec4 c = texture(tex, UV);
-	vec3 light = texelFetch(lights, ivec2(int(own.y + 0.5), 0), 0).rgb * 2.0;
-	float far = length(VERTEX);
-	light *= clamp(1.12 - far * 0.026, 0.28, 1.12);
-	light += vec3(1.0, 0.82, 0.5) * muzzle * max(0.0, 1.0 - far / 11.0);
-	ALBEDO = min(c.rgb * light, vec3(1.0));
-	ALPHA = c.a * own.z;
+	float wet = step(1.5, frame) * step(frame, 5.5);
+	ALBEDO = c.rgb * mix(1.0, 0.7, wet);
+	ROUGHNESS = mix(0.9, 0.16, wet);
+	EMISSION = c.rgb * around;
+	ALPHA = c.a * opaque;
 }

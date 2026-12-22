@@ -1,0 +1,612 @@
+class_name Dressing
+extends RefCounted
+## Makes rooms out of bare walls: pillars, arches, beams, plinths, door frames, pipes. All of it stands so close to
+## the walls or hangs so high that nobody can walk into it: the grid of the level knows nothing about it.
+## A level can ask for more under "props" (see tools/make_dock.py): {what: "fan", "truss", "pipe", "cable", "bulb"...}.
+##
+## Everything on a wall is built in its own frame: u to the right as seen from the room, v up, w out of the wall.
+
+const ARCHED := 6.0  # rooms of this height get arches
+const NATURAL := ["wall_rock", "wall_basalt"]
+const STONE := ["wall_block", "wall_bunker"]  # their pillars are of concrete
+
+var view: LevelView
+var level: Level
+var faces: Faces
+var cuts := {}  # Vector2i(cell, side) -> Vector2(from, to): here a wall has an opening
+var spinning: Array = []  # [node, turns a second]
+
+
+class Run:  # a straight piece of wall
+	var cells: Array[int] = []
+	var side := 0
+	var lo := 0.0
+	var hi := 0.0
+	var picture := ""
+	var closed: Array[bool] = []  # these cells are a secret door: nothing may stand before them
+	var own := Vector2i.ZERO
+
+
+func _init(v: LevelView) -> void:
+	view = v
+	level = v.level
+	for p: Dictionary in level.props:
+		if p["what"] == "fan":
+			var at := Vector3(p["at"][0], p["at"][1], p["at"][2])
+			var d: int = p["side"]
+			for i in range(-2, 2):
+				var along := LevelView.WALL_DIRS[(d + 1) % 4]
+				var into := LevelView.WALL_DIRS[d]
+				var c := level.cell(at.x - into.x * 0.5 + along.x * (i + 0.5), at.z - into.y * 0.5 + along.y * (i + 0.5))
+				cuts[Vector2i(c, d)] = Vector2(at.y - 2.0, at.y + 2.0)
+
+
+func build() -> Faces:
+	faces = Faces.new()
+	for run in _runs():
+		_dress(run)
+	_pillars()
+	_beams()
+	for m in level.movers:
+		if m.door and not _hidden(m):
+			_frame(m)
+	_edges()
+	for p: Dictionary in level.props:
+		call("_" + p["what"], p)
+	return faces
+
+
+# ---------- the walls ----------
+
+func _hidden(m: Level.Mover) -> bool:
+	return m.secret or (m.trap != "" and not m.shown)
+
+
+## A wall from the floor to the ceiling on this side of a cell; a hidden door looks like one.
+func _bare(c: int, d: int) -> bool:
+	if c < 0 or level.region[c] < 0 or view._mover(c) or level.sky_over(c):
+		return false
+	var n := view._next(c, d)
+	if n < 0 or level.region[n] < 0:
+		return not view._switch(n)
+	return _secret(n)
+
+
+func _secret(n: int) -> bool:
+	return n >= 0 and view._mover(n) and level.regions[level.region[n]].mover.door and _hidden(level.regions[level.region[n]].mover)
+
+
+func _picture(c: int, d: int) -> String:
+	var n := view._next(c, d)
+	var wall := view._tex(c, "wall", "wall_block")
+	return wall if n < 0 else view._tex(n, "header" if _secret(n) else "wall", wall)
+
+
+func _runs() -> Array[Run]:
+	var out: Array[Run] = []
+	var seen := {}
+	for c0 in level.w * level.h:
+		for d in 4:
+			if seen.has(c0 * 4 + d) or not _bare(c0, d):
+				continue
+			var c := c0
+			while _goes_on(c, view._next(c, (d + 3) % 4), d):
+				c = view._next(c, (d + 3) % 4)
+			var run := Run.new()
+			run.side = d
+			run.lo = level.floor_h[c]
+			run.hi = level.ceil_h[c]
+			run.picture = _picture(c, d)
+			run.own = view._own(c)
+			while true:
+				seen[c * 4 + d] = true
+				run.cells.append(c)
+				run.closed.append(_secret(view._next(c, d)))
+				var n := view._next(c, (d + 1) % 4)
+				if not _goes_on(c, n, d):
+					break
+				c = n
+			out.append(run)
+	return out
+
+
+func _goes_on(c: int, n: int, d: int) -> bool:
+	return n >= 0 and _bare(n, d) and absf(level.floor_h[n] - level.floor_h[c]) < 0.01 and absf(level.ceil_h[n] - level.ceil_h[c]) < 0.01 \
+			and _picture(n, d) == _picture(c, d)
+
+
+## The frame of a wall: its lower left corner at height 0.
+func _on_wall(c: int, d: int) -> Transform3D:
+	var x := float(c % level.w)
+	var z := float(c / level.w)
+	var corner: Vector2 = [Vector2(x, z), Vector2(x + 1, z), Vector2(x + 1, z + 1), Vector2(x, z + 1)][d]
+	var u := LevelView.WALL_DIRS[(d + 1) % 4]
+	var w := LevelView.WALL_DIRS[d]
+	return Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-w.x, 0, -w.y)), Vector3(corner.x, 0, corner.y))
+
+
+func _dress(run: Run) -> void:
+	var long := float(run.cells.size())
+	var tall := run.hi - run.lo
+	if run.picture in NATURAL or tall < 2.0:
+		return
+	var t := _on_wall(run.cells[0], run.side)
+	var tex := "wall_pipes" if run.picture in STONE else "trim"
+	var arched := tall >= ARCHED
+	var wide := 0.62 if arched else 0.4
+	var deep := 0.3 if arched else 0.15
+	# plinth and belt, not before a hidden door
+	var from := 0
+	for i in run.cells.size() + 1:
+		if i == run.cells.size() or run.closed[i]:
+			if i > from:
+				_box(t, Vector3(from, run.lo, 0), Vector3(i, run.lo + (0.42 if arched else 0.22), deep * 0.45), tex, run.own, 0.55)
+			from = i + 1
+	if arched:
+		_box(t, Vector3(0, run.lo + 3.2, 0), Vector3(long, run.lo + 3.45, deep * 0.5), "trim", run.own)
+	else:
+		_box(t, Vector3(0, run.hi - 0.24, 0), Vector3(long, run.hi, deep * 0.8), tex, run.own)
+	if long < 1.5:
+		return
+	var places := _places(run, long, 4.0 if arched else 3.0, wide)
+	for u in places:
+		_pilaster(t, u, wide, deep, run.lo, run.hi, tex, run.own, 0.5 if arched else 0.3)
+	if arched:
+		for i in places.size() - 1:
+			if places[i + 1] - places[i] > 1.6:
+				_arch(t, places[i] + wide / 2, places[i + 1] - wide / 2, run.hi, deep * 0.8, tex, run)
+	if run.picture == "wall_pipes":
+		_pipes_on(t, 0.0, long, run.lo, run.hi, run.own, run)
+
+
+## Where the pillars of a wall stand: at its ends and evenly between.
+func _places(run: Run, long: float, every: float, wide: float) -> Array[float]:
+	var out: Array[float] = []
+	var bays := maxi(1, roundi(long / every))
+	for i in bays + 1:
+		var u := long * i / bays
+		if i == 0 or i == bays:
+			var c: int = run.cells[0 if i == 0 else -1]
+			var beside := view._next(c, (run.side + (3 if i == 0 else 1)) % 4)
+			if beside >= 0 and level.region[beside] >= 0:  # an outer corner or a door: it stays on its wall
+				var ahead := view._next(beside, run.side)
+				if ahead >= 0 and view._mover(ahead) and not _secret(ahead):
+					continue  # the frame of the door stands there
+				u += (wide / 2 + 0.02) * (1 if i == 0 else -1)
+		var on := clampi(floori(u), 0, run.cells.size() - 1)
+		if run.closed[on] or run.closed[clampi(floori(u - wide / 2), 0, run.cells.size() - 1)] or run.closed[clampi(floori(u + wide / 2), 0, run.cells.size() - 1)]:
+			continue
+		if cuts.has(Vector2i(run.cells[on], run.side)) and i != 0 and i != bays:
+			var cut: Vector2 = cuts[Vector2i(run.cells[on], run.side)]
+			if fposmod(u, 4.0) > 0.5 and cut.y > cut.x:
+				continue
+		out.append(u)
+	return out
+
+
+func _pilaster(t: Transform3D, u: float, wide: float, deep: float, lo: float, hi: float, tex: String, own: Vector2i, foot: float) -> void:
+	var h := wide / 2
+	var c := deep * 0.35
+	_prism(t, [Vector2(u - h, 0), Vector2(u - h, deep - c), Vector2(u - h + c, deep), Vector2(u + h - c, deep), Vector2(u + h, deep - c), Vector2(u + h, 0)],
+			lo, hi, tex, own)
+	_box(t, Vector3(u - h - 0.07, lo, 0), Vector3(u + h + 0.07, lo + foot, deep + 0.07), tex, own, 0.6)
+	_box(t, Vector3(u - h - 0.05, hi - foot * 0.7, 0), Vector3(u + h + 0.05, hi, deep + 0.05), tex, own)
+
+
+## The wall over a bay comes forward and ends in an arch.
+func _arch(t: Transform3D, u0: float, u1: float, hi: float, deep: float, tex: String, run: Run) -> void:
+	var middle := (u0 + u1) / 2
+	var half := (u1 - u0) / 2
+	var rise := minf(half * 0.85, 1.5)
+	var foot := hi - 0.55 - rise
+	var cut: Variant = cuts.get(Vector2i(run.cells[clampi(floori(middle), 0, run.cells.size() - 1)], run.side))
+	if cut != null and cut.y > foot:  # an opening of its own is there
+		return
+	var before := Vector2(u0, foot)
+	for i in range(1, 15):
+		var a := PI * (1.0 - i / 14.0)
+		var now := Vector2(middle + cos(a) * half, foot + sin(a) * rise)
+		_face(t, [Vector3(before.x, hi, deep), Vector3(now.x, hi, deep), Vector3(now.x, now.y, deep), Vector3(before.x, before.y, deep)],
+				Vector3.BACK, Vector3.RIGHT, Vector3.UP, run.picture, run.own, 0.8, 1.0)
+		var way := (now - before).normalized()
+		_face(t, [Vector3(before.x, before.y, deep + 0.06), Vector3(now.x, now.y, deep + 0.06), Vector3(now.x, now.y, 0), Vector3(before.x, before.y, 0)],
+				Vector3(way.y, -way.x, 0), Vector3(way.x, way.y, 0), Vector3.BACK, "trim", run.own, 1.0, 0.5)
+		# a rib along the arch
+		var off := Vector2(-way.y, way.x) * 0.22
+		_face(t, [Vector3(before.x + off.x, before.y + off.y, deep + 0.06), Vector3(now.x + off.x, now.y + off.y, deep + 0.06), Vector3(now.x, now.y, deep + 0.06), Vector3(before.x, before.y, deep + 0.06)],
+				Vector3.BACK, Vector3(way.x, way.y, 0), Vector3(off.x, off.y, 0).normalized(), "trim", run.own)
+		_face(t, [Vector3(before.x + off.x, before.y + off.y, deep), Vector3(now.x + off.x, now.y + off.y, deep), Vector3(now.x + off.x, now.y + off.y, deep + 0.06), Vector3(before.x + off.x, before.y + off.y, deep + 0.06)],
+				Vector3(off.x, off.y, 0).normalized(), Vector3(way.x, way.y, 0), Vector3.BACK, "trim", run.own)
+		before = now
+
+
+func _pipes_on(t: Transform3D, u0: float, u1: float, lo: float, hi: float, own: Vector2i, run: Run = null) -> void:
+	for p: Array in [[0.62, 0.11], [1.0, 0.17], [1.5, 0.075], [2.35, 0.13]]:
+		if lo + p[0] + p[1] > hi - 0.3:
+			continue
+		var from := u0
+		for i in range(floori(u0), ceili(u1) + 1):
+			var closed := run != null and i < run.cells.size() and run.closed[i]
+			if i == ceili(u1) or closed:
+				if i > from:
+					_tube(t, [Vector3(from, lo + p[0], p[1] + 0.05), Vector3(i, lo + p[0], p[1] + 0.05)], p[1], 10, "pipe", own)
+				from = i + 1.0
+			if i < ceili(u1) and i % 2 == 0 and not closed:
+				_tube(t, [Vector3(i + 0.45, lo + p[0], p[1] + 0.05), Vector3(i + 0.55, lo + p[0], p[1] + 0.05)], p[1] * 1.35, 10, "trim", own, true)
+
+
+## The pipes before a hidden door go up with it.
+func on_door(into: Faces, m: Level.Mover) -> void:
+	var c0 := level.regions[m.region].cells[0]
+	if not _hidden(m) or view._tex(c0, "header", "") != "wall_pipes":
+		return
+	faces = into
+	for c in level.regions[m.region].cells:
+		for d in 4:
+			var n := view._next(c, d)
+			if n >= 0 and level.region[n] >= 0 and not view._mover(n) and level.room[n] >= 0 and level.cell(level.start.x, level.start.z) >= 0:
+				var back := (d + 2) % 4
+				if _bare(n, back) and view._tex(n, "wall", "") != "wall_tech":
+					_pipes_on(_on_wall(n, back), 0.0, 1.0, m.pos, m.pos + 4.0, view._own(n))
+
+
+# ---------- columns, beams, doors, edges ----------
+
+## A block of the map that stands alone is a column: it gets a foot, a head and bands.
+func _pillars() -> void:
+	for c in level.w * level.h:
+		if level.region[c] >= 0:
+			continue
+		var alone := true
+		for d in 4:
+			var n := view._next(c, d)
+			alone = alone and n >= 0 and level.region[n] >= 0 and not view._mover(n) and not level.sky_over(n)
+		if not alone:
+			continue
+		var n := view._next(c, 0)
+		var own := view._own(n)
+		var t := Transform3D(Basis.IDENTITY, Vector3(c % level.w + 0.5, 0, c / level.w + 0.5))
+		var lo := level.floor_h[n]
+		var hi := level.ceil_h[n]
+		_ring(t, 0.5, 0.68, lo, lo + 0.32, "trim", own, 0.6)
+		_ring(t, 0.5, 0.6, lo + 0.32, lo + 0.62, "trim", own)
+		_ring(t, 0.5, 0.57, lo + 2.05, lo + 2.3, "trim", own)
+		if hi - lo > 5.0:
+			_ring(t, 0.5, 0.57, lo + 4.4, lo + 4.6, "trim", own)
+			_ring(t, 0.5, 0.62, hi - 1.0, hi - 0.6, "trim", own)
+		_ring(t, 0.5, 0.74, hi - 0.6, hi, "trim", own)
+
+
+## A square collar round a column.
+func _ring(t: Transform3D, inner: float, outer: float, lo: float, hi: float, tex: String, own: Vector2i, low := 1.0) -> void:
+	for k in 4:
+		var side := t * Transform3D(Basis(Vector3.UP, k * PI / 2), Vector3.ZERO)
+		_face(side, [Vector3(-outer, hi, outer), Vector3(outer, hi, outer), Vector3(outer, lo, outer), Vector3(-outer, lo, outer)],
+				Vector3.BACK, Vector3.RIGHT, Vector3.UP, tex, own, 1.0, low)
+		for y: Array in [[hi, Vector3.UP], [lo, Vector3.DOWN]]:
+			_face(side, [Vector3(-inner, y[0], inner), Vector3(inner, y[0], inner), Vector3(outer, y[0], outer), Vector3(-outer, y[0], outer)],
+					y[1], Vector3.RIGHT, Vector3.FORWARD, tex, own)
+
+
+## Girders under the ceiling, across the shorter side of a room, where its pillars stand.
+func _beams() -> void:
+	var done := {}
+	for r in level.regions:
+		var c0 := r.cells[0]
+		var key := Vector2i(level.room[c0], roundi(level.ceil_h[c0] * 100.0))
+		if level.room[c0] < 0 or done.has(key) or level.sky_over(c0) or view._tex(c0, "wall", "wall_block") in NATURAL:
+			continue
+		done[key] = true
+		var box := Rect2i()
+		var cells := {}
+		for c in level.w * level.h:
+			if level.region[c] >= 0 and level.room[c] == key.x and roundi(level.ceil_h[c] * 100.0) == key.y and not level.sky_over(c):
+				cells[c] = true
+				var p := Rect2i(c % level.w, c / level.w, 1, 1)
+				box = p if box.size == Vector2i.ZERO else box.merge(p)
+		var hi := level.ceil_h[c0]
+		var tall := hi - level.floor_h[c0]
+		if tall < 2.4 or cells.size() < 6:
+			continue
+		var arched := tall >= ARCHED
+		var along := box.size.x >= box.size.y  # the long side goes along x
+		var long := box.size.x if along else box.size.y
+		var bays := maxi(1, roundi(long / (4.0 if arched else 3.0)))
+		for i in range(1, bays):
+			var at := (box.position.x if along else box.position.y) + float(long) * i / bays
+			var from := -1
+			var across := box.size.y if along else box.size.x
+			for k in across + 1:
+				var x := floori(at) if along else box.position.x + k
+				var z := box.position.y + k if along else floori(at)
+				var open := k < across and cells.has(z * level.w + x)
+				if open and from < 0:
+					from = k
+				elif not open and from >= 0:
+					var a := Vector3(at, 0, box.position.y + from) if along else Vector3(box.position.x + from, 0, at)
+					var c := level.cell(a.x + (0.0 if along else 0.5), a.z + (0.5 if along else 0.0))
+					_girder(a, Vector3.BACK if along else Vector3.RIGHT, k - from, hi, 0.62 if arched else 0.24, view._own(c))
+					from = -1
+
+
+func _girder(at: Vector3, way: Vector3, long: float, hi: float, high: float, own: Vector2i) -> void:
+	var t := Transform3D(Basis(way, Vector3.UP, way.cross(Vector3.UP)), at)
+	var half := high * 0.32
+	for i in ceili(long / 4.0):  # in pieces, so that each belongs to its part of the room
+		var a := i * 4.0
+		var b := minf(long, a + 4.0)
+		_box(t, Vector3(a, hi - high, -half), Vector3(b, hi - high + 0.07, half), "trim", own)
+		_box(t, Vector3(a, hi - high + 0.07, -0.05), Vector3(b, hi, 0.05), "trim", own, 1.0, true)
+
+
+## A frame round a door on both sides, over it a lamp in the colour of its card.
+func _frame(m: Level.Mover) -> void:
+	var cells := level.regions[m.region].cells
+	for d in 4:
+		var first := -1
+		var count := 0
+		for c in cells:
+			var n := view._next(c, d)
+			if n < 0 or level.region[n] < 0 or level.region[n] == m.region or level.sky_over(n):
+				continue
+			count += 1
+			var before := view._next(n, (d + 1) % 4)  # seen from the room the wall runs the other way
+			if before < 0 or not view._next(before, (d + 2) % 4) in cells:
+				first = n
+		if first < 0:
+			continue
+		var back := (d + 2) % 4
+		var t := _on_wall(first, back)
+		var own := view._own(first)
+		var lo := maxf(m.home, level.floor_h[first])
+		var top := minf(m.far, level.ceil_h[first])
+		var room := level.ceil_h[first] - top
+		for u: Array in [[-0.34, 0.0], [float(count), count + 0.34]]:
+			_box(t, Vector3(u[0], lo, 0), Vector3(u[1], top, 0.24), "trim", own, 0.6)
+			_box(t, Vector3(u[0] - 0.05, lo, 0), Vector3(u[1] + 0.05, lo + 0.3, 0.3), "trim", own, 0.6)
+		if room > 0.1:
+			var high := minf(0.42, room)
+			_box(t, Vector3(-0.42, top, 0), Vector3(count + 0.42, top + high, 0.32), "trim", own)
+			var lamp: String = {"red": "#ff2a10", "blue": "#2f6cff"}.get(m.key, "#ffa040")
+			_box(t, Vector3(count / 2.0 - 0.2, top + high * 0.28, 0.32), Vector3(count / 2.0 + 0.2, top + high * 0.72, 0.36), lamp, own)
+
+
+## A worn steel lip where the floor breaks off.
+func _edges() -> void:
+	for c in level.w * level.h:
+		if level.region[c] < 0 or view._mover(c) or view._tex(c, "wall", "wall_block") in NATURAL or level.sky_over(c):
+			continue
+		for d in 4:
+			var n := view._next(c, d)
+			if n >= 0 and level.region[n] >= 0 and not view._mover(n) and level.floor_h[n] < level.floor_h[c] - 0.4:
+				var y := level.floor_h[c]
+				_box(_on_wall(c, d), Vector3(0, y - 0.1, -0.06), Vector3(1, y + 0.025, 0.13), "trim", view._own(c))
+
+
+# ---------- what a level asks for ----------
+
+func _inside(p: Dictionary) -> Vector2i:
+	var at: Array = p.get("in", p.get("at", p.get("from", [0, 0, 0])))
+	var c := level.cell(at[0], at[-1])
+	return view._own(c)
+
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+
+## A round opening of 4 x 4 m in a wall with a turning fan and a fire behind it.
+func _fan(p: Dictionary) -> void:
+	var at := _v(p["at"])
+	var d: int = p["side"]
+	var into := LevelView.WALL_DIRS[d]
+	var own := view._own(level.cell(at.x - into.x * 0.5, at.z - into.y * 0.5))
+	var u := LevelView.WALL_DIRS[(d + 1) % 4]
+	var t := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-into.x, 0, -into.y)), at)
+	var r: float = p["r"]
+	var deep := 1.7
+	for i in 32:
+		var a := TAU * i / 32
+		var b := TAU * (i + 1) / 32
+		var pa := Vector2(cos(a), sin(a))
+		var pb := Vector2(cos(b), sin(b))
+		var oa := pa * 2.0 / maxf(absf(pa.x), absf(pa.y))
+		var ob := pb * 2.0 / maxf(absf(pb.x), absf(pb.y))
+		_face(t, [Vector3(oa.x, oa.y, 0), Vector3(ob.x, ob.y, 0), Vector3(pb.x * r, pb.y * r, 0), Vector3(pa.x * r, pa.y * r, 0)],
+				Vector3.BACK, Vector3.RIGHT, Vector3.UP, "wall_metal", own)
+		_curve(t, pa * r, pb * r, 0.16, -deep, true, "trim", own)
+		_curve(t, pa * (r + 0.2), pb * (r + 0.2), 0.0, 0.16, false, "trim", own)
+		_face(t, [Vector3(pa.x * (r + 0.2), pa.y * (r + 0.2), 0.16), Vector3(pb.x * (r + 0.2), pb.y * (r + 0.2), 0.16), Vector3(pb.x * r, pb.y * r, 0.16), Vector3(pa.x * r, pa.y * r, 0.16)],
+				Vector3.BACK, Vector3(pb.x - pa.x, pb.y - pa.y, 0).normalized(), Vector3(pa.x, pa.y, 0), "trim", own)
+		_face(t, [Vector3(0, 0, -deep), Vector3(pa.x * r, pa.y * r, -deep), Vector3(pb.x * r, pb.y * r, -deep), Vector3(0, 0, -deep)],
+				Vector3.BACK, Vector3.RIGHT, Vector3.UP, "#ff7a1c", own)
+	for k in 2:  # bars before it
+		var side := t * Transform3D(Basis(Vector3.BACK, k * PI / 2), Vector3.ZERO)
+		_box(side, Vector3(-r, -0.07, -0.2), Vector3(r, 0.07, -0.08), "trim", own)
+	_tube(t, [Vector3(0, 0, -0.75), Vector3(0, 0, -0.02)], 0.3, 14, "trim", own, true)
+	# the blades
+	var was := faces
+	faces = Faces.new(true)
+	for k in 5:
+		var blade := Transform3D(Basis(Vector3.BACK, TAU * k / 5) * Basis(Vector3.RIGHT, 0.5), Vector3.ZERO)
+		_box(blade, Vector3(0.2, -0.36, -0.02), Vector3(r - 0.06, 0.36, 0.02), "trim", own, 1.0, true)
+	var node := MeshInstance3D.new()
+	node.mesh = faces.meshes(view._material)[0][0]
+	node.transform = t * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.65))
+	node.layers = LevelView.layer(own.y)
+	view.add_child(node)
+	spinning.append([node, p.get("speed", 0.16)])
+	faces = was
+
+
+func _curve(t: Transform3D, a: Vector2, b: Vector2, w0: float, w1: float, inward: bool, tex: String, own: Vector2i) -> void:
+	var k := -1.0 if inward else 1.0
+	var na := Vector3(a.x, a.y, 0).normalized() * k
+	var nb := Vector3(b.x, b.y, 0).normalized() * k
+	var way := Vector3(b.x - a.x, b.y - a.y, 0)
+	_bent(t, [Vector3(a.x, a.y, w0), Vector3(b.x, b.y, w0), Vector3(b.x, b.y, w1), Vector3(a.x, a.y, w1)], [na, nb, nb, na], way.normalized(), Vector3.BACK, tex, own)
+
+
+## A bridge of girders from wall to wall with pipes on it.
+func _truss(p: Dictionary) -> void:
+	var from := _v(p["from"])
+	var to := _v(p["to"])
+	var way := (to - from).normalized()
+	var long := from.distance_to(to)
+	var t := Transform3D(Basis(way, Vector3.UP, way.cross(Vector3.UP)), from)
+	var half: float = p.get("wide", 1.4) / 2
+	var high: float = p.get("high", 0.9)
+	var step := 1.5
+	for i in ceili(long / step):
+		var a := i * step
+		var b := minf(long, a + step)
+		var mid := t * Vector3((a + b) / 2, 0, 0)
+		var c := level.cell(mid.x, mid.z)
+		var own := view._own(c) if c >= 0 and level.region[c] >= 0 else _inside(p)
+		for w: float in [-half, half]:
+			for y: float in [0.0, high]:
+				_bar(t, Vector3(a, y, w), Vector3(b, y, w), 0.055, own)
+			_bar(t, Vector3(a, 0, w), Vector3(a, high, w), 0.04, own)
+			_bar(t, Vector3(a, 0, w) if i % 2 == 0 else Vector3(a, high, w), Vector3(b, high, w) if i % 2 == 0 else Vector3(b, 0, w), 0.03, own)
+		_bar(t, Vector3(a, 0, -half), Vector3(a, 0, half), 0.045, own)
+		_box(t, Vector3(a, 0.05, -half + 0.05), Vector3(b, 0.08, half - 0.05), "floor_grate", own, 1.0, true)
+		_tube(t, [Vector3(a, 0.3, -half * 0.45), Vector3(b, 0.3, -half * 0.45)], 0.2, 10, "pipe", own)
+		_tube(t, [Vector3(a, 0.24, half * 0.2), Vector3(b, 0.24, half * 0.2)], 0.13, 8, "pipe", own)
+		_tube(t, [Vector3(a, 0.2, half * 0.62), Vector3(b, 0.2, half * 0.62)], 0.08, 8, "pipe", own)
+
+
+func _bar(t: Transform3D, a: Vector3, b: Vector3, r: float, own: Vector2i) -> void:
+	var way := b - a
+	var long := way.length()
+	way /= long
+	var side := (Vector3.UP if absf(way.y) < 0.9 else Vector3.BACK).cross(way).normalized()
+	_box(t * Transform3D(Basis(way, side.cross(way) * -1.0, side), a), Vector3(0, -r, -r), Vector3(long, r, r), "trim", own, 1.0, true)
+
+
+func _pipe(p: Dictionary) -> void:
+	var path: Array[Vector3] = []
+	for a: Array in p["path"]:
+		path.append(_v(a))
+	_tube(Transform3D.IDENTITY, path, p["r"], 10, p.get("tex", "pipe"), _inside(p))
+
+
+## Hangs between two points; `sag`: how deep.
+func _cable(p: Dictionary) -> void:
+	var a := _v(p["from"])
+	var b := _v(p["to"])
+	var path: Array[Vector3] = []
+	for i in 9:
+		var k := i / 8.0
+		path.append(a.lerp(b, k) - Vector3(0, 4.0 * k * (1.0 - k) * float(p.get("sag", 0.5)), 0))
+	_tube(Transform3D.IDENTITY, path, p.get("r", 0.035), 6, "cable", _inside(p))
+
+
+## A lamp in a cage on a wall; `out`: away from it.
+func _bulb(p: Dictionary) -> void:
+	var out := _v(p["out"])
+	var t := Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), _v(p["at"]))
+	var own := _inside(p)
+	_box(t, Vector3(-0.13, -0.2, 0), Vector3(0.13, 0.2, 0.05), "trim", own)
+	_tube(t, [Vector3(0, -0.13, 0.13), Vector3(0, 0.13, 0.13)], 0.06, 8, "#" + String(p["color"]), own, true)
+	for y: float in [-0.16, 0.0, 0.16]:
+		_box(t, Vector3(-0.1, y - 0.012, 0.05), Vector3(0.1, y + 0.012, 0.22), "trim", own)
+	for x: float in [-0.1, 0.1]:
+		_box(t, Vector3(x - 0.012, -0.16, 0.2), Vector3(x + 0.012, 0.16, 0.22), "trim", own)
+
+
+## A lamp under a shade on a rod from the ceiling.
+func _shade(p: Dictionary) -> void:
+	var at := _v(p["at"])
+	var own := _inside(p)
+	var t := Transform3D(Basis.IDENTITY, at)
+	_tube(t, [Vector3(0, 0.3, 0), Vector3(0, float(p.get("rod", 1.0)) + 0.3, 0)], 0.03, 6, "trim", own)
+	var r0 := 0.12
+	var r1 := 0.42
+	for i in 14:
+		var a := Vector2.from_angle(TAU * i / 14)
+		var b := Vector2.from_angle(TAU * (i + 1) / 14)
+		for k: Array in [[1.0, "trim"], [-1.0, "#" + String(p["color"])]]:
+			var n0 := Vector3(a.x, 0.9, a.y).normalized() * float(k[0])
+			var n1 := Vector3(b.x, 0.9, b.y).normalized() * float(k[0])
+			_bent(t, [Vector3(a.x * r0, 0.3, a.y * r0), Vector3(b.x * r0, 0.3, b.y * r0), Vector3(b.x * r1, 0, b.y * r1), Vector3(a.x * r1, 0, a.y * r1)],
+					[n0, n1, n1, n0], Vector3(b.x - a.x, 0, b.y - a.y).normalized(), Vector3.UP, k[1], own)
+
+
+# ---------- the shapes ----------
+
+func _box(t: Transform3D, a: Vector3, b: Vector3, tex: String, own: Vector2i, low := 1.0, back := false) -> void:
+	var s := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z),
+			Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
+	_face(t, [s[7], s[6], s[5], s[4]], Vector3.BACK, Vector3.RIGHT, Vector3.UP, tex, own, 1.0, low)
+	_face(t, [s[6], s[2], s[1], s[5]], Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, tex, own, 1.0, low)
+	_face(t, [s[3], s[7], s[4], s[0]], Vector3.LEFT, Vector3.BACK, Vector3.UP, tex, own, 1.0, low)
+	_face(t, [s[3], s[2], s[6], s[7]], Vector3.UP, Vector3.RIGHT, Vector3.FORWARD, tex, own)
+	_face(t, [s[4], s[5], s[1], s[0]], Vector3.DOWN, Vector3.RIGHT, Vector3.BACK, tex, own)
+	if back:
+		_face(t, [s[2], s[3], s[0], s[1]], Vector3.FORWARD, Vector3.LEFT, Vector3.UP, tex, own, 1.0, low)
+
+
+## The outline (u, w) of an upright from its left end on the wall to its right end.
+func _prism(t: Transform3D, outline: Array, lo: float, hi: float, tex: String, own: Vector2i) -> void:
+	for i in outline.size() - 1:
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[i + 1]
+		var way := (b - a).normalized()
+		_face(t, [Vector3(a.x, hi, a.y), Vector3(b.x, hi, b.y), Vector3(b.x, lo, b.y), Vector3(a.x, lo, a.y)],
+				Vector3(-way.y, 0, way.x), Vector3(way.x, 0, way.y), Vector3.UP, tex, own)
+
+
+## Round, along a path; `closed`: with flat ends.
+func _tube(t: Transform3D, path: Array, r: float, sides: int, tex: String, own: Vector2i, closed := false) -> void:
+	var rings := []
+	var side := Vector3.ZERO
+	for i in path.size():
+		var way := ((path[mini(i + 1, path.size() - 1)] as Vector3) - (path[maxi(i - 1, 0)] as Vector3)).normalized()
+		if side == Vector3.ZERO:
+			side = (Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).cross(way).normalized()
+		side = (side - way * side.dot(way)).normalized()
+		var up := way.cross(side)
+		var ring: Array[Vector3] = []
+		for k in sides:
+			var a := TAU * k / sides
+			ring.append(side * cos(a) + up * sin(a))
+		rings.append(ring)
+	var gone := 0.0
+	for i in path.size() - 1:
+		var a: Vector3 = path[i]
+		var b: Vector3 = path[i + 1]
+		var long := a.distance_to(b)
+		var way := (b - a) / long
+		for k in sides:
+			var m := (k + 1) % sides
+			var n := [rings[i][k], rings[i + 1][k], rings[i + 1][m], rings[i][m]]
+			var v0 := TAU * r * k / sides
+			var v1 := TAU * r * (k + 1) / sides
+			var at: Array[Vector3] = [t * (a + n[0] * r), t * (b + n[1] * r), t * (b + n[2] * r), t * (a + n[3] * r)]
+			var uv: Array[Vector2] = [Vector2(gone, v0) / 2, Vector2(gone + long, v0) / 2, Vector2(gone + long, v1) / 2, Vector2(gone, v1) / 2]
+			var normals: Array[Vector3] = [t.basis * n[0], t.basis * n[1], t.basis * n[2], t.basis * n[3]]
+			faces.bent(tex, at, uv, normals, t.basis * way, own, [1.0, 1.0, 1.0, 1.0])
+		gone += long
+	if closed:
+		for e: Array in [[0, -1.0], [path.size() - 1, 1.0]]:
+			var middle: Vector3 = path[e[0]]
+			var ring: Array = rings[e[0]]
+			var way: Vector3 = (ring[0] as Vector3).cross(ring[1]).normalized() * float(e[1])
+			for k in sides:
+				_face(t, [middle, middle + ring[k] * r, middle + ring[(k + 1) % sides] * r, middle], way, ring[0], way.cross(ring[0]), tex, own)
+
+
+func _face(t: Transform3D, p: Array, normal: Vector3, right: Vector3, up: Vector3, tex: String, own: Vector2i, high := 1.0, low := 1.0) -> void:
+	_bent(t, p, [normal, normal, normal, normal], right, up, tex, own, high, low)
+
+
+## `p`: upper left, upper right, lower right, lower left; the picture is laid on by metres along `right` and `up`.
+func _bent(t: Transform3D, p: Array, n: Array, right: Vector3, up: Vector3, tex: String, own: Vector2i, high := 1.0, low := 1.0) -> void:
+	var at: Array[Vector3] = []
+	var uv: Array[Vector2] = []
+	var normals: Array[Vector3] = []
+	for i in 4:
+		at.append(t * (p[i] as Vector3))
+		uv.append(Vector2((p[i] as Vector3).dot(right), -(p[i] as Vector3).dot(up)) / LevelView.M_PER_TEX)
+		normals.append((t.basis * (n[i] as Vector3)).normalized())
+	faces.bent(tex, at, uv, normals, (t.basis * right).normalized(), own, [high, high, low, low])

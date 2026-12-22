@@ -202,5 +202,45 @@ things = [
     ["medkit", 18.0, 37.8], ["medkit", 33.0, 37.8], ["bullets", 17.0, 40.2], ["cells", 33.4, 40.2], ["medkit_small", 25.5, 40.6, "12"],
 ]
 
+# The hall is lit by its own lamps, the other rooms by those that Lamps finds on the map.
+COLD, FIRE, ACID = "7a76ff", "ff8f30", "58ff28"
+lights = [
+    # under the roof
+    {"at": [20.0, 7.2, 28.5], "color": COLD, "power": 9, "reach": 13},
+    {"at": [27.0, 7.2, 29.5], "color": COLD, "power": 13, "reach": 15, "shadow": True},
+    {"at": [34.0, 7.2, 24.5], "color": COLD, "power": 9, "reach": 12, "fx": "flicker"},
+    {"at": [24.0, 7.2, 17.5], "color": COLD, "power": 13, "reach": 15, "shadow": True},
+    # the fire behind the fan over the red door
+    {"at": [39.8, 5.6, 25.0], "to": [26.0, 0.6, 23.6], "cone": 38, "color": FIRE, "power": 60, "reach": 26, "shadow": True, "in": [37.5, 25.0]},
+    {"at": [37.3, 3.3, 25.0], "color": "ff3a18", "power": 3.5, "reach": 6, "fx": "pulse"},
+    # on the pillars and under the gallery
+    {"at": [21.3, 2.7, 25.5], "color": FIRE, "power": 3.2, "reach": 6.5},
+    {"at": [32.7, 2.7, 19.5], "color": FIRE, "power": 3.2, "reach": 6.5},
+    # hanging from the bridge
+    {"at": [30.0, 5.3, 20.5], "to": [30.0, 0.0, 20.6], "cone": 58, "color": FIRE, "power": 9, "reach": 9},
+    {"at": [30.0, 5.3, 26.5], "to": [30.0, 0.0, 26.6], "cone": 58, "color": FIRE, "power": 9, "reach": 9, "fx": "flicker"},
+    {"at": [23.0, 6.1, 11.8], "color": FIRE, "power": 5, "reach": 8.5},
+    {"at": [32.0, 6.1, 11.8], "color": COLD, "power": 5, "reach": 8.5, "fx": "flicker"},
+    # the acid
+    {"at": [24.5, -1.1, 20.4], "color": ACID, "power": 2.6, "reach": 6.5, "fx": "pulse"},
+    {"at": [29.5, -1.1, 20.4], "color": ACID, "power": 2.6, "reach": 6.5, "fx": "pulse"},
+    {"at": [24.5, -1.1, 25.4], "color": ACID, "power": 2.6, "reach": 6.5, "fx": "pulse"},
+    {"at": [29.5, -1.1, 25.4], "color": ACID, "power": 2.6, "reach": 6.5, "fx": "pulse"},
+]
+
+# for the eye only: they hang too high to be walked into
+props = [
+    {"what": "fan", "at": [38, 5.5, 25], "side": 1, "r": 1.6},
+    {"what": "truss", "from": [30.0, 6.75, 14], "to": [30.0, 6.75, 32], "wide": 1.5, "high": 0.85},
+    {"what": "bulb", "at": [21.0, 2.75, 25.5], "out": [1, 0, 0], "color": FIRE, "in": [21.5, 25.5]},
+    {"what": "bulb", "at": [33.0, 2.75, 19.5], "out": [-1, 0, 0], "color": FIRE, "in": [32.5, 19.5]},
+    {"what": "shade", "at": [30.0, 5.5, 20.5], "rod": 1.3, "color": FIRE},
+    {"what": "shade", "at": [30.0, 5.5, 26.5], "rod": 1.3, "color": FIRE},
+    {"what": "cable", "from": [20.5, 6.9, 14.2], "to": [30.0, 6.8, 18.0], "sag": 1.1},
+    {"what": "cable", "from": [30.0, 6.8, 29.0], "to": [20.5, 6.6, 31.8], "sag": 1.3},
+    {"what": "cable", "from": [30.6, 6.8, 23.0], "to": [37.8, 7.4, 20.5], "sag": 0.9},
+    {"what": "cable", "from": [18.2, 6.0, 20.0], "to": [18.2, 5.4, 26.0], "sag": 0.7},
+]
+
 m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 25.8, 0], legend, things,
-       par=300, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])
+       lights=lights, props=props, par=300, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])

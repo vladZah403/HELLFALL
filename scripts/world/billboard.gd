@@ -22,6 +22,10 @@ func setup(path: String, frame_count := 1, zoom := 1.0, centred := false, rows :
 	mat.set_shader_parameter("frames", float(frame_count))
 	mat.set_shader_parameter("rows", float(rows))
 	mat.set_shader_parameter("white", 0.0)
+	var relief := path.trim_suffix(".png") + "_n.png"
+	if ResourceLoader.exists(relief):
+		mat.set_shader_parameter("relief", load(relief))
+		mat.set_shader_parameter("solid", 1.0)
 	material_override = mat
 	return self
 
@@ -30,9 +34,11 @@ func show_frame(i: int) -> void:
 	mat.set_shader_parameter("frame", float(clampi(i, 0, frames - 1)))
 
 
-func lit(color: Color, muzzle := 0.0) -> void:
-	mat.set_shader_parameter("light", Vector3(color.r, color.g, color.b))
-	mat.set_shader_parameter("muzzle", muzzle)
+## The light that is everywhere around it, and the layer of the lamps that reach it.
+func lit(faint: Color, layer := 1) -> void:
+	mat.set_shader_parameter("faint", Vector3(faint.r, faint.g, faint.b))
+	if layers != layer:
+		layers = layer
 
 
 func glowing(k: float) -> Billboard:

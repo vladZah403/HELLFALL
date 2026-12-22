@@ -371,7 +371,7 @@ func _show() -> void:
 	var view := _battle.view
 	var eye := _battle.player.pos  # the picture is turned to the viewer, whoever it fights
 	var to := Vector2(eye.x - position.x, eye.z - position.z)
-	lit(view.light_at(position + Vector3.UP), view.muzzle())
+	view.shine_on(self, position + Vector3.UP)
 	show_frame(_frame())
 	var r := roundi((to.angle() - angle) / (PI / 4)) if alive() else 0
 	mat.set_shader_parameter("row", float(posmod(r, 8)))

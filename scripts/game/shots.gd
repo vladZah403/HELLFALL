@@ -2,12 +2,13 @@ class_name Shots
 extends RefCounted
 ## Takes pictures of the game for a look at it without playing:
 ## godot --path . -- --shots=DIR [--level=1..4 or --arena] [--touch] [--gun=rifle] [--size=1920x1080]
-## --gun: only this weapon, at rest and in every moment of a shot; --size: larger than the desktop lets a window be.
+## --gun: only this weapon, at rest and in every moment of a shot; --size: larger than the desktop lets a window be;
+## --view=hall,gallery: only these places, with the milliseconds that a picture takes.
 
 const VIEWS := {
 	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
 		"red_door": [33.0, 24.6, 4.0], "storage": [44.2, 25.0, 0.0], "storage2": [57.0, 18.0, 140.0], "blue_door": [24.8, 28.6, 90.0],
-		"arena": [18.6, 39.2, 38.0], "secret": [5.0, 20.4, -90.0]},
+		"arena": [18.6, 39.2, 38.0], "secret": [5.0, 20.4, -90.0], "hall2": [35.6, 28.0, -150.0], "hall3": [19.0, 29.6, -40.0]},
 	"lab": {"start": [2.8, 28.6, 0.0], "corridor": [9.0, 29.2, -8.0], "hub": [19.0, 29.0, 0.0], "hub2": [43.5, 40.0, -135.0], "balcony": [24.0, 18.4, 30.0],
 		"switch": [31.5, 16.2, -90.0], "servers": [14.6, 18.4, -135.0], "labs": [15.0, 44.0, 0.0], "room1": [15.0, 55.4, -45.0], "cryo": [26.8, 55.2, -60.0],
 		"incubator": [39.8, 55.6, -40.0], "red_hall": [53.0, 31.0, 20.0], "red_hall2": [64.5, 45.0, -115.0], "lift": [58.8, 43.0, 90.0]},
@@ -43,6 +44,21 @@ func take(game: Variant, to: String) -> void:
 			await _gun(a.trim_prefix("--gun="), VIEWS[id].values()[1])
 			g.get_tree().quit()
 			return
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--view="):
+			g.menu.close()
+			g.hud.visible = true
+			_arm()
+			g.battle.arsenal.select_slot(2)
+			_run(230)  # the title of the level has gone, nobody has seen the player yet
+			for name in a.trim_prefix("--view=").split(","):
+				_stand(VIEWS[id][name][0], VIEWS[id][name][1], VIEWS[id][name][2])
+				_run(3)
+				_calm()
+				await _shot(name)
+				await _measure(name)
+			g.get_tree().quit()
+			return
 	if id == "dock":
 		await _menus()
 	g.menu.close()
@@ -65,6 +81,28 @@ func take(game: Variant, to: String) -> void:
 	_run(70)
 	await _shot("finish")
 	g.get_tree().quit()
+
+
+## How long the graphics card and the processor need for a picture.
+func _measure(name: String) -> void:
+	var rid: RID = g._world.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var was := DisplayServer.window_get_vsync_mode()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var gpu := 0.0
+	var cpu := 0.0
+	var from := 0
+	for i in 150:
+		_run(1)
+		await g.get_tree().process_frame
+		if i == 29:
+			from = Time.get_ticks_usec()
+		if i >= 30:
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	var whole := (Time.get_ticks_usec() - from) / 120000.0
+	print("%s: %.2f ms a picture (%d fps), the room: %.2f ms graphics card, %.2f ms processor" % [name, whole, roundi(1000.0 / whole), gpu / 120.0, cpu / 120.0])
+	DisplayServer.window_set_vsync_mode(was)
 
 
 func _arm() -> void:

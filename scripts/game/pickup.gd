@@ -25,8 +25,7 @@ func tick(dt: float, view: LevelView) -> void:
 	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
 	if data.has("key") or data.has("weapon"):
 		position.y += 0.22 + 0.07 * sin(_time * 3.0)
-	var l := view.light_at(position)
-	lit(Color(maxf(l.r, 0.6), maxf(l.g, 0.6), maxf(l.b, 0.6)), view.muzzle())
+	view.shine_on(self, position, 0.22)
 
 
 ## Gives itself to the player; false if they have no use for it now.

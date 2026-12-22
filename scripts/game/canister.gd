@@ -28,7 +28,7 @@ func hit(damage: float, delay := 0.0) -> void:
 func tick(dt: float, view: LevelView) -> bool:
 	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
 	show_frame(1 if fmod(view.time + position.x, 1.6) < 0.25 or fuse >= 0.0 else 0)
-	lit(view.light_at(position + Vector3.UP * 0.5), view.muzzle())
+	view.shine_on(self, position + Vector3.UP * 0.5)
 	fade_white(dt)
 	if fuse >= 0.0:
 		fuse -= dt

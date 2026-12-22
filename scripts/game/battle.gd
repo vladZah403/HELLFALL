@@ -567,7 +567,7 @@ func _tick_charges(dt: float) -> void:
 			s.position.y = maxf(s.position.y, level.floor_h[here] + 0.04)  # a lift comes up under it
 		c[1] = v
 		s.show_frame(0 if fmod(c[2], 0.2) < 0.12 else 1)
-		s.lit(view.light_at(s.position), view.muzzle())
+		view.shine_on(s, s.position)
 		var boom: bool = c[2] > FUSE
 		for t in _targets():
 			var d := s.position - t.position
@@ -762,7 +762,7 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 func _effect(id: String, frames: int, at: Vector3, zoom: float, each: float, glow := 1.0) -> void:
 	var b := Billboard.new().setup("res://assets/sprites/%s.png" % id, frames, zoom, true).glowing(glow)
 	b.position = at
-	b.lit(view.light_at(at), view.muzzle())
+	view.shine_on(b, at)
 	_world.add_child(b)
 	_effects.append([b, 0.0, each])
 
@@ -784,5 +784,5 @@ func _tick_effects(dt: float) -> void:
 			b.queue_free()
 		else:
 			b.show_frame(i)
-			b.lit(view.light_at(b.position), view.muzzle())
+			view.shine_on(b, b.position)
 	_effects = _effects.filter(func(e: Array) -> bool: return not (e[0] as Node).is_queued_for_deletion())

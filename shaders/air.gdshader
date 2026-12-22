@@ -26,5 +26,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = color * shine * clamp(1.15 - length(VERTEX) * 0.09, 0.25, 1.0);
+	vec3 c = color * shine * clamp(1.15 - length(VERTEX) * 0.09, 0.25, 1.0);
+	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 }

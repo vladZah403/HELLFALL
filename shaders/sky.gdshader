@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled, fog_disabled;
 // The open sky: a panorama seen through every surface that has it, however far
 // that surface is. Its lower half is the horizon.
 
@@ -15,5 +15,6 @@ void fragment() {
 	vec3 c = textureLod(tex, uv + vec2(floor(TIME * 1.6) / 512.0, 0.0), 0.0).rgb;
 	c = c * (1.0 + bolt * 1.6) + bolt * vec3(0.10, 0.10, 0.14);
 	vec4 far = textureLod(ridge, uv, 0.0); // stands still before the clouds
-	ALBEDO = min(mix(c, far.rgb, step(0.5, far.a)), vec3(1.0));
+	c = min(mix(c, far.rgb, step(0.5, far.a)), vec3(1.0));
+	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 }

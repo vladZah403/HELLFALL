@@ -1,16 +1,18 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled;
-// A flat picture that always faces the player and stays upright.
+render_mode cull_disabled, shadows_disabled, ambient_light_disabled, specular_disabled;
+// A flat picture that always faces the player and stays upright. `relief` tells where its pixels
+// face; the light of the lamps falls on them in steps, the rim on the lit side is brighter.
 
-uniform sampler2D tex : filter_nearest, repeat_disable;
+uniform sampler2D tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D relief : filter_nearest, repeat_disable;
+uniform float solid = 0.0; // it has a relief
 uniform float frames = 1.0;
 uniform float frame = 0.0;
 uniform float rows = 1.0;
 uniform float row = 0.0;
-uniform vec3 light = vec3(1.0);
-uniform float glow = 0.0;
+uniform vec3 faint = vec3(0.1); // the light that is everywhere
+uniform float glow = 0.0; // bright pixels shine by themselves
 uniform float white = 0.0; // a hit
-uniform float muzzle = 0.0;
 
 void vertex() {
 	vec3 right = normalize(vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
@@ -24,10 +26,18 @@ void fragment() {
 	if (c.a < 0.5) {
 		discard;
 	}
-	float far = length(VERTEX);
-	vec3 l = light * clamp(1.12 - far * 0.026, 0.28, 1.12);
-	l += vec3(1.0, 0.82, 0.5) * muzzle * max(0.0, 1.0 - far / 11.0);
-	l = floor(l * 1.2 * 20.0 + 0.5) / 20.0;
-	float shine = glow * smoothstep(0.35, 0.8, max(c.r, max(c.g, c.b)));
-	ALBEDO = mix(min(c.rgb * max(l, vec3(shine)), vec3(1.0)), vec3(1.0), white); // the Compatibility renderer shows it as it is
+	vec3 right = normalize(mat3(VIEW_MATRIX) * vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
+	vec3 up = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0);
+	vec3 n = mix(vec3(0.0, 0.3, 0.95), texture(relief, UV).rgb * 2.0 - 1.0, solid);
+	NORMAL = normalize(right * n.x + up * n.y + cross(right, up) * n.z);
+	float bright = glow * smoothstep(0.1, 0.6, max(c.r, max(c.g, c.b)));
+	ALBEDO = c.rgb;
+	EMISSION = mix(c.rgb * (faint + bright * 1.6), vec3(1.0), white);
+}
+
+void light() {
+	float facing = dot(NORMAL, LIGHT);
+	float k = floor(clamp((facing + 0.35) / 1.35, 0.0, 1.0) * 6.0 + 0.5) / 6.0;
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5) * step(0.05, facing) * solid;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * (k + rim * 1.6);
 }
