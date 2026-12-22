@@ -35,7 +35,7 @@
 	"power": 3.0,
 	"rim": 0.9,
 	"shine": 2.4,
-	"fire": 55.0,
+	"fire": 13.0,
 	"flash": {"size": 264, "ahead": 20},
 	"case": {"size": 90, "frames": 10, "speed": [560, -740], "scatter": 0.18, "fall": 2360, "spin": 26, "seconds": 0.8},
 	"recoil": {"shotgun": [34, 0.08]}

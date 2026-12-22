@@ -33,7 +33,7 @@ float gloss(vec3 n, vec3 l, float r) {
 	float a = r * r * r * r;
 	float nh = clamp(dot(n, normalize(l + vec3(0.0, 0.0, 1.0))), 0.0, 1.0);
 	float d = nh * nh * (a - 1.0) + 1.0;
-	return min(a / (PI * d * d) * 0.25, 7.0);
+	return floor(min(a / (PI * d * d) * 0.25, 7.0) * 3.0 + 0.4) / 3.0; // in steps, as everything in the room
 }
 
 void fragment() {
@@ -62,23 +62,23 @@ void fragment() {
 	vec3 to = fire_at - here;
 	float gap = length(to);
 	vec3 l = to / max(gap, 0.01);
-	float k = 0.3 / (0.12 + gap);
+	float k = 0.05 / (0.025 + gap * gap); // strong at the muzzle, faint at the receiver
 	float lit = clamp(dot(n, l) * 0.7 + 0.3, 0.0, 1.0);
 	vec3 f0 = mix(vec3(0.04), c.rgb * 1.6 + 0.12, metal);
 	vec3 burn = fire * k * open * (c.rgb * mix(1.0, 0.25, metal) * lit + f0 * gloss(n, l, rough) * lit * shine + edge * 0.14 * lit);
 	float above = dot(n, normalize(vec3(-0.25, 0.8, 0.55)));
-	float band = smoothstep(0.9, 0.98, above) + 0.12 * smoothstep(0.35, 0.8, above);
+	float band = 1.8 * smoothstep(0.95, 0.98, above) + 0.08 * smoothstep(0.35, 0.8, above);
 	vec3 mirror = around * f0 * metal * band * (1.0 - rough) * open;
 	EMISSION = c.rgb * faint * open * power + glow + burn + mirror * shine * 0.5;
 }
 
 void light() {
 	float nl = dot(NORMAL, LIGHT);
-	float k = floor(clamp((nl + 0.12) / 1.12, 0.0, 1.0) * 7.0 + 0.5) / 7.0;
+	float k = floor(clamp((nl + 0.12) / 1.12, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
 	vec3 come = min(LIGHT_COLOR * ATTENUATION, vec3(9.0)) * open * power;
 	DIFFUSE_LIGHT += come / PI * k * mix(1.0, 0.22, metal);
 	vec3 f0 = mix(vec3(0.04), ALBEDO * 1.6 + 0.12, metal);
 	float bare = SPECULAR_AMOUNT > 0.01 ? 1.0 : 0.0; // the light round the player gives no highlights
 	SPECULAR_LIGHT += come * bare * (f0 * gloss(NORMAL, LIGHT, rough) * clamp(nl, 0.0, 1.0) * shine
-			+ edge * rim * smoothstep(0.1, 0.9, nl) * 0.3) / PI;
+			+ edge * rim * mix(0.4, 1.0, metal) * smoothstep(0.55, 0.95, nl) * 0.3) / PI; // only where it looks at a lamp
 }

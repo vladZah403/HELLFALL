@@ -10,6 +10,12 @@ extends RefCounted
 ##   recoil (for each weapon: pixels back along the barrel, seconds to return), the flash, the cartridge
 ##   case (pixels a second, right and up); change: seconds to lower a weapon, as long to raise the next.
 ##   How long the flash burns is the first of the weapon's `times` in data/weapons.json.
+## arms: weapons that hang in the room and are lit by its lamps (scripts/game/arms.gd): `weapons` lists them. The camera as
+##   under gun, in pixels of the room's picture; `own` also has a `pose` (degrees: yaw, pitch, roll). `power` of the lamps on it,
+##   `rim` of light on its outline, `shine` of its metal, `fire`: the flash of the shot on it; flash, case, recoil as under gun.
+## saw: the cutter. It is drawn for a wounded one within `reach` metres, held `hold` metres before the player; seconds in all,
+##   until it `bites`, until the body `parts`; where it comes `from`, `start`s and `end`s its cut (pixels), how it `shake`s and
+##   `spin`s; `walk`: how fast the player still is; `glow` of the sparks on it, `power` and `shine` as under arms.
 ## fight: what is hit is pale for so many seconds, so far on the way to white. `attackers`: so many monsters at a time
 ##   press the player, for each skill; `between` two blows at least so many seconds; who waits goes round the player at
 ##   `circle` of its speed, who has struck gets back at `back_off` of it, who finds no way to the player walks up and

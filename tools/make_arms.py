@@ -30,8 +30,8 @@ WEAPONS = ["shotgun", "cutter"]
 
 # colour, how rough, metal, its surface (see BUMP) and how deep
 STUFF = {
-    "blued": ("23272d", 0.3, 1, "steel", 0.5), "steel": ("5b6167", 0.27, 1, "steel", 0.6), "dark": ("16181b", 0.42, 1, "steel", 0.6), "shine": ("7b8288", 0.2, 1, "steel", 0.3),
-    "gun": ("2a2f35", 0.34, 1, "steel", 0.6), "black": ("060607", 0.8, 0, "", 0), "rubber": ("0d0d0e", 0.85, 0, "grain", 0.5),
+    "blued": ("1b1f25", 0.27, 1, "steel", 0.16), "steel": ("5b6167", 0.27, 1, "steel", 0.6), "dark": ("16181b", 0.42, 1, "steel", 0.6), "shine": ("7b8288", 0.2, 1, "steel", 0.3),
+    "gun": ("20242a", 0.3, 1, "steel", 0.25), "black": ("060607", 0.8, 0, "", 0), "rubber": ("0d0d0e", 0.85, 0, "grain", 0.5),
     "wood": ("3a1c0e", 0.72, 0, "wood", 0.8), "groove": ("120804", 0.9, 0, "", 0), "shell": ("6a100c", 0.55, 0, "grain", 0.3), "brass": ("8a6326", 0.3, 1, "steel", 0.4),
     "skin": ("17181b", 0.7, 0, "glove", 0.9), "nail": ("17181b", 0.7, 0, "glove", 0.9), "cuff": ("111214", 0.8, 0, "weave", 0.7), "cloth": ("1a1f18", 0.92, 0, "folds", 1.0), "seam": ("08090a", 0.9, 0, "", 0),
     "scarlet": ("8c140c", 0.45, 0, "grain", 0.4), "hot": ("ff8a2a", 0.5, 0, "", 0), "tooth": ("a9b0b4", 0.18, 1, "", 0),
@@ -60,7 +60,7 @@ BUMP = {  # how high a surface is, -1 .. 1; metres of its deepest part
     "steel": (lambda p, arm: 0.5 * waves(p, 260) + 0.35 * np.sin(p[:, 0] * 1900 + 3 * np.sin(p[:, 2] * 60)) * (waves(p, 70) > 0.1) - 0.7 * (waves(p, 210, 3) > 0.86), 0.00035),
     "grain": (lambda p, arm: waves(p, 700), 0.0003),
     "wood": (lambda p, arm: np.sin(p[:, 1] * 2100 + 2.5 * np.sin(p[:, 2] * 34 + p[:, 0] * 60) + p[:, 0] * 900) * 0.45 + 0.4 * waves(p * (1, 1, 0.12), 420) + 0.25 * waves(p, 90), 0.0003),
-    "glove": (lambda p, arm: 0.55 * waves(p, 420) + 0.6 * waves(p, 150, 3), 0.0007),
+    "glove": (lambda p, arm: 0.3 * waves(p, 900) + 0.7 * waves(p, 95, 3), 0.0008),
     "weave": (lambda p, arm: np.sin(((p - arm[1]) @ arm[0]) * 700), 0.0006),
     "folds": (folds, 0.005),
 }
@@ -121,6 +121,18 @@ class View(guns.View):
         self.at = np.array((x / self.focal * self.far, -y / self.focal * self.far, -self.far)) - self.aim @ np.array(guns.GUNS[name]["muzzle"])
 
 
+def glove(c, z):
+    """What makes a glove of the hand: seams round the joints of the thumb, a pad on its back, a strap at the wrist."""
+    line = [np.array(q) + (-0.005, 0, z) for q in ((-0.066, -0.045, 0.03), (-0.0425, -0.0315, 0.0), (-0.0345, -0.0165, -0.0275), (-0.0275, -0.0065, -0.0495), (-0.0245, -0.0025, -0.0645))]
+    for a, b, at, r in ((0, 1, 0.55, 0.03), (1, 2, 0.05, 0.03), (1, 2, 0.75, 0.026), (2, 3, 0.45, 0.024), (3, 4, 0.1, 0.022)):
+        u = (line[b] - line[a]) / np.linalg.norm(line[b] - line[a])
+        m = line[a] + (line[b] - line[a]) * at
+        c.tube(m - u * 0.0011, m + u * 0.0011, r, "seam", "paint")
+        c.limb(m + u * 0.0045 + (-0.009, 0.004, 0), m + u * 0.0045 + (0.004, 0.009, 0), 0.0085, 0.0075, "skin")
+    c.limb(line[1] + (-0.0125, 0.004, 0.004), line[2] + (-0.0085, 0.0035, 0.004), 0.0062, 0.0052, "rubber", "hard")
+    c.limb(line[2] + (-0.008, 0.004, -0.006), line[3] + (-0.0065, 0.0035, 0.003), 0.0052, 0.0044, "rubber", "hard")
+
+
 def figure(name, i):
     """The shapes of a frame, where they are, the pose, and the forearm: its way and its wrist."""
     g = guns.GUNS[name]
@@ -135,6 +147,8 @@ def figure(name, i):
         to = np.array(SLEEVE.get(name, to), float)
         to = view.aim.T @ (np.array(to) / np.linalg.norm(to))
         arms.append((*hand(c, z + slide * goes, to, **size), to, slide * goes))
+        if hand is guns.left_hand:
+            glove(c, z + slide * goes)
     c.parts = [((lambda f: lambda p: f(pose.rest(p)))(f), m, k) for f, m, k in c.parts]
     c.balls = [(pose.to(middle), radius) for middle, radius in c.balls]
     arm = (np.array((0, 0, 1.0)), np.zeros(3))
@@ -219,7 +233,7 @@ def look(c, view, pose, arm, scale, rows, cols, out):
             slope *= (np.minimum(far, 0.75) / np.maximum(far, 1e-9))[:, None]
             nn = n[on] - slope
             n[on] = nn / np.linalg.norm(nn, axis=1)[:, None]
-            k = 1 + 0.22 * high
+            k = 1 + (0.1 if metal else 0.22) * high
         c0 = base * k[:, None]
         rr = np.full(on.sum(), r) + 0.07 * high
         if metal and name not in ("tooth", "shine", "brass"):  # bare metal where hands and holsters rub it, and only there

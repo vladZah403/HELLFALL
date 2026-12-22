@@ -130,7 +130,7 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 		var n := float(_own["flash"]["size"])
 		var at := Vector2(spot["flash"][0], spot["flash"][1]) - way * float(_own["flash"]["ahead"]) + shift
 		var fire := at * tan(deg_to_rad(Battle.FOV) / 2.0) / (float(_own["rows"]) / 2.0) * 0.85
-		_gun.material_override.set_shader_parameter("fire_at", Vector3(fire.x - 0.02, -fire.y + 0.03, -0.92))
+		_gun.material_override.set_shader_parameter("fire_at", Vector3(fire.x - 0.04, -fire.y + 0.06, -0.68))
 		_fire.material_override.set_shader_parameter("frame", float(_burst & 3))
 		_fire.material_override.set_shader_parameter("turn", Vector2(1 if _burst & 4 else -1, 1 if _burst & 8 else -1))
 		_put(_fire, at - Vector2(n, n) / 2.0, Vector2(n, n), zoom)
