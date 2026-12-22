@@ -16,6 +16,7 @@ from PIL import Image
 MODEL = Path(__file__).resolve().parent / "models/first_person_arms.glb"
 KIND = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+SIZE = 0.9  # of the hands: the model has a middle finger of 107 mm
 FINGERS = ("point", "middle", "ring", "pink")
 
 
@@ -84,10 +85,10 @@ def model():
         v = j["bufferViews"][j["images"][i]["bufferView"]]
         o = v.get("byteOffset", 0)
         return np.asarray(Image.open(io.BytesIO(b[o:o + v["byteLength"]])).convert("RGB"), "float32") / 255
-    return {"p": (np.einsum("vab,vb->va", blend[:, :3, :3], get["POSITION"]) + blend[:, :3, 3]) / 100, "n": unit(np.einsum("vab,vb->va", blend[:, :3, :3], get["NORMAL"])),
+    return {"p": (np.einsum("vab,vb->va", blend[:, :3, :3], get["POSITION"]) + blend[:, :3, 3]) / 100 * SIZE, "n": unit(np.einsum("vab,vb->va", blend[:, :3, :3], get["NORMAL"])),
             "t": unit(np.einsum("vab,vb->va", blend[:, :3, :3], get["TANGENT"][:, :3])), "s": get["TANGENT"][:, 3], "uv": get["TEXCOORD_0"].astype(float),
             "joint": get["JOINTS_0"].astype(int), "weight": get["WEIGHTS_0"].astype(float), "faces": read(part["indices"]).reshape(-1, 3).astype(int),
-            "names": names, "at": {nm: world[k][:3, 3] / 100 for nm, k in zip(names, skin["joints"])}, "pictures": [picture(i) for i in range(3)]}
+            "names": names, "at": {nm: world[k][:3, 3] / 100 * SIZE for nm, k in zip(names, skin["joints"])}, "pictures": [picture(i) for i in range(3)]}
 
 
 class Hand:
@@ -155,11 +156,12 @@ class Hand:
         """Limbs that fill the hand, for the shade it throws and for what it rests on: [from, to, radius, radius]."""
         out = []
         for f, r in zip(("thumb", *FINGERS), (0.0105, 0.0088, 0.0092, 0.0088, 0.0076)):
+            r *= SIZE
             q = [self.joint_at(f + k) for k in "1234"]
             out += [(q[0], q[1], r * 1.1, r), (q[1], q[2], r, r * 0.93), (q[2], q[3], r * 0.93, r * 0.8)]
         w = self.joint_at("wrist")
-        out += [(w, self.joint_at(f + "1"), 0.017, 0.012) for f in FINGERS]
-        out.append((self.joint_at("elbow"), w, 0.04, 0.027))
+        out += [(w, self.joint_at(f + "1"), 0.017 * SIZE, 0.012 * SIZE) for f in FINGERS]
+        out.append((self.joint_at("elbow"), w, 0.04 * SIZE, 0.027 * SIZE))
         return out
 
 
@@ -181,11 +183,13 @@ def grip(side, field, ahead, palm, at, reach=0.078, arm=None, lift=32, most=(95,
     `at`: the middle of the thing under the palm, `reach` metres from the wrist; `arm`: where the forearm goes; `lift`: degrees the thumb stands up from the palm."""
     h = Hand(side)
     turned = frame(ahead, palm) @ h.own.T
-    under = h.j["wrist"] + h.own[:, 0] * reach
+    under = h.j["wrist"] + h.own[:, 0] * reach * SIZE
     h.lay[:3, :3] = turned
     h.lay[:3, 3] = np.array(at, float) - turned @ under
     p_way = turned @ h.own[:, 1]
-    # the palm comes up from below until it touches
+    # the palm comes up from below until it touches, the thumb stands off as it will
+    way = 1 if side == "L" else -1
+    h.turns["thumb1"] = about(h.own[:, 1], way * 45, h.j["thumb1"]) @ about(h.own[:, 0], way * lift, h.j["thumb1"])
     palm_on = np.flatnonzero(np.isin(h.main, ("wrist", "palm")))
     pts = h.posed(palm_on)
     lo = -0.09
@@ -242,8 +246,6 @@ def grip(side, field, ahead, palm, at, reach=0.078, arm=None, lift=32, most=(95,
                 new = bent.copy()
                 new[fixed:] = np.minimum(new[fixed:] + step * np.array(rate)[fixed:], limit[fixed:])
                 if (new == bent).all():
-                    if f == "thumb" and fixed < 2:
-                        bent = np.array([0.0, 6.0, 8.0])  # it met nothing: it lies at ease
                     fixed = 3
                     break
                 put(new)
@@ -254,6 +256,8 @@ def grip(side, field, ahead, palm, at, reach=0.078, arm=None, lift=32, most=(95,
                 step /= 2
             else:
                 fixed = max(hits) + 1
+        if f == "thumb" and bent[1] > 30:
+            bent = np.array([0.0, 6.0, 8.0])  # it would close on nothing: it lies at ease
         put(bent)
         for k, d in zip("123", bent):
             said[f + k] = d
@@ -377,21 +381,21 @@ def armour(c, h):
     back = pts[np.isin(h.main, ("wrist", "palm", "point1", "middle1", "ring1", "pink1"))]
     at = []
     for f in FINGERS:
-        k = h.joint_at(f + "1") - ahead * 0.004
-        near = np.linalg.norm((back - k) - np.outer((back - k) @ palm, palm), axis=1) < 0.011
-        top = ((back[near] - k) @ -palm).max() if near.any() else 0.012
-        at.append(k - palm * (top - 0.0012))
+        k = h.joint_at(f + "1") - ahead * 0.004 * SIZE
+        near = np.linalg.norm((back - k) - np.outer((back - k) @ palm, palm), axis=1) < 0.011 * SIZE
+        top = ((back[near] - k) @ -palm).max() if near.any() else 0.012 * SIZE
+        at.append(k - palm * (top - 0.0012 * SIZE))
     turned = np.stack([across, -palm, np.cross(across, -palm)], 1)
     for k, big in zip(at, (1.0, 1.06, 1.0, 0.86)):
-        c.ball(k - ahead * 0.003, (0.0118 * big, 0.0052, 0.0165), "shell_pad", "hard", rot=turned)
+        c.ball(k - ahead * 0.003 * SIZE, (0.0118 * SIZE * big, 0.0052 * SIZE, 0.0165 * SIZE), "shell_pad", "hard", rot=turned)
     for a, b in zip(at, at[1:]):  # one plate carries them
-        for z in (-0.013, -0.006, 0.001):
-            c.limb(a + ahead * z + palm * 0.0016, b + ahead * z + palm * 0.0016, 0.0048, 0.0048, "strap", "hard")
+        for z in (-0.013 * SIZE, -0.006 * SIZE, 0.001 * SIZE):
+            c.limb(a + ahead * z + palm * 0.0016 * SIZE, b + ahead * z + palm * 0.0016 * SIZE, 0.0048 * SIZE, 0.0048 * SIZE, "strap", "hard")
     # the strap follows the outline of the wrist
     fore = unit(h.joint_at("elbow") - h.joint_at("wrist"))
-    mid = h.joint_at("wrist") + fore * 0.004
+    mid = h.joint_at("wrist") + fore * 0.004 * SIZE
     off = (pts - mid) @ fore
-    ring = pts[(np.abs(off) < 0.014) & np.isin(h.main, ("wrist", "elbow", "palm"))]
+    ring = pts[(np.abs(off) < 0.014 * SIZE) & np.isin(h.main, ("wrist", "elbow", "palm"))]
     flat = ring - mid - np.outer((ring - mid) @ fore, fore)
     u = unit(np.cross(fore, palm))
     v = np.cross(fore, u)
@@ -408,7 +412,7 @@ def armour(c, h):
         edge.append(np.linalg.solve(np.stack([dirs[i], dirs[k]]), np.array([far[i], far[k]])))
     for i in range(len(edge)):
         a, b = edge[i - 1], edge[i]
-        for z in (-0.0075, 0.0, 0.0075):
-            c.limb(mid + u * a[0] + v * a[1] + fore * z, mid + u * b[0] + v * b[1] + fore * z, 0.0036, 0.0036, "strap", "hard")
+        for z in (-0.0075 * SIZE, 0.0, 0.0075 * SIZE):
+            c.limb(mid + u * a[0] + v * a[1] + fore * z, mid + u * b[0] + v * b[1] + fore * z, 0.0036 * SIZE, 0.0036 * SIZE, "strap", "hard")
     k = int(np.argmin([(u * e[0] + v * e[1]) @ palm for e in edge]))  # its buckle on the back of the hand
-    c.box(mid + u * edge[k][0] + v * edge[k][1] - palm * 0.001, (0.0085, 0.0048, 0.0098), "shell_pad", edge=0.002, rot=turned)
+    c.box(mid + u * edge[k][0] + v * edge[k][1] - palm * 0.001 * SIZE, (0.0085 * SIZE, 0.0048 * SIZE, 0.0098 * SIZE), "shell_pad", edge=0.002 * SIZE, rot=turned)
