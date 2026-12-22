@@ -5,9 +5,10 @@ extends RefCounted
 ## hud: the plate, in parts of the view's height; how long the numbers of the weapons stay.
 ## gun: the screen counted in `rows` pixels of a weapon's picture. tools/make_guns.py reads the camera
 ##   here: canvas (left, top from the crosshair, width, height), focal, the place of the muzzle in
-##   parts of a 16:9 screen, degrees turned to the left, metres to the muzzle. The hud reads the rest:
-##   recoil (pixels back along the barrel for each weapon, seconds to return), the flash, the cartridge
-##   case (pixels a second, right and up); change: seconds to lower a weapon, as long to raise the next.
+##   parts of a 16:9 screen, degrees turned to the left, degrees tilted about the barrel, metres to the
+##   muzzle; `own` changes these for one weapon. The hud reads the rest: recoil (for each weapon: pixels
+##   back along the barrel, seconds to return), the flash, the cartridge case (pixels a second, right and
+##   up); change: seconds to lower a weapon, as long to raise the next.
 ##   How long the flash burns is the first of the weapon's `times` in data/weapons.json.
 ## crosshair: in pixels of the hud.
 

@@ -18,12 +18,14 @@ const PLATE := preload("res://assets/ui/panel.png")  # two pixels to one of the 
 const PLATE_SIDE := preload("res://assets/ui/panel_side.png")
 const FACE := preload("res://assets/ui/face.png")
 const ICONS := preload("res://assets/ui/weapons.png")
-const FLASHES := {"flash": preload("res://assets/weapons/flash.png"), "flash_big": preload("res://assets/weapons/flash_big.png")}  # four of each
-const CASES := {"case": preload("res://assets/weapons/case.png"), "shell": preload("res://assets/weapons/shell.png")}  # once round
+const FLASHES := {"flash_small": preload("res://assets/weapons/flash_small.png"), "flash": preload("res://assets/weapons/flash.png"),
+		"flash_big": preload("res://assets/weapons/flash_big.png")}  # four of each
+const CASES := {"case_short": preload("res://assets/weapons/case_short.png"), "case": preload("res://assets/weapons/case.png"),
+		"shell": preload("res://assets/weapons/shell.png")}  # once round
 const SHARP := preload("res://shaders/sharp.gdshader")
 enum { AHEAD, LEFT, RIGHT, PAIN, GRIN }  # the columns of the face
 
-const AMMO_NAMES := {"": "ЗАРЯД", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ"}
+const AMMO_NAMES := {"": "ПАТРОНЫ", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ"}
 const KEY_COLORS := {"red": Color("ff4a2a"), "blue": Color("4a90ff")}
 
 var classic := false  # the old panel
@@ -39,7 +41,7 @@ var _guns := {}  # weapon -> its picture
 var _hands := Control.new()  # the weapon, its flash and cases: under everything else, at any size
 var _gun := Config.of("gun")
 var _cross := Config.of("crosshair")
-var _points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))  # weapon -> {muzzle, window}
+var _points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))  # weapon -> {muzzle, and in the moment of the shot: flash, window}
 var _burst := 0  # which flash it was
 var _cases: Array = []  # [pixels from the crosshair, pixels a second, frame, seconds left, picture]
 var _pain := 0.0
@@ -284,9 +286,9 @@ func _draw_hands() -> void:
 		var n := look.get_height()
 		_hands.draw_texture_rect_region(look, Rect2(base + (c[0] - Vector2(n, n) / 2) * zoom, Vector2(n, n) * zoom),
 				Rect2(posmod(int(c[2]), look.get_width() / n) * n, 0, n, n), tint)
-	var kick: Dictionary = _gun["recoil"]
-	var back := maxf(0.0, 1.0 - w.since() / float(kick["seconds"]))
-	var shift := muzzle.normalized() * float(kick["push"][w.id]) * back * back  # along the barrel, away from the crosshair
+	var kick: Array = _gun["recoil"][w.id]
+	var back := maxf(0.0, 1.0 - w.since() / float(kick[1]))
+	var shift := muzzle.normalized() * float(kick[0]) * back * back  # along the barrel, away from the crosshair
 	shift += (player.sway() + Vector2(_lag.x, maxf(_lag.y, 0.0))) * 1.6 + Vector2(0, battle.arsenal.lowered() * half + player.recoil * 150.0)
 	var blow := battle.arsenal.thrust()  # the gun comes up big and to the left
 	shift -= Vector2(70, 34) * blow
@@ -295,7 +297,8 @@ func _draw_hands() -> void:
 	if f == 1:
 		var fire: Texture2D = FLASHES[w.flash]
 		var n := fire.get_height()
-		var at := base + (muzzle - muzzle.normalized() * float(_gun["flash"]["ahead"]) + shift - Vector2(n, n) / 2) * zoom
+		var from: Array = _points[w.id]["flash"]
+		var at := base + (Vector2(from[0], from[1]) - muzzle.normalized() * float(_gun["flash"]["ahead"]) + shift - Vector2(n, n) / 2) * zoom
 		_hands.draw_texture_rect_region(fire, Rect2(at.round(), Vector2(n, n) * zoom * Vector2(1 if _burst & 4 else -1, 1 if _burst & 8 else -1)), Rect2((_burst & 3) * n, 0, n, n))
 	var part: Array = _gun["canvas"]
 	var whole := Vector2(part[2], part[3])
@@ -400,7 +403,7 @@ func _draw_plate() -> void:
 	var cells := [["ЗДОРОВЬЕ", str(ceili(player.hp)), health]]
 	if player.armor > 0.0:
 		cells.append(["БРОНЯ", str(ceili(player.armor)), Color("62c8da")])
-	cells.append(["ПАТРОНЫ" if endless else AMMO_NAMES[w.ammo], "" if endless else str(left),
+	cells.append([AMMO_NAMES[w.ammo], "" if endless else str(left),
 			AMBER if endless or left >= w.cost * (3 if w.lobs else 5) else RED])
 	var icon := Vector2(128, 40) * (zoom if size.x > size.y else 0.5)
 	var wide := 92 * zoom + gap * 2 + icon.x

@@ -978,12 +978,13 @@ func _touch() -> void:
 func _check_hands() -> void:
 	var gun := Config.of("gun")
 	var rows := float(gun["rows"])
-	var place := Vector2((float(gun["muzzle"][0]) - 0.5) * rows * 16.0 / 9.0, (float(gun["muzzle"][1]) - 0.5) * rows)
 	var part: Array = gun["canvas"]
 	var reach := float(Config.of("crosshair")["gap"]) + float(Config.of("crosshair")["arm"]) + 2.0  # of the crosshair, larger than it is in these pixels
 	for id: String in g.hud._points:
 		var m: Array = g.hud._points[id]["muzzle"]
-		check(Vector2(m[0], m[1]).distance_to(place) < 6.0, "%s: its muzzle is where the config wants it" % id)
+		var wanted: Array = gun["own"].get(id, gun)["muzzle"]
+		var place := Vector2((float(wanted[0]) - 0.5) * rows * 16.0 / 9.0, (float(wanted[1]) - 0.5) * rows)
+		check(Vector2(m[0], m[1]).distance_to(place) < 0.2, "%s: its muzzle is where the config wants it" % id)
 		var img: Image = load("res://assets/weapons/%s.png" % id).get_image()
 		var w := Weapon.make(id)
 		check(img.get_width() == int(part[2]) * (w.frames() + 1) and img.get_height() == int(part[3]), "%s: a frame for every time, and the light of the flash" % id)
@@ -997,6 +998,14 @@ func _check_hands() -> void:
 		if w.case != "":
 			var out := Vector3(w.case_from[0], w.case_from[1], w.case_from[2])
 			check(out.length() > 0.7 and out.y < -0.5, "%s: the case that falls in the level starts out of sight" % id)
+	var small := Weapon.make("pistol")
+	var down := 0.0
+	for i in range(2, small.times.size()):
+		down += float(small.times[i])
+	check(is_equal_approx(down, 0.1) and is_equal_approx(float(gun["recoil"]["pistol"][1]), 0.1), "the pistol comes down in %.3f s" % down)
+	small.fire()
+	small.tick(small.case_at + 0.001)
+	check(small.frame() == 2, "its case flies out when the slide is back")
 	g.hud.tick(0.01)
 	g.hud._cases.clear()
 	g.battle.arsenal.current.fire()
