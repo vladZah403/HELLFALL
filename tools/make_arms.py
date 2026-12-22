@@ -64,11 +64,11 @@ def leaned(p):
 # hand, the middle of what it holds, half as wide as that is, where the fingers point, where the palm looks, the forearm
 # (as the eye sees it), the thumb before it bends (degrees), 1 if it goes with the bolt
 HOLDS = {
-    "shotgun": [("L", (0, -0.0095, guns.PUMP + 0.004), {"arm": FORE, "reach": 0.096, "lift": 20}, 1)],
-    "rifle": [("L", (0, -0.0135, -0.303), {"arm": FORE, "reach": 0.09, "lift": 20}, 0)],
-    "lance": [("L", (0, -0.0135, -0.299), {"arm": FORE, "reach": 0.092, "lift": 20}, 0)],
-    "launcher": [("L", (0, -0.0165, -0.317), {"arm": FORE, "reach": 0.098, "lift": 20}, 0)],
-    "pistol": [("R", (0, -0.074, -0.0205), {"arm": (0.16, -0.26, 0.95), "ahead": (0, 0.06, -1), "palm": (-1, 0, 0), "reach": 0.086, "lift": 20}, 0)],
+    "shotgun": [("L", (0, -0.0095, guns.PUMP + 0.004), {"arm": FORE, "reach": 0.1, "lift": 20}, 1)],
+    "rifle": [("L", (0, -0.0135, -0.303), {"arm": FORE, "reach": 0.092, "lift": 20}, 0)],
+    "lance": [("L", (0, -0.0135, -0.299), {"arm": FORE, "reach": 0.096, "lift": 20}, 0)],
+    "launcher": [("L", (0, -0.0165, -0.317), {"arm": FORE, "reach": 0.104, "lift": 20}, 0)],
+    "pistol": [("R", (0, -0.08, -0.012), {"arm": (0.16, -0.26, 0.95), "ahead": (0, 0.06, -1), "palm": (-1, 0, 0), "reach": 0.086, "lift": 20}, 0)],
     "cutter": [("R", leaned((0.0, 0.004, 0.004)), {"ahead": LEAN @ (0.0, 0.12, -1), "palm": LEAN @ (-1, 0, 0), "reach": 0.08, "lift": 22}, 0),
                ("L", leaned((-0.134, -0.044, -0.165)), {"ahead": LEAN @ (0.5, 0.42, -0.8), "palm": LEAN @ (0, -0.9, -0.42), "reach": 0.086, "lift": 42}, 0)],
 }
