@@ -283,6 +283,7 @@ class View(guns.View):
         cam = {**CONF, **CONF["own"].get(name, {})}
         self.muzzle, self.focal, self.far = cam["muzzle"], cam["focal"], cam["distance"]
         self.left, self.top, self.w, self.h = cam["canvas"]
+        self.shift = cam.get("shift", (0, 0))  # the finished picture is moved so far on the screen
         x, y = (self.muzzle[0] - 0.5) * ROWS * 16 / 9, (self.muzzle[1] - 0.5) * ROWS
         if "pose" in cam:
             yaw, pitch, roll = cam["pose"]
@@ -608,18 +609,47 @@ RAMPS = {  # for the panel and the floor, where the kit paints with its shades
 class Mirrored(Repaint):
     """The other side of a thing: what it has on its left is seen from the right."""
 
+    def _add(self, f, mat, kind, at, far):
+        return self.c._add(lambda p: f(p * (-1, 1, 1)), mat, kind, np.array(at, float) * (-1, 1, 1), far)
+
     def _to(self, shape, before, mat, *more, **own):
         ends = 2 if shape in ("tube", "limb") else 1
         getattr(self.c, shape)(*(np.array(q, float) * (-1, 1, 1) for q in before[:ends]), *before[ends:], mat, *more, **own)
 
 
+def icon(name, w, h, for_lamps=False):
+    """A weapon from its right side, as large as the picture allows; `for_lamps`: with its second picture."""
+    guns.PAINT.update(RAMPS)
+    for mat, (colour, *_) in STUFF.items():  # the others get their shades from their one colour
+        if mat not in guns.PAINT:
+            c = np.array([int(colour[i:i + 2], 16) for i in (0, 2, 4)], float)
+            guns.PAINT[mat] = " ".join("".join("%02x" % int(min(255, q)) for q in c * k + 255 * w) for k, w in ((0.3, 0), (0.55, 0), (0.85, 0.01), (1.2, 0.03), (1.6, 0.06), (2.1, 0.12)))
+    guns.SIDES[name] = (lambda c, slide: guns.GUNS[name]["build"](Mirrored(c, {}), slide), 0, 1.0, (0, 0, 0))
+    scale, mid = 100.0, np.array((0, -0.12, -0.12))
+    for _ in range(3):  # looked at small first
+        guns.SIDES[name] = (*guns.SIDES[name][:2], scale, tuple(mid))
+        img = guns.icon(name, (w * 2, h * 4))
+        x0, y0, x1, y1 = img.getbbox()
+        scale *= min((w - 2) / (x1 - x0), (h - 2) / (y1 - y0))
+    guns.SIDES[name] = (*guns.SIDES[name][:2], scale, tuple(mid))
+    done = guns.icon(name, (w * 2, h * 4), 1.0, for_lamps)
+    done = done if for_lamps else (done,)
+    x0, y0, x1, y1 = done[0].getbbox()
+    x, y = (x0 + x1 - w) // 2, (y0 + y1 - h) // 2 if not for_lamps else y1 - h
+    return [part.crop((x, y, x + w, y + h)) for part in done]
+
+
 def icons():
     """The row of weapons in the panel and those that lie on the floor, in the materials they have in the hand."""
-    guns.PAINT.update(RAMPS)
-    for n in ("pistol", "rifle", "lance", "launcher"):
-        _build, place, scale, middle = guns.SIDES[n]
-        guns.SIDES[n] = ((lambda own: lambda c, slide: own(Mirrored(c, {}), slide))(guns.GUNS[n]["build"]), place, scale, (0, -0.103, -0.177) if n == "rifle" else middle)
-    guns.icons()
+    order = ("pistol", "shotgun", "rifle", "lance", "launcher")
+    row = Image.new("RGBA", (192 * 5, 60))
+    for i, n in enumerate(order):
+        row.paste(icon(n, 192, 60)[0], (i * 192, 0))
+        if n != "pistol":
+            img, relief = icon(n, 96, 40, True)
+            img.save(ROOT / f"assets/sprites/gun_{n}.png")
+            relief.save(ROOT / f"assets/sprites/gun_{n}_n.png")
+    row.save(ROOT / "assets/ui/weapons.png")
 
 
 def main(names):
@@ -629,7 +659,7 @@ def main(names):
         name, i = names[1], int((names + [0])[3])
         view = View(name)
         big = Image.new("RGBA", (ROWS * 16 // 9, ROWS), "#3a3648")
-        big.alpha_composite(lit(pictures([(name, i)], 1)[name, i]).crop((0, 0, min(view.w, ROWS * 8 // 9 - view.left), min(view.h, ROWS // 2 - view.top))), (ROWS * 8 // 9 + view.left, ROWS // 2 + view.top))
+        big.alpha_composite(lit(pictures([(name, i)], 1)[name, i]).crop((0, 0, min(view.w, ROWS * 8 // 9 - view.left - view.shift[0]), min(view.h, ROWS // 2 - view.top - view.shift[1]))), (ROWS * 8 // 9 + view.left + view.shift[0], ROWS // 2 + view.top + view.shift[1]))
         return big.convert("RGB").resize((1920, 1080), 0).save(names[2])
     OUT.mkdir(exist_ok=True)
     if names == ["fire"]:
@@ -653,7 +683,8 @@ def main(names):
             sheet([done[n, i][part] for i in range(len(g["frames"]))]).save(OUT / f"{n}{end}.png")
         shot = figure(n, 1)[2]
         spots = {"muzzle": g["muzzle"], "flash": shot.to(g["muzzle"]), "window": shot.to(g["window"])}
-        where[n] = {"canvas": [view.left, view.top, view.w, view.h], **{k: [round(float(q), 1) for q in view.seen(p)] for k, p in spots.items()}}
+        dx, dy = view.shift
+        where[n] = {"canvas": [view.left + dx, view.top + dy, view.w, view.h], **{k: [round(float(q + d), 1) for q, d in zip(view.seen(p), (dx, dy))] for k, p in spots.items()}}
     points.write_text(json.dumps(where, indent="\t") + "\n", encoding="utf-8", newline="\n")
 
 

@@ -35,6 +35,8 @@ func _init() -> void:
 	_gun = _sheet(126)
 	_saw = _sheet(127)
 	_dress(_saw, "cutter", _own["own"]["cutter"]["canvas"][2], _own["own"]["cutter"]["canvas"][3])
+	_saw.material_override.set_shader_parameter("worn", 0.0)
+	_saw.material_override.set_shader_parameter("bare_light", 0.22)
 	for id: String in ["power", "shine"]:  # its disc is flat and large
 		_saw.material_override.set_shader_parameter(id, Config.of("saw")[id])
 	for i in 9:  # the rifle has eight in the air
@@ -55,6 +57,8 @@ func _sheet(before: int) -> MeshInstance3D:
 	mat.set_shader_parameter("rim", _own["rim"])
 	mat.set_shader_parameter("shine", _own["shine"])
 	mat.set_shader_parameter("power", _own["power"])
+	for id: String in ["mirror_power", "bare_light", "worn"]:
+		mat.set_shader_parameter(id, _own[id])
 	mat.set_shader_parameter("outline", Vector3(_own["outline"][0], _own["outline"][1], _own["outline"][2]))
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

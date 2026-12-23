@@ -17,7 +17,10 @@ uniform float rim = 0.5;
 uniform float shine = 1.0;
 uniform vec3 outline = vec3(0.0); // the rim of the hands where no lamp reaches them
 uniform float power = 1.0; // of the lamps: dark things in the hand would drown otherwise
-uniform vec3 around = vec3(0.0); // all the light of the place, bare metal mirrors it from above
+uniform vec3 around = vec3(0.0); // all the light of the place, bare metal mirrors it
+uniform float mirror_power = 1.0; // how strongly
+uniform float bare_light = 0.4; // so much of the lamps' plain light steel gives back
+uniform float worn = 0.7; // the paint is gone at the edges
 
 varying float rough;
 varying float metal;
@@ -37,6 +40,21 @@ float gloss(vec3 n, vec3 l, float r) {
 	return floor(min(a / (PI * d * d) * 0.25, 7.0) * 10.0 + 0.4) / 10.0; // in fine steps
 }
 
+float grain(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+// What polished steel sees in this direction of the world: a pale ceiling with rows of lamps, a dark floor.
+// It stands still while the player turns, so the light slides over the weapon.
+float room_seen(vec3 w, float r) {
+	float soft = mix(0.05, 0.4, r);
+	float turn = atan(w.z, w.x);
+	float rows = smoothstep(0.86 - soft, 0.96, sin(turn * 4.0) * 0.5 + 0.5) * smoothstep(-0.05, 0.25, w.y) * smoothstep(0.98, 0.7, w.y);
+	float above = smoothstep(0.1 - soft, 0.75 + soft, w.y);
+	float line = smoothstep(0.1 + soft, 0.0, abs(w.y - 0.03)); // where wall and floor meet
+	return rows * 1.5 * (1.0 - r * 0.6) + above * 0.42 + line * 0.18 + 0.05;
+}
+
 void fragment() {
 	vec4 c = texture(tex, UV);
 	if (c.a < 0.4) {
@@ -51,6 +69,25 @@ void fragment() {
 	edge = step(0.5, m.g);
 	metal = step(0.2, m.g - edge * 0.6667);
 	open = m.b;
+	vec2 px = 1.0 / vec2(textureSize(tex, 0));
+	vec2 spot = floor(UV / px);
+	if (rough < 0.6 && edge < 0.5 && c.a > 0.9) { // steel and what is painted on it, not cloth, leather or skin
+		float top = max(c.r, max(c.g, c.b));
+		float grey = step((top - min(c.r, min(c.g, c.b))) / max(top, 0.001), 0.45) * step(0.44, m.r); // plain steel, the white paint is smoother
+		float brass = step(c.b, c.r * 0.14) * step(c.r * 0.3, c.g) * step(c.g, c.r * 0.8);
+		metal = max(metal, max(grey, brass));
+		rough -= grey * 0.16;
+		vec2 a = texture(facing, UV + vec2(px.x * 2.0, 0.0)).xy - texture(facing, UV - vec2(px.x * 2.0, 0.0)).xy;
+		vec2 b = texture(facing, UV + vec2(0.0, px.y * 2.0)).xy - texture(facing, UV - vec2(0.0, px.y * 2.0)).xy;
+		float bulge = a.x - b.y; // more than nothing on an edge that sticks out
+		float n0 = grain(floor(spot / 3.0));
+		float gone = smoothstep(0.42, 0.8, bulge + n0 * 0.35 - 0.2) * worn;
+		c.rgb = mix(c.rgb, vec3(0.42, 0.43, 0.45), gone * 0.7);
+		metal = max(metal, step(0.45, gone));
+		float scratch = step(0.985, grain(vec2(floor((spot.x + spot.y * 0.6) / 2.0), floor(spot.y / 26.0))));
+		c.rgb *= 1.0 + (grain(spot) - 0.5) * 0.1 + scratch * 0.35;
+		rough = clamp(rough + (n0 - 0.5) * 0.16 - gone * 0.1, 0.12, 1.0);
+	}
 	vec2 at = SCREEN_UV * 2.0 - 1.0;
 	vec4 far = INV_PROJECTION_MATRIX * vec4(at, 0.5, 1.0);
 	vec3 ray = far.xyz / far.w;
@@ -67,9 +104,10 @@ void fragment() {
 	float lit = clamp(dot(n, l) * 0.7 + 0.3, 0.0, 1.0);
 	vec3 f0 = mix(vec3(0.04), c.rgb * 1.6 + 0.12, metal);
 	vec3 burn = fire * k * open * (c.rgb * mix(1.0, 0.25, metal) * lit + f0 * gloss(n, l, rough) * lit * shine + edge * 0.14 * lit);
-	float above = dot(n, normalize(vec3(-0.25, 0.8, 0.55)));
-	float band = 1.8 * smoothstep(0.95, 0.98, above) + 0.08 * smoothstep(0.35, 0.8, above);
-	vec3 mirror = around * f0 * metal * band * (1.0 - rough) * open;
+	vec3 back = mat3(INV_VIEW_MATRIX) * reflect(normalize(ray), n);
+	float seen = floor(room_seen(back, rough) * 12.0 + 0.5) / 12.0;
+	float slant = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0); // paint shines where one looks along it
+	vec3 mirror = around * seen * open * (1.0 - rough) * mix(vec3(0.02 + 0.1 * slant), f0 * (0.7 + 0.8 * slant), metal) * step(rough, 0.6) * mirror_power;
 	EMISSION = c.rgb * faint * open * power + glow + burn + mirror * shine * 0.5 + outline * edge * (1.0 - metal);
 }
 
@@ -77,7 +115,7 @@ void light() {
 	float nl = dot(NORMAL, LIGHT);
 	float k = floor(clamp((nl + 0.12) / 1.12, 0.0, 1.0) * 14.0 + 0.5) / 14.0;
 	vec3 come = min(LIGHT_COLOR * ATTENUATION, vec3(9.0)) * open * power;
-	DIFFUSE_LIGHT += come / PI * k * mix(1.0, 0.22, metal);
+	DIFFUSE_LIGHT += come / PI * k * mix(1.0, bare_light, metal);
 	vec3 f0 = mix(vec3(0.04), ALBEDO * 1.6 + 0.12, metal);
 	float bare = SPECULAR_AMOUNT > 0.01 ? 1.0 : 0.0; // the light round the player gives no highlights
 	SPECULAR_LIGHT += come * bare * (f0 * gloss(NORMAL, LIGHT, rough) * clamp(nl, 0.0, 1.0) * shine

@@ -269,31 +269,42 @@ def grip(side, field, ahead, palm, at, reach=0.078, arm=None, lift=32, most=(95,
     return h
 
 
-def lay_thumb(h, field, along, skin, said):
-    """Of all the ways the thumb can lie without sinking in, the one that points `along` and is nearest to the thing."""
+def lay_thumb(h, field, along, skin, said, soft=0.007):
+    """Of all the ways the thumb can lie, the one that points `along` and is nearest to the thing. Its bones do not sink in,
+    the flesh at its root gives way by `soft`."""
     q, way = [h.j["thumb" + k] for k in "1234"], 1 if h.side == "L" else -1
-    axis = unit(np.cross(q[1] - q[0], q[3] - q[2]))
-    pads, best = np.flatnonzero(np.char.startswith(h.main, "thumb")), None
+    axis, own = unit(np.cross(q[1] - q[0], q[3] - q[2])), unit(q[2] - q[0])
+    root, pads = np.flatnonzero(h.main == "thumb1"), np.flatnonzero(np.isin(h.main, ("thumb2", "thumb3", "thumb4")))
+    least, most = np.array((-5, -45, -50, -15, -20.0)), np.array((85, 85, 50, 45, 55.0))
 
-    def put(lean, lift, bend):
-        h.turns["thumb1"] = about(h.own[:, 1], way * lean, q[0]) @ about(h.own[:, 0], way * lift, q[0])
-        h.turns["thumb2"], h.turns["thumb3"] = about(axis, bend, q[1]), about(axis, bend * 1.2, q[2])
+    def put(v):
+        lean, lift, twist, b2, b3 = v
+        h.turns["thumb1"] = about(h.own[:, 1], way * lean, q[0]) @ about(h.own[:, 0], way * lift, q[0]) @ about(own, way * twist, q[0])
+        h.turns["thumb2"], h.turns["thumb3"] = about(axis, b2, q[1]), about(axis, b3, q[2])
 
-    def cost(lean, lift, bend):
-        put(lean, lift, bend)
-        gap = field(h.posed(pads)).min()
-        tip = unit(h.joint_at("thumb4") - h.joint_at("thumb2"))
-        return (1 - tip @ along) * 30 + max(gap - skin, 0) * 700 + max(skin - gap, 0) * 6000 + (abs(lean) + abs(lift - 25)) * 0.01
-    for step in (12, 4, 1):
-        around = [np.arange(-40, 81, 12), np.arange(-30, 81, 12), np.arange(-12, 37, 12)] if best is None else [np.arange(-2, 3) * step + b for b in best[1]]
-        for lean in around[0]:
-            for lift in around[1]:
-                for bend in around[2]:
-                    c = cost(lean, lift, np.clip(bend, -15, 40))
-                    if best is None or c < best[0]:
-                        best = (c, (lean, lift, np.clip(bend, -15, 40)))
-    put(*best[1])
-    said.update(zip(("lean", "lift", "bend"), best[1]))
+    def cost(v):
+        put(v)
+        gap, sunk = field(h.posed(pads)).min(), field(h.posed(root)).min()
+        k, m, t = (h.joint_at("thumb" + i) for i in "234")
+        w = (1 - unit(t - m) @ along) * 34 + (1 - unit(m - k) @ along) * 22
+        return w + max(gap - skin, 0) * 500 + max(skin - gap, 0) * 5000 + max(-soft - sunk, 0) * 5000 + np.abs(v - (10, 25, 0, 6, 8)) @ (0.01, 0.01, 0.03, 0.02, 0.02)
+    dice, best = np.random.default_rng(1), None
+    for _ in range(5):  # thrown wide, then ever nearer to the best
+        some = [least + (most - least) * dice.random(5) for _ in range(90)]
+        some = sorted((cost(v), tuple(v)) for v in some)[:3]
+        for c, v in some:
+            v, width = np.array(v), 22.0
+            while width > 0.7:
+                near = np.clip(v + dice.normal(0, width, (14, 5)) * (dice.random((14, 5)) < 0.6), least, most)
+                n = min((cost(u), tuple(u)) for u in near)
+                if n[0] < c:
+                    c, v = n[0], np.array(n[1])
+                else:
+                    width *= 0.62
+            if best is None or c < best[0]:
+                best = (c, v)
+    put(best[1])
+    said.update(zip(("lean", "lift", "twist", "bend2", "bend3"), best[1]), miss=best[0])
 
 
 def distance(h, field):

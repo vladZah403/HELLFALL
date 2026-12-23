@@ -12,7 +12,7 @@ extends RefCounted
 ##   How long the flash burns is the first of the weapon's `times` in data/weapons.json.
 ## arms: weapons that hang in the room and are lit by its lamps (scripts/game/arms.gd): `weapons` lists them. The camera as
 ##   under gun, in pixels of the room's picture; `own` also has a `pose` (degrees: yaw, pitch, roll). `power` of the lamps on it,
-##   `rim` of light on its outline, `shine` of its metal, `fire`: the flash of the shot on it; flash, case, recoil as under gun.
+##   `rim` of light on its outline, `shine` of its metal, `mirror_power`: how much of the room steel mirrors, `bare_light`: how much plain light it gives back, `worn` edges, `fire`: the flash of the shot on it; flash, case, recoil as under gun.
 ## saw: the cutter. It is drawn for a wounded one within `reach` metres, held `hold` metres before the player; seconds in all,
 ##   until it `bites`, until the body `parts`; where it comes `from`, `start`s and `end`s its cut (pixels), how it `shake`s and
 ##   `spin`s; `walk`: how fast the player still is; `glow` of the sparks on it, `power` and `shine` as under arms.

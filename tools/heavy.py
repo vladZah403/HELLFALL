@@ -10,14 +10,36 @@ STUFF = {  # colour, rough, metal, relief, how deep
     "plate": ("7a8087", 0.5, 0, "steel", 0.7), "iron": ("33383e", 0.5, 0, "steel", 0.6), "enamel": ("414a26", 0.3, 0, "steel", 0.3),
     "gilt": ("a5782c", 0.32, 0, "steel", 0.4), "grip": ("1a1b1e", 0.75, 0, "steel", 0.3), "cartridge": ("8c170e", 0.52, 0, "steel", 0.15),
     "navy": ("16294f", 0.3, 0, "steel", 0.2), "white": ("8d9599", 0.34, 0, "steel", 0.14), "sand": ("6b5a34", 0.42, 0, "steel", 0.3),
-    "pale": ("4f5762", 0.34, 0, "steel", 0.14),
+    "pale": ("262b32", 0.36, 0, "steel", 0.22),
 }
 PUMP = -0.318
-GRIP = (0.0115, 0.0155)  # half as wide and half as deep as the grip of the pistol is
+SLIM = ((0.56, 0.94), (0, -0.03, 0))  # the pistol without its grip: how thin, how long, about which point
+GRIP = (0.0105, 0.0135)  # half as wide and half as deep as the grip of the pistol is
+
+
+class Slim:
+    """Adds shapes to a figure thinner and shorter than they are written, seen from the point `at`."""
+
+    def __init__(self, c, by, at):
+        self.c, self.by, self.at = c, np.array((by[0], by[0], by[1])), np.array(at, float)
+
+    def p(self, q):
+        return (np.array(q, float) - self.at) * self.by + self.at
+
+    def tube(self, a, b, r, *more):
+        self.c.tube(self.p(a), self.p(b), r * self.by[0], *more)
+
+    def ball(self, at, r, *more):
+        self.c.ball(self.p(at), np.array(r) * self.by[0], *more)
+
+    def limb(self, a, b, ra, rb, *more):
+        self.c.limb(self.p(a), self.p(b), ra * self.by[0], rb * self.by[0], *more)
 
 
 def hull(c, at, half, corner, mat, edge=0.003, kind="hard"):
     """A long body along the barrel: seen from the front its corners are round by `corner`, its two ends only by `edge`."""
+    if isinstance(c, Slim):
+        at, half, corner, edge, c = c.p(at), np.array(half) * c.by, corner * c.by[0], edge * c.by[0], c.c
     at, half = np.array(at, float), np.array(half, float)
     corner = min(corner, half[0], half[1])
 
@@ -105,7 +127,8 @@ def shotgun(c, slide):
 
 def pistol(c, slide):
     """A thick automatic of pale steel. The back of its slide is at 0; its grip is the old one, the hand knows it."""
-    b, s = 0.0105, slide  # the height of the barrel
+    whole, c = c, Slim(c, *SLIM)
+    b, s = 0.0105, slide / SLIM[0][1]  # the height of the barrel
     # the barrel: a round nose that stays where it is when the slide goes back
     hull(c, (0, b, -0.225), (0.0165, 0.0165, 0.034), 1, "iron", 0.004)
     hull(c, (0, b, -0.2535), (0.0195, 0.0195, 0.0085), 1, "gilt", 0.006)
@@ -138,7 +161,6 @@ def pistol(c, slide):
     # the frame, the guard, the trigger
     hull(c, (0, -0.025, -0.1375), (0.0205, 0.0115, 0.0835), 0.0085, "iron", 0.006)
     hull(c, (0, -0.0225, -0.043), (0.0155, 0.0085, 0.04), 0.0075, "iron", 0.006)
-    c.limb((0, -0.0225, -0.012), (0, -0.0205, 0.008), 0.0062, 0.0038, "iron", "hard")  # a tail over the hand
     hull(c, (0, -0.04, -0.186), (0.015, 0.009, 0.03), 0.0075, "grip", 0.006)
     ring = [(0, -0.034, -0.128), (0, -0.056, -0.124), (0, -0.064, -0.106), (0, -0.064, -0.078), (0, -0.056, -0.056)]
     for p, q in zip(ring, ring[1:]):
@@ -146,7 +168,7 @@ def pistol(c, slide):
     c.limb((0, -0.034, -0.09), (0, -0.053, -0.096), 0.0036, 0.003, "gilt", "hard")
     for x in (-1, 1):
         c.ball((x * 0.0205, -0.026, -0.135), (0.003, 0.005, 0.005), "plate", "hard")
-    lean = turn("x", -15)
+    c, lean = whole, turn("x", -15)
     x, z = GRIP
     c.box(guns.grip(0.045, 0, z - 0.0235), (x, 0.055, z), "grip", edge=min(x, z) * 0.75, rot=lean)
     c.box(guns.grip(0.1025, 0, z - 0.0235), (x + 0.002, 0.0052, z + 0.002), "plate", edge=0.0045, rot=lean)
@@ -326,7 +348,7 @@ def launcher(c, turned):
 
 
 GUNS = {
-    "pistol": {"build": pistol, "muzzle": (0, 0.0105, -0.262), "barrel": 0.2, "window": (0.0125, 0.034, -0.094)},
+    "pistol": {"build": pistol, "muzzle": tuple(Slim(None, *SLIM).p((0, 0.0105, -0.262))), "barrel": 0.2, "window": tuple(Slim(None, *SLIM).p((0.0125, 0.034, -0.094)))},
     "rifle": {"build": rifle, "muzzle": (0, 0.02, -0.4215), "barrel": 0.23, "window": (0.0235, 0.054, -0.115), "butt": (0, -0.03, 0.12)},
     "lance": {"build": lance, "muzzle": (0, 0.02, -0.4215), "barrel": 0.23, "window": (0, 0.066, -0.1), "butt": (0, -0.03, 0.12)},
     "launcher": {"build": launcher, "muzzle": (0, 0.022, -0.4185), "barrel": 0.23, "window": (0, 0.02, -0.1), "butt": (0, -0.03, 0.12)},
@@ -340,6 +362,6 @@ HOLDS = {
     "rifle": [("L", (0, -0.023, -0.312), LONG, 0)],
     "lance": [("L", (0, -0.027, -0.288), LONG, 0)],
     "launcher": [("L", (0, -0.03, -0.306), {**LONG, "reach": 0.104}, 0)],
-    "pistol": [("R", (0, -0.072, 0.012), {"arm": (0.12, -0.3, 0.95), "ahead": (0.174, -0.255, -0.951), "palm": (-0.985, 0.0, -0.174), "reach": 0.078, "lift": 25, "press": 0.002, "big": 1.12, "along": (-0.05, 0.4, -1.0)}, 0)],
+    "pistol": [("R", (0, -0.064, 0.014), {"arm": (0.62, -0.42, 0.66), "ahead": (-0.208, -0.253, -0.945), "palm": (-0.978, 0.0, 0.208), "reach": 0.07, "lift": 25, "press": 0.002, "big": 1.0, "along": (0.0, 0.22, -1.0)}, 0)],
     "shotgun": [("L", (0, -0.023, PUMP + 0.002), {"arm": (-0.8, -0.5, 0.35), "reach": 0.1, "lift": 24}, 1)],
 }

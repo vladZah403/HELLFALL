@@ -1,11 +1,8 @@
 {
 "hud": {
-	"height": 0.11,
+	"height": 0.125,
 	"height_by_width": 0.16,
-	"margin": 0.012,
-	"gap": 0.16,
-	"cell_gap": 0.32,
-	"back": [0.02, 0.03, 0.035, 0.55],
+	"margin": 0.014,
 	"slots_seconds": 2.0,
 	"slots_fade": 0.3,
 	"low_health": 30
@@ -32,7 +29,7 @@
 	"turn": 21,
 	"distance": 1.569,
 	"own": {"shotgun": {"canvas": [-90, -20, 650, 350], "muzzle": [0.625, 0.615], "focal": 593, "turn": 9, "distance": 0.67, "shine": 2.0, "power": 0.85},
-		"pistol": {"canvas": [-60, -105, 540, 380], "muzzle": [0.582, 0.548], "focal": 575, "turn": 11, "distance": 0.6, "shine": 2.0, "power": 0.85},
+		"pistol": {"canvas": [-50, -90, 530, 360], "shift": [72, 66], "muzzle": [0.505, 0.412], "focal": 470, "pose": [10, 18, 0], "distance": 0.44, "shine": 2.0, "power": 0.85},
 		"rifle": {"canvas": [-90, -30, 650, 360], "muzzle": [0.625, 0.615], "focal": 593, "turn": 9, "distance": 0.67, "shine": 2.0, "power": 0.85},
 		"lance": {"canvas": [-90, -30, 650, 360], "muzzle": [0.625, 0.615], "focal": 593, "turn": 9, "distance": 0.67, "shine": 2.0, "power": 0.85},
 		"launcher": {"canvas": [-90, -30, 650, 360], "muzzle": [0.625, 0.615], "focal": 593, "turn": 9, "distance": 0.67, "shine": 2.0, "power": 0.85},
@@ -41,6 +38,9 @@
 	"rim": 0.9,
 	"outline": [0.055, 0.065, 0.085],
 	"shine": 2.4,
+	"mirror_power": 1.6,
+	"bare_light": 0.55,
+	"worn": 0.7,
 	"fire": 13.0,
 	"flash": {"size": {"shotgun": 264, "rifle": 168, "pistol": 132, "lance": 240, "launcher": 264}, "ahead": 20},
 	"case": {"size": {"shell": 90, "case": 58, "case_short": 40}, "frames": 10, "speed": [560, -740], "scatter": 0.18, "fall": 2360, "spin": 26, "seconds": 0.8},
@@ -81,6 +81,8 @@
 	"shove": 0.05,
 	"shove_most": 4.5,
 	"wounded": 0.5,
+	"lies": 30,
+	"sinks": 4,
 	"cut_throw": [3.4, 4.6],
 	"cut_spin": 15
 },
