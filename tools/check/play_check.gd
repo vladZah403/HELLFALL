@@ -260,7 +260,7 @@ func _play(goal: Vector3, press := false) -> void:
 		_dodge -= beat
 		go = Vector2(-dir.y, dir.x) * _side - dir * 0.3
 		fire = fire or _dodge > 0.4
-	var turn := clampf(angle_difference(p.angle, look), -4.0 * beat, 4.0 * beat)
+	var turn := _turn_to(look)
 	var f := p.forward()
 	go = go.limit_length(1.0)
 	g.tick(beat, Vector2(go.dot(Vector2(-f.y, f.x)), go.dot(f)), turn, fire)
@@ -274,6 +274,10 @@ func _play(goal: Vector3, press := false) -> void:
 	_last_hp = p.hp
 	if not p.alive:
 		deaths.append(_place())
+
+
+func _turn_to(look: float) -> float:
+	return clampf(angle_difference(p.angle, look), -4.0 * beat, 4.0 * beat)
 
 
 ## Only the warden, many times, as after its checkpoint: how often the bot wins.

@@ -6,10 +6,14 @@ extends "res://tools/check/play_check.gd"
 
 var gun := "rifle"
 var _step := 0
+var smooth := false  # the view turns softly, for people to watch
+var _turns := 0.0  # how fast it turns now, radians a second
+var _wants := INF  # where to, without the jerks
 
 
 func _initialize() -> void:
 	beat = 1.0 / 60.0
+	smooth = true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gun="):
 			gun = a.trim_prefix("--gun=")
@@ -60,6 +64,16 @@ func _initialize() -> void:
 		g.air.follow(true, b.player.pos, g.music.fight(), beat)
 		await process_frame
 	quit()
+
+
+## The bot changes its mind many times a second; the camera follows that slowly, speeds up and slows down gently.
+func _turn_to(look: float) -> float:
+	if not smooth:
+		return super(look)
+	_wants = look if _wants == INF else lerp_angle(_wants, look, 1.0 - exp(-5.0 * beat))
+	var want := clampf(angle_difference(p.angle, _wants) * 3.5, -1.7, 1.7)
+	_turns = move_toward(_turns, want, 5.0 * beat)
+	return _turns * beat
 
 
 func _on() -> void:
