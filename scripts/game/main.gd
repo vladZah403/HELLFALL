@@ -7,6 +7,9 @@ extends Control
 const LEVELS: Array[String] = ["dock", "lab", "plateau", "forge", "cathedral"]
 const OLD: Array[String] = ["dock", "lab", "forge"]  # what the numbers in the first saves meant
 const ARENA := "arena"
+const CURTAIN := 1.3  # seconds of dark at the start of a level, with its name
+const CURTAIN_AGAIN := 0.5
+const RISE := 0.45  # of them: how long it takes to rise
 
 var battle: Battle
 var sounds := Sounds.new()
@@ -38,6 +41,11 @@ var _shake := 0.0
 var _over_for := 0.0  # since the player died or got out
 var _done := false  # the end of the level is written down
 var _heart := 0.0  # until the next beat that can be heard
+var curtained := OS.get_cmdline_user_args().is_empty()  # levels begin behind a curtain; the checks do not wait for it
+var _curtain := ColorRect.new()
+var _down := 0.0  # seconds until the curtain is gone
+var _warm: Warm
+var _warmed := ""  # the level whose pictures the graphics card knows
 var _idle := 0.0  # the view behind the main menu turns
 
 
@@ -62,7 +70,11 @@ func _ready() -> void:
 	camera.far = 120.0
 	_world.add_child(camera)
 	camera.add_child(arms)
-	for c: Node in [hud, touch, map, menu, sounds, music, air]:
+	_curtain.color = Color.BLACK
+	_curtain.visible = false
+	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
+	_curtain.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	for c: Node in [_curtain, hud, touch, map, menu, sounds, music, air]:
 		add_child(c)
 	menu.chosen.connect(_chosen)
 	menu.changed.connect(func(_id: String, _v: float) -> void:
@@ -139,6 +151,39 @@ func begin() -> void:
 	hud.say(battle.level.title, 3.5)
 	_over_for = 0.0
 	_done = false
+	if curtained:
+		_lower(LEVELS[level_no] if not arena else ARENA)
+
+
+## The curtain falls: long enough for the first pictures of a new level, a blink for one that is played again.
+func _lower(which: String) -> void:
+	var anew := which != _warmed
+	_warmed = which
+	_down = CURTAIN if anew else CURTAIN_AGAIN
+	_curtain.color.a = 1.0
+	_curtain.visible = true
+	if _warm:
+		_warm.queue_free()
+		_warm = null
+	if anew:
+		_warm = Warm.of(battle)
+		camera.add_child(_warm)
+
+
+func _lift(dt: float) -> void:
+	if _warm:
+		_warm.step()
+		if _warm.done():
+			_warm.queue_free()
+			_warm = null
+		return  # it stays down until all is drawn
+	_down = maxf(0.0, _down - dt)
+	_curtain.color.a = clampf(_down / RISE, 0.0, 1.0)
+	_curtain.visible = _down > 0.0
+
+
+func _behind() -> bool:
+	return _warm != null or _down > RISE
 
 
 func to_menu() -> void:
@@ -318,6 +363,8 @@ func _walk_keys() -> Vector2:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
+	if _warm or _down > 0.0:
+		_lift(dt)
 	touch.modulate.a = 0.0 if menu.visible else 1.0
 	battle.view.set_process(playing or menu.page in ["main", "skill", "options", "screen"])
 	music.follow(playing and battle.in_danger(), dt)
@@ -329,7 +376,7 @@ func _process(dt: float) -> void:
 			camera.position = Vector3(20.6, 3.4, 29.6)
 			camera.rotation = Vector3(-0.12, -0.75 + 0.35 * sin(_idle * 0.12), 0)
 		return
-	if map.visible:
+	if map.visible or _behind():
 		_mouse_turn = 0.0
 		_mouse_tilt = 0.0
 		return

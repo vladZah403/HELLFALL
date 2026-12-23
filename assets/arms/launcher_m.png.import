@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ciaxnteye7fac"
-path="res://.godot/imported/launcher_m.png-aaa232e3528397aea6d22afbc1821955.ctex"
+path.bptc="res://.godot/imported/launcher_m.png-aaa232e3528397aea6d22afbc1821955.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/arms/launcher_m.png"
-dest_files=["res://.godot/imported/launcher_m.png-aaa232e3528397aea6d22afbc1821955.ctex"]
+dest_files=["res://.godot/imported/launcher_m.png-aaa232e3528397aea6d22afbc1821955.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -37,4 +38,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

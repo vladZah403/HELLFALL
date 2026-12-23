@@ -3,6 +3,7 @@ extends "res://tools/check/film.gd"
 ## godot --path . --resolution 1920x1080 --disable-vsync -s res://tools/check/pace_check.gd -- --level=1 [--from=0] [--seconds=40] [--gun=rifle]
 ## Prints pictures a second, the slowest hundredth of them, and the longest waits with what was new just then.
 
+const WARM := 7.0  # seconds
 const LONG := 25.0  # ms; everybody sees that
 
 
@@ -22,6 +23,7 @@ func _initialize() -> void:
 	g.menu.values["skill"] = 1.0
 	g.level_no = no
 	g.carry = GEAR3
+	g.curtained = true
 	g.begin()
 	var t2 := Time.get_ticks_usec()
 	_take_over()
@@ -34,6 +36,10 @@ func _initialize() -> void:
 		_on()
 	await process_frame
 	await process_frame
+	var ready := Time.get_ticks_usec()
+	while Time.get_ticks_usec() - ready < WARM * 1e6 or g._behind():  # a laptop needs some seconds to come up to speed; in the game that passes in the menu
+		b.view._process(1.0 / 60.0)
+		await process_frame
 	print("start of the game %d ms, of the level %d ms, its first pictures %d ms" % [(t1 - t0) / 1000, (t2 - t1) / 1000, (Time.get_ticks_usec() - t2) / 1000])
 	var times: Array[float] = []
 	var long: Array[String] = []

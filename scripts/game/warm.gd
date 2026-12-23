@@ -1,0 +1,51 @@
+class_name Warm
+extends Node3D
+## Behind the curtain at the start of a level every picture of the coming fight is drawn once, as a speck before the
+## camera: a sheet that the graphics card meets for the first time in the middle of a fight stops the game for a moment.
+
+const EFFECTS := ["flame", "charge", "bolt", "fireball", "smoke", "litter", "rat"]
+const AT_ONCE := 6  # new pictures in one frame
+
+var _todo: Array[Texture2D] = []
+var _specks: Array[Billboard] = []
+
+
+static func of(battle: Battle) -> Warm:
+	var w := Warm.new()
+	var known := {}
+	for e in battle.enemies:
+		if known.has(e.id):
+			continue
+		known[e.id] = true
+		w._want(e.mat.get_shader_parameter("tex"))
+		w._want(e.mat.get_shader_parameter("relief"))
+		for pair: Array in e._hurt:
+			for t: Texture2D in pair:
+				w._want(t)
+	for id: String in EFFECTS + Battle.FRAMES.keys():
+		w._want(load("res://assets/sprites/%s.png" % id))
+	return w
+
+
+func _want(t: Texture2D) -> void:
+	if t and not t in _todo:
+		_todo.append(t)
+
+
+func done() -> bool:
+	return _todo.is_empty() and _specks.is_empty()
+
+
+## One picture of the screen further.
+func step() -> void:
+	for s in _specks:
+		s.queue_free()
+	_specks.clear()
+	for i in mini(AT_ONCE, _todo.size()):
+		var t: Texture2D = _todo.pop_back()
+		var s := Billboard.new().setup("res://assets/sprites/flame.png", 1, 1.0, true)
+		s.mat.set_shader_parameter("tex", t)
+		s.as_wide(0.05)
+		s.position = Vector3(-0.3 + 0.1 * i, 0, -1.0)
+		add_child(s)
+		_specks.append(s)
