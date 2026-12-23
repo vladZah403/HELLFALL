@@ -318,9 +318,14 @@ def hold(name, frames):
     out = {i: [] for i in frames}
     for side, at, own, goes in HOLDS[name]:
         own = dict(own)
-        arm = view.aim.T @ hands.unit(own.pop("arm")) if "arm" in own else -own["ahead"]
+        if "taken" in own:
+            h = hands.Taken(side, own["taken"])
+            h.lift_thumb(lambda p: c.field(p, 0.0022)[0], (-1, 0, 0))
+        else:
+            h = None
+        arm = view.aim.T @ hands.unit(own.pop("arm")) if "arm" in own else -np.array(own.get("ahead", (0, 0, -1)))
         ahead = own.pop("ahead", -arm)
-        h = hands.grip(side, lambda p: c.field(p, 0.0022)[0], ahead, own.pop("palm", (0, 1, 0)), at, arm=arm, **own)
+        h = h or hands.grip(side, lambda p: c.field(p, 0.0022)[0], ahead, own.pop("palm", (0, 1, 0)), at, arm=arm, **own)
         print(name, side, hands.distance(h, lambda p: c.field(p, 0.0022)[0]), {k: round(float(v)) for k, v in h.said.items()})
         elbow = h.joint_at("elbow")
         for i in frames:
@@ -329,7 +334,9 @@ def hold(name, frames):
             m[:3, :3], m[:3, 3] = pose.rot, pose.to((0, 0, slide * goes))
             n = copy.copy(h)
             n.turns, n.lay = dict(h.turns), m @ h.lay
-            n.point_arm(elbow - n.joint_at("wrist"))
+            off = np.array(g.get("away", {}).get(str(i), (0, 0, 0)), float) if side == "L" else np.zeros(3)  # the left hand lets go
+            n.lay[:3, 3] += off
+            n.point_arm(elbow + off * 1.2 - n.joint_at("wrist"))
             out[i].append(n)
     return {(name, i): v for i, v in out.items()}
 

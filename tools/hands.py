@@ -165,6 +165,40 @@ class Hand:
         return out
 
 
+class Taken(Hand):
+    """A hand whose pose is taken from a set (tools/models/NAME.json): joint -> from the model to the weapon."""
+
+    def __init__(self, side, file, big=1.0):
+        super().__init__(side, big)
+        self.said = {}
+        its = {k: np.vstack([m, (0, 0, 0, 1.0)]) for k, m in json.loads((MODEL.parent / file).read_text(encoding="utf-8"))["hands"][side].items()}
+        self.lay = its["wrist"]
+        self.rel = {k: np.linalg.inv(its["wrist"]) @ m for k, m in its.items()}
+        self.point_arm(move(its["elbow"], self.j["elbow"]) - self.joint_at("wrist"))
+
+    def chain(self, name):
+        out = super().chain(None)
+        if hasattr(self, "rel"):
+            for f in ("thumb", *FINGERS):
+                m = np.eye(4)
+                for k in "1234":  # what is turned more goes along with the bones before it
+                    m = m @ self.turns.get(f + k, np.eye(4))
+                    out[f + k] = self.lay @ self.rel[f + k] @ m if k == "1" or f != "thumb" else self.lay @ self.rel[f + "1"] @ m @ np.linalg.inv(self.rel[f + "1"]) @ self.rel[f + k]
+        return out if name is None else out[name]
+
+    def lift_thumb(self, field, way, soft=0.0035):
+        """The thumb leaves the thing: it turns about its root towards `way` until it lies on the side."""
+        pads = np.flatnonzero(np.isin(self.main, ("thumb2", "thumb3", "thumb4")))
+        q = self.j["thumb1"]
+        turned = (self.lay @ self.rel["thumb1"])[:3, :3]
+        axis = turned.T @ np.cross(self.joint_at("thumb3") - self.joint_at("thumb1"), np.asarray(way, float))
+        for d in np.arange(0, 40, 0.5):
+            self.turns["thumb1"] = about(axis, d, q)
+            if field(self.posed(pads)).min() > -soft:
+                break
+        self.said["thumb"] = d
+
+
 def longest(free):
     """The first and the last place of the longest row of True."""
     best, start = (0, 0), None

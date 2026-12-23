@@ -9,6 +9,15 @@
 - **Changes:** posed on the weapons of the game, recoloured, a knuckle plate and a wrist strap added, rendered to
   the pictures in `assets/arms`. The model itself is in `tools/models` and is not part of the built game.
 
+## Two-handed grip of the pistol
+
+- **Title:** heavy pistol animated
+- **Author:** DJMaesen (bumstrum), https://sketchfab.com/bumstrum
+- **Source:** https://sketchfab.com/3d-models/heavy-pistol-animated-b7c78c533ced40cd986c44594b778ed6
+- **License:** Creative Commons Attribution 4.0 (CC BY 4.0), http://creativecommons.org/licenses/by/4.0/
+- **Changes:** only the pose of the hands is used, carried over to the arms above (`tools/models/pistol_grip.json`).
+  The pistol of the game is our own model (`tools/blender/pistol.py`).
+
 ## Font
 
 - Press Start 2P, SIL Open Font License, see `assets/fonts`

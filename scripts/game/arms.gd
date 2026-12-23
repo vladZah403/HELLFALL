@@ -147,6 +147,10 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 	_gun.material_override.set_shader_parameter("roll", deg_to_rad(done.z + _tilt))
 	_gun.material_override.set_shader_parameter("aspect", screen.x / screen.y)
 	var f := w.frame()
+	var loose: Array = _own.get("lets_go", {}).get(w.id, [])  # the left hand lets go for a blow or the cutter and comes back
+	var free := maxf(blow, b.arsenal.lowered())
+	if free > 0.12 and f == 0 and not loose.is_empty():
+		f = loose[0] if free < 0.4 else loose[1]
 	var part: Array = spot["canvas"]
 	_gun.material_override.set_shader_parameter("frame", float(f))
 	_put(_gun, Vector2(part[0], part[1]) + shift, Vector2(part[2], part[3]), zoom)
@@ -156,7 +160,8 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 	if f == 1:
 		var n := float(_own["flash"]["size"][w.id])
 		_fire.material_override.set_shader_parameter("tex", load(WAY % ["flash_", w.id]))
-		var at := Vector2(spot["flash"][0], spot["flash"][1]) - way * float(_own["flash"]["ahead"]) + shift
+		var end: Array = spot.get("flash%d" % w.parts, spot["flash"])
+		var at := Vector2(end[0], end[1]) - way * float(_own["flash"]["ahead"]) + shift
 		var fire := at * tan(deg_to_rad(Battle.FOV) / 2.0) / (float(_own["rows"]) / 2.0) * 0.85
 		_gun.material_override.set_shader_parameter("fire_at", Vector3(fire.x - 0.04, -fire.y + 0.06, -0.68))
 		_fire.material_override.set_shader_parameter("frame", float(_burst & 3))

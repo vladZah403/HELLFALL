@@ -52,7 +52,7 @@
 	"turn": 21,
 	"distance": 1.569,
 	"own": {"shotgun": {"canvas": [-190, -30, 650, 330], "shift": [4, 8], "muzzle": [0.55, 0.61], "focal": 640, "turn": 8, "distance": 0.72, "shine": 1.7, "power": 1.15},
-		"pistol": {"canvas": [-50, -90, 530, 360], "shift": [72, 66], "muzzle": [0.505, 0.412], "focal": 470, "pose": [10, 18, 0], "distance": 0.44, "shine": 2.0, "power": 0.85},
+		"pistol": {"canvas": [-250, -70, 600, 370], "shift": [0, 0], "muzzle": [0.562, 0.6], "focal": 640, "pose": [9, 13, 0], "distance": 0.55, "shine": 1.25, "power": 0.72},
 		"rifle": {"canvas": [-90, -30, 650, 360], "muzzle": [0.625, 0.615], "focal": 593, "turn": 9, "distance": 0.67, "shine": 2.0, "power": 0.85},
 		"lance": {"canvas": [-90, -30, 650, 360], "muzzle": [0.625, 0.615], "focal": 593, "turn": 9, "distance": 0.67, "shine": 2.0, "power": 0.85},
 		"launcher": {"canvas": [-90, -30, 650, 360], "muzzle": [0.625, 0.615], "focal": 593, "turn": 9, "distance": 0.67, "shine": 2.0, "power": 0.85},
@@ -66,9 +66,10 @@
 	"bare_light": 0.55,
 	"worn": 0.7,
 	"fire": 13.0,
+	"lets_go": {"pistol": [7, 8]},
 	"flash": {"size": {"shotgun": 264, "rifle": 168, "pistol": 132, "lance": 240, "launcher": 264, "burner": 200}, "ahead": 20},
 	"case": {"size": {"shell": 90, "case": 58, "case_short": 40}, "frames": 10, "speed": [560, -740], "scatter": 0.18, "fall": 2360, "spin": 26, "seconds": 0.8},
-	"recoil": {"shotgun": [34, 0.08], "rifle": [15, 0.08], "pistol": [8, 0.1], "lance": [25, 0.08], "launcher": [42, 0.08], "burner": [6, 0.08]}
+	"recoil": {"shotgun": [34, 0.08], "rifle": [15, 0.08], "pistol": [10, 0.12], "lance": [25, 0.08], "launcher": [42, 0.08], "burner": [6, 0.08]}
 },
 "saw": {
 	"reach": 2.1,

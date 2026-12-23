@@ -1566,9 +1566,9 @@ func _check_hands() -> void:
 			check(out.length() > 0.7 and out.y < -0.5, "%s: the case that falls in the level starts out of sight" % id)
 	var small := Weapon.make("pistol")
 	var down := 0.0
-	for i in range(2, small.times.size()):
+	for i in small.times.size():
 		down += float(small.times[i])
-	check(is_equal_approx(down, 0.1) and is_equal_approx(float(gun["recoil"]["pistol"][1]), 0.1), "the pistol comes down in %.3f s" % down)
+	check(is_equal_approx(down, 0.12) and is_equal_approx(float(Config.of("arms")["recoil"]["pistol"][1]), 0.12), "the pistol is back after %.3f s" % down)
 	small.fire()
 	small.tick(small.case_at + 0.001)
 	check(small.frame() == 2, "its case flies out when the slide is back")

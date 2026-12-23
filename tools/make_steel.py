@@ -32,8 +32,8 @@ def held(name):
     own = STEEL[name]
 
     def build(c, slide):
-        for at, half, edge, goes in own["held"]:
-            c.box((at[0], at[1], at[2] + slide * goes), half, MADE, edge=edge)
+        for at, half, edge, goes, *leans in own["held"]:
+            c.box((at[0], at[1], at[2] + slide * goes), half, MADE, edge=edge, **({"rot": guns.turn("x", leans[0])} if leans else {}))
         for a, b, r in own.get("round", []):
             c.tube(a, b, r, MADE)
     return build
@@ -41,7 +41,7 @@ def held(name):
 
 for _n, _g in STEEL.items():
     guns.GUNS[_n] = {**guns.GUNS.get(_n, {}), "build": held(_n), "muzzle": tuple(_g["muzzle"]), "window": tuple(_g["window"]), "butt": tuple(_g["butt"]),
-                     "frames": [tuple(f) for f in _g["frames"]]}
+                     "frames": [tuple(f) for f in _g["frames"]], "away": _g.get("away", {})}
     arms.CONF["own"][_n] = {**arms.CONF["own"].get(_n, {}), **_g["view"]}
     arms.HOLDS[_n] = [(side, tuple(at), {k: tuple(v) if isinstance(v, list) else v for k, v in own.items()}, goes) for side, at, own, goes in _g["hands"]]
     arms.heavy.GUNS.pop(_n, None)
@@ -130,6 +130,8 @@ def main(args):
                 arms.sheet([done[i][part] for i in range(len(g["frames"]))]).save(arms.OUT / f"{name}{level or ''}{end}.png")
         shot = guns.Pose(*g["frames"][1][:2], g["butt"])
         spots = {"muzzle": g["muzzle"], "flash": shot.to(g["muzzle"]), "window": shot.to(g["window"])}
+        if "muzzle1" in STEEL[name]:  # the first part makes it longer
+            spots["flash1"] = shot.to(STEEL[name]["muzzle1"])
         dx, dy = view.shift
         where[name] = {"canvas": [view.left + dx, view.top + dy, view.w, view.h], **{k: [round(float(q + d), 1) for q, d in zip(view.seen(p), (dx, dy))] for k, p in spots.items()}}
     points.write_text(json.dumps(where, indent="\t") + "\n", encoding="utf-8", newline="\n")
