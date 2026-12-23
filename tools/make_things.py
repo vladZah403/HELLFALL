@@ -31,7 +31,7 @@ PAINT = {
     "flesh": "1c0c0a 40201a 6c3c30 966050 bc8874 d8ac98", "meat": "1a0403 3e0a08 6c1410 96241c c04436", "cloth": "0a0c0e 171b1f 272d32 3a4248 525c62",
     "rust": "160a06 2e160c 4c2614 6c3a1e 8c5430 a87048", "bone": "2a241a 5a5040 8c8068 bcb094 e4dcc4",
     "brine": ("glow", "0a3a1c 125c2a 1c8a3c 34b858 6ae08a"), "coal": ("glow", "3a0a04 7c1c08 d04a10 ff9a30 ffe08a"),
-    "plasma": ("glow", "0b5468 0b5468 0b5468 0b5468 1888a2 36c2d0 86eeee f0ffff"), "hot": ("glow", "7ceef2 c8ffff ffffff"),
+    "violet": ("glow", "3a0a6c 8a34e0 d8a0ff"), "plasma": ("glow", "0b5468 0b5468 0b5468 0b5468 1888a2 36c2d0 86eeee f0ffff"), "hot": ("glow", "7ceef2 c8ffff ffffff"),
 }
 
 
@@ -120,6 +120,50 @@ def key(c, light):
     for y in (0.17, 0.2):
         c.box((0.045, y, 0.026), (0.042, 0.007, 0.006), "steel", edge=0.002)
     c.tube((0, 0.47, -0.01), (0, 0.47, 0.03), 0.02, "steel")
+
+
+def rage(c):
+    """A heart torn out, still beating, in a cage of iron."""
+    c.ball((-0.05, 0.27, 0), (0.105, 0.12, 0.1), "meat")
+    c.ball((0.06, 0.29, 0), (0.09, 0.1, 0.09), "meat")
+    c.limb((0, 0.26, 0), (0.02, 0.12, 0.01), 0.1, 0.035, "meat")
+    for x, y, z in ((-0.06, 0.29, 0.085), (0.05, 0.24, 0.08), (0.0, 0.18, 0.07)):
+        c.ball((x, y, z), 0.032, "ruby", "hard")
+    c.limb((-0.03, 0.36, 0), (-0.08, 0.47, 0), 0.03, 0.022, "flesh")
+    c.limb((0.05, 0.36, 0), (0.09, 0.45, -0.02), 0.026, 0.02, "meat")
+    for a in range(0, 360, 60):
+        x, z = np.cos(np.radians(a)) * 0.17, np.sin(np.radians(a)) * 0.17
+        c.limb((x * 0.75, 0.05, z * 0.75), (x, 0.25, z), 0.011, 0.011, "rust", "hard")
+        c.limb((x, 0.25, z), (x * 0.5, 0.42, z * 0.5), 0.011, 0.008, "rust", "hard")
+    c.tube((0, 0.0, 0), (0, 0.05, 0), 0.15, "gun")
+
+
+def ward(c):
+    """A ball of cold light held by a ring of steel."""
+    c.ball((0, 0.27, 0), 0.115, "plasma", "hard")
+    c.ball((0, 0.27, 0.07), 0.06, "hot", "hard")
+    for tilt in (0, 60, 120):
+        with c.put(turn("z", tilt), (0, 0.27, 0)):
+            for k in range(16):
+                a, b = 2 * np.pi * k / 16, 2 * np.pi * (k + 1) / 16
+                c.limb((np.cos(a) * 0.185, 0, np.sin(a) * 0.185), (np.cos(b) * 0.185, 0, np.sin(b) * 0.185), 0.014, 0.014, "steel", "hard")
+    c.tube((0, 0.0, 0), (0, 0.04, 0), 0.1, "gun")
+    c.tube((0, 0.04, 0), (0, 0.09, 0), 0.05, "brass")
+
+
+def double(c):
+    """A skull with burning eyes on two crossed shells."""
+    for s in (-1, 1):
+        c.limb((s * -0.18, 0.04, -0.03), (s * 0.12, 0.2, -0.03), 0.042, 0.042, "brass", "hard")
+        c.limb((s * 0.12, 0.2, -0.03), (s * 0.19, 0.24, -0.03), 0.038, 0.01, "steel", "hard")
+    c.ball((0, 0.33, 0), (0.125, 0.125, 0.13), "bone")
+    c.box((0, 0.2, 0.04), (0.07, 0.05, 0.065), "bone", edge=0.02)
+    for s in (-1, 1):
+        c.ball((s * 0.05, 0.315, 0.105), (0.036, 0.038, 0.04), "dark", "paint")
+        c.ball((s * 0.05, 0.315, 0.142), 0.026, "violet", "hard")
+    c.ball((0, 0.255, 0.115), (0.014, 0.022, 0.02), "dark", "paint")
+    for i in range(5):
+        c.box((-0.044 + i * 0.022, 0.18, 0.103), (0.003, 0.028, 0.006), "dark", edge=0.001)
 
 
 def charge(c, lit):
@@ -346,6 +390,7 @@ THINGS = {  # the canvas in pixels, then the frames: what to build with which wo
     "medkit_small": ((48, 36), [(medkit, False)]), "medkit": ((54, 42), [(medkit, True)]), "armor": ((60, 51), [(armor, "teal")]),
     "armor_big": ((60, 51), [(armor, "gold")]), "shells": ((48, 36), [(shells,)]), "bullets": ((44, 38), [(bullets,)]), "cells": ((30, 42), [(cells,)]),
     "grenades": ((48, 36), [(grenades,)]), "key_red": ((36, 45), [(key, "ruby")]), "key_blue": ((36, 45), [(key, "sapphire")]),
+    "rage": ((48, 44), [(rage,)]), "shield": ((44, 44), [(ward,)]), "double": ((46, 44), [(double,)]),
     "charge": ((24, 28), [(charge, True), (charge, False)]), "canister": ((50, 86), [(canister, False), (canister, True)]),
     "barrel": ((52, 80), [(barrel, False), (barrel, True)]), "box": ((78, 74), [(box,)]), "tank": ((68, 172), [(tank, True), (tank, False)]),
     "brazier": ((54, 72), [(brazier,)]), "post": ((56, 156), [(post, True), (post, False)]), "hung": ((48, 222), [(hung,)]),
@@ -640,7 +685,26 @@ def litter():
     return out
 
 
-EFFECTS = {"flame": flame, "litter": litter, "explosion": explosion, "fireball": fireball, "puff": puff, "spark": spark, "bolt": bolt, "blood": blood}
+def rat():
+    """Sits, looks up, two steps of a run; from its side."""
+    fur = ["0a0808", "241c1a", "3e322c", "5e4c42", "a07868", "ff5a2a"]
+    poses = [["............", "....111.....", "..1233211...", ".12333332151", ".122333332240", "411221122110", ".44.........."],
+             ["........111.", "....1112251.", "..123333224.", ".12333332110", ".1223333211.", "4112211221..", ".44........."],
+             ["............", "............", "..11111111..", "4123333322511", ".1233333332240", ".11.11..11.1.", "11...1.1...1"],
+             ["............", "...111111...", "412333332211.", ".12333333325140", "..1222222211.", "...11.1.11...", "...1.11..1..."]]
+    out = Image.new("RGBA", (128, 24))
+    for i, rows in enumerate(poses):
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    for k in range(4):
+                        px, py = i * 32 + x * 2 + k % 2, 24 - (len(rows) - y) * 2 + k // 2
+                        if px < (i + 1) * 32:
+                            out.putpixel((px, py), tuple(int(v) for v in rgb(fur[int(ch)])) + (255,))
+    return out
+
+
+EFFECTS = {"rat": rat, "flame": flame, "litter": litter, "explosion": explosion, "fireball": fireball, "puff": puff, "spark": spark, "bolt": bolt, "blood": blood}
 
 
 def look(path):
