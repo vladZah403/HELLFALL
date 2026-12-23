@@ -22,6 +22,9 @@ var hud := Hud.new()
 var map := Automap.new()
 var story := Story.new()
 var shop := Shop.new()
+var feats := Feats.new()
+var feats_page := FeatsPage.new()
+var _hurt_at_all := false  # in this level
 var touch := TouchPad.new()
 var menu := GameMenu.new()
 var music := Music.new()
@@ -55,6 +58,7 @@ var _done := false  # the end of the level is written down
 var _heart := 0.0  # until the next beat that can be heard
 var telling := OS.get_cmdline_user_args().is_empty()  # the rides between the levels
 var _riding := false
+var _seconds := 0.0
 var curtained := OS.get_cmdline_user_args().is_empty()  # levels begin behind a curtain; the checks do not wait for it
 var _curtain := ColorRect.new()
 var _down := 0.0  # seconds until the curtain is gone
@@ -88,9 +92,13 @@ func _ready() -> void:
 	_curtain.visible = false
 	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
 	_curtain.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	for c: Node in [_curtain, hud, touch, map, story, shop, menu, sounds, music, air]:
+	for c: Node in [_curtain, hud, touch, map, story, shop, menu, feats_page, sounds, music, air]:
 		add_child(c)
 	story.closed.connect(_told)
+	feats.won.connect(func(title: String, text: String) -> void:
+		hud.praise(title, text)
+		sounds.play("secret"))
+	feats_page.closed.connect(func() -> void: sounds.play("click"))
 	shop.closed.connect(func() -> void: sounds.play("click"))
 	shop.bought.connect(func(_t: String) -> void: sounds.play("pickup"))
 	menu.chosen.connect(_chosen)
@@ -147,7 +155,10 @@ func begin() -> void:
 	music.take(battle.level.music)
 	air.take(battle.level)
 	var p := battle.player
+	_hurt_at_all = not carry.is_empty() and carry.has("at")  # begun before
+	battle.noted.connect(func(what: String, n: int) -> void: feats.add(what, n))
 	p.hurt.connect(func(n: int, from: Vector3) -> void:
+		_hurt_at_all = true
 		hud.pain(n, from)
 		sounds.play("hurt"))
 	p.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))
@@ -163,6 +174,7 @@ func begin() -> void:
 		shop.open(battle))
 	battle.opened.connect(func(page: String) -> void:
 		touch.release_all()
+		feats.read(page)
 		story.open_log(page))
 	battle.struck.connect(hud.struck)
 	battle.geared.connect(func() -> void: arms.get_ready(battle))
@@ -217,6 +229,7 @@ func _behind() -> bool:
 
 
 func to_menu() -> void:
+	feats.save()
 	story.visible = false
 	shop.visible = false
 	_riding = false
@@ -266,6 +279,8 @@ func _chosen(action: String) -> void:
 			resume()
 		"leave":
 			to_menu()
+		"feats":
+			feats_page.open(feats)
 		"screen":
 			_toggle_screen()
 		"quit":
@@ -335,6 +350,11 @@ func over() -> bool:
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F11:
 		_toggle_screen()
+	if feats_page.visible:
+		if e.device != InputEvent.DEVICE_ID_EMULATION:
+			feats_page.handle(e)
+			get_viewport().set_input_as_handled()
+		return
 	if not playing:
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
 			if menu.back():
@@ -506,11 +526,22 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 		battle.player.pitch = clampf(battle.player.pitch + tilt, -Player.LOOK, Player.LOOK)
 	if not battle.finished:
 		battle.tick(dt, go, firing, slow)
+		_seconds += dt
+		if _seconds >= 1.0:
+			_seconds -= 1.0
+			feats.add("seconds")
+		if battle.streak > feats.count("streak"):
+			feats.reach("streak", battle.streak)
+		if arena:
+			feats.reach("wave", battle.waves.no)
 	if battle.finished and not _done:
 		_done = true
 		_write_down()
+		_count_level()
 	if not battle.player.alive and not _done:
 		_done = true
+		feats.add("deaths")
+		feats.save()
 		sounds.play("fallen")
 		_note_wave()
 	_shake = maxf(0.0, _shake - dt * 2.2)
@@ -521,6 +552,17 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 	if _heart <= 0.0 and battle.player.alive and battle.player.hp < 30.0 and not battle.finished:
 		_heart = lerpf(0.55, 1.0, battle.player.hp / 30.0)
 		sounds.play("heart")
+
+
+func _count_level() -> void:
+	feats.add("levels")
+	if not _hurt_at_all:
+		feats.add("unhurt")
+	if hud.mark() == "S":
+		feats.add("rank_s")
+	if level_no + 1 >= LEVELS.size():
+		feats.add("ends")
+	feats.save()
 
 
 func _place_camera() -> void:
@@ -537,6 +579,7 @@ func _place_camera() -> void:
 # ---------- settings ----------
 
 func _load() -> void:
+	feats.open(files + "feats.cfg")
 	var f := ConfigFile.new()
 	if f.load(files + "settings.cfg") == OK:
 		for id: String in menu.values:

@@ -3,7 +3,7 @@ extends Control
 ## The main menu, the choice of skill, the options and the pause: pages of one
 ## column. Works with the mouse, the arrow keys and touch.
 
-signal chosen(action: String)  # "play", "arena", "continue", "resume", "restart", "leave", "screen", "quit"
+signal chosen(action: String)  # "play", "arena", "continue", "resume", "restart", "leave", "feats", "screen", "quit"
 signal changed(id: String, value: float)
 
 const FONT := preload("res://assets/fonts/pressstart2p.ttf")
@@ -161,6 +161,7 @@ func open(which: String) -> void:
 				_button("ПРОДОЛЖИТЬ: УРОВЕНЬ %d" % saved, func() -> void: chosen.emit("continue"))
 			_button("НОВАЯ ИГРА" if saved > 0 else "ИГРАТЬ", func() -> void: _choose("play"))
 			_button("АРЕНА", func() -> void: open("maps"))
+			_button("ДОСТИЖЕНИЯ", func() -> void: chosen.emit("feats"))
 			_button("ПАРАМЕТРЫ", func() -> void: open("options"))
 			if not OS.has_feature("web") and not OS.has_feature("mobile"):
 				_button("ВЫХОД", func() -> void: chosen.emit("quit"))

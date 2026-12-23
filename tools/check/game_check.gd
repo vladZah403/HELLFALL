@@ -34,7 +34,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales, _shop],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales, _shop, _feats],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -1286,6 +1286,48 @@ func _arena() -> void:
 	check(g.battle.waves.no == 0 and g.battle.player.alive, "and it starts anew")
 	g.to_menu()
 	check(not g.arena and g.battle.waves == null, "the menu leads back to the levels")
+	g.menu.close()
+
+
+func _feats() -> void:
+	g.arena = false
+	g.level_no = 0
+	DirAccess.remove_absolute(g.files + "feats.cfg")  # the one of this check
+	g.feats.open(g.files + "feats.cfg")
+	g.hud._praise.clear()
+	fresh(20.0, 28.0, 0)
+	add("crawler", 26.0, 28.0, 180).hit(99.0)
+	run(0.1)
+	check(g.feats.count("kills") == 1 and g.feats.count("kill_crawler") == 1 and g.feats.held() == 1, "the first kill is the first achievement")
+	check(g.hud._praise.size() == 1, "and it is shown")
+	b.pages.clear()
+	_thing("terminal", 21.0, 28.0, "dock1")
+	b.use()
+	b.use()
+	g.story.visible = false
+	check(g.feats.count("pages") == 1, "a page counts once")
+	b.streak = 6
+	b.streak_for = 1.0
+	run(0.1)
+	check(g.feats.count("streak") == 6, "the best streak is kept")
+	g.battle.finished = true
+	run(0.1)
+	check(g.feats.count("levels") == 1 and g.feats.count("unhurt") == 1, "a level without a scratch")
+	var other := Feats.new()
+	other.open(g.files + "feats.cfg")
+	check(other.counts == g.feats.counts and other.held() == g.feats.held(), "all of it is in the file: %d held" % other.held())
+	var f := FileAccess.open(g.files + "feats.cfg", FileAccess.WRITE)
+	f.store_string("[all]\ncounts=[1, 2]\npages=5\n")
+	f.close()
+	other.open(g.files + "feats.cfg")
+	check(other.counts.is_empty() and other.pages.is_empty(), "a broken file does no harm")
+	var stats := Feats.all.map(func(a: Array) -> String: return a[0])
+	check(stats.size() == 20 and stats.all(func(i: String) -> bool: return stats.count(i) == 1), "twenty achievements")
+	fresh(20.0, 28.0, 0)
+	g.menu.open("main")
+	g.menu.chosen.emit("feats")
+	check(g.feats_page.visible, "the menu shows them")
+	g.feats_page.visible = false
 	g.menu.close()
 
 

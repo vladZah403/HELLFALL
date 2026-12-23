@@ -33,6 +33,7 @@ var levels := 1
 var record := 0  # the best time in this level before, in seconds
 var best := 0  # the record of the arena
 var best_points := 0
+var _praise: Array = []  # achievements still to be shown: [name, what for, seconds left]
 
 var _cross := Config.of("crosshair")
 var _points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))  # weapon -> {muzzle, and in the moment of the shot: flash, window}
@@ -77,6 +78,10 @@ func setup(b: Battle) -> void:
 	_slots_for = 0.0
 
 
+func praise(title: String, text: String) -> void:
+	_praise.append([title, text, 4.0])
+
+
 func say(text: String, seconds := 2.5) -> void:
 	_message = text
 	_message_for = seconds
@@ -119,6 +124,10 @@ func tick(dt: float) -> void:
 	k = clampi(int(size.x / WIDTH), 1, maxi(1, roundi(size.y / 250.0)))
 	_pain = maxf(0.0, _pain - dt * 1.6)
 	_message_for -= dt
+	if not _praise.is_empty():
+		_praise[0][2] -= dt
+		if _praise[0][2] <= 0.0:
+			_praise.pop_front()
 	_met_for -= dt
 	_slots_for -= dt
 	_look_for -= dt
@@ -153,6 +162,7 @@ func _draw() -> void:
 	var top := size.y
 	if battle.finished:
 		_draw_results()
+		_draw_praise()
 		return
 	if player.alive:
 		var c := Vector2(size.x / 2, size.y / 2).floor()
@@ -169,6 +179,7 @@ func _draw() -> void:
 	_draw_drops()
 	_draw_plates()
 	_draw_powers()
+	_draw_praise()
 	if _boss_shown():
 		_draw_boss()
 	if battle.waves and battle.waves.no > 0 and not _boss_shown():
@@ -256,6 +267,26 @@ func _draw_edge(top: float) -> void:
 static func rank(kills: float, secrets: float, quick: bool) -> String:
 	var points := kills * 50.0 + secrets * 30.0 + (20.0 if quick else 0.0)
 	return "S" if points > 99.0 else ("A" if points >= 80.0 else ("B" if points >= 60.0 else ("C" if points >= 35.0 else "D")))
+
+
+func mark() -> String:
+	return rank(float(battle.kills) / maxi(1, battle.enemies.size()), float(battle.secrets) / maxi(1, battle.all_secrets), int(battle.time) <= battle.level.par)
+
+
+## An achievement slides in at the upper right and out again.
+func _draw_praise() -> void:
+	if _praise.is_empty():
+		return
+	var left: float = _praise[0][2]
+	var out := clampf(minf(left, 4.0 - left) * 5.0, 0.0, 1.0)
+	var wide := maxf(_width(_praise[0][0], 8 * k), maxf(_width(_praise[0][1], 5 * k), 90.0 * k)) + 18 * k
+	var at := Vector2(size.x - (wide + 6 * k) * out, 24 * k).round()
+	draw_rect(Rect2(at, Vector2(wide, 34 * k)).grow(k), DARK)
+	draw_rect(Rect2(at, Vector2(wide, 34 * k)), Color("3a2810"))
+	draw_rect(Rect2(at, Vector2(3 * k, 34 * k)), AMBER)
+	_line("ДОСТИЖЕНИЕ", at + Vector2(9, 4) * k, 5 * k, AMBER)
+	_line(_praise[0][0], at + Vector2(9, 12) * k, 8 * k, Color("fff0b8"))
+	_line(_praise[0][1], at + Vector2(9, 24) * k, 5 * k, Color("d8b48a"))
 
 
 func _clock(t: int) -> String:

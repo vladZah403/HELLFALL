@@ -80,6 +80,20 @@ func take(game: Variant, to: String) -> void:
 					g.shop._at = 3
 					await _shot(name + "_shop")
 					g.shop.visible = false
+				elif OS.get_cmdline_user_args().has("--feats"):
+					for what: Array in [["kills", 412], ["kill_warden", 1], ["heads", 37], ["streak", 7], ["secrets", 12], ["saws", 9], ["elites", 6], ["kill_sniper", 4], ["seconds", 9250], ["levels", 5], ["deaths", 21]]:
+						g.feats.counts[what[0]] = what[1]
+					g.hud._praise.clear()
+					g.hud.praise("НЕУДЕРЖИМЫЙ", "Серия из 6 убийств")
+					g.hud._praise[0][2] = 2.0
+					g.hud.queue_redraw()
+					await _shot(name + "_praise")
+					g.feats_page.open(g.feats)
+					await _shot(name + "_feats")
+					g.feats_page._numbers = true
+					g.feats_page.queue_redraw()
+					await _shot(name + "_numbers")
+					g.feats_page.visible = false
 				elif _option("--scenes=", "") != "":
 					for tale in _option("--scenes=", "").split(","):  # rides and pages of the story
 						if Story.has_scene(tale):

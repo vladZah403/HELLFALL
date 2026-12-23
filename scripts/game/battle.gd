@@ -6,6 +6,7 @@ extends RefCounted
 signal geared  # there is a new weapon or a part
 signal improved  # a part went on the weapon in hand
 signal said(text: String, seconds: float)
+signal noted(what: String, n: int)  # something that is counted, see Feats
 signal trading  # the player stands at the shop
 signal opened(page: String)  # of a terminal, see Story
 signal shook(power: float)
@@ -94,6 +95,7 @@ var _wisp := 0.0  # seconds until the next bit of smoke out of the barrel
 var _fight := Config.of("fight")
 var _turns_in := 0.0  # until it is settled again whose turn it is
 var _thud := false  # this shot has been heard to hit
+var _headed := false  # this shot has met a head already
 var _fires: Array = []  # what still burns: [where, seconds left, its picture, until it bites again]
 var _rain: Array = []  # fire about to come down: [seconds, where, damage]
 var rats: Array[Rat] = []
@@ -572,6 +574,7 @@ func use() -> void:
 	elif m.secret and not m.found:
 		m.found = true
 		secrets += 1
+		noted.emit("secrets", 1)
 		sounds.play("secret")
 		said.emit("СЕКРЕТ НАЙДЕН!", 2.5)
 
@@ -755,7 +758,9 @@ func _cut_on(dt: float) -> void:
 			litter.above(at)
 			e.hit(e.hp + 1.0)
 			_feast(e)
+			noted.emit("saws", 1)
 			if _rich:
+				noted.emit("finishers", 1)
 				_pay(e)
 			struck.emit("kill")
 			_sawn = null
@@ -869,6 +874,7 @@ func _shoot(w: Weapon) -> void:
 		said.emit("ПЕРЕГРЕВ", 1.2)
 		sounds.play("steam")
 	_thud = false
+	_headed = false
 	_hit_last = null
 	if w.burns <= 0.0 or w.lobs or _roar <= 0.0:  # a stream roars on, it does not begin anew with every gout
 		_roar = 0.24
@@ -1025,6 +1031,9 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 			if float(m[0]) < 2.2:
 				_wet = minf(1.0, _wet + 0.35 / w.pellets)
 			struck.emit("kill" if not (t as Enemy).alive() else ("head" if head else "hit"))
+			if head and not _headed:
+				_headed = true
+				noted.emit("heads", 1)
 			if head:
 				noise("crack", at, 0.4)
 		else:
@@ -1221,9 +1230,14 @@ func _count_streak() -> void:
 func enemy_died(e: Enemy) -> void:
 	kills += 1
 	_count_streak()
+	noted.emit("kills", 1)
+	noted.emit("kill_" + e.id, 1)
+	if e.elite != "":
+		noted.emit("elites", 1)
 	if waves:
 		money += waves.worth(e)
 		points += waves.worth(e)
+		noted.emit("credits", waves.worth(e))
 	if e is Caller:  # those it called fall with it
 		for o in enemies:
 			if o.master == e and o.alive():
@@ -1556,6 +1570,7 @@ func boss_died(b: Boss) -> void:
 # ---------- blasts and other pictures ----------
 
 func _blow_up(c: Canister) -> void:
+	noted.emit("broken", 1)
 	var t := c as Thing
 	if t and t.def.has("dies"):
 		_break(t)
