@@ -16,5 +16,7 @@
 "gun_shotgun":  {"weapon": "shotgun", "ammo": "shells", "amount": 10, "say": "ДРОБОВИК!"},
 "gun_rifle":    {"weapon": "rifle", "ammo": "bullets", "amount": 60, "say": "АВТОМАТ!"},
 "gun_lance":    {"weapon": "lance", "ammo": "cells", "amount": 24, "say": "РАЗРЯДНИК!"},
+"fuel":         {"ammo": "fuel", "amount": 40, "say": "ГОРЮЧЕЕ +40"},
+"gun_burner":   {"weapon": "burner", "ammo": "fuel", "amount": 60, "say": "ОГНЕМЁТ!"},
 "gun_launcher": {"weapon": "launcher", "ammo": "grenades", "amount": 4, "say": "ГРАНАТОМЁТ!"}
 }

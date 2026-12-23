@@ -35,6 +35,7 @@ var case_from: Array = [0.16, -0.16, -0.45]  # where it appears in the world: me
 var burst := 1  # shots of one pull
 var chain := 0  # how many more its lightning jumps to
 var splits := 0  # how many small charges fly out of the large one
+var burns := 0.0  # blows burning oil; a charge of it leaves a fire for so many seconds
 var up: Array = []  # the parts that can be screwed on: what each of them changes
 var parts := 0  # how many of them are
 var alt := {}  # its second way to fire: what is different then

@@ -25,6 +25,7 @@ const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
 
 var _beat := 0
 var second := false  # the right button is held
+var _roar := 0.0  # until the fire is heard anew
 var _was_second := false
 var _volley := 0  # shots still to come of this pull
 var _next_shot := 0.0
@@ -33,6 +34,7 @@ var level: Level
 var view := LevelView.new()
 var litter := Litter.new()
 var smoke: Smoke  # and the streaks of the shots; only with the extras of the look
+var flames := Flames.new()
 var flow: Flow
 var air: AirFlow  # for those that fly
 var siege: NearFlow  # for those that cannot get to the player
@@ -97,6 +99,8 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	view.setup(level)
 	world.add_child(litter)
 	litter.setup(view)
+	world.add_child(flames)
+	flames.setup(self)
 	if _look["extras"]:
 		smoke = Smoke.new()
 		world.add_child(smoke)
@@ -332,6 +336,8 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		if far(r.position) < 22.0:
 			r.tick(dt, view, player.pos)
 	litter.tick(dt)
+	_roar -= dt
+	flames.tick(dt)
 	if smoke:
 		_smoulder(dt)
 		smoke.tick(dt)
@@ -393,7 +399,7 @@ func _barrel(w: Weapon, far: float) -> Vector3:
 func _smoulder(dt: float) -> void:
 	var w := arsenal.current
 	_wisp -= dt
-	if w.pierce or w.since() > 0.55 or w.since() < 0.04 or _wisp > 0.0 or not player.alive:
+	if w.pierce or w.burns > 0.0 or w.since() > 0.55 or w.since() < 0.04 or _wisp > 0.0 or not player.alive:
 		return
 	_wisp = 0.05
 	var on := Vector3(player.vel.x, 0, player.vel.y)
@@ -700,7 +706,7 @@ func _bash() -> void:
 	var f := player.forward()
 	var best: Target = null
 	var least := BUTT_REACH
-	for t in _targets():
+	for t in targets():
 		var d := Vector2(t.position.x - player.pos.x, t.position.z - player.pos.z)
 		var gap := d.length() - t.radius
 		if gap < least and (d.normalized().dot(f) > 0.75 or gap < 0.1) and t.position.y < player.pos.y + Player.TALL + 0.6 \
@@ -768,7 +774,9 @@ func _shoot(w: Weapon) -> void:
 	arsenal.spend()
 	_thud = false
 	_hit_last = null
-	sounds.play(w.id, 0.0, 0.78 if w.second and w.burst == 1 else 1.0)
+	if w.burns <= 0.0 or w.lobs or _roar <= 0.0:  # a stream roars on, it does not begin anew with every gout
+		_roar = 0.24
+		sounds.play(w.id, 0.0, 0.78 if w.second and w.burst == 1 else 1.0)
 	view.muzzle_flash(w.light, w.glare)
 	player.jolt(w.jolt)
 	player.vel -= player.forward() * w.kick
@@ -779,6 +787,9 @@ func _shoot(w: Weapon) -> void:
 	var f := player.forward()
 	if w.lobs:
 		_lob(w, from, f)
+		return
+	if w.burns > 0.0:
+		_spit(w, from, f)
 		return
 	if free_aim:  # exactly where the crosshair is
 		var look := player.view()
@@ -793,6 +804,46 @@ func _shoot(w: Weapon) -> void:
 		dir.y += randf_range(-1, 1) * w.spread * 0.6
 		_trace(w, from, dir.normalized())
 	_leap_on(w)
+
+
+## A gout of burning oil along the crosshair.
+func _spit(w: Weapon, from: Vector3, f: Vector2) -> void:
+	var dir := player.view() * Vector3(randf_range(-1, 1) * w.spread, randf_range(-1, 1) * w.spread * 0.6, -1.0)
+	if not free_aim:
+		dir = Vector3(f.x, _find_height(from, f), f.y).normalized().rotated(Vector3.UP, randf_range(-1, 1) * w.spread)
+	flames.spit(from + dir.normalized() * 0.35, dir.normalized(), w.reach, w.roll_damage() * _might(), _barrel(w, 1.0) - from - dir.normalized() * 0.35)
+
+
+## Fire has met something; false: it went no farther.
+func sear(t: Target, dir: Vector3, hurt: float) -> bool:
+	if t is Enemy and (t as Enemy).shielded(dir):
+		(t as Enemy).ward(hurt)
+		return false
+	t.hit(hurt)
+	if t is Enemy:
+		(t as Enemy).kindle(4.0)
+		struck.emit("hit" if (t as Enemy).alive() else "kill")
+	return true
+
+
+## Where fire licks a wall it leaves soot, and on the floor it burns on for a moment.
+func scorch(wall: Dictionary) -> void:
+	if randf() < 0.12:
+		litter.mark(Litter.SOOT, wall["pos"], wall["normal"], randf_range(0.5, 0.9))
+	if wall["what"] == "floor" and _fires.size() < 24 and randf() < 0.18 and far(wall["pos"]) > 1.6:
+		_flame(wall["pos"], randf_range(1.2, 2.4), 0.7)
+
+
+## A pool of burning oil.
+func _flood(at: Vector3, seconds: float, wide: float) -> void:
+	for i in 9:
+		var to := at + Vector3(0, 0.3, 0) + Vector3(wide * sqrt(i / 9.0) * 0.8, 0, 0).rotated(Vector3.UP, i * 2.4)
+		var c := level.cell(to.x, to.z)
+		if level.is_open(to) and level.sees(at + Vector3(0, 0.3, 0), to) and absf(level.floor_h[c] - at.y) < 1.2:
+			_flame(Vector3(to.x, level.floor_h[c], to.z), seconds * randf_range(0.8, 1.0), randf_range(0.9, 1.3))
+	for e in enemies:
+		if e.alive() and e.position.distance_to(at) < wide and level.sees(at + Vector3(0, 0.3, 0), e.chest()):
+			e.kindle(5.0)
 
 
 ## Lightning goes on from whom it met to those who stand near, weaker each time.
@@ -826,7 +877,7 @@ func _might() -> float:
 	return 2.0 if player.has_power("double") else 1.0
 
 
-func _targets() -> Array[Target]:
+func targets() -> Array[Target]:
 	var all: Array[Target] = []
 	all.assign(canisters)
 	for e in enemies:
@@ -839,7 +890,7 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 	var wall := level.ray(from, dir, w.reach)
 	var end: float = wall.get("t", w.reach)
 	var met := []
-	for t in _targets():
+	for t in targets():
 		var at := t.ray_hit(from, dir)
 		if at > 0.0 and at < end:
 			met.append([at, t])
@@ -911,7 +962,7 @@ func _find_height(from: Vector3, f: Vector2) -> float:
 	var best := INF
 	var slope := 0.0
 	_aimed = INF
-	for t in _targets():
+	for t in targets():
 		var d := Vector2(t.position.x - from.x, t.position.z - from.z)
 		var ahead := d.dot(f)
 		if ahead < 0.3 or ahead > best or absf(d.cross(f)) > t.radius + ahead * AIM:
@@ -940,7 +991,7 @@ func _lob(w: Weapon, from: Vector3, f: Vector2) -> void:
 	var b := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE, true).glowing(0.8)
 	b.position = from + ahead * maxf(0.0, float(out.get("t", 0.5)) - 0.08) - Vector3(0, 0.1, 0)
 	_world.add_child(b)
-	_charges.append([b, v, 0.0, {"damage": w.damage * _might(), "blast": w.blast, "splits": w.splits}, _barrel(w, 1.0) - b.position])
+	_charges.append([b, v, 0.0, {"damage": w.damage * _might(), "blast": w.blast, "splits": w.splits, "burns": w.burns}, _barrel(w, 1.0) - b.position])
 
 
 func _tick_charges(dt: float) -> void:
@@ -972,13 +1023,15 @@ func _tick_charges(dt: float) -> void:
 		s.moved(c[4] * maxf(0.0, 1.0 - float(c[2]) / 0.3))  # it is seen to come out of the barrel
 		view.shine_on(s, s.position)
 		var boom: bool = c[2] > FUSE
-		for t in _targets():
+		for t in targets():
 			var d := s.position - t.position
 			boom = boom or (Vector2(d.x, d.z).length() < t.radius + 0.32 and d.y > -0.2 and d.y < t.height + 0.2)
 		if boom:
 			_charges.erase(c)
 			s.queue_free()
 			_blast(s.position + Vector3(0, 0.15, 0), c[3]["damage"], c[3]["blast"])
+			if float(c[3].get("burns", 0.0)) > 0.0:
+				_flood(s.position, float(c[3]["burns"]), float(c[3]["blast"]))
 			for i in int(c[3]["splits"]):
 				var small := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE * 0.7, true).glowing(1.0)
 				small.position = s.position + Vector3(0, 0.2, 0)
@@ -1128,7 +1181,7 @@ func _tick_bolts(dt: float) -> void:
 			_bolts.erase(b)  # no sparks right before the eyes: the whole view tells of it
 			s.queue_free()
 			continue
-		for t in _targets():
+		for t in targets():
 			var e := s.position - t.position
 			if gone or t == b[5] or Vector2(e.x, e.z).length() > t.radius + 0.12 or e.y < 0.0 or e.y > t.height:
 				continue
@@ -1335,6 +1388,13 @@ func _burn(at: Vector3, seconds: float) -> void:
 		_fires.append([flame.position, seconds * randf_range(0.7, 1.0), flame, 0.3])
 
 
+func _flame(at: Vector3, seconds: float, wide: float) -> void:
+	var flame := Billboard.new().setup("res://assets/sprites/flame.png", 8).as_wide(wide).glowing(1.0)
+	flame.position = at
+	_world.add_child(flame)
+	_fires.append([at, seconds, flame, 0.2])
+
+
 func _tick_fires(dt: float) -> void:
 	for f: Array in _fires.duplicate():
 		f[1] -= dt
@@ -1354,6 +1414,7 @@ func _tick_fires(dt: float) -> void:
 			for e in enemies:
 				if e.alive() and e.position.distance_to(f[0]) < 0.8 + e.radius * 0.5:
 					e.hit(5.0)
+					e.kindle(2.0)
 
 
 ## Blood out of something that is not alive any more.
@@ -1376,7 +1437,7 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 		smoke.roll(mid, minf(reach, 4.0))
 	view.flash(mid, 9.0, Color(1.9, 1.05, 0.45), 0.5)
 	shook.emit(1.0 - near / 14.0)
-	for t in _targets():
+	for t in targets():
 		var at := t.position + Vector3(0, minf(0.9, t.height * 0.6), 0)
 		var d := at.distance_to(mid)
 		if d < reach and level.sees(mid, at):

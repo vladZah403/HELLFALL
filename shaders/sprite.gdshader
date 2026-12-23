@@ -19,6 +19,7 @@ uniform float white = 0.0; // a hit: so far on the way to white, as the eye sees
 uniform float mirror = 0.0; // 1: the left side is seen on the right
 uniform vec3 shift = vec3(0.0); // it is seen beside its place
 uniform float tall = 1.0; // drawn up, and slimmer by as much
+uniform float char = 0.0; // so far has fire blackened it
 uniform float sunk = 0.0; // so much of it has gone down into the blood it lies in
 uniform float body = 0.0; // it lies on the floor, so far around its place, and leans away from who looks down on it
 
@@ -105,6 +106,7 @@ void fragment() {
 		fire = glow * mix(vec3(0.34, 0.09, 0.02), mix(vec3(0.95, 0.42, 0.08), vec3(2.1, 1.7, 0.9), smoothstep(0.72, 1.0, deep)), smoothstep(0.15, 0.75, deep));
 		c.rgb *= 0.55 + 0.45 * deep;
 	}
+	c.rgb *= 1.0 - char * (1.0 - bright) * 0.8;
 	ALBEDO = mix(c.rgb, vec3(0.5), edge) * (1.0 - w) * (1.0 - 0.6 * orbs * bright);
 	EMISSION = c.rgb * (faint + bright * fire) * (1.0 - w);
 	EMISSION += mix(vec3(1.0), c.rgb / max(0.04, max(c.r, max(c.g, c.b))), 0.35) * (OUTPUT_IS_SRGB ? w : pow(w, 2.2)) * 0.8;

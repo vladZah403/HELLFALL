@@ -31,7 +31,7 @@ func _initialize() -> void:
 	g.playing = false  # only the steps below move the game
 	var parts := [
 		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
-		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _aim, _map],
+		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _ambush, _moths, _boss, _bursters, _plateau, _arena, _records, _parts, _second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
@@ -93,7 +93,7 @@ func _canisters() -> void:
 
 
 func _weapons() -> void:
-	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher"]:
+	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher", "burner"]:
 		fresh(20.0, 28.0, 0)
 		b.arsenal.take_weapon(id)
 		for a: String in b.arsenal.ammo:
@@ -124,7 +124,7 @@ func _weapons() -> void:
 ## The right button: every weapon has another way to fire, and goes back to the first.
 ## Parts from the secrets go on the weapon in hand, change what it does and stay on it in the next level.
 func _parts() -> void:
-	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher"]:
+	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher", "burner"]:
 		fresh(20.0, 28.0, 0)
 		b.arsenal.take_weapon(id)
 		b.arsenal.hold(id)
@@ -162,7 +162,7 @@ func _parts() -> void:
 
 
 func _second_ways() -> void:
-	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher"]:
+	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher", "burner"]:
 		fresh(20.0, 28.0, 0)
 		b.arsenal.take_weapon(id)
 		b.arsenal.hold(id)
@@ -1197,6 +1197,60 @@ func _hold(id: String) -> void:
 	b.arsenal.take_weapon(id)
 	b.arsenal.hold(id)
 	b.arsenal.ammo[b.arsenal.current.ammo] = 10
+
+
+## The flamethrower: reaches a few metres, sets alight, the light ones run, a shield stops it, the fire jumps over.
+func _fire() -> void:
+	fresh(20.0, 28.0, 0)
+	_hold("burner")
+	var e := add("shooter", 24.5, 28.0, 180)
+	var off := add("shooter", 33.0, 28.0, 180)
+	for one: Enemy in [e, off]:
+		one.hp = 1000.0
+	run(0.5, true)
+	check(e.burning > 0.0 and off.hp == 1000.0, "fire reaches 4 m, not 13")
+	var was := e.position
+	var ran := 0.0
+	for i in 10:
+		run(0.1)
+		ran = maxf(ran, was.distance_to(e.position))
+		p.hp = 100.0
+	check(ran > 1.0, "in flames it runs about: %.1f m" % ran)
+	var had := e.hp
+	run(1.5)
+	check(e.hp < had - 8.0, "and burns on: %.0f" % (had - e.hp))
+	run(6.0)
+	check(e.burning <= 0.0, "until it is out")
+	fresh(20.0, 28.0, 0)
+	_hold("burner")
+	var w := add("warder", 23.5, 28.0, 180)
+	w.wake()
+	w.state = Enemy.CHASE
+	run(0.25, true)
+	check(w.hp == w.full and w.burning <= 0.0, "a shield stops the fire")
+	fresh(20.0, 28.0, 0)
+	var one := add("brute", 26.0, 28.0, 180)
+	var by := add("brute", 26.9, 28.0, 180)
+	one.hp = 5000.0
+	by.hp = 5000.0
+	one.kindle(20.0)
+	var both := false
+	for i in 60:
+		run(0.1)
+		p.hp = 100.0
+		p.pos = Vector3(12.0, 0.0, 28.0)
+		both = both or by.burning > 0.0
+	check(both, "it jumps over to whoever stands close")
+	fresh(20.0, 28.0, 0)
+	_hold("burner")
+	b.arsenal.ammo["fuel"] = 40
+	b.second = true
+	run(0.1)
+	b.second = false
+	run(2.0)
+	check(b._fires.size() >= 5, "the second way leaves a pool of fire: %d" % b._fires.size())
+	run(9.0)
+	check(b._fires.is_empty() and b.flames.count() == 0, "it burns out")
 
 
 func _launcher() -> void:

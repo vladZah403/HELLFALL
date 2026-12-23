@@ -204,6 +204,21 @@ def grenades(c):
     c.box((0, 0.07, 0.115), (0.09, 0.03, 0.006), "dark", edge=0.002)
 
 
+def fuel(c):
+    """A red can of oil with a flame on it."""
+    c.box((0, 0.17, 0), (0.15, 0.165, 0.075), "red", edge=0.03)
+    for x in (-1, 1):
+        c.box((x * 0.151, 0.17, 0), (0.006, 0.12, 0.05), "gun", edge=0.004)
+    c.limb((-0.085, 0.4, 0), (0.05, 0.4, 0), 0.018, 0.018, "gun", "hard")
+    for x in (-0.085, 0.05):
+        c.limb((x, 0.33, 0), (x, 0.4, 0), 0.018, 0.018, "gun", "hard")
+    c.tube((0.112, 0.33, 0), (0.112, 0.385, 0), 0.03, "yellow")
+    c.ball((0, 0.145, 0.07), (0.06, 0.062, 0.016), "yellow", "hard")
+    c.limb((0, 0.16, 0.074), (0.012, 0.262, 0.074), 0.042, 0.006, "yellow", "hard")
+    c.limb((0.03, 0.15, 0.074), (0.052, 0.225, 0.074), 0.026, 0.005, "yellow", "hard")
+    c.ball((0, 0.13, 0.083), (0.03, 0.034, 0.012), "red", "hard")
+
+
 def canister(c, bright):
     """The energy cell that blows up: lightning in glass between steel caps."""
     c.tube((0, 0.15, 0), (0, 0.84, 0), 0.2, "hot" if bright else "plasma")
@@ -403,7 +418,7 @@ def bones(c):
 THINGS = {  # the canvas in pixels, then the frames: what to build with which word
     "medkit_small": ((48, 36), [(medkit, False)]), "medkit": ((54, 42), [(medkit, True)]), "armor": ((60, 51), [(armor, "teal")]),
     "armor_big": ((60, 51), [(armor, "gold")]), "shells": ((48, 36), [(shells,)]), "bullets": ((44, 38), [(bullets,)]), "cells": ((30, 42), [(cells,)]),
-    "grenades": ((48, 36), [(grenades,)]), "key_red": ((36, 45), [(key, "ruby")]), "key_blue": ((36, 45), [(key, "sapphire")]),
+    "fuel": ((36, 45), [(fuel,)]), "grenades": ((48, 36), [(grenades,)]), "key_red": ((36, 45), [(key, "ruby")]), "key_blue": ((36, 45), [(key, "sapphire")]),
     "rage": ((48, 44), [(rage,)]), "shield": ((44, 44), [(ward,)]), "double": ((46, 44), [(double,)]), "part": ((44, 46), [(part,)]),
     "charge": ((24, 28), [(charge, True), (charge, False)]), "canister": ((50, 86), [(canister, False), (canister, True)]),
     "barrel": ((52, 80), [(barrel, False), (barrel, True)]), "box": ((78, 74), [(box,)]), "tank": ((68, 172), [(tank, True), (tank, False)]),

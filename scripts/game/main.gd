@@ -319,7 +319,7 @@ func _input(e: InputEvent) -> void:
 				battle.improve()
 			KEY_TAB, KEY_M:
 				_open_map()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 				battle.arsenal.select_slot(e.physical_keycode - KEY_0)
 			KEY_Q:
 				battle.arsenal.cycle(1)

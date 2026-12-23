@@ -262,7 +262,7 @@ func _measure(name: String) -> void:
 
 
 func _arm() -> void:
-	for w: String in ["shotgun", "rifle", "lance", "launcher"]:
+	for w: String in ["shotgun", "rifle", "lance", "launcher", "burner"]:
 		g.battle.arsenal.take_weapon(w)
 	for a: String in g.battle.arsenal.ammo:
 		g.battle.arsenal.ammo[a] = 12 if a == "grenades" else 40
@@ -405,7 +405,7 @@ func _mess() -> void:
 	g.battle.player.hp = 72.0  # the plates with everything on them
 	g.battle.player.armor = 45.0
 	g.battle.arsenal.keys.assign(["red", "blue"])
-	for slot in range(1, 6):
+	for slot in range(1, 7):
 		g.battle.arsenal.select_slot(slot)
 		_run(40)
 		await _shot("plate%d" % slot)

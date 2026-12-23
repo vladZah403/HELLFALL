@@ -23,7 +23,7 @@ SIDES = [((1, 0, 0), ((1, 0, 0), (1, 0, 1), (1, 1, 1), (1, 1, 0))), ((-1, 0, 0),
          ((0, 0, 1), ((1, 0, 1), (0, 0, 1), (0, 1, 1), (1, 1, 1))), ((0, 0, -1), ((0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)))]
 
 
-GUNS = ["gun_shotgun", "gun_rifle", "gun_lance", "gun_launcher"]
+GUNS = ["gun_shotgun", "gun_rifle", "gun_lance", "gun_launcher", "gun_burner"]
 LONG = 1.15  # metres: a weapon that lies there is larger than in the hand, one sees it from afar
 
 

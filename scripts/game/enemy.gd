@@ -65,6 +65,14 @@ var _warded := 0.0  # what its shield took lately
 var _open := 0.0  # seconds without its shield
 
 
+var burning := 0.0  # seconds it still burns
+var _panic := 0.0  # seconds it runs about because of that
+var _calm := 0.0  # until fire can drive it mad again
+var _scorch := 0.0  # until the fire bites again
+var _lick := 0.0
+var _wild := Vector2.RIGHT
+
+
 static func knows(which: String) -> bool:
 	if _all.is_empty():
 		_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/enemies.json"))
@@ -205,6 +213,8 @@ func rise() -> void:
 	visible = true
 	tell("sunk", 0.0)
 	tell("body", 0.0)
+	tell("char", 0.0)
+	burning = 0.0
 	_set_state(ALERT)
 	_rest = 0.8
 	_battle.voice(self, "wake")
@@ -363,6 +373,59 @@ func wound() -> float:
 	return clampf(_t / _part("wind"), 0.0, 1.0) if state == WIND else 0.0
 
 
+## Fire takes hold of it. The lighter ones lose their heads and run, the heavy ones and the bosses only burn.
+func kindle(seconds: float) -> void:
+	if not alive():
+		return
+	if burning <= 0.0:
+		_scorch = 0.4
+	burning = maxf(burning, seconds)
+	if state == SLEEP:
+		wake()
+	if _calm <= 0.0 and float(def.get("mass", 1.0)) < 2.0 and not held:
+		_calm = 6.0
+		_panic = randf_range(1.6, 2.6)
+		_wild = Vector2.from_angle(randf() * TAU)
+		if state != PAIN:
+			_set_state(CHASE)
+		_battle.voice(self, "pain")
+
+
+func _burn_on(dt: float) -> void:
+	_calm -= dt
+	if burning <= 0.0:
+		return
+	burning -= dt
+	_panic -= dt
+	_lick -= dt
+	if _lick <= 0.0 and _battle.far(position) < 30.0:
+		_lick = 0.03 if alive() else 0.07
+		var up := height * (randf() if alive() else 0.15)
+		_battle.flames.tongue(position + Vector3(randf_range(-1, 1) * radius * 0.8, up + 0.1, randf_range(-1, 1) * radius * 0.8), Vector3(0, randf_range(0.8, 1.8), 0),
+				randf_range(0.4, 0.7), clampf(height * 0.45, 0.4, 0.9) * randf_range(0.7, 1.2))
+	if not alive():
+		return
+	tell("char", minf(0.75, float(_told.get(&"char", 0.0)) + dt * 0.2))
+	_scorch -= dt
+	if _scorch > 0.0:
+		return
+	_scorch = 0.4
+	_battle.view.flash(chest(), 4.0, Color(1.2, 0.5, 0.14) * randf_range(0.5, 0.9), 0.4)
+	for e in _battle.living:  # it jumps over to whoever stands close
+		if e != self and e.burning <= 0.0 and e.alive() and e.position.distance_to(position) < radius + e.radius + 0.5 and randf() < 0.3:
+			e.kindle(2.5)
+	hit(4.5)
+
+
+## In flames it runs anywhere.
+func _run_wild(dt: float) -> void:
+	var was := position
+	_wild = _wild.rotated(randf_range(-4.0, 4.0) * dt)
+	_go(_wild, speed * 1.25, dt, false)
+	if Vector2(position.x - was.x, position.z - was.z).length() < speed * dt * 0.4:
+		_wild = _wild.rotated(randf_range(1.2, 4.0))
+
+
 ## A blow with the butt of a gun: thrown back and out of what it was doing.
 func stagger(by: Vector2) -> void:
 	throw(by)
@@ -383,6 +446,7 @@ func tick(dt: float) -> void:
 	_t += dt
 	if _sink():
 		return
+	_burn_on(dt)
 	_rest -= dt
 	_eyes -= dt
 	_open -= dt
@@ -422,7 +486,9 @@ func tick(dt: float) -> void:
 			if _t > 0.3:
 				_set_state(CHASE)
 		CHASE:
-			if _prey_alive():
+			if _panic > 0.0 and burning > 0.0:
+				_run_wild(dt)
+			elif _prey_alive():
 				_chase(to, far, dt)
 		WIND:
 			_face(to.angle(), dt)

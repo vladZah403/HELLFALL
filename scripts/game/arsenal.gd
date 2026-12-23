@@ -2,12 +2,12 @@ class_name Arsenal
 extends RefCounted
 ## What the player carries: weapons, ammunition, key cards.
 
-const MOST := {"shells": 50, "bullets": 200, "cells": 80, "grenades": 12}
+const MOST := {"shells": 50, "bullets": 200, "cells": 80, "grenades": 12, "fuel": 120}
 const BASH := 0.5  # seconds a blow with the butt takes
 const LANDS := 0.13  # when in that time it lands
 
 var weapons: Array[Weapon] = [Weapon.make("pistol")]
-var ammo := {"shells": 0, "bullets": 0, "cells": 0, "grenades": 0}
+var ammo := {"shells": 0, "bullets": 0, "cells": 0, "grenades": 0, "fuel": 0}
 var keys: Array[String] = []
 var parts := 0  # found, not yet screwed on
 var current: Weapon = weapons[0]
@@ -138,7 +138,7 @@ func cycle(by: int) -> void:
 
 ## Out of ammunition: the best of what still fires.
 func select_best() -> void:
-	for id: String in ["shotgun", "rifle", "lance", "pistol"]:
+	for id: String in ["shotgun", "rifle", "lance", "burner", "pistol"]:
 		for w in weapons:
 			if w.id == id and (w.ammo == "" or left(w) >= w.cost):
 				select(id)

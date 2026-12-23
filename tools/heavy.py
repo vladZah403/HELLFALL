@@ -10,6 +10,7 @@ STUFF = {  # colour, rough, metal, relief, how deep
     "plate": ("7a8087", 0.5, 0, "steel", 0.7), "iron": ("33383e", 0.5, 0, "steel", 0.6), "enamel": ("414a26", 0.3, 0, "steel", 0.3),
     "gilt": ("a5782c", 0.32, 0, "steel", 0.4), "grip": ("1a1b1e", 0.75, 0, "steel", 0.3), "cartridge": ("8c170e", 0.52, 0, "steel", 0.15),
     "navy": ("16294f", 0.3, 0, "steel", 0.2), "white": ("8d9599", 0.34, 0, "steel", 0.14), "sand": ("6b5a34", 0.42, 0, "steel", 0.3),
+    "rust": ("6e2412", 0.36, 0, "steel", 0.35),
     "pale": ("262b32", 0.36, 0, "steel", 0.22),
 }
 PUMP = -0.318
@@ -347,6 +348,57 @@ def launcher(c, turned):
     back(c, 0.005, (0.0285, 0.0465), 0.0185)
 
 
+def burner(c, heat):
+    """It throws burning oil: a flared mouth in a cage, a small flame that always burns under it, two fat bottles behind.
+    `heat`: 0 only the small flame, 1 and 2 while it blows."""
+    b, t = 0.022, -0.021
+    # the mouth: it widens forwards, soot inside, slots round it
+    c.limb((0, b, -0.36), (0, b, -0.41), 0.022, 0.034, "iron", "hard")
+    hull(c, (0, b, -0.4105), (0.0375, 0.0375, 0.0085), 1, "gilt", 0.007)
+    c.tube((0, b, -0.4205), (0, b, -0.38), 0.0285, "hole", "paint")
+    if heat:
+        c.ball((0, b, -0.4), (0.024, 0.024, 0.014), "hot", "paint")
+    for a in (90, 135, 180, 225):
+        x, y = np.cos(np.radians(a)), np.sin(np.radians(a))
+        c.limb((x * 0.0255, b + y * 0.0255, -0.372), (x * 0.031, b + y * 0.031, -0.392), 0.0058, 0.0066, "hot" if heat else "hole", "paint")
+    # the pipe in its cooling rings
+    c.tube((0, b, -0.365), (0, b, -0.2), 0.0195, "iron")
+    for i in range(5):
+        hull(c, (0, b, -0.35 + i * 0.026), (0.0275, 0.0275, 0.0062), 1, "plate" if i % 2 else "iron", 0.0055)
+    # the small flame at the left, on a bent pipe
+    pipe = [(-0.03, 0.002, -0.22), (-0.038, 0.004, -0.27), (-0.043, 0.012, -0.33), (-0.046, 0.022, -0.366)]
+    for m, n in zip(pipe, pipe[1:]):
+        c.limb(m, n, 0.0054, 0.0054, "gilt", "hard")
+    c.tube((-0.0455, 0.02, -0.36), (-0.0465, 0.0265, -0.378), 0.0085, "iron")
+    c.limb((-0.0468, 0.029, -0.381), (-0.047, 0.05 + heat * 0.004, -0.394), 0.0085, 0.0022, "hot", "hard")
+    hull(c, (0, t + 0.004, -0.27), (0.0155, 0.017, 0.07), 0.01, "iron", 0.006)
+    fore(c, t - 0.006, -0.29, h=0.0215)
+    # the body
+    hull(c, (0, 0.005, -0.095), (0.0335, 0.0445, 0.11), 0.024, "iron", 0.012)
+    hull(c, (0, 0.005, -0.095), (0.0365, 0.0475, 0.088), 0.0265, "rust", 0.006)
+    for z in (-0.186, -0.004):
+        hull(c, (0, 0.005, z), (0.0385, 0.0495, 0.0062), 0.0285, "gilt", 0.0058)
+    hull(c, (0, 0.005, 0.012), (0.0355, 0.0465, 0.014), 0.0255, "iron", 0.01)
+    letter(c, 0.0372, 0.012, -0.03, "plate")
+    # a dial at its left side: how much is in the bottles
+    c.tube((-0.034, 0.016, -0.155), (-0.0415, 0.016, -0.155), 0.0158, "gilt")
+    c.tube((-0.04, 0.016, -0.155), (-0.0425, 0.016, -0.155), 0.0122, "white")
+    c.limb((-0.0432, 0.013, -0.152), (-0.0432, 0.0235, -0.1615), 0.0018, 0.0012, "scarlet", "paint")
+    # two bottles on its back, side by side
+    y = 0.067
+    for x in (-0.0215, 0.0215):
+        c.tube((x, y, -0.152), (x, y, -0.03), 0.0195, "cartridge")
+        c.ball((x, y, -0.152), (0.0195, 0.0195, 0.016), "cartridge", "hard")
+        c.ball((x, y, -0.03), (0.0195, 0.0195, 0.013), "cartridge", "hard")
+        for z in (-0.135, -0.047):
+            hull(c, (x, y, z), (0.0212, 0.0212, 0.0052), 1, "plate", 0.0045)
+        c.tube((x, y, -0.185), (x, y, -0.165), 0.0075, "gilt")
+        c.limb((x, y, -0.182), (x * 0.55, b + 0.024, -0.215), 0.005, 0.005, "gilt", "hard")
+        c.tube((x, y, -0.019), (x, y, -0.012), 0.0085, "gilt")
+    hull(c, (0, 0.056, -0.091), (0.03, 0.0085, 0.05), 0.006, "iron", 0.005)
+    back(c, 0.005, (0.0295, 0.0405), 0.0225)
+
+
 def parts(name, c, slide, level):
     """What the player has screwed on: `level` 1 or 2 parts. The weapon under them stays as it is, and so does the hand."""
     if level < 1:
@@ -419,9 +471,27 @@ def parts(name, c, slide, level):
             for z in (-0.18, -0.14, -0.1):
                 c.tube((0, 0.086, z), (0, 0.106, z), 0.0128, "scarlet")
                 c.ball((0, 0.107, z), (0.0128, 0.0085, 0.0128), "gilt", "hard")
+    elif name == "burner":
+        b = 0.022
+        # a second, wider mouth round the first
+        hull(c, (0, b, -0.421), (0.0465, 0.0465, 0.0085), 1, "plate", 0.0065)
+        c.tube((0, b, -0.432), (0, b, -0.41), 0.0345, "hole", "paint")
+        for a in range(0, 360, 45):
+            x, y = np.cos(np.radians(a)), np.sin(np.radians(a))
+            c.limb((x * 0.0405, b + y * 0.0405, -0.427), (x * 0.0375, b + y * 0.0375, -0.445), 0.0052, 0.0026, "iron", "hard")
+        if level > 1:  # a third bottle on top of the two
+            y = 0.0985
+            c.tube((0, y, -0.14), (0, y, -0.045), 0.0145, "gilt")
+            for z in (-0.14, -0.045):
+                c.ball((0, y, z), (0.0145, 0.0145, 0.0105), "gilt", "hard")
+            for z in (-0.118, -0.067):
+                hull(c, (0, y, z), (0.0162, 0.0162, 0.0048), 1, "iron", 0.004)
+            c.limb((0, y, -0.148), (0, 0.075, -0.18), 0.0045, 0.0045, "plate", "hard")
 
 
 GUNS = {
+    "burner": {"build": burner, "muzzle": (0, 0.022, -0.4215), "barrel": 0.23, "window": (0, 0.066, -0.1), "butt": (0, -0.03, 0.12),
+               "frames": [(0, 0, 0), (0.3, 0.004, 1), (0.1, 0.002, 2)], "straight": False, "box": (0.6, 0.87), "hands": []},
     "pistol": {"build": pistol, "muzzle": tuple(Slim(None, *SLIM).p((0, 0.0105, -0.262))), "barrel": 0.2, "window": tuple(Slim(None, *SLIM).p((0.0125, 0.034, -0.094)))},
     "rifle": {"build": rifle, "muzzle": (0, 0.02, -0.4215), "barrel": 0.23, "window": (0.0235, 0.054, -0.115), "butt": (0, -0.03, 0.12)},
     "lance": {"build": lance, "muzzle": (0, 0.02, -0.4215), "barrel": 0.23, "window": (0, 0.066, -0.1), "butt": (0, -0.03, 0.12)},
@@ -433,6 +503,7 @@ GUNS = {
 }
 LONG = {"arm": (-0.8, -0.5, 0.35), "reach": 0.1, "lift": 24}
 HOLDS = {
+    "burner": [("L", (0, -0.027, -0.288), LONG, 0)],
     "rifle": [("L", (0, -0.023, -0.312), LONG, 0)],
     "lance": [("L", (0, -0.027, -0.288), LONG, 0)],
     "launcher": [("L", (0, -0.03, -0.306), {**LONG, "reach": 0.104}, 0)],

@@ -25,7 +25,7 @@ levels and at checkpoints.
 | Hit with the gun; a cutter for whoever is nearly dead (gives health back) | F | |
 | Jump | Space | |
 | Dash | Shift | |
-| Choose a weapon | 1 to 5, wheel, Q | button with two arrows |
+| Choose a weapon | 1 to 6, wheel, Q | button with two arrows |
 | Open a door, call a lift, pull a switch, use a station | E | door button |
 | Map | Tab, M | button with a folded sheet |
 | Walk slowly | C | a light push of the stick |

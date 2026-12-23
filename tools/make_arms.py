@@ -32,7 +32,7 @@ CONF = json.loads((ROOT / "data/config.json").read_text(encoding="utf-8"))["arms
 ROWS = CONF["rows"]
 FINE = 2  # pixels of a picture to one of the rows: a sharp screen shows the room at 1080 of them
 SCALE = 4
-WEAPONS = ["shotgun", "rifle", "pistol", "lance", "launcher", "cutter"]
+WEAPONS = ["shotgun", "rifle", "pistol", "lance", "launcher", "burner", "cutter"]
 
 # colour, how rough, metal, its surface (see BUMP) and how deep
 STUFF = {
@@ -276,7 +276,7 @@ guns.GUNS["cutter"] = {
     "window": (0, 0, 0), "butt": (0, 0, 0), "frames": [(0, 0, 0), (0, 0, 0.34), (0, 0, 0.67)],
 }
 for _n, _g in heavy.GUNS.items():
-    guns.GUNS[_n] = {**guns.GUNS[_n], **_g}
+    guns.GUNS[_n] = {**guns.GUNS.get(_n, {}), **_g}
 
 
 class View(guns.View):
@@ -653,8 +653,8 @@ def icon(name, w, h, for_lamps=False):
 
 def icons():
     """The row of weapons in the panel and those that lie on the floor, in the materials they have in the hand."""
-    order = ("pistol", "shotgun", "rifle", "lance", "launcher")
-    row = Image.new("RGBA", (192 * 5, 60))
+    order = ("pistol", "shotgun", "rifle", "lance", "launcher", "burner")
+    row = Image.new("RGBA", (192 * len(order), 60))
     for i, n in enumerate(order):
         row.paste(icon(n, 192, 60)[0], (i * 192, 0))
         if n != "pistol":

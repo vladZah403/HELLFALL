@@ -14,12 +14,12 @@ const WIDTH := 316.0  # hud pixels the longest lines need
 
 const PLATES := preload("res://assets/ui/plates.png")  # left, right; below them the blood that gathers on them, three stages
 const DIGITS := preload("res://assets/ui/digits.png")  # 0 to 9, 16 pixels each, grey: they take a colour
-const SIGNS := preload("res://assets/ui/signs.png")  # cross, shield, endless, shells, bullets, cells, grenades: 12 pixels each
+const SIGNS := preload("res://assets/ui/signs.png")  # cross, shield, endless, shells, bullets, cells, grenades, fuel: 12 pixels each
 const DROPS := preload("res://assets/ui/drops.png")  # six splashes on the glass
 const ICONS := preload("res://assets/ui/weapons.png")
 const PLATE := Vector2(136, 46)
 
-const AMMO_NAMES := {"": "ПАТРОНЫ", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ"}
+const AMMO_NAMES := {"": "ПАТРОНЫ", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ", "fuel": "ГОРЮЧЕЕ"}
 const KEY_COLORS := {"red": Color("ff4a2a"), "blue": Color("4a90ff")}
 
 var battle: Battle
@@ -351,13 +351,13 @@ func _draw_plates() -> void:
 	draw_texture_rect_region(ICONS, Rect2(at + Vector2(7, 8) * z, Vector2(64, 20) * z), Rect2((w.slot - 1) * 192, 0, 192, 60))
 	var left := a.left(w)
 	var color := AMBER if w.ammo == "" or left >= w.cost * (3 if w.lobs else 5) else RED
-	_sign(["", "shells", "bullets", "cells", "grenades"].find(w.ammo) + 2, at + Vector2(74, 9) * z, color)
+	_sign(["", "shells", "bullets", "cells", "grenades", "fuel"].find(w.ammo) + 2, at + Vector2(74, 9) * z, color)
 	if w.ammo != "":
 		_digits(left, at + Vector2(129, 7) * z, z, color)
 	var see := lerpf(0.45, 1.0, clampf(_slots_for / float(_own["slots_fade"]), 0.0, 1.0))
-	for slot in range(1, 6):
+	for slot in range(1, 7):
 		var own: Array = a.weapons.filter(func(o: Weapon) -> bool: return o.slot == slot)
-		var r := Rect2(at + Vector2(9 + (slot - 1) * 24, 31) * z, Vector2(22, 9) * z)
+		var r := Rect2(at + Vector2(9 + (slot - 1) * 20, 31) * z, Vector2(18, 9) * z)
 		var now: bool = not own.is_empty() and own[0] == w
 		var has: bool = not own.is_empty() and (own[0].ammo == "" or a.left(own[0]) >= own[0].cost)
 		draw_rect(r, AMBER if now else Color("22282b") if own else Color("121517"))
@@ -365,7 +365,7 @@ func _draw_plates() -> void:
 			draw_rect(Rect2(r.position, Vector2(r.size.x, z)), Color("fff0b8"))
 		for i in (own[0].parts if not own.is_empty() else 0):  # the parts on it
 			draw_rect(Rect2(r.position + Vector2(2, 2 + i * 3) * z, Vector2(3, 2) * z), DARK if now else AMBER)
-		_line(str(slot), r.position + Vector2(8, 1) * z, int(8 * z), DARK if now else Color(INK if has else (Color("b0492f") if own else Color("333b3f")), see))
+		_line(str(slot), r.position + Vector2(7, 1) * z, int(8 * z), DARK if now else Color(INK if has else (Color("b0492f") if own else Color("333b3f")), see))
 
 
 const POWERS := {"rage": ["ЯРОСТЬ", Color("ff4a2a")], "shield": ["ЩИТ", Color("6ad8ff")], "double": ["УРОН X2", Color("c77dff")]}
