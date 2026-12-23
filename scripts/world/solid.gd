@@ -1,0 +1,63 @@
+class_name Solid
+extends MeshInstance3D
+## The body of a thing near the player: small cubes, from tools/make_solids.py. Far away the flat picture is enough.
+
+const NEAR := 13.0  # metres; beyond them the picture
+
+static var _made := {}  # name -> the meshes of its frames
+
+var mat := ShaderMaterial.new()
+var _frames: Array
+
+
+static func knows(which: String) -> bool:
+	return which in _made or FileAccess.file_exists("res://data/solids/%s.bin" % which)
+
+
+static func make(which: String) -> Solid:
+	var s := Solid.new()
+	if not which in _made:
+		_made[which] = _load(which)
+	s._frames = _made[which]
+	s.mesh = s._frames[0]
+	s.mat.shader = preload("res://shaders/solid.gdshader")
+	s.material_override = s.mat
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # it has its round shadow, see Litter
+	s.visibility_range_end = NEAR
+	return s
+
+
+func show_frame(i: int) -> void:
+	var one: Mesh = _frames[clampi(i, 0, _frames.size() - 1)]
+	if mesh != one:
+		mesh = one
+
+
+static func _load(which: String) -> Array:
+	var packed := FileAccess.get_file_as_bytes("res://data/solids/%s.bin" % which)
+	var raw := packed.slice(4).decompress(packed.decode_s32(0), FileAccess.COMPRESSION_DEFLATE)
+	var at := 4
+	var done := []
+	for i in raw.decode_s32(0):
+		var n := raw.decode_s32(at)
+		at += 4
+		var parts := []
+		parts.resize(Mesh.ARRAY_MAX)
+		parts[Mesh.ARRAY_VERTEX] = raw.slice(at, at + n * 12).to_vector3_array()
+		parts[Mesh.ARRAY_CUSTOM0] = raw.slice(at + n * 12, at + n * 16)
+		parts[Mesh.ARRAY_CUSTOM1] = raw.slice(at + n * 16, at + n * 20)
+		at += n * 20
+		var order := PackedInt32Array()
+		order.resize(n / 4 * 6)
+		for f in n / 4:
+			for k in 6:
+				order[f * 6 + k] = f * 4 + ORDER[k]
+		parts[Mesh.ARRAY_INDEX] = order
+		var one := ArrayMesh.new()
+		var how := Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts, [], {}, how)
+		done.append(one)
+	return done
+
+
+const ORDER: Array[int] = [0, 1, 2, 0, 2, 3]

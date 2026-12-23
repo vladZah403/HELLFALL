@@ -6,6 +6,7 @@ const PX_PER_M := 32.0
 
 var mat := ShaderMaterial.new()
 var frames := 1
+var solid: Solid  # its body, for who is near; not all have one
 var _told := {}  # what the shader knows already: telling it again costs as much as the news
 
 
@@ -29,6 +30,16 @@ func setup(path: String, frame_count := 1, zoom := 1.0, centred := false, rows :
 		mat.set_shader_parameter("solid", 1.0)
 	material_override = mat
 	return self
+
+
+## It gets a body to walk round, turned by `turned`; the picture stays for those far away.
+func embody(which: String, turned: float) -> void:
+	if not Solid.knows(which):
+		return
+	solid = Solid.make(which)
+	solid.rotation.y = turned
+	add_child(solid)
+	visibility_range_begin = Solid.NEAR
 
 
 ## Another sheet for the same thing, with pixels as large as before.
@@ -60,6 +71,8 @@ func moved(by: Vector3) -> void:
 
 
 func show_frame(i: int) -> void:
+	if solid:
+		solid.show_frame(i)
 	tell("frame", float(clampi(i, 0, frames - 1)))
 
 
@@ -67,6 +80,8 @@ func tell(what: StringName, value: Variant) -> void:
 	if _told.get(what) != value:
 		_told[what] = value
 		mat.set_shader_parameter(what, value)
+		if solid and what in [&"faint", &"glow", &"white"]:
+			solid.mat.set_shader_parameter(what, value)
 
 
 ## The light that is everywhere around it, and the layer of the lamps that reach it.
@@ -76,9 +91,11 @@ func lit(faint: Color, layer := 1) -> void:
 		var seen := visible
 		visible = false
 		layers = layer
+		if solid:
+			solid.layers = layer
 		visible = seen
 
 
 func glowing(k: float) -> Billboard:
-	mat.set_shader_parameter("glow", k)
+	tell("glow", k)
 	return self

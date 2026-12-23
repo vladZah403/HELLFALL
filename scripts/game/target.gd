@@ -17,14 +17,14 @@ func hit(_damage: float, _delay := 0.0) -> void:
 ## Struck: it is pale for a moment, its outline stays dark.
 func flash_white() -> void:
 	_pale_for = float(_fight["pale_seconds"])
-	mat.set_shader_parameter("white", float(_fight["pale"]))
+	tell("white", float(_fight["pale"]))
 
 
 func fade_white(dt: float) -> void:
 	if _pale_for > 0.0:
 		_pale_for -= dt
 		if _pale_for <= 0.0:
-			mat.set_shader_parameter("white", 0.0)
+			tell("white", 0.0)
 
 
 ## Where a ray meets it, or -1.

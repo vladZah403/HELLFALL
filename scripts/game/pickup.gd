@@ -18,7 +18,9 @@ static func make(which: String, at: Vector3) -> Pickup:
 	var p := Pickup.new()
 	p.id = which
 	p.data = _all[which]
-	p.setup("res://assets/sprites/%s.png" % which, 1, FINE * (1.25 if which.begins_with("gun_") else 1.0)).glowing(0.5)
+	p.setup("res://assets/sprites/%s.png" % which, 1, FINE * (1.25 if which.begins_with("gun_") else 1.0))
+	p.embody(which, fmod(at.x * 7.3 + at.z * 3.1, TAU))
+	p.glowing(0.5)
 	p.position = at
 	return p
 
@@ -28,6 +30,8 @@ func tick(dt: float, view: LevelView) -> void:
 	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
 	if data.has("key") or data.has("weapon"):
 		position.y += 0.22 + 0.07 * sin(_time * 3.0)
+		if solid:
+			solid.rotation.y = _time * 1.6
 	view.shine_on(self, position, 0.1)
 
 

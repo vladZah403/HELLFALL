@@ -97,9 +97,11 @@ def bullets(c):
 
 def cells(c):
     c.tube((0, 0.05, 0), (0, 0.38, 0), 0.082, "plasma")
-    c.limb((-0.028, 0.1, 0.082), (0.02, 0.17, 0.082), 0.008, 0.012, "hot", "paint")
-    c.limb((0.02, 0.17, 0.082), (-0.018, 0.25, 0.082), 0.012, 0.012, "hot", "paint")
-    c.limb((-0.018, 0.25, 0.082), (0.014, 0.34, 0.082), 0.012, 0.007, "hot", "paint")
+    for a in (0, 120, 240):
+        with c.put(turn("y", a), (0, 0, 0)):
+            c.limb((-0.028, 0.1, 0.082), (0.02, 0.17, 0.082), 0.008, 0.012, "hot", "paint")
+            c.limb((0.02, 0.17, 0.082), (-0.018, 0.25, 0.082), 0.012, 0.012, "hot", "paint")
+            c.limb((-0.018, 0.25, 0.082), (0.014, 0.34, 0.082), 0.012, 0.007, "hot", "paint")
     for y, h, r in ((0.0, 0.065, 0.112), (0.065, 0.018, 0.098), (0.35, 0.018, 0.098), (0.368, 0.052, 0.112)):
         c.tube((0, y, 0), (0, y + h, 0), r, "gun" if r > 0.1 else "steel")
     for a in (25, 155):
@@ -148,8 +150,10 @@ def canister(c, bright):
     """The energy cell that blows up: lightning in glass between steel caps."""
     c.tube((0, 0.15, 0), (0, 0.84, 0), 0.2, "hot" if bright else "plasma")
     way = [(-0.05, 0.2), (0.055, 0.31), (-0.045, 0.43), (0.06, 0.56), (-0.03, 0.67), (0.03, 0.8)]
-    for m, n in zip(way, way[1:]):
-        c.limb((m[0], m[1], 0.2), (n[0], n[1], 0.2), 0.017, 0.017, "cyan" if bright else "hot", "paint")
+    for turned in (0, 120, 240):
+        with c.put(turn("y", turned), (0, 0, 0)):
+            for m, n in zip(way, way[1:]):
+                c.limb((m[0], m[1], 0.2), (n[0], n[1], 0.2), 0.017, 0.017, "cyan" if bright else "hot", "paint")
     for a in (22, 158, 270):
         x, z = np.cos(np.radians(a)) * 0.222, np.sin(np.radians(a)) * 0.222
         c.limb((x, 0.14, z), (x, 0.86, z), 0.024, 0.024, "gun", "hard")
@@ -157,8 +161,8 @@ def canister(c, bright):
     for y0, y1, r, m in ((0.0, 0.045, 0.285, "steel"), (0.04, 0.15, 0.262, "yellow"), (0.145, 0.185, 0.275, "gun"),
                          (0.82, 0.86, 0.275, "gun"), (0.855, 0.945, 0.255, "gun"), (0.94, 0.975, 0.235, "steel")):
         c.tube((0, y0, 0), (0, y1, 0), r, m)
-    for i in range(7):
-        a = np.radians(-10 + i * 33)
+    for i in range(11):
+        a = np.radians(-10 + i * 360 / 11)
         c.box((np.cos(a) * 0.262, 0.095, np.sin(a) * 0.262), (0.034, 0.08, 0.034), "dark", "paint", edge=0, rot=turn("y", 90 - np.degrees(a)) @ turn("z", 32))
     c.tube((0, 0.97, 0), (0, 1.01, 0), 0.06, "brass")
     c.limb((-0.085, 1.025, 0), (0.085, 1.025, 0), 0.018, 0.018, "red", "hard")
@@ -173,13 +177,13 @@ def barrel(c, hot):
     for y in (0.045, 0.31, 0.6, 0.875):
         c.tube((0, y - 0.018, 0), (0, y + 0.018, 0), 0.305, "gun")
     c.tube((0, 0.36, 0), (0, 0.55, 0), 0.289, "yellow")
-    for i in range(9):
-        a = np.radians(-10 + i * 25)
+    for i in range(14):
+        a = np.radians(-10 + i * 360 / 14)
         c.box((np.cos(a) * 0.287, 0.455, np.sin(a) * 0.287), (0.024, 0.13, 0.02), "dark", "paint", edge=0, rot=turn("y", 90 - np.degrees(a)) @ turn("z", 34))
     c.tube((0, 0.885, 0), (0, 0.9, 0), 0.27, "rust")
     c.tube((0.12, 0.9, 0.06), (0.12, 0.94, 0.06), 0.05, "coal" if hot else "steel")
     if hot:
-        for a in (35, 80, 130):
+        for a in (35, 80, 130, 190, 250, 310):
             c.limb((np.cos(np.radians(a)) * 0.288, 0.7, np.sin(np.radians(a)) * 0.288), (np.cos(np.radians(a + 12)) * 0.288, 0.85, np.sin(np.radians(a + 12)) * 0.288), 0.016, 0.026, "coal", "paint")
     c.ball((0.06, 0.74, 0.26), (0.07, 0.05, 0.04), "rust", "paint")
 
@@ -202,8 +206,8 @@ def box(c):
     c.box((0, 0.36, 0.362), (0.012, 0.04, 0.01), "dark", "paint", edge=0)
 
 
-def tank(c, whole):
-    """Somebody in a glass cylinder."""
+def tank(c, whole, solid=False):
+    """Somebody in a glass cylinder. `solid`: it floats in the middle, and the game puts the glass round it."""
     c.tube((0, 0, 0), (0, 0.1, 0), 0.42, "gun")
     c.tube((0, 0.1, 0), (0, 0.26, 0), 0.37, "steel")
     c.tube((0, 1.86, 0), (0, 1.98, 0), 0.38, "steel")
@@ -214,24 +218,26 @@ def tank(c, whole):
         c.limb((x, 0.24, z), (x, 1.88, z), 0.022, 0.022, "gun", "hard")
     c.box((0, 0.18, 0.37), (0.1, 0.045, 0.02), "green" if whole else "red", edge=0.004)
     if whole:
-        c.tube((0, 0.26, 0), (0, 1.86, 0), 0.32, "brine")
-        f = 0.32  # painted on the glass: what floats in it
-        c.ball((0.02, 1.52, f), (0.085, 0.14, 0.05), "teal", "paint")
-        c.limb((0.05, 1.45, f), (0.1, 1.36, f), 0.045, 0.02, "teal", "paint")  # a long jaw
+        if not solid:
+            c.tube((0, 0.26, 0), (0, 1.86, 0), 0.32, "brine")
+        f = 0.0 if solid else 0.32  # painted on the glass: what floats in it
+        paint = "hard" if solid else "paint"
+        c.ball((0.02, 1.52, f), (0.085, 0.14, 0.05), "teal", paint)
+        c.limb((0.05, 1.45, f), (0.1, 1.36, f), 0.045, 0.02, "teal", paint)  # a long jaw
         for x in (-0.02, 0.05):
-            c.ball((x, 1.53, f + 0.02), (0.022, 0.014, 0.03), "ruby", "paint")
+            c.ball((x, 1.53, f + (0.045 if solid else 0.02)), (0.022, 0.014, 0.03), "ruby", paint)
         for i in range(6):
-            c.limb((-0.05 - 0.01 * i, 1.4 - i * 0.09, f), (-0.13 - 0.01 * (i % 3), 1.45 - i * 0.09, f), 0.018, 0.005, "teal", "paint")  # spines
-        c.limb((0, 1.4, f), (-0.03, 0.95, f), 0.085, 0.06, "teal", "paint")
-        c.limb((-0.03, 0.95, f), (0.06, 0.66, f), 0.055, 0.03, "teal", "paint")  # a tail in place of legs
-        c.limb((0.06, 0.66, f), (-0.05, 0.42, f), 0.03, 0.01, "teal", "paint")
+            c.limb((-0.05 - 0.01 * i, 1.4 - i * 0.09, f), (-0.13 - 0.01 * (i % 3), 1.45 - i * 0.09, f), 0.018, 0.005, "teal", paint)  # spines
+        c.limb((0, 1.4, f), (-0.03, 0.95, f), 0.085, 0.06, "teal", paint)
+        c.limb((-0.03, 0.95, f), (0.06, 0.66, f), 0.055, 0.03, "teal", paint)  # a tail in place of legs
+        c.limb((0.06, 0.66, f), (-0.05, 0.42, f), 0.03, 0.01, "teal", paint)
         for s, far in ((-1, 0.16), (1, 0.2)):
-            c.limb((s * 0.07, 1.34, f), (s * far, 1.12, f), 0.03, 0.024, "teal", "paint")
-            c.limb((s * far, 1.12, f), (s * (far - 0.06), 0.84, f), 0.024, 0.014, "teal", "paint")
+            c.limb((s * 0.07, 1.34, f), (s * far, 1.12, f), 0.03, 0.024, "teal", paint)
+            c.limb((s * far, 1.12, f), (s * (far - 0.06), 0.84, f), 0.024, 0.014, "teal", paint)
             for i in (-1, 0, 1):
-                c.limb((s * (far - 0.06), 0.84, f), (s * (far - 0.06) + i * 0.035, 0.76, f), 0.01, 0.004, "bone", "paint")
+                c.limb((s * (far - 0.06), 0.84, f), (s * (far - 0.06) + i * 0.035, 0.76, f), 0.01, 0.004, "bone", paint)
         for x, y in ((-0.2, 1.7), (0.17, 1.62), (-0.18, 0.7), (0.2, 0.5), (-0.1, 0.36)):
-            c.ball((x, y, 0.26), 0.02, "hot", "paint")
+            c.ball((x, y, 0.1 if solid else 0.26), 0.02, "hot", paint)
     else:
         for i in range(11):  # what is left of the glass
             a, h = i * 0.571, 0.12 + 0.16 * abs(np.sin(i * 2.3))

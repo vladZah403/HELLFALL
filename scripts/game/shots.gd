@@ -7,7 +7,7 @@ extends RefCounted
 ## --view=hall,gallery: only these places (or any other: x;z;degrees, and a fourth number: so many degrees down),
 ## with the milliseconds that a picture takes; with --fight in a fight,
 ## with --blow=hunter [--far=3] a blow in four pictures and a hit,
-## with --saw=hunter the cutter goes through one that is nearly dead,
+## with --things=medkit,barrel they lie before the player, with --saw=hunter the cutter goes through one that is nearly dead,
 ## with --line=warden,hunter:wind [--far=6] these monsters stand there side by side; one rests, or does what is
 ## told after its name: wind, strike, pain, dead, dead2, hurt, cut.
 
@@ -69,6 +69,8 @@ func take(game: Variant, to: String) -> void:
 				var line := _option("--line=", "")
 				if _option("--blow=", "") != "":
 					await _blow(name, _option("--blow=", ""), float(_option("--far=", "3")))
+				elif _option("--things=", "") != "":
+					await _things(name, _option("--things=", "").split(","))
 				elif _option("--saw=", "") != "":
 					await _cut(name, _option("--saw=", ""))
 				elif line != "":
@@ -164,6 +166,26 @@ func _blow(name: String, id: String, far: float) -> void:
 	e.flash_white()
 	e._show()
 	await _shot("%s_%s_5_hit" % [name, id])
+
+
+## Things in two rows before the player, seen without a weapon.
+func _things(name: String, ids: PackedStringArray) -> void:
+	_clear()
+	var b: Battle = g.battle
+	var f := b.player.forward()
+	for i in ids.size():
+		var at := b.player.pos + Vector3(f.x, 0, f.y) * (2.2 + 1.1 * (i % 2)) + Vector3(-f.y, 0, f.x) * (i - (ids.size() - 1) / 2.0) * 0.62
+		if Thing.knows(ids[i]):
+			var t := Thing.make(ids[i], at, b)
+			b.view.get_parent().add_child(t)
+			b.canisters.append(t)
+		else:
+			b._put(ids[i], at)
+	b.player.pitch = -0.3
+	_run(3)
+	g.arms.visible = false
+	await _shot(name + "_things")
+	g.arms.visible = true
 
 
 ## The cutter at work, five pictures.

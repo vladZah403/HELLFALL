@@ -20,6 +20,7 @@ var _drip := randf_range(0.5, 4.0)
 var _hook := Vector3.ZERO
 var _flame: Billboard
 var _placed := false
+var _glass: MeshInstance3D
 
 
 static func knows(which: String) -> bool:
@@ -35,7 +36,11 @@ static func make(which: String, at: Vector3, b: Battle, holds := "") -> Thing:
 	t.id = which
 	t.def = _all[which]
 	t.inside = holds
-	t.setup("res://assets/sprites/%s.png" % which, int(t.def.get("frames", 1)), Pickup.FINE).glowing(float(t.def.get("glow", 0.0)))
+	t.setup("res://assets/sprites/%s.png" % which, int(t.def.get("frames", 1)), Pickup.FINE)
+	t.embody(which, t._turned(at))
+	t.glowing(float(t.def.get("glow", 0.0)))
+	if which == "tank" and t.solid:
+		t._glaze()
 	t.radius = t.def.get("radius", 0.0)
 	t.height = t.def.get("height", 0.0)
 	t.hp = t.def.get("hp", INF)
@@ -48,6 +53,47 @@ static func make(which: String, at: Vector3, b: Battle, holds := "") -> Thing:
 		t._flame.position.y = 0.72
 		t.add_child(t._flame)
 	return t
+
+
+## Stations and lamps look away from the wall behind them, crates stand nearly straight, the rest as it happens.
+func _turned(at: Vector3) -> float:
+	var chance := fmod(absf(at.x * 7.3 + at.z * 3.1), 1.0)
+	if not (def.has("gives") or id == "post"):
+		return (chance - 0.5) * 0.5 if id == "box" else chance * TAU
+	var best := 0.0
+	var most := -1.0
+	for i in 8:
+		var way := Vector3(sin(i * PI / 4), 0, cos(i * PI / 4))
+		var room := 0.0
+		while room < 6.0 and _b.level.is_open(at + Vector3(0, 0.5, 0) + way * (room + 0.25)):
+			room += 0.25
+		if room > most + (0.3 if i % 2 else 0.0):
+			most = room
+			best = i * PI / 4
+	return best
+
+
+## The glass round the one in the tank.
+func _glaze() -> void:
+	var tube := CylinderMesh.new()
+	tube.top_radius = 0.33
+	tube.bottom_radius = 0.33
+	tube.height = 1.6
+	tube.radial_segments = 20
+	tube.rings = 1
+	tube.cap_top = false
+	tube.cap_bottom = false
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.12, 0.75, 0.3, 0.34)
+	tube.material = m
+	_glass = MeshInstance3D.new()
+	_glass.mesh = tube
+	_glass.position.y = 1.06
+	_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glass.visibility_range_end = Solid.NEAR
+	add_child(_glass)
 
 
 func hit(damage: float, delay := 0.0) -> void:
@@ -98,6 +144,11 @@ func _sway(dt: float) -> void:
 	_speed += (-_swing * 7.0 - _speed * 0.35) * dt
 	_swing += _speed * dt
 	position = _hook + Vector3(_swing.x, 0.0, _swing.y) * 0.5
+	if solid:  # the whole body leans on its chain
+		var lean := Vector2(_swing.y, -_swing.x) / 3.0
+		solid.position = Vector3(-_swing.x, 0.0, -_swing.y) * 0.5 + Vector3(0, 3, 0)
+		solid.basis = Basis(Vector3(1, 0, 0), -lean.x) * Basis(Vector3(0, 0, 1), -lean.y) * Basis(Vector3.UP, _hook.x)
+		solid.translate_object_local(Vector3(0, -3, 0))
 	_drip -= dt
 	if _drip <= 0.0 and _b.far(position) < 16.0:
 		_drip = randf_range(1.2, 5.0)
@@ -107,6 +158,8 @@ func _sway(dt: float) -> void:
 ## Broken for good, but it stays where it is.
 func put_down(view: LevelView) -> void:
 	spent = true
+	if _glass:
+		_glass.visible = false
 	fuse = -1.0
 	show_frame(1)
 	glowing(0.0)

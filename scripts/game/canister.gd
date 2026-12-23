@@ -12,7 +12,9 @@ var _lamp: Lamps.Lamp
 
 
 func place(at: Vector3) -> Canister:
-	setup("res://assets/sprites/canister.png", 2, Pickup.FINE).glowing(0.75)
+	setup("res://assets/sprites/canister.png", 2, Pickup.FINE)
+	embody("canister", fmod(at.x * 7.3 + at.z * 3.1, TAU))
+	glowing(0.75)
 	radius = 0.28
 	height = 1.05
 	hp = 22.0

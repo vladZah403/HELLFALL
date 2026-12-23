@@ -67,6 +67,8 @@ target by itself.
   preview with guides, `icons` updates the panel, `fire` the flashes and cases
 - What stands about and breaks, burns, heals or hangs: `data/objects.json`, `scripts/game/thing.gd`;
   plates that throw one up are cells of a level with `throw`
+- Things near the player are bodies of small cubes made from the same sculptures:
+  `python tools/make_solids.py [name ...]` writes `data/solids`; further than 13 m their pictures are shown
 - Weapons in the light of the room: `python tools/make_arms.py pistol` bakes one from
   `tools/heavy.py` with the hands of `tools/hands.py`; metal, wear and glints: `shaders/arms.gdshader`
 - The panel and the buttons of the menu: `python tools/make_ui.py panel`

@@ -619,13 +619,19 @@ class Mirrored(Repaint):
         getattr(self.c, shape)(*(np.array(q, float) * (-1, 1, 1) for q in before[:ends]), *before[ends:], mat, *more, **own)
 
 
-def icon(name, w, h, for_lamps=False):
-    """A weapon from its right side, as large as the picture allows; `for_lamps`: with its second picture."""
+def shades():
+    """Ramps for all the materials of the weapons, where the kit paints with its shades."""
     guns.PAINT.update(RAMPS)
     for mat, (colour, *_) in STUFF.items():  # the others get their shades from their one colour
         if mat not in guns.PAINT:
             c = np.array([int(colour[i:i + 2], 16) for i in (0, 2, 4)], float)
             guns.PAINT[mat] = " ".join("".join("%02x" % int(min(255, q)) for q in c * k + 255 * w) for k, w in ((0.3, 0), (0.55, 0), (0.85, 0.01), (1.2, 0.03), (1.6, 0.06), (2.1, 0.12)))
+    return guns.PAINT
+
+
+def icon(name, w, h, for_lamps=False):
+    """A weapon from its right side, as large as the picture allows; `for_lamps`: with its second picture."""
+    shades()
     guns.SIDES[name] = (lambda c, slide: guns.GUNS[name]["build"](Mirrored(c, {}), slide), 0, 1.0, (0, 0, 0))
     scale, mid = 100.0, np.array((0, -0.12, -0.12))
     for _ in range(3):  # looked at small first
