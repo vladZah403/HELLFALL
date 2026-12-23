@@ -11,7 +11,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import make_monsters  # noqa: E402
+import figures  # noqa: E402
+import make_arms as arms  # noqa: E402
+from bones import unit  # noqa: E402
 from clay import Clay, turn  # noqa: E402
 from make_art import crunch, outline, ramp, rng  # noqa: E402
 
@@ -233,7 +235,7 @@ W, H = 640, 360
 
 def marine():
     """The soldier from behind, the shotgun in the right hand, down along the leg."""
-    c = Clay({"olive": "0c1008 1c2612 303f1d 48592a 62763a 80964e a2b66c", "dark": "050607 0e1113 1b2024 2b3238 414b52 5e6a72", "steel": "0e1113 22292e 3e4950 627078 8f9da3 bccaCD e4ecea",
+    c = Clay({**arms.shades(), "olive": "0c1008 1c2612 303f1d 48592a 62763a 80964e a2b66c", "dark": "050607 0e1113 1b2024 2b3238 414b52 5e6a72", "steel": "0e1113 22292e 3e4950 627078 8f9da3 bccaCD e4ecea",
               "cloth": "0c0f08 1a2011 2a331d 3d4829 53603a 6d7a4e", "wood": "1c0c05 3a1c0c 60341a 8a5228 b07640", "strap": "120d08 261c10 3e2f1b 5a4729 7c663e",
               "lamp": ("glow", "a05010 ffb02e fff0b0"), "red": "3c0a08 7a1812 b03020 d85a3c", "skin": "3a1a12 6a3826 9a5c40 c48660 e0ac88"})
 
@@ -295,33 +297,25 @@ def marine():
         c.ball((b[0] + side * 0.012, b[1], b[2] - 0.045), (0.066, 0.075, 0.05), "olive", "hard")
         c.limb((h[0], h[1] + 0.035, h[2]), h, 0.056, 0.056, "strap", "hard")
         c.ball((h[0], h[1] - 0.05, h[2]), (0.052, 0.06, 0.055), "dark", "hard")
-    # the shotgun: stock, grip, receiver, tube, pump, barrel, all seen from its side
-    up, out = np.array((-0.35, 1.13, 0.0)), np.array((-0.81, 0.17, -0.02))
-    u = (out - up) / np.linalg.norm(out - up)
-    v = np.array((-u[1], u[0], 0.0))  # across, towards the leg
-    v = v if v[0] > 0 else -v
-    lean = turn("z", np.degrees(np.arctan2(u[1], u[0])))
-    place = lambda along, across, deep=0.0: up + u * along + v * across + np.array((0, 0, deep - 0.09))  # noqa: E731
-    c.limb(place(-0.06, 0.035), place(0.14, 0.012), 0.047, 0.03, "wood", "hard")
-    c.box(place(-0.095, 0.04), (0.014, 0.055, 0.026), "dark", edge=0.008, rot=lean)
-    c.limb(place(0.15, 0.012), place(0.19, 0.065), 0.028, 0.024, "wood", "hard")
-    c.box(place(0.28, 0.0), (0.12, 0.042, 0.027), "steel", edge=0.012, rot=lean)
-    c.box(place(0.29, -0.008, -0.028), (0.045, 0.014, 0.008), "dark", edge=0.004, rot=lean)
-    c.tube(place(0.38, -0.018), place(1.06, -0.018), 0.0195, "steel")
-    c.tube(place(0.38, 0.022), place(0.93, 0.022), 0.017, "dark")
-    c.tube(place(0.55, 0.022), place(0.73, 0.022), 0.034, "wood")
-    for i in range(4):
-        c.tube(place(0.572 + i * 0.042, 0.022), place(0.584 + i * 0.042, 0.022), 0.0365, "strap")
-    c.box(place(0.91, 0.002), (0.012, 0.045, 0.022), "steel", edge=0.006, rot=lean)
-    c.ball(place(1.045, -0.044), 0.011, "lamp", "hard")
+    # the heavy shotgun of the game, muzzle down along the leg
+    n = len(c.parts), len(c.balls)
+    arms.guns.GUNS["shotgun"]["build"](arms.Mirrored(c, {}), 0)
+    ends = [(np.asarray(m), r) for m, r in c.balls[n[1]:]]
+    low, high = np.min([m - r for m, r in ends], 0), np.max([m + r for m, r in ends], 0)
+    k, mid = 1.12 / (high[2] - low[2]), (low + high) / 2
+    way = -unit(np.array((-0.42, -0.9, 0.06)))
+    side = unit(np.cross((0, 0, 1.0), way))
+    to = np.stack([np.cross(side, way), side, way], 1)  # its muzzle points against `way`
+    at = np.array((-0.585, 0.71, -0.09))
+    c.parts[n[0]:] = [((lambda f: lambda p: f((p - at) @ to / k + mid) * k)(part[0]), *part[1:]) for part in c.parts[n[0]:]]
+    c.balls[n[1]:] = [(to @ ((m - mid) * k) + at, r * k) for m, r in ends]
     return c.stand(250, 300, 146.0, 180.0, melt=0.018, pitch=3.0, grain=0.05, foot=2)
 
 
 def beast(job):
-    name, act, k, yaw, w, h, ppm, breath = job
-    figure = make_monsters.MONSTERS[name][0]
-    c = figure(act, k, ring=False, breath=breath) if name == "warden" else figure(act, k)
-    return c.stand(w, h, ppm, yaw, melt=0.03, pitch=-2.0 if name == "warden" else 4.0)
+    name, move, t, yaw, w, h, ppm = job
+    shape, moves = figures.FIGURES[name]
+    return shape(moves(move, t)).stand(w, h, ppm, yaw, melt=0.012, pitch=4.0)
 
 
 def dimmed(img, color, much, rim, rim_color):
@@ -382,17 +376,17 @@ def splash(pool):
     finish(img).convert("RGB").save(ROOT / "ui/splash.png")
     # the boss breathes: four pictures, each as large as the whole
     boss = Image.new("RGBA", (W, H * 4))
-    for i, picture in enumerate(pool.map(beast, [("warden", 4, 0, -6.0, 330, 300, 80.0, b / 3) for b in range(4)])):
+    for i, picture in enumerate(pool.map(beast, [("bishop", "wind", 0.36 + 0.06 * b / 3, -8.0, 330, 330, 124.0) for b in range(4)])):
         whole = Image.new("RGBA", (W, H))
-        whole.alpha_composite(dimmed(picture, (20, 4, 5), 0.5, 1, (255, 132, 44)), (255, 0))
+        whole.paste(dimmed(picture, (20, 4, 5), 0.36, 1, (255, 132, 44)), (255, -6))
         boss.paste(finish(whole), (0, i * H))
     boss.save(ROOT / "ui/splash_boss.png")
     # everyone before it
-    cast = [("hunter", 1, 1, 30.0, 110, 120, 52.0, 0), ("brute", 1, 1, 24.0, 130, 140, 47.0, 0), ("hunter", 3, 3, -34.0, 110, 120, 50.0, 0),
-            ("crawler", 0, 0, 20.0, 90, 60, 52.0, 0), ("shooter", 1, 1, -28.0, 100, 120, 48.0, 0), ("moth", 3, 3, -30.0, 90, 70, 36.0, 0)]
-    at = [(376, 188), (302, 178), (520, 190), (344, 268), (566, 190), (556, 40)]
+    cast = [("brute", "walk", 0.1, 22.0, 150, 150, 50.0), ("caller", "wind", 0.9, 30.0, 110, 130, 50.0), ("hunter", "walk", 0.3, 32.0, 110, 120, 54.0), ("warder", "walk", 0.6, -26.0, 110, 120, 52.0),
+            ("shooter", "strike", 0.5, -34.0, 100, 120, 50.0), ("crawler", "walk", 0.2, 24.0, 100, 70, 56.0), ("hunter", "wind", 0.8, -34.0, 110, 120, 52.0)]
+    at = [(268, 164), (218, 172), (350, 190), (552, 188), (524, 182), (318, 262), (392, 168)]
     front = Image.new("RGBA", (W, H))
-    for picture, p, much in zip(pool.map(beast, cast), at, (0.62, 0.55, 0.6, 0.45, 0.62, 0.74)):
+    for picture, p, much in sorted(zip(pool.map(beast, cast), at, (0.46, 0.5, 0.4, 0.4, 0.46, 0.34, 0.52)), key=lambda q: -q[2]):
         front.alpha_composite(dimmed(picture, (20, 4, 5), much, 1, (255, 132, 44)), p)
     fog = np.zeros((H, W, 4))
     fog[..., :3] = (150, 44, 16)
