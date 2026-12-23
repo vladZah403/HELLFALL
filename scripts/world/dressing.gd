@@ -335,7 +335,7 @@ func _beams() -> void:
 				box = p if box.size == Vector2i.ZERO else box.merge(p)
 		var hi := level.ceil_h[c0]
 		var tall := hi - level.floor_h[c0]
-		if tall < 2.4 or cells.size() < 6:
+		if tall < 2.4 or cells.size() < 6 or _vaulted(c0 % level.w + 0.5, c0 / level.w + 0.5):  # a vault hides them
 			continue
 		var arched := tall >= ARCHED
 		var along := box.size.x >= box.size.y  # the long side goes along x
@@ -502,6 +502,74 @@ func _hangs(from: Vector3, own: Vector2i, much: float, build: Callable) -> void:
 		view.add_child(node)
 		swings.append(node)
 	faces = was
+
+
+## A pointed vault under the flat ceiling, along x: "box" [x0, z0, x1, z1], from "spring" at its sides up to "top";
+## "ribs": at these x a rib goes across, between two of them two more go slantwise.
+func _vault(p: Dictionary) -> void:
+	var x0: float = p["box"][0]
+	var z0: float = p["box"][1]
+	var x1: float = p["box"][2]
+	var z1: float = p["box"][3]
+	var spring: float = p["spring"]
+	var rise: float = float(p["top"]) - spring
+	var on := func(x: float, k: float, lower := 0.0) -> Vector3:  # k: 0 at one side .. 1 at the other
+		var t := 1.0 - absf(k * 2.0 - 1.0)
+		return Vector3(x, spring + rise * (0.72 * sqrt(1.0 - (1.0 - t) * (1.0 - t)) + 0.28 * t) - lower, lerpf(z0, z1, k))
+	var parts := maxi(8, 2 * ceili((z1 - z0) / 2.6))
+	var bays := ceili((x1 - x0) / 4.0)
+	var tex: String = p.get("tex", "wall_nave")
+	for i in bays:
+		var a := lerpf(x0, x1, float(i) / bays)
+		var b := lerpf(x0, x1, float(i + 1) / bays)
+		var gone := 0.0
+		for j in parts:
+			var k := float(j) / parts
+			var l := float(j + 1) / parts
+			var at: Array[Vector3] = [on.call(a, k), on.call(b, k), on.call(b, l), on.call(a, l)]
+			var way := (at[3] - at[0]).normalized()
+			var long := at[0].distance_to(at[3])
+			var uv: Array[Vector2] = [Vector2(a, gone) / 4.0, Vector2(b, gone) / 4.0, Vector2(b, gone + long) / 4.0, Vector2(a, gone + long) / 4.0]
+			gone += long
+			var normal := way.cross(Vector3.RIGHT)
+			normal = -normal if normal.y > 0.0 else normal
+			var low := [1.0 if j > 0 else 0.6, 1.0 if j < parts - 1 else 0.6]
+			faces.quad(tex, at, uv, normal, Vector3.RIGHT, _under((a + b) / 2, lerpf(z0, z1, (k + l) / 2)), [low[0], low[0], low[1], low[1]])
+	var ribs: Array = p["ribs"]
+	for x: float in ribs:
+		_rib(func(k: float) -> Vector3: return on.call(x, k, 0.04), 0.3)
+	for i in ribs.size() - 1:
+		var a: float = ribs[i]
+		var b: float = ribs[i + 1]
+		_rib(func(k: float) -> Vector3: return on.call(lerpf(a, b, k), k, 0.02), 0.17)
+		_rib(func(k: float) -> Vector3: return on.call(lerpf(b, a, k), k, 0.02), 0.17)
+		var mid: Vector3 = on.call((a + b) / 2, 0.5, 0.3)  # a boss where they meet
+		_tube(Transform3D.IDENTITY, [mid, mid + Vector3(0, 0.3, 0)], 0.42, 8, "trim", _under(mid.x, mid.z), true)
+	_rib(func(k: float) -> Vector3: return on.call(lerpf(x0, x1, k), 0.5, 0.02), 0.15)
+
+
+func _under(x: float, z: float) -> Vector2i:
+	var c := level.cell(x, z)
+	for d: Vector2 in [Vector2.ZERO, Vector2(1.6, 0), Vector2(-1.6, 0), Vector2(0, 1.6), Vector2(0, -1.6), Vector2(1.6, 1.6), Vector2(-1.6, -1.6)]:  # over a pillar: as beside it
+		var n := level.cell(x + d.x, z + d.y)
+		if n >= 0 and level.region[n] >= 0 and not view._mover(n):
+			return view._own(n)
+	return view._own(c)
+
+
+## In short pieces, so that each belongs to its part of the room.
+func _rib(on: Callable, r: float) -> void:
+	for i in 8:
+		var path := [on.call(i / 8.0), on.call((i + 0.5) / 8.0), on.call((i + 1) / 8.0)]
+		var mid: Vector3 = path[1]
+		_tube(Transform3D.IDENTITY, path, r, 6, "trim", _under(mid.x, mid.z))
+
+
+func _vaulted(x: float, z: float) -> bool:
+	for p: Dictionary in level.props:
+		if p["what"] == "vault" and Rect2(p["box"][0], p["box"][1], p["box"][2] - p["box"][0], p["box"][3] - p["box"][1]).has_point(Vector2(x, z)):
+			return true
+	return false
 
 
 ## A chain from the ceiling, `long` metres, a hook at its end if wanted.

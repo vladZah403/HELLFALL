@@ -177,13 +177,13 @@ things = [
 lights = [
     {"at": [7.8, 5.6, 32.9], "color": COLD, "power": 20, "reach": 12, "fx": "flicker", "halo": 2.0},
     # moonlight that cannot be there falls into the nave
-    *[{"at": [x, 10.6, z], "to": [x, 0, 32.9], "color": COLD, "power": 42, "reach": 17, "beam": [0.35, 9.5, 0.4, 3.6, 0.0], "extra": z > 30, **DOWN} for x in (22, 37) for z in (29.0, 37.0)],
+    *[{"at": [x, 10.0, z], "to": [x, 0, 32.9], "color": COLD, "power": 42, "reach": 17, "beam": [0.35, 9.5, 0.4, 3.6, 0.0], "extra": z > 30, **DOWN} for x in (22, 37) for z in (29.0, 37.0)],
     {"at": [46.4, 3.4, 33.0], "color": "ff7a3a", "power": 9, "reach": 12, "fx": "pulse", "halo": 2.0, "shadow": True},
     *[{"at": [30.9, 1.0, z], "color": "ff2a12", "power": 3.5, "reach": 10, "fx": "fire"} for z in (27.0, 39.0)],
     # the aisles: nobody may stand there unseen
     *[{"at": [x, 5.0, z], "color": COLD if x == 30 else "ff9a55", "power": 13, "reach": 13} for x in (19, 30, 42) for z in (23.5, 42.5)],
     # the tower: the light comes from high up
-    {"at": [31.0, 10.0, 11.4], "to": [31.0, 0, 11.5], "color": COLD, "power": 46, "reach": 16, "beam": [0.3, 7.0, 0.3, 3.0, 0.0], "shadow": True, **DOWN},
+    {"at": [31.0, 9.8, 11.4], "to": [31.0, 0, 11.5], "color": COLD, "power": 46, "reach": 16, "beam": [0.3, 7.0, 0.3, 3.0, 0.0], "shadow": True, **DOWN},
     {"at": [23.0, 3.2, 15.6], "color": AMBER, "power": 14, "reach": 12, "halo": 1.0}, {"at": [39.4, 3.2, 15.0], "color": AMBER, "power": 14, "reach": 12, "fx": "flicker", "halo": 1.0},
     # the crypt
     {"at": [26.4, -1.4, 58.4], "color": "ff4a22", "power": 4, "reach": 11, "fx": "fire"}, {"at": [35.0, -1.4, 58.4], "color": "ff4a22", "power": 4, "reach": 11, "fx": "fire"},
@@ -195,16 +195,38 @@ lights = [
     {"at": [72.0, 12.0, 27.0], "to": [72.0, 0, 28.0], "color": COLD, "power": 32, "reach": 19, "beam": [0.4, 11, 0.4, 4.0, 0.0], **DOWN},
     {"at": [72.0, 12.0, 39.0], "to": [72.0, 0, 38.0], "color": COLD, "power": 32, "reach": 19, "beam": [0.4, 11, 0.4, 4.0, 0.0], "extra": True, **DOWN},
 ]
+lights += [  # up into the vaults
+    *[{"at": [x, 6.4, 33.0], "color": COLD if x != 31 else "ff7a3a", "power": 16, "reach": 12} for x in (18, 31, 44)],
+    {"at": [27.0, 6.4, 14.6], "color": COLD, "power": 11, "reach": 11}, {"at": [36.0, 6.4, 8.0], "color": AMBER, "power": 11, "reach": 11},
+    *[{"at": [x, 7.4, z], "color": "ff6a30", "power": 11, "reach": 14} for x, z in ((66, 33), (78, 33))],
+]
+
+
+def vault(box, spring, top, ribs, tex="wall_nave"):
+    return {"what": "vault", "box": box, "spring": spring, "top": top, "ribs": ribs, "tex": tex}
+
+
+def chain(at, long):
+    return {"what": "chain", "at": at, "long": long, "hook": True}
+
+
 props = [
     stain(POOL, 6.6, 0, 31.4, 1.9), *trail((6.8, 31.8), (12.8, 32.9)), stain(HAND, 13.0, 1.35, 31.0, 0.62, out=[-1, 0, 0], turn=0),
     *trail((14.4, 32.9), (30.0, 33.2), (43.6, 32.9)), stain(POOL, 24.4, 0, 31.0, 1.8), stain(SPLAT2, 34.0, 0, 34.0, 1.3), stain(POOL, 40.0, 0, 30.6, 1.7), stain(SPLAT, 17.0, 0, 35.4, 1.2), stain(POOL, 46.0, 0.5, 33.0, 2.6),
-    cable([14.1, 9.4, 26.0], [29.0, 11.8, 24.0], 1.6), cable([32.0, 11.8, 42.0], [47.9, 9.0, 40.0], 1.7), cable([20.0, 11.8, 33.0], [38.0, 11.8, 33.0], 2.4),
+    cable([14.1, 8.2, 26.0], [29.0, 10.8, 29.0], 1.6), cable([32.0, 10.8, 37.6], [47.9, 8.2, 40.0], 1.7), cable([20.0, 11.6, 33.0], [38.0, 11.6, 33.0], 2.4),
     stain(POOL, 38.8, 0, 11.0, 1.8), *trail((38.6, 11.4), (40.6, 6.6), (39.8, 5.2)), stain(SPLAT3, 30.8, 3, 7.4, 1.0), cable([20.1, 8.0, 9.0], [41.9, 8.6, 13.0], 2.2),
     stain(POOL, 31.0, -3, 54.6, 1.7), *trail((31.0, 54.4), (22.8, 58.4), (18.4, 58.6), y=-3), stain(SPLAT, 40.2, -3, 59.4, 1.2), stain(POOL, 43.0, -3, 62.0, 1.6),
     {"what": "steam", "at": [28.6, -3.1, 60.1], "way": [0.0, 1.0, 0.5], "on": 1.6, "off": 3.2, "power": 3.0}, {"what": "steam", "at": [33.0, -3.1, 56.9], "way": [0.0, 1.0, -0.5], "on": 1.4, "off": 3.6, "power": 3.0},
     stain(POOL, 52.4, 0.5, 34.6, 1.5), *torn([51.0, 4.9, 29.6], [51.2, 2.6, 29.9]),
     *trail((58.6, 33.0), (68.2, 33.0)), stain(POOL, 66.6, 0, 33.0, 2.4), stain(POOL, 77.0, 0, 33.4, 2.6), stain(SOOT, 72.0, 0, 28.4, 2.4), stain(SOOT, 73.0, 0, 37.4, 2.2), stain(SPLAT3, 62.4, 0, 38.0, 1.6),
-    cable([58.1, 9.0, 30.0], [72.0, 13.8, 26.0], 2.4), cable([72.0, 13.8, 40.0], [85.9, 9.0, 36.0], 2.4),
+    cable([58.1, 9.0, 30.0], [72.0, 12.2, 26.0], 2.4), cable([72.0, 13.0, 40.0], [85.9, 9.0, 36.0], 2.4),
+    # vaults on ribs, chains hang out of them
+    vault([14, 24, 48, 42], 6.8, 11.8, [14, 20, 26, 35, 41, 48]), vault([14, 20, 48, 24], 6.8, 8.8, [14, 20, 26, 35, 41, 48]), vault([14, 42, 48, 46], 6.8, 8.8, [14, 20, 26, 35, 41, 48]),
+    vault([20, 4, 42, 19], 6.6, 10.8, [20, 25.5, 31, 36.5, 42]),
+    vault([58, 19, 86, 47], 7.2, 13.7, [58, 66, 72, 78, 86], "wall_flesh"),
+    *[chain([x, y, z], n) for x, y, z, n in ((17.4, 10.6, 30.4, 4.6), (23.0, 11.4, 32.0, 3.2), (23.6, 10.6, 36.2, 5.4), (30.6, 11.3, 31.0, 4.0), (30.2, 10.4, 37.6, 3.4), (38.0, 10.6, 29.8, 5.0), (38.4, 11.4, 34.4, 3.0), (44.6, 10.8, 35.6, 4.4),
+        (22.8, 9.4, 9.0, 3.6), (28.2, 10.4, 12.6, 2.8), (34.0, 10.2, 13.6, 4.2), (39.0, 9.6, 9.2, 3.4),
+        (62.4, 12.4, 29.0, 6.0), (66.8, 13.0, 36.0, 5.0), (69.0, 12.2, 27.0, 4.4), (74.6, 13.0, 31.0, 5.6), (75.0, 12.2, 39.2, 4.6), (80.2, 12.6, 35.6, 6.2), (82.6, 11.6, 27.0, 5.0))],
 ]
 
 m.save("cathedral", "Собор плоти", "forge", [4.4, 32.9, 0], legend, things, lights=lights, props=props, par=480, air="embers")
