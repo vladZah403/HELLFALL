@@ -156,7 +156,7 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 	_put(_gun, Vector2(part[0], part[1]) + shift, Vector2(part[2], part[3]), zoom)
 	var glare := Color(w.glare[0], w.glare[1], w.glare[2])
 	var heat := (1.0 if f == 1 else maxf(0.0, 1.0 - w.since() / 0.1) * 0.35) * float(_own["fire"])
-	_gun.material_override.set_shader_parameter("fire", Vector3(glare.r, glare.g, glare.b) * heat)
+	_gun.material_override.set_shader_parameter("fire", Vector3(glare.r, glare.g, glare.b) * heat + Vector3(1.0, 0.28, 0.05) * maxf(0.0, w.warm - 0.45) * 9.0)  # a hot barrel glows
 	if f == 1:
 		var n := float(_own["flash"]["size"][w.id])
 		_fire.material_override.set_shader_parameter("tex", load(WAY % ["flash_", w.id]))

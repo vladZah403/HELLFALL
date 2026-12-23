@@ -779,6 +779,9 @@ func _pull(firing: bool, dt: float) -> void:
 
 func _shoot(w: Weapon) -> void:
 	arsenal.spend()
+	if w.too_hot:
+		said.emit("ПЕРЕГРЕВ", 1.2)
+		sounds.play("steam")
 	_thud = false
 	_hit_last = null
 	if w.burns <= 0.0 or w.lobs or _roar <= 0.0:  # a stream roars on, it does not begin anew with every gout
@@ -998,12 +1001,15 @@ func _lob(w: Weapon, from: Vector3, f: Vector2) -> void:
 	var b := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE, true).glowing(0.8)
 	b.position = from + ahead * maxf(0.0, float(out.get("t", 0.5)) - 0.08) - Vector3(0, 0.1, 0)
 	_world.add_child(b)
-	_charges.append([b, v, 0.0, {"damage": w.damage * _might(), "blast": w.blast, "splits": w.splits, "burns": w.burns}, _barrel(w, 1.0) - b.position])
+	_charges.append([b, v, 0.0, {"damage": w.damage * _might(), "blast": w.blast, "splits": w.splits, "burns": w.burns, "sticks": w.sticks}, _barrel(w, 1.0) - b.position])
 
 
 func _tick_charges(dt: float) -> void:
 	for c: Array in _charges.duplicate():
 		var s: Billboard = c[0]
+		if c[3].has("left"):  # it sticks: to a wall, or to someone who carries it about
+			_tick_stuck(c, dt)
+			continue
 		var v: Vector3 = c[1]
 		c[2] += dt
 		v.y -= FALL * dt
@@ -1017,6 +1023,9 @@ func _tick_charges(dt: float) -> void:
 			s.position += v * dt
 		else:
 			s.position = wall["pos"] + wall["normal"] * 0.04
+			if c[3].get("sticks", false):
+				_stick(c, null)
+				continue
 			if v.length() > 2.5:
 				noise("bounce", s.position)
 			v = v.bounce(wall["normal"]) * 0.5
@@ -1032,19 +1041,54 @@ func _tick_charges(dt: float) -> void:
 		var boom: bool = c[2] > FUSE
 		for t in targets():
 			var d := s.position - t.position
-			boom = boom or (Vector2(d.x, d.z).length() < t.radius + 0.32 and d.y > -0.2 and d.y < t.height + 0.2)
-		if boom:
-			_charges.erase(c)
-			s.queue_free()
-			_blast(s.position + Vector3(0, 0.15, 0), c[3]["damage"], c[3]["blast"])
-			if float(c[3].get("burns", 0.0)) > 0.0:
-				_flood(s.position, float(c[3]["burns"]), float(c[3]["blast"]))
-			for i in int(c[3]["splits"]):
-				var small := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE * 0.7, true).glowing(1.0)
-				small.position = s.position + Vector3(0, 0.2, 0)
-				_world.add_child(small)
-				var way := Vector3.RIGHT.rotated(Vector3.UP, (i + randf() * 0.5) * TAU / float(c[3]["splits"]))
-				_charges.append([small, way * randf_range(4.0, 6.5) + Vector3(0, randf_range(4.0, 6.5), 0), randf_range(0.5, 0.9), {"damage": 42.0, "blast": 2.7, "splits": 0}, Vector3.ZERO])
+			if Vector2(d.x, d.z).length() < t.radius + 0.32 and d.y > -0.2 and d.y < t.height + 0.2:
+				if c[3].get("sticks", false) and t is Enemy:
+					_stick(c, t)
+					break
+				boom = true
+		if boom and not c[3].has("left"):
+			_go_bang(c)
+
+
+const STUCK := 0.9  # seconds a sticky charge blinks
+
+
+func _stick(c: Array, to: Enemy) -> void:
+	c[3]["left"] = STUCK
+	c[3]["on"] = to
+	c[3]["off"] = (c[0] as Billboard).position - to.position if to else Vector3.ZERO
+	(c[0] as Billboard).moved(Vector3.ZERO)
+	noise("click", (c[0] as Billboard).position)
+
+
+func _tick_stuck(c: Array, dt: float) -> void:
+	var s: Billboard = c[0]
+	var on: Enemy = c[3]["on"] if is_instance_valid(c[3]["on"]) else null
+	var was: float = c[3]["left"]
+	c[3]["left"] = was - dt
+	if on:
+		s.position = on.position + c[3]["off"]
+	var each := 0.06 + 0.2 * was / STUCK  # it blinks faster and faster
+	c[2] += dt / each
+	s.show_frame(int(c[2]) & 1)
+	view.shine_on(s, s.position)
+	if was - dt <= 0.0:
+		_go_bang(c)
+
+
+func _go_bang(c: Array) -> void:
+	var s: Billboard = c[0]
+	_charges.erase(c)
+	s.queue_free()
+	_blast(s.position + Vector3(0, 0.15, 0), c[3]["damage"], c[3]["blast"])
+	if float(c[3].get("burns", 0.0)) > 0.0:
+		_flood(s.position, float(c[3]["burns"]), float(c[3]["blast"]))
+	for i in int(c[3]["splits"]):
+		var small := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE * 0.7, true).glowing(1.0)
+		small.position = s.position + Vector3(0, 0.2, 0)
+		_world.add_child(small)
+		var way := Vector3.RIGHT.rotated(Vector3.UP, (i + randf() * 0.5) * TAU / float(c[3]["splits"]))
+		_charges.append([small, way * randf_range(4.0, 6.5) + Vector3(0, randf_range(4.0, 6.5), 0), randf_range(0.5, 0.9), {"damage": 42.0, "blast": 2.7, "splits": 0}, Vector3.ZERO])
 
 
 # ---------- monsters ----------
@@ -1321,6 +1365,14 @@ func _free_spot(mid: Vector3, least: float, most: float) -> Vector3:
 
 func boss_stage(n: int) -> void:
 	_spring("boss_%d" % n)
+	var says: Array = boss.def.get("stages", []) if boss else []
+	if n <= says.size():
+		said.emit(says[n - 1], 2.2)
+	for m in level.movers:  # parts of the floor sink and burn for as long as the fight goes on
+		if m.trap == "boss_%d" % n and not m.door:
+			for c in level.region.size():
+				if level.region[c] == m.region:
+					_flame(Vector3(c % level.w + 0.5, m.far, c / level.w + 0.5), 1e6, 1.25)
 
 
 ## It burns out, and everything it called falls with it.
@@ -1329,6 +1381,8 @@ func boss_died(b: Boss) -> void:
 		_later.append([i * 0.22, b.position + Vector3(randf_range(-1.2, 1.2), randf_range(0.5, 3.0), randf_range(-1.2, 1.2))])
 	_waves.clear()
 	_rain.clear()
+	for f in _fires:
+		f[1] = minf(f[1], 1.5)
 	slow_for = 1.1
 	said.emit(str(b.def.get("falls", "СТРАЖ ПОВЕРЖЕН")), 4.0)
 	for e in enemies:
@@ -1419,7 +1473,7 @@ func _tick_fires(dt: float) -> void:
 			if player.alive and far(f[0]) < 0.75:
 				player.damage(5.0, f[0])
 			for e in enemies:
-				if e.alive() and e.position.distance_to(f[0]) < 0.8 + e.radius * 0.5:
+				if e.alive() and not e is Boss and e.position.distance_to(f[0]) < 0.8 + e.radius * 0.5:
 					e.hit(5.0)
 					e.kindle(2.0)
 

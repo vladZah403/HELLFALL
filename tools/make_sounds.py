@@ -252,3 +252,9 @@ bite = np.interp(q, [0, 0.15, 0.19, 0.58, 0.66, 0.85], [0, 0, 1, 1, 0, 0])
 save("saw", (np.sign(engine) * 0.35 + 0.5 * engine + 0.3 * teeth) * loud + low(noise(0.85), 2600) * bite * (1.2 + np.sign(engine)) * 0.9, 0.8)
 q = t(0.5)  # a gout of burning oil: it follows the last one before that has died away
 save("burner", low(noise(0.5), 420 + 900 * np.sin(np.pi * q / 0.5)) * np.sin(np.pi * q / 0.5) ** 0.7 * 2.2 + low(noise(0.5), 90) * np.sin(np.pi * q / 0.5) * 3.0, 0.6)
+
+# steam from an overheated barrel; its own noise, so that the sounds above stay as they are
+R = np.random.default_rng(31)
+q = t(1.1)
+steam = noise(1.1)
+save("steam", (steam - low(steam, 2600)) * (np.exp(-q * 2.6) * (1 - np.exp(-q * 60))) * (1 + 0.25 * np.sin(2 * np.pi * 23 * q)), 0.5)

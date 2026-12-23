@@ -201,3 +201,57 @@ def shoot(jobs, out, w, h, scale, focal, left, top, aim, at, samples=20):
             got[slot] = a.reshape(h * scale, w * scale, 4)[::-1, :, :3 if slot in "CSNO" else 1]
             bpy.data.images.remove(img)
         np.savez(f"{out}/frame{number}.npz", **got)
+
+
+def rail(g, y, z0, z1, mat="dark", black="black"):
+    """A rail with cuts across along the top of a body, which ends at `y`."""
+    n = int((z1 - z0 - 0.006) / 0.0092)
+    cuts = [g.box((0, y + 0.0044, z0 + 0.0065 + i * 0.0092), (0.02, 0.0013, 0.0021), black, 0) for i in range(n)]
+    g.bar([(-0.0052, y - 0.0004), (-0.0052, y + 0.0014), (-0.0068, y + 0.0028), (-0.0056, y + 0.0044), (0.0056, y + 0.0044), (0.0068, y + 0.0028), (0.0052, y + 0.0014), (0.0052, y - 0.0004)], z0, z1, mat, 0.0003, cuts=cuts)
+
+
+def letter(g, x, y, z, bare="steel"):
+    """The cuts of a small engraved H on the left side of a body half as wide as `x`, bare metal at their bottom."""
+    parts = (((0, -0.0032), (0.0046, 0.0007)), ((0, 0.0032), (0.0046, 0.0007)), ((0, 0), (0.0007, 0.0032)))
+    cuts = [g.box((-x, y + a, z + b), (0.0004, h, w), "black", 0) for (a, b), (h, w) in parts]
+    for (a, b), (h, w) in parts:
+        g.box((-x + 0.00005, y + a, z + b), (0.0002, h - 0.0001, w - 0.0001), bare, 0)
+    return cuts
+
+
+def stock(g, mat="rubber", end="dark", w=0.0172):
+    def ring(z, y, k, up, down, c):
+        return [(a, b, z) for a, b in chamfered(w * k, up, down, c, c, 0, y)]
+    g.loft([ring(-0.0705, 0.0045, 1.03, 0.027, 0.026, 0.0085), ring(-0.05, 0.0, 0.96, 0.023, 0.024, 0.0085), ring(-0.01, -0.013, 0.94, 0.0195, 0.0235, 0.0085), ring(0.06, -0.032, 1.0, 0.022, 0.028, 0.009), ring(0.27, -0.074, 1.13, 0.034, 0.05, 0.009)], mat, 0.0008)
+    g.bar(chamfered(w * 1.13, 0.034, 0.05, 0.009, 0.009, 0, -0.0745), 0.27, 0.274, end, 0.0004)
+    g.bar(chamfered(w * 1.12, 0.0335, 0.0495, 0.009, 0.009, 0, -0.0748), 0.274, 0.292, "rubber", 0.002)
+
+
+def guard(g, y, mat="dark", bare="steel"):
+    """The guard and the trigger under a body that ends at `y`."""
+    g.band([(y + 0.001, -0.148), (y - 0.012, -0.1465), (y - 0.0245, -0.139), (y - 0.0285, -0.124), (y - 0.0275, -0.1), (y - 0.0165, -0.083), (y + 0.002, -0.0755)], 0.0052, 0.0026, mat)
+    g.band([(y, -0.111), (y - 0.009, -0.1125), (y - 0.0185, -0.1185)], 0.0026, 0.0034, bare)
+
+
+def play(stuff, build):
+    """Runs the job named on the command line: `build(gun, slide, level)` makes the weapon anew for every frame."""
+    import json
+    import sys
+
+    job = json.loads(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8").read())
+
+    def scene(f):
+        def prepare():
+            for o in list(bpy.data.objects):
+                if o.type == "MESH":
+                    bpy.data.objects.remove(o, do_unlink=True)
+            g = Gun(stuff)
+            build(g, f["slide"], job["level"])
+            for o in g.parts:
+                o.matrix_world = Matrix(f["matrix"]) @ o.matrix_world
+            if f.get("keep"):
+                bpy.ops.wm.save_as_mainfile(filepath=f["keep"])
+        return prepare
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    shoot([scene(f) for f in job["frames"]], job["out"], *(job[k] for k in ("w", "h", "scale", "focal", "left", "top", "aim", "at")))

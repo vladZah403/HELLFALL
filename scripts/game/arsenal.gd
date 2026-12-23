@@ -23,6 +23,10 @@ var _lower := float(Config.of("saw")["lower"])  # seconds in which it goes down
 
 func tick(dt: float) -> void:
 	current.tick(dt)
+	for w in weapons:
+		if w != current:
+			w._since += dt
+			w.cool(dt)
 	_bash = minf(BASH, _bash + dt)
 	_aside = move_toward(_aside, float(away), dt / _lower)
 	if _next:

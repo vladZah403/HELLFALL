@@ -35,6 +35,9 @@ var case_from: Array = [0.16, -0.16, -0.45]  # where it appears in the world: me
 var burst := 1  # shots of one pull
 var chain := 0  # how many more its lightning jumps to
 var splits := 0  # how many small charges fly out of the large one
+var sticks := false  # what it throws stays where it lands, blinks and goes off
+var heats := 0.0  # so much warmer with every shot; at 1 it must cool down
+var cools := 0.0  # and so much cooler in a second of rest
 var burns := 0.0  # blows burning oil; a charge of it leaves a fire for so many seconds
 var up: Array = []  # the parts that can be screwed on: what each of them changes
 var parts := 0  # how many of them are
@@ -42,6 +45,9 @@ var alt := {}  # its second way to fire: what is different then
 var second := false  # it is set to that
 
 var pump_at := 0.0  # when the pump begins to move, if it has one
+
+var warm := 0.0
+var too_hot := false  # it does not fire until it has cooled down
 
 var _own := {}  # its numbers with the parts it has
 var _since := 9.0
@@ -92,6 +98,15 @@ func mode(other: bool) -> void:
 func tick(dt: float) -> void:
 	_before = _since
 	_since += dt
+	cool(dt)
+
+
+## Goes on for a weapon that is put away too.
+func cool(dt: float) -> void:
+	if warm > 0.0 and _since > 0.25:
+		warm = maxf(0.0, warm - cools * dt)
+	if too_hot and warm < 0.35:
+		too_hot = false
 
 
 ## Seconds since the last shot.
@@ -105,12 +120,14 @@ func passed(at: float) -> bool:
 
 
 func ready_to_fire() -> bool:
-	return _since >= pause
+	return _since >= pause and not too_hot
 
 
 func fire() -> void:
 	_before = -1.0
 	_since = 0.0
+	warm = minf(1.0, warm + heats)
+	too_hot = warm >= 1.0 and heats > 0.0
 
 
 func frame() -> int:
