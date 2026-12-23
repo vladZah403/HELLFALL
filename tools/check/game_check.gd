@@ -134,14 +134,15 @@ func _parts() -> void:
 		check(b.arsenal.current.parts == 0, "%s: without a part nothing changes" % id)
 		b.arsenal.parts = 3
 		var said := []
-		for n in 2:
+		var most := b.arsenal.current.up.size()
+		for n in most:
 			var was := Weapon.numbers(id, n)
 			b.improve()
 			said.append(b.arsenal.current.up[n]["name"])
 			check(b.arsenal.current.parts == n + 1 and was != Weapon.numbers(id, n + 1), "%s: part %d changes it" % [id, n + 1])
 			check(ResourceLoader.exists("res://assets/arms/%s%d.png" % [id, n + 1]), "%s: part %d can be seen" % [id, n + 1])
 		b.improve()
-		check(b.arsenal.parts == 1 and b.arsenal.current.parts == 2, "%s: two parts are all it takes" % id)
+		check(b.arsenal.parts == 3 - most and b.arsenal.current.parts == most, "%s: these parts are all it takes" % id)
 		var w := b.arsenal.current
 		var plain := [w.damage, w.pellets, w.cost, w.pause, w.spread, w.chain, w.splits, w.pierce, w.burst]
 		b.second = true
@@ -152,7 +153,7 @@ func _parts() -> void:
 		var kept := b.pack()
 		b.arsenal = Arsenal.new()
 		b.unpack(kept)
-		check(b.arsenal.current.id == id and b.arsenal.current.parts == 2 and b.arsenal.current.damage == w.damage and b.arsenal.parts == 1, "%s keeps its parts in the next level" % id)
+		check(b.arsenal.current.id == id and b.arsenal.current.parts == most and b.arsenal.current.damage == w.damage and b.arsenal.parts == 3 - most, "%s keeps its parts in the next level" % id)
 		b.unpack({"weapons": ["pistol", "shotgun"], "current": "pistol"})  # a run saved by an older version
 	fresh(20.0, 28.0, 0)
 	for no: int in g.LEVELS.size():

@@ -8,3 +8,6 @@ assets/own/
 /*.mp3
 /*.mp3.import
 /*.rar
+
+*.blend1
+__pycache__/
