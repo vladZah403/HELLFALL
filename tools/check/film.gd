@@ -1,6 +1,7 @@
 extends "res://tools/check/play_check.gd"
 ## Films the bot at play with one weapon, to see how it moves in the hands; tools/film.py calls it.
 ## --gun=rifle --level=1 --from=20 --seconds=10 [--seed=1]: what comes before `from` is played unseen.
+## --improve=12: a part is screwed on in that second of the film.
 ## --list: no film, only how many shots every second of the first minute (or up to --from) has.
 
 var gun := "rifle"
@@ -48,7 +49,11 @@ func _initialize() -> void:
 		return
 	g.sounds.volume = loud
 	g.set_process(false)  # what the game does by itself in every picture is done here
+	var improve := _arg("improve", -1)
 	for i in seconds * 60:
+		if i == improve * 60:
+			b.arsenal.parts = 1
+			b.improve()
 		_on()
 		b.view._process(beat)  # the light and the doors
 		g.music.follow(b.in_danger(), beat)
