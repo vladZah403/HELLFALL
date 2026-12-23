@@ -3,10 +3,10 @@ extends Node
 ## What is heard in a place: the hum of its halls, the wind under the open sky, what boils near the player, now and
 ## then something far away, and the echo of the room. Loudness and sizes: data/config.json, "air".
 
-const BEDS := {"dock": "hall", "lab": "machines", "plateau": "hall", "forge": "fire", "ice": "machines"}
+const BEDS := {"dock": "hall", "lab": "machines", "plateau": "hall", "forge": "fire", "ice": "machines", "hell": "fire"}
 const LIQUIDS := {"acid": "brew", "slag": "brew", "ichor": "brew", "coolant": "flow"}
 const FAR := {"dock": ["far_groan", "far_clank", "far_drip"], "lab": ["far_beeps", "far_drip", "far_clank"],
-		"plateau": ["far_groan"], "forge": ["far_groan", "far_clank"], "ice": ["far_groan", "far_drip"]}
+		"plateau": ["far_groan"], "forge": ["far_groan", "far_clank"], "ice": ["far_groan", "far_drip"], "hell": ["far_groan"]}
 const STEPS := {"floor_grate": "step_metal", "floor_iron": "step_metal", "floor_lift": "step_metal", "floor_sand": "step_sand", "floor_snow": "step_sand",
 		"crate": "step_wood", "acid": "step_wet", "slag": "step_wet", "ichor": "step_wet", "coolant": "step_wet"}
 const REACH := 14  # metres a liquid is heard
@@ -50,7 +50,7 @@ func take(level: Level) -> void:
 		var liquid: String = LIQUIDS.get(level.legend[level.kind[c]].get("floor_tex", ""), "")
 		if liquid:
 			_put(_boil, liquid)
-			_boil.pitch_scale = 0.62 if level.music == "forge" else 1.0
+			_boil.pitch_scale = 0.62 if level.music in ["forge", "hell"] else 1.0
 			_steps_to[c] = 0
 			todo.append(c)
 	var i := 0

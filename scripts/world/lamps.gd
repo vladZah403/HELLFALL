@@ -20,7 +20,7 @@ const PALE := Color(0.5, 0.56, 0.68)  # and under a sky full of snow
 const BOLT := Color(0.62, 0.72, 1.0)
 const SMALL := "ffa040"  # the lamps on the walls
 const DARK := 1.1  # places with less light than that get one
-const GREY := {"dock": Color(0.42, 0.38, 1.0), "lab": Color(0.4, 0.7, 1.0), "plateau": Color(0.75, 0.5, 0.42), "forge": Color(1.0, 0.52, 0.26), "ice": Color(0.42, 0.66, 1.0)}
+const GREY := {"dock": Color(0.42, 0.38, 1.0), "lab": Color(0.4, 0.7, 1.0), "plateau": Color(0.75, 0.5, 0.42), "forge": Color(1.0, 0.52, 0.26), "ice": Color(0.42, 0.66, 1.0), "hell": Color(1.0, 0.3, 0.2)}
 
 var level: Level
 var _own := Config.of("look")

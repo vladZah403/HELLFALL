@@ -16,6 +16,16 @@
 		"call": {"wind": 1.1, "strike": 0.6, "count": 2},
 		"halo": {"stage": 1, "wind": 0.9, "strike": 0.7, "damage": 7, "speed": 7.5, "count": 14, "wide": 0.5, "volleys": 2}
 	}},
+"lord":    {"gore": true, "stride": 3.4, "fall": 0.24, "title": "ТОТ, КТО ПОДО ЛЬДОМ", "falls": "ОКО ЗАКРЫЛОСЬ", "child": "hunter", "near": 4.4, "odds": {"claws": 2.0, "fan": 0.35, "stamp": 0.3, "gaze": 0.45, "rain": 0.3, "halo": 0.35, "call": 0.15}, "stages": ["ОКО ОТКРЫЛОСЬ ШИРЕ", "ЗЕМЛЯ УХОДИТ ИЗ-ПОД НОГ"], "sawn_at": 0.1, "hp": 2300, "speed": 3.9, "radius": 0.95, "height": 3.9, "reach": 34, "damage": 16, "wind": 0.7, "strike": 0.45, "rest": 1.0, "sight": 70, "pain": 0.0, "mass": 16.0, "tough": 999, "weave": 0.0, "pixels": 36, "blast": 0.5, "drop": "", "voice": "depth",
+	"attacks": {
+		"claws": {"wind": 0.55, "reach": 4.4, "damage": 24},
+		"fan":   {"wind": 0.6, "damage": 8, "speed": 13.0, "count": 7, "gap": 0.19, "wide": 0.6},
+		"stamp": {"wind": 0.9, "strike": 0.6, "damage": 11, "speed": 10.0},
+		"gaze":  {"wind": 1.1, "strike": 2.0, "damage": 22, "turn": 0.7, "runs": 4.4},
+		"rain":  {"stage": 1, "wind": 0.8, "damage": 30, "count": 5},
+		"halo":  {"stage": 1, "wind": 0.9, "strike": 0.7, "damage": 8, "speed": 8.0, "count": 14, "wide": 0.5, "volleys": 2},
+		"call":  {"stage": 2, "wind": 1.1, "strike": 0.6, "count": 0}
+	}},
 "warden":  {"gore": true, "sawn_at": 0.12, "hp": 1400, "speed": 3.6, "radius": 0.85, "height": 3.3, "reach": 3.2, "damage": 30, "wind": 0.6, "strike": 0.45, "rest": 1.2, "sight": 60, "pain": 0.0, "mass": 14.0, "skin": "clang", "tough": 999, "weave": 0.0, "fall": 0.28, "columns": 18, "pixels": 32, "blast": 0.8, "stages": ["С ПОТОЛКА ЛЬЁТСЯ ШЛАК", "ПОЛ ГОРИТ"], "drop": "", "voice": "warden",
 	"attacks": {
 		"claws": {"wind": 0.5, "reach": 3.5, "damage": 15},

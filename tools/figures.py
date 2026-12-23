@@ -1229,8 +1229,182 @@ def halo(k, n=12):
     return c
 
 
+# ---------- the one under the ice ----------
+
+def web(c, a, b, d, thick, mat, kind="hard"):
+    """A thin skin stretched between three points."""
+    a, b, d = V(a, float), V(b, float), V(d, float)
+    ba, db, ad = b - a, d - b, a - d
+    n = np.cross(ba, ad)
+
+    def f(p):
+        pa, pb, pd = p - a, p - b, p - d
+        inside = (np.sign(pa @ np.cross(ba, n)) + np.sign(pb @ np.cross(db, n)) + np.sign(pd @ np.cross(ad, n))) >= 2.0
+        edge = np.minimum.reduce([((e * np.clip(q @ e / (e @ e), 0, 1)[:, None] - q) ** 2).sum(1) for e, q in ((ba, pa), (db, pb), (ad, pd))])
+        return np.sqrt(np.where(inside, (pa @ n) ** 2 / (n @ n), edge)) - thick
+    m = (a + b + d) / 3
+    return c._add(f, mat, kind, m, max(np.linalg.norm(q - m) for q in (a, b, d)) + thick)
+
+
+def wing(s, gape):
+    """The joints of one wing, at rest: root, elbow, wrist and the tips of its four fingers."""
+    up = 0.16 * gape
+    return [TANK.chest0 + V(q) * (s, 1, 1) for q in ((0.2, 0.2, -0.3), (0.5, 0.26 + up, -0.5), (0.72, 0.86 + up * 1.6, -0.56), (1.24 + up, 0.98 + up * 2.4, -0.62),
+                                                      (1.3 + up, 0.3 + up, -0.66), (1.0 + up, -0.3, -0.64), (0.56, -0.5, -0.56))]
+
+
+def lord(p):
+    """What lay under the ice: charred skin with fire in its cracks, ram's horns, torn wings; its ribs stand open like a
+    mouth, and in there is one great eye."""
+    c = Clay({"skin": "040304 0e0a0c 1c1417 2e2124 453235 624a4a 8a6d68", "flesh": "160304 330809 5a1212 82201a a83a2a cc6648",
+              "horn": "0c0807 201612 3c2c22 624a38 8c7052 b89a74 e0c8a0", "bone": BONE, "wing": "0d0304 240809 42100f 641c17 8a3022 ac4c34",
+              "fire": ember("5a0e02 a42a04 f0660c ffb42c fff0a0", p["fire"]), "eye": ember("7a1c02 d85a08 ffa81c ffe46a fffbd8", p["fire"]), "dark": "030203 080506 0e090b"})
+    c.feel = {"skin": ("hide", 0.24), "flesh": ("sinew", 0.2), "horn": ("horn", 0.16), "bone": ("bone", 0.12), "wing": ("hide", 0.14)}
+    b, gape = TANK, p["gape"]
+    low, high = b.pelvis(p), b.trunk(p)
+
+    def crack(points, out, r=0.011):
+        """Fire where a thin wall along these points meets the skin; `out`: which way the skin is."""
+        o = unit(V(out, float)) * 0.13
+        for a, e in zip(points, points[1:]):
+            web(c, a - o, e - o, e + o, r, "fire", "paint")
+            web(c, a - o, e + o, a + o, r, "fire", "paint")
+    # legs like a bull's: a thick thigh, a crest on the shin, a cloven hoof
+    for j, s in enumerate(SIDES):
+        leg = b.leg(p, j)
+        hip, knee, ankle = leg[0]
+        with bone(c, 0, leg):
+            strands(c, hip, knee, 0.21, 0.12, "skin", 5, 1.25, 30)
+            chain(c, bow(hip + (s * 0.06, -0.06, 0.13), knee + (0, 0.05, 0.1), (s * 0.02, 0, 0.07)), (0.07, 0.04), "flesh")
+            crack([hip + (s * 0.17, -0.02, 0.12), hip * 0.6 + knee * 0.4 + (s * 0.15, 0, 0.13), hip * 0.4 + knee * 0.6 + (s * 0.04, 0, 0.17), knee + (s * 0.06, 0.06, 0.1)], (s, 0, 0.8))
+            c.limb(knee + (0, 0.03, 0.08), knee + (s * 0.02, 0.12, 0.24), 0.05, 0.006, "horn", "hard")
+        with bone(c, 1, leg):
+            strands(c, knee, ankle, 0.115, 0.075, "skin", 4, 1.2)
+            for t in (0.25, 0.5, 0.75):
+                q = knee * (1 - t) + ankle * t
+                c.limb(q + (0, 0, 0.07), q + (s * 0.01, 0.06, 0.17), 0.034, 0.006, "horn", "hard")
+        with c.put(p["sole"][j], leg[1][2]):
+            c.ball((0, -0.02, 0.02), (0.11, 0.1, 0.13), "skin")
+            for x in (-0.062, 0.062):
+                c.limb((x * 0.7, -0.06, 0.05), (x * 1.25, -0.115, 0.23), 0.075, 0.035, "horn", "hard")
+    hips, belly, chest = b.hips0, V((0, 1.15, 0.07)), b.chest0
+    with c.put(*low):
+        c.ball(hips, (0.29, 0.18, 0.22), "skin")
+        for a in range(-60, 61, 24):  # rags of its own hide hang from the hips
+            way = V((sin(radians(a)), 0, cos(radians(a))))
+            q = hips + way * (0.27, 1, 0.22) + (0, 0.05, 0)
+            c.limb(q, q + way * 0.05 + (0, -0.34 - 0.1 * (abs(a) < 20), 0), 0.055, 0.016, "wing", "hard")
+        for x in (-0.2, 0.0, 0.2):
+            c.ball(hips + (x, 0.07, 0.235 - abs(x) * 0.35), (0.045, 0.05, 0.04), "bone", "hard")
+        tail = [hips + q for q in ((0, 0.02, -0.18), (0.05, -0.14, -0.4), (0.16, -0.42, -0.54), (0.3, -0.66, -0.52), (0.42, -0.72, -0.4))]
+        chain(c, tail, (0.1, 0.075, 0.052, 0.032, 0.012), "skin")
+        c.limb(tail[-1], tail[-1] + (0.08, 0.06, 0.1), 0.045, 0.004, "horn", "hard")
+    with c.put(*between(low, high)):
+        c.ball(belly, (0.3, 0.27, 0.25), "skin")
+        for x in (-0.11, 0.11):
+            for y in (-0.13, -0.02):
+                c.ball(belly + (x, y, 0.19), (0.1, 0.062, 0.075), "flesh")
+        crack([belly + (0, -0.2, 0.25), belly + (0.015, -0.08, 0.27), belly + (0, 0.05, 0.27)], (0, 0, 1), 0.013)
+    with c.put(*high):
+        c.ball(chest + (0, 0.04, -0.06), (0.47, 0.33, 0.29), "skin")
+        c.ball(chest + (0, 0.2, -0.24), (0.4, 0.26, 0.27), "skin")
+        # the chest is open: a dark hole with an eye in it, ribs on both sides like teeth
+        f = chest + (0, -0.06, 0.2)
+        c.ball(f + (0, 0, 0.0), (0.225, 0.27, 0.13), "dark", "hard")
+        c.ball(f + (0, 0.0, 0.055), (0.15, 0.155, 0.12), "eye", "hard")
+        c.ball(f + (0, 0.0, 0.165), (0.026 + 0.022 * gape, 0.115, 0.03), "dark", "paint")
+        wide = 0.035 + 0.1 * gape
+        for s in SIDES:
+            for i in range(6):
+                y = 0.2 - i * 0.085
+                r = (0.9, 1.0, 1.02, 1.0, 0.9, 0.74)[i]
+                a, m, e = f + (s * 0.3 * r, y + 0.05, 0.02), f + (s * (0.26 * r + wide), y + 0.02, 0.19), f + (s * (0.05 + wide * 1.2), y - 0.04, 0.235)
+                chain(c, [a, m, e], (0.034, 0.03, 0.006), "bone", "hard")
+            c.ball(chest + (s * 0.36, 0.1, 0.1), (0.17, 0.16, 0.16), "flesh")  # what is left of the breast
+            crack([chest + (s * 0.3, 0.27, 0.14), chest + (s * 0.41, 0.14, 0.24), chest + (s * 0.42, -0.03, 0.2), chest + (s * 0.36, -0.17, 0.2)], (s * 0.8, 0.2, 1), 0.014)
+            crack([chest + (s * 0.41, 0.14, 0.24), chest + (s * 0.5, 0.18, 0.12)], (s * 0.6, 0.3, 1))
+            crack([chest + (s * 0.12, 0.36, -0.3), chest + (s * 0.24, 0.16, -0.44), chest + (s * 0.17, -0.04, -0.4), chest + (s * 0.26, -0.22, -0.3)], (s * 0.3, 0.2, -1), 0.013)
+        for i in range(6):  # a comb down the back, embers between the spines
+            q = chest + (0, 0.4 - i * 0.13, -0.42 + abs(i - 1.5) * 0.025)
+            c.limb(q, q + (0, 0.13, -0.2 + 0.02 * i), 0.05, 0.006, "horn", "hard")
+            c.ball(q + (0, -0.06, -0.035), (0.03, 0.03, 0.035), "fire", "hard")
+        # the wings: an arm, four fingers, torn skin between them
+        for s in SIDES:
+            root, joint, wrist, *tips = wing(s, gape)
+            chain(c, [root, joint, wrist], (0.095, 0.062, 0.05), "skin")
+            c.limb(wrist, wrist + (s * 0.02, 0.2, 0.06), 0.045, 0.004, "horn", "hard")
+            ends = [*tips, root + (0, -0.2, 0)]
+            for i, tip in enumerate(tips):
+                chain(c, bow(wrist, tip, (s * 0.05, 0.05, -0.03), 4), (0.036, 0.01), "skin", "hard")
+                c.limb(tip, tip + (tip - wrist) * 0.09, 0.012, 0.003, "horn", "hard")
+                after = ends[i + 1]
+                notch = (tip + after) / 2 * 0.72 + wrist * 0.28 if i < 3 else (tip + after) / 2 * 0.85 + wrist * 0.15
+                web(c, wrist, tip, notch, 0.009, "wing")
+                web(c, wrist, notch, after, 0.009, "wing")
+            web(c, wrist, joint, root + (0, -0.2, 0), 0.009, "wing")
+    # a heavy skull between horns that curl like a ram's, a fire burns over its brow
+    with c.put(*b.skull(p)):
+        h = b.head0 + (0, 0.07, -0.05)
+        c.limb(h + (0, -0.12, -0.2), h + (0, 0, -0.06), 0.17, 0.13, "skin")
+        c.ball(h + (0, 0.04, 0), (0.15, 0.14, 0.16), "bone", "hard")
+        chain(c, [h + (0, 0.0, 0.08), h + (0, -0.05, 0.2), h + (0, -0.085, 0.27)], (0.105, 0.08, 0.058), "bone", "hard")
+        down = 0.03 + 0.085 * gape
+        c.ball(h + (0, -0.12 - down * 0.4, 0.13), (0.075, 0.03 + down * 0.5, 0.12), "fire", "paint")
+        for s in SIDES:
+            chain(c, [h + (s * 0.13, 0.055, 0.07), h + (s * 0.09, 0.085, 0.14), h + (s * 0.025, 0.045, 0.19)], (0.035, 0.034, 0.024), "bone", "hard")
+            c.ball(h + (s * 0.074, 0.022, 0.142), (0.048, 0.034, 0.045), "dark", "paint")
+            c.ball(h + (s * 0.07, 0.018, 0.142), (0.032, 0.018, 0.04), "fire", "hard")
+            chain(c, [h + (s * 0.125, -0.06, 0.02), h + (s * 0.1, -0.13 - down * 0.6, 0.1), h + (s * 0.04, -0.15 - down, 0.23)], (0.04, 0.035, 0.028), "bone", "hard")
+            for i in range(4):
+                q = h + (s * (0.07 - i * 0.012), -0.105 - i * 0.008, 0.15 + i * 0.035)
+                c.limb(q, q + (0, -0.05, 0.008), 0.013, 0.003, "bone", "hard")
+                q = h + (s * (0.078 - i * 0.012), -0.12 - down, 0.12 + i * 0.033)
+                c.limb(q, q + (0, 0.055, 0.004), 0.013, 0.003, "bone", "hard")
+            horn = [h + V(q) * (s, 1, 1) for q in ((0.1, 0.12, 0.0), (0.22, 0.24, -0.06), (0.37, 0.29, -0.09), (0.5, 0.22, -0.04), (0.55, 0.08, 0.06), (0.48, -0.03, 0.17), (0.37, -0.02, 0.27), (0.34, 0.08, 0.34))]
+            chain(c, horn, (0.082, 0.085, 0.08, 0.07, 0.057, 0.042, 0.024, 0.004), "horn", "hard")
+            for i in range(1, 6):  # rings on them
+                a, e = horn[i], horn[i + 1]
+                u = unit(e - a)
+                r = (0.094, 0.09, 0.08, 0.066, 0.05)[i - 1]
+                for t in (0.15, 0.6):
+                    c.tube(a + (e - a) * t - u * 0.012, a + (e - a) * t + u * 0.012, r - 0.012 * t, "horn")
+            chain(c, [h + V(q) * (s, 1, 1) for q in ((0.05, 0.16, 0.03), (0.09, 0.32, 0.02), (0.07, 0.47, 0.07))], (0.045, 0.03, 0.004), "horn", "hard")
+        c.ball(h + (0, 0.185, 0.06), (0.03, 0.05, 0.035), "fire", "hard")
+    # arms with cracks of fire, hands with four claws like sickles
+    for j, s in enumerate(SIDES):
+        arm = b.arm(p, j)
+        shoulder, elbow, fist = arm[0]
+        with c.put(*high):
+            c.ball(shoulder, (0.23, 0.22, 0.23), "skin")
+            for i in range(3):
+                q = shoulder + (s * (0.02 + i * 0.075), 0.2 - i * 0.045, -0.04)
+                c.limb(q, q + (s * 0.07, 0.17 - i * 0.03, -0.05), 0.05, 0.006, "horn", "hard")
+        with bone(c, 0, arm):
+            strands(c, shoulder, elbow, 0.18, 0.11, "skin", 5, 1.25, 45)
+            chain(c, bow(shoulder + (0, -0.06, 0.13), elbow + (0, 0.04, 0.07), (0, 0, 0.07)), (0.075, 0.035), "flesh")
+            crack([shoulder + (s * 0.17, -0.02, 0.12), shoulder * 0.55 + elbow * 0.45 + (s * 0.15, 0, 0.1), elbow + (s * 0.07, 0.06, 0.09)], (s, 0, 0.7), 0.014)
+        with bone(c, 1, arm):
+            strands(c, elbow, fist, 0.13, 0.085, "skin", 4, 1.3)
+            c.limb(elbow, elbow + (elbow - fist) * 0.42 + (0, 0.02, -0.08), 0.06, 0.006, "horn", "hard")
+            crack([elbow + (s * 0.1, -0.06, 0.09), (elbow + fist) / 2 + (s * 0.1, 0, 0.09), fist + (s * 0.05, 0.06, 0.07)], (s, 0, 0.8), 0.014)
+            u = unit(fist - elbow)
+            out = unit(V((s, 0.1, 0.35)) - u * (V((s, 0.1, 0.35)) @ u))
+            side = unit(np.cross(u, out))
+            palm = fist + u * 0.05
+            c.ball(palm, (0.12, 0.12, 0.13), "skin")
+            for x in (-0.1, -0.033, 0.033, 0.1):
+                a = palm + side * x + u * 0.07 + out * 0.04
+                e = a + u * 0.11 + side * x * 0.7 + out * 0.03
+                c.limb(a, e, 0.045, 0.036, "skin", "hard")
+                chain(c, bow(e, e + u * 0.25 + side * x * 0.5 - out * 0.12, out * 0.06, 4), (0.038, 0.034, 0.02, 0.003), "horn", "hard")
+            thumb = palm + side * 0.13 - out * 0.06
+            c.limb(palm, thumb + u * 0.04, 0.05, 0.036, "skin", "hard")
+            chain(c, [thumb + u * 0.04, thumb + u * 0.16 - out * 0.04, thumb + u * 0.24 - out * 0.12], (0.034, 0.024, 0.003), "horn", "hard")
+    return c
+
+
 FIGURES = {"hunter": (hunter, hunter_moves), "brute": (brute, brute_moves), "crawler": (crawler, crawler_moves),
-           "shooter": (shooter, shooter_moves), "warder": (warder, warder_moves), "caller": (caller, hunter_moves), "sniper": (sniper, shooter_moves), "stalker": (stalker, hunter_moves), "bishop": (bishop, bishop_moves)}
+           "shooter": (shooter, shooter_moves), "warder": (warder, warder_moves), "caller": (caller, hunter_moves), "sniper": (sniper, shooter_moves), "stalker": (stalker, hunter_moves), "bishop": (bishop, bishop_moves), "lord": (lord, brute_moves)}
 
 
 # ---------- wounds, and a body cut in two ----------
@@ -1245,7 +1419,7 @@ WOUNDS = {"hunter": [("chest", (0.1, 0.02, 0.12), 0.085), ("chest", (-0.2, 0.14,
           "shooter": [("chest", (0.1, 0.03, 0.15), 0.07), ("chest", (-0.12, -0.08, 0.14), 0.062), ("chest", (0.17, -0.14, 0.03), 0.055),
                       (0, (-0.03, 0.0, 0.11), 0.055), (1, (0.04, -0.05, 0.1), 0.055)],
           "crawler": [("chest", (0.09, 0.11, 0.08), 0.06), ("chest", (-0.12, 0.08, -0.03), 0.055), ("chest", (0.02, 0.12, -0.14), 0.05)]}
-WOUNDS |= {"sniper": WOUNDS["shooter"], "stalker": WOUNDS["hunter"], "warder": WOUNDS["shooter"], "caller": WOUNDS["hunter"][:3], "bishop": WOUNDS["hunter"][:3]}
+WOUNDS |= {"sniper": WOUNDS["shooter"], "stalker": WOUNDS["hunter"], "warder": WOUNDS["shooter"], "caller": WOUNDS["hunter"][:3], "bishop": WOUNDS["hunter"][:3], "lord": WOUNDS["brute"]}
 CUTS = {"hunter": ((0.0, -0.03, 0.0), (0.85, 1.0, 0.0), (0.0, -0.02, -0.075)), "brute": ((0.0, -0.16, 0.0), (0.4, 1.0, 0.0), (0.0, -0.16, -0.14)),
         "shooter": ((0.0, -0.05, 0.0), (0.8, 1.0, 0.0), (0.0, -0.04, -0.06)), "crawler": ((0.0, 0.0, 0.0), (1.0, 0.2, 0.0), (0.0, 0.03, 0.0))}  # a point of the plane, to where the upper part is, the spine; from the chest
 
@@ -1259,8 +1433,8 @@ class Spider:
         return crawler_frames(p)[0]
 
 
-CUTS |= {"sniper": CUTS["shooter"], "stalker": CUTS["hunter"], "warder": CUTS["shooter"], "caller": CUTS["hunter"], "bishop": CUTS["hunter"]}
-BODIES = {"sniper": SEALED, "stalker": HORNED, "warder": SEALED, "caller": HORNED, "bishop": HORNED, "hunter": HORNED, "brute": TANK, "shooter": SEALED, "crawler": Spider}
+CUTS |= {"sniper": CUTS["shooter"], "stalker": CUTS["hunter"], "warder": CUTS["shooter"], "caller": CUTS["hunter"], "bishop": CUTS["hunter"], "lord": CUTS["brute"]}
+BODIES = {"lord": TANK, "sniper": SEALED, "stalker": HORNED, "warder": SEALED, "caller": HORNED, "bishop": HORNED, "hunter": HORNED, "brute": TANK, "shooter": SEALED, "crawler": Spider}
 
 
 def limbs(b, name, p):
@@ -1271,6 +1445,9 @@ def limbs(b, name, p):
     for j in (0, 1):
         a, e, w = b.arm(p, j)[1]
         out.append([a, e, w, w + unit(p["reach"][j] if "reach" in p else w - e) * 0.35])
+    for s in SIDES if name == "lord" else ():
+        root, joint, wrist, *tips = (at(b.trunk(p), q) for q in wing(s, p["gape"]))
+        out += [[root, joint, wrist, tip, (tip + wrist) / 2] for tip in tips] + [[root, (tips[3] + wrist) / 2, (tips[2] + tips[3]) / 2, (tips[1] + tips[2]) / 2, (tips[0] + tips[1]) / 2]]
     return out
 
 
@@ -1318,7 +1495,7 @@ def hurt(c, name, p, what):
         gone, whole = (set(), head) if what == "upper" else (head, set())
         for line in limbs(b, name, p):  # an arm goes with its shoulder, or its hand would hang in the air
             a = line[0]
-            arm = along(c, line, {"brute": 0.2, "crawler": 0.07}.get(name, 0.13))
+            arm = along(c, line, {"brute": 0.2, "lord": 0.2, "crawler": 0.07}.get(name, 0.13))
             if ((a - o) @ n > 0) == (what == "upper"):
                 whole |= arm
             else:

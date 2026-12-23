@@ -12,6 +12,7 @@ const AIR := {  # colour, drift, size, sway, glimmer, how many
 	"dust": [Vector3(0.42, 0.4, 0.34), Vector3(0.1, -0.05, 0.06), 0.022, 0.35, 0.0, 110],
 	"flakes": [Vector3(0.55, 0.8, 0.9), Vector3(0.05, -0.22, 0.04), 0.024, 0.3, 0.0, 110],
 	"embers": [Vector3(1.0, 0.5, 0.14), Vector3(0.12, 0.55, 0.08), 0.032, 0.5, 0.8, 90],
+	"hell": [Vector3(1.0, 0.36, 0.08), Vector3(0.5, 0.9, 0.3), 0.036, 0.8, 0.9, 260],
 	"snow": [Vector3(0.8, 0.88, 0.98), Vector3(6.5, -1.7, 2.4), 0.06, 0.6, 0.0, 900],
 	"sand": [Vector3(0.62, 0.4, 0.28), Vector3(5.5, -0.5, 1.8), 0.032, 0.4, 0.0, 170],
 }
@@ -474,6 +475,7 @@ func _material(tex: String) -> Material:
 			m.shader = preload("res://shaders/sky.gdshader")
 			m.set_shader_parameter("tex", load("res://assets/textures/sky.png"))
 			m.set_shader_parameter("cold", 1.0 if level.haze == "snow" else 0.0)
+			m.set_shader_parameter("hell", 1.0 if level.haze == "hell" else 0.0)
 			m.set_shader_parameter("ridge", load("res://assets/sprites/ridge.png"))
 			return m
 		var path := "res://assets/surfaces/%s" % tex

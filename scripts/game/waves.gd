@@ -57,7 +57,7 @@ func plan(wave: int) -> Array[String]:
 	var out: Array[String] = []
 	var money := budget(wave)
 	if wave % WARDEN == 0:
-		out.append("bishop" if wave % (WARDEN * 2) == 0 else "warden")
+		out.append(["warden", "bishop", "lord"][(wave / WARDEN - 1) % 3])
 		money *= 0.35
 	var kinds := PRICE.keys().filter(func(k: String) -> bool: return wave >= int(FROM[k]))
 	while money >= 1.0:

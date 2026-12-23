@@ -309,3 +309,12 @@ for what, k, a, b in WHAT:
     choir = sum(g * voice(n, 73 * a * f, 69 * b * f, 0.3, 0.14, [(390, 70), (870, 100), (2300, 200)], 0.03, 4.6 + f) for f, g in ((1.0, 1.0), (2.01, 0.6), (2.83, 0.5), (4.0, 0.3)))
     bell = sum(np.sin(2 * np.pi * 61 * f * q) * np.exp(-q * d) / (1 + f * 0.3) for f, d in ((1, 1.6), (2.4, 2.4), (5.1, 4), (8.2, 6)))
     save(f"choir_{what}", choir * 0.8 + bell * 0.7, 0.7)
+
+# the one under the ice: lower than all of them, two voices that beat against each other, stone grinds along
+R = np.random.default_rng(34)
+for what, k, a, b in WHAT:
+    n = 2.2 * k
+    q = t(n)
+    deep = sum(voice(n, f * a, f * 0.72 * b, 1.7, 0.4, [(150, 60), (410, 110), (980, 200)], 0.16, r) for f, r in ((44, 9), (47.5, 11)))
+    grind = low(noise(n), 300) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 17 * q))) * 1.6
+    save(f"depth_{what}", np.tanh((deep + grind * np.exp(-q * 1.5 / n)) * 1.3), 0.8)

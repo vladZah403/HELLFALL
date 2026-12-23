@@ -9,7 +9,7 @@ var bad := 0
 
 
 func _init() -> void:
-	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "arena", "arena_ice", "arena_flesh"]:
+	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell", "arena", "arena_ice", "arena_flesh"]:
 		_map(id)
 	_order()
 	_order_lab()
@@ -17,6 +17,7 @@ func _init() -> void:
 	_order_arena()
 	_order_forge()
 	_order_cathedral()
+	_order_hell()
 	_jump()
 	_stairs()
 	_pit()
@@ -275,6 +276,22 @@ func _order_cathedral() -> void:
 	check(r.has(hall) and not r.has(at["exit"]), "cathedral: then the bishop's hall")
 	r = _reach(l, ["red", "blue"], false, -1, ["key_red", "key_blue", "boss_dead"])
 	check(r.has(at["exit"]), "cathedral: the way out opens when it is dead")
+	_nobody_stuck(l, at["exit"])
+	_everything(l)
+
+
+## The same in Hell. When the floor has sunk into the fire one still gets everywhere on foot.
+func _order_hell() -> void:
+	var l := Level.load_file("res://data/levels/hell.json")
+	var at := _spots(l)
+	var hall := l.cell(64.0, 33.0)
+	var r := _reach(l, [], false, -1, [])
+	check(r.has(at["key_red"]) and r.has(at["key_blue"]) and not r.has(hall), "hell: both cards lie before the gates")
+	check(not _reach(l, ["blue"], false, -1, []).has(hall) and not _reach(l, ["red"], false, -1, []).has(hall), "hell: one card is not enough")
+	r = _reach(l, ["red", "blue"], false, -1, ["key_red", "key_blue"])
+	check(r.has(hall) and not r.has(at["exit"]), "hell: then the throne")
+	r = _reach(l, ["red", "blue"], false, -1, ["key_red", "key_blue", "boss_dead"])
+	check(r.has(at["exit"]), "hell: the way out opens when it is dead")
 	_nobody_stuck(l, at["exit"])
 	_everything(l)
 

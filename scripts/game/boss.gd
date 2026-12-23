@@ -1,6 +1,6 @@
 class_name Boss
 extends Enemy
-## The warden of the core. Three attacks, each with its own wind-up: a blow of
+## A boss: the warden of the core, the bishop, the one under the ice. The warden has three attacks, each with its own wind-up: a blow of
 ## the claws, a fan of fire, and a stamp that sends a wave along the floor
 ## (pillars and raised plates keep it off). Gets quicker in three stages.
 
@@ -12,6 +12,9 @@ var stage := 0
 
 var _attack := "claws"
 var _more := 0  # volleys still to come
+var _beam: MeshInstance3D  # what the eye in its chest looks with
+var _gaze := 0.0  # where to, an angle
+var _burns := 0.0
 var _halo: Billboard  # it turns behind its head
 var _turned := 0.0
 
@@ -59,6 +62,7 @@ func tick(dt: float) -> void:
 			_fan(0.5)
 	if alive() and def.has("ring"):
 		_turn_ring(dt)
+	_look_hard(dt)
 
 
 ## Its body is cleared away: the ring does not stay in the air.
@@ -113,6 +117,8 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 func _choose(far: float) -> String:
 	if def.has("odds"):
 		var some := (def["odds"] as Dictionary).duplicate()
+		if far > float(def.get("near", 0.0)):
+			some.erase("claws")
 		for id: String in some.keys():
 			if int((def["attacks"].get(id, {}) as Dictionary).get("stage", 0)) > stage:
 				some.erase(id)
@@ -160,8 +166,63 @@ func _strike(to: Vector2, far: float) -> void:
 			_battle.rain(int(own["count"]) + stage * 2, float(own["damage"]))
 		"call":
 			_battle.summon(self, int(own["count"]) + stage)
+		"gaze":
+			_battle.noise("lance", position, 0.7, 0.45)
 		"stamp":
 			_battle.shockwave(position, float(own["damage"]), float(own["speed"]))
+
+
+## The eye looks at the player: first a thin ray that keeps on him, then a broad one that burns and turns after him
+## slower than he runs. Walls and pillars stop it.
+func _look_hard(dt: float) -> void:
+	var on := alive() and _attack == "gaze" and (state == WIND or state == STRIKE)
+	if not on:
+		if _beam:
+			_beam.visible = false
+		return
+	var own: Dictionary = def["attacks"]["gaze"]
+	var broad := state == STRIKE
+	var from := position + Vector3(0, height * 0.62, 0)
+	var at := _battle.player.pos + Vector3(0, 0.9, 0)
+	var want := Vector2(at.x - from.x, at.z - from.z).angle()
+	var flat := maxf(1.0, Vector2(at.x - from.x, at.z - from.z).length())
+	if not broad and _t < _part("wind") * 0.75:
+		_gaze = want
+	elif broad:
+		_gaze = rotate_toward(_gaze, want, dt * minf(float(own["turn"]), (float(own["runs"]) + 0.4 * stage) / flat))  # who runs is faster at any distance
+	angle = _gaze
+	var dir := Vector3(cos(_gaze), (at.y - from.y) / flat, sin(_gaze)).normalized()
+	from += Vector3(dir.x, 0, dir.z) * 0.9
+	var wall: Dictionary = _battle.level.ray(from, dir, 80.0)
+	var far := float(wall.get("t", 80.0))
+	if not _beam:
+		_beam = MeshInstance3D.new()
+		_beam.mesh = QuadMesh.new()
+		(_beam.mesh as QuadMesh).center_offset = Vector3(0.5, 0, 0)
+		_beam.material_override = ShaderMaterial.new()
+		(_beam.material_override as ShaderMaterial).shader = preload("res://shaders/ray.gdshader")
+		_beam.top_level = true
+		_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_beam.custom_aabb = AABB(Vector3(-1, -1, -1), Vector3(3, 2, 2))
+		add_child(_beam)
+	var across := dir.cross(Vector3.UP).normalized()
+	_beam.global_transform = Transform3D(Basis(dir * far, across.cross(dir) * ((0.3 + 0.05 * sin(_t * 40.0)) if broad else 0.04), across), from)
+	(_beam.material_override as ShaderMaterial).set_shader_parameter("light", Color(3.2, 1.7, 0.5) if broad else Color(1.6, 0.4, 0.05) * (0.4 + 0.6 * wound()))
+	_beam.visible = visible
+	if not broad:
+		return
+	_burns -= dt
+	if _burns > 0.0:
+		return
+	_burns = 0.1
+	var end := from + dir * far
+	_battle.litter.burst([Litter.EMBER], 3, end - dir * 0.1, 3.0, 0.7, 1.0, 1.0)
+	_battle.view.flash(end - dir * 0.4, 4.0, Color(1.1, 0.5, 0.15), 0.15)
+	var to := _battle.player.pos - from
+	var t := to.dot(dir) / 1.0
+	var by := from + dir * t - _battle.player.pos
+	if t > 0.0 and t < far + 0.3 and Vector2(by.x, by.z).length() < Player.RADIUS + 0.2 and by.y > -0.1 and by.y < Player.TALL + 0.2:
+		_battle.player.damage(float(own["damage"]) * 0.1, position)
 
 
 ## Fire from the ring to all sides, the gaps move from volley to volley.

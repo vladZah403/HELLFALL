@@ -16,6 +16,7 @@ const PLANS := [
 	["key_red", "boss", "exit"],
 	["key_red", "key_blue", "boss", "exit"],
 	["key_red", "down", "exit"],
+	["key_red", "key_blue", "boss", "exit"],
 ]
 const SWITCHES := {"bridge": Vector3(31.5, 3, 14.2), "lift": Vector3(58.5, 1.5, 14.2), "gate": Vector3(31.5, 0, 50.7), "shaft": Vector3(78.5, 0, 20.3), "down": Vector3(71.5, -4, 36.5)}
 const LOOKS := {"gate": PI / 2, "down": 0.0}  # the others are to the north
@@ -26,6 +27,7 @@ const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
 	[["warden", 0, 38, 99, 99], ["armoury", 20, 26, 44, 38], ["cooling", 42, 0, 99, 38], ["casting", 12, 0, 42, 26], ["start", 0, 0, 99, 99]],
 	[["bishop", 57, 0, 99, 99], ["sacristy", 48, 20, 57, 40], ["tower", 14, 0, 48, 19], ["crypt", 10, 46, 57, 99], ["nave", 13, 19, 48, 46], ["start", 0, 0, 99, 99]],
 	[["ice hall", 48, 24, 99, 49], ["lake", 36, 0, 99, 24], ["pumps", 36, 37, 58, 99], ["entrance", 35, 24, 48, 37], ["field", 10, 0, 35, 99], ["start", 0, 0, 99, 99]],
+	[["throne", 57, 0, 99, 99], ["between the gates", 48, 20, 57, 40], ["cliffs", 17, 0, 49, 20], ["ossuary", 7, 46, 57, 99], ["sea of fire", 11, 19, 48, 46], ["start", 0, 0, 99, 99]],
 ]
 ## What one usually has by then.
 const GEAR := {"hp": 85.0, "armor": 30.0, "weapons": ["shotgun", "rifle", "lance"], "ammo": {"shells": 24, "bullets": 100, "cells": 30}, "current": "shotgun"}
@@ -62,6 +64,7 @@ var p: Player
 var flow: BotFlow
 var deaths: Array[String] = []
 var taken := 0.0
+var causes := {}  # in the fight with a boss: during which of its attacks, or the liquid one stood in
 var rooms := {}  # where the health went
 var _last_hp := 100.0
 var _clock := 0.0  # over all lives
@@ -97,7 +100,7 @@ func _initialize() -> void:
 	g.playing = false
 	g.menu.values["skill"] = float(skill)
 	g.level_no = no
-	g.carry = [{}, GEAR, GEAR3, GEAR3, GEAR3, GEAR3][no]
+	g.carry = [{}, GEAR, GEAR3, GEAR3, GEAR3, GEAR3, GEAR3][no]
 	g.begin()
 	_take_over()
 	if _arg("duels", 0) > 0:
@@ -122,7 +125,7 @@ func _initialize() -> void:
 	var ok := b.finished
 	print("play_check %d %s: %s in %d:%02d, killed %d of %d, deaths %d %s, health lost %d, by place %s%s" % [no + 1, Battle.SKILLS[skill],
 			"OK" if ok else "FAILED at " + str(plan[mini(step, plan.size() - 1)]), int(b.time) / 60, int(b.time) % 60,
-			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms, ", warden in %d s" % int(boss_to - boss_from) if b.boss else ""])
+			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms, ", boss in %d s, hurt by %s" % [int(boss_to - boss_from), causes] if b.boss else ""])
 	if ok and OS.get_cmdline_user_args().has("--gear"):
 		print("  takes along %s" % [b.pack()])
 	if not ok:
@@ -215,6 +218,11 @@ func _play(goal: Vector3, press := false) -> void:
 				_side = 1.0 if Vector2(-ahead.y, ahead.x).dot(d - v * d.dot(v)) > 0.0 else -1.0
 				_side_for = 0.25
 				break
+		if foe is Boss and (foe as Boss)._attack == "gaze" and foe.state == Enemy.STRIKE:  # it runs before the ray, not through it
+			var behind := angle_difference((foe as Boss)._gaze, (-to).angle())
+			if absf(behind) > 0.02:
+				_side = -signf(behind)
+			_side_for = 0.3
 		go = Vector2(-ahead.y, ahead.x) * _side + ahead * (-1.0 if far < (8.0 if foe is Boss else 4.5) else (0.5 if far > 12.0 else 0.0))
 		if _falls(go):
 			go = dir * 0.5
@@ -258,6 +266,9 @@ func _play(goal: Vector3, press := false) -> void:
 	g.tick(beat, Vector2(go.dot(Vector2(-f.y, f.x)), go.dot(f)), turn, fire)
 	if p.hp < _last_hp:
 		taken += _last_hp - p.hp
+		if b.boss and b.boss.awake():  # what of the last fight hurts
+			var why: String = "liquid" if b.level.def_at(p.pos).has("hurt") else (b.boss as Boss)._attack
+			causes[why] = int(causes.get(why, 0)) + int(_last_hp - p.hp)
 		var at := _place()
 		rooms[at] = int(rooms.get(at, 0)) + int(_last_hp - p.hp)
 	_last_hp = p.hp

@@ -775,8 +775,48 @@ GLOWS = {"wall_lab_dark": 0.7, "wall_cryo": 0.5, "wall_rack": 0.7, "wall_switch"
          "wall_furnace": 1.0, "ceil_lab_lamp": 1.0, "coolant": 0.6, "slag": 1.0}
 
 
+def wall_hell():
+    """Black rock that broke while it was still soft: tall splinters, fire deep in few of the gaps, split again and again."""
+    s = Sheet(4, 4, "2a2224", 0.72, 0.0, 151)
+    d1, d2, who = s.cells(1.9, 1, 10)
+    e1, e2, small = s.cells(5.0, 2, 5)
+    gap = np.where(d2 > 1e8, 50.0, d2 - d1)  # nobody near: the middle of a stone
+    s.h += who * 7.0 + (s.noise(2, 4, 4, stretch=2.0) - 0.5) * 4.0 - step(5, 0, gap) * 3.0
+    s.tone((who - 0.5) * 0.6 + (s.noise(1.2, 4, 3) - 0.5) * 0.5)
+    s.paint(step(0.55, 0.85, s.noise(1.4, 4, 6)) * 0.5, "4a2a22", 0.6)
+    s.paint(step(6, 0, gap) * 0.85, "0a0606", 0.9)
+    hot = step(0.52, 0.72, s.noise(0.8, 3, 9))
+    s.shine(step(2.8, 0.3, gap) * hot, "ff5a10")
+    s.shine(step(1.0, 0.0, gap) * hot, "ffc050")
+    s.h += small * 2.2 - step(1.6, 0, e2 - e1) * 1.2  # each of them has split again
+    s.tone((small - 0.5) * 0.22 - step(1.4, 0, e2 - e1) * 0.35)
+    s.h += (s.noise(18, 3, 7) - 0.5) * 0.7
+    return s
+
+
+def floor_hell():
+    """Plates of cooled lava, bones trodden into them; in some gaps it still glows."""
+    s = Sheet(4, 4, "2c2526", 0.8, 0.0, 152)
+    d1, d2, who = s.cells(1.7, 1, 9)
+    gap = np.where(d2 > 1e8, 50.0, d2 - d1)  # nobody near: the middle of a stone
+    rope = np.sin((s.noise(1.0, 3, 5) * 5 + who * 3) * 2 * np.pi)
+    s.h += who * 2.6 + rope * 0.45 + (s.noise(5, 4, 2) - 0.5) * 1.6 - step(4, 0, gap) * 2.2
+    s.tone((who - 0.5) * 0.45 + rope * 0.07 + (s.noise(1.5, 4, 3) - 0.5) * 0.4)
+    s.paint(step(5, 0, gap) * 0.8, "0c0706", 0.9)
+    hot = step(0.56, 0.74, s.noise(0.7, 3, 8))
+    s.shine(step(2.4, 0.3, gap) * hot, "f04c0c")
+    s.shine(step(0.8, 0.0, gap) * hot, "ffb040")
+    r = np.random.default_rng(3)
+    for _ in range(9):
+        x, z, a = r.random() * 4, r.random() * 4, r.random() * np.pi
+        bone = step(0.5, -0.8, s.line(x - 0.11 * np.cos(a), z - 0.11 * np.sin(a), x + 0.11 * np.cos(a), z + 0.11 * np.sin(a), 1.7))
+        s.h += bone * 1.2
+        s.paint(bone * 0.8, "6e5c4c", 0.75)
+    return s
+
+
 SURFACES = [trim, pipe, cable, wall_metal, wall_pipes, wall_hazard, wall_block, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, crate, riser, lift_side,
-            wall_door, wall_door_red, wall_door_blue, wall_tech, wall_nave, wall_flesh, floor_nave, ichor, acid, exit_pad, floor_pad, wall_ice, floor_snow, floor_ice, floor_thin]
+            wall_door, wall_door_red, wall_door_blue, wall_tech, wall_nave, wall_flesh, floor_nave, ichor, acid, exit_pad, floor_pad, wall_ice, floor_snow, floor_ice, floor_thin, wall_hell, floor_hell]
 
 
 def main(names):

@@ -4,7 +4,7 @@ extends Control
 ## For checks (after `--`): --shots=DIR saves pictures (see shots.gd) and quits,
 ## --level=2 begins there, --arena in the arena, --touch shows the phone controls.
 
-const LEVELS: Array[String] = ["dock", "lab", "plateau", "forge", "cathedral", "mine"]
+const LEVELS: Array[String] = ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell"]
 const OLD: Array[String] = ["dock", "lab", "forge"]  # what the numbers in the first saves meant
 const ARENAS := ["arena", "arena_ice", "arena_flesh"]
 var ARENA: String:

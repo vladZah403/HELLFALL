@@ -34,7 +34,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales, _shop, _feats, _heat],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales, _shop, _feats, _heat, _lord],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -1344,6 +1344,55 @@ func _heat() -> void:
 	check(one > 0.1 and one < 0.45 and b.heat() > 0.9, "one spider %.2f, four tanks more %.2f" % [one, b.heat()])
 
 
+func _lord() -> void:
+	g.level_no = g.LEVELS.find("hell")
+	fresh(64.0, 30.0, 0)
+	var e := b.add_enemy("lord", Vector3(80.0, 0.0, 33.0), 180) as Boss
+	b.boss = e
+	e.wake()
+	p.powers["shield"] = 999.0
+	var used := {}
+	for i in 90:
+		run(0.5)
+		used[e._attack] = true
+	check(used.has("fan") and used.has("gaze") and used.has("stamp"), "the one under the ice fights: %s" % [used.keys()])
+	# its gaze burns who stands still, a pillar keeps it off
+	p.powers["shield"] = 0.0
+	for hidden: bool in [false, true]:
+		e.position = Vector3(76.0, 0.0, 24.0)
+		p.pos = Vector3(60.0 if hidden else 68.0, 0.0, 24.0)
+		p.vel = Vector2.ZERO
+		p.hp = 100.0
+		p.armor = 0.0
+		e._attack = "gaze"
+		e._set_state(Enemy.WIND)
+		e._t = 0.0
+		var least := 100.0
+		for i in 60:
+			e.tick(0.05)
+			least = minf(least, p.hp)
+			p.hp = maxf(p.hp, 40.0)
+			if e.state == Enemy.CHASE:
+				break
+		check((least < 80.0) != hidden, "its gaze %s: %.0f health left" % ["stops at a pillar" if hidden else "burns", least])
+	p.powers["shield"] = 999.0
+	var sunk := func(trap: String) -> bool: return b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == trap and not m.door).all(func(m: Level.Mover) -> bool: return is_equal_approx(m.pos, m.far))
+	e.hit(e.hp - e.full * 0.5)
+	run(3.0)
+	check(e.stage == 1 and sunk.call("boss_1") and not sunk.call("boss_2"), "hurt, it lets a part of the floor sink")
+	e.hit(e.hp - e.full * 0.2)
+	run(3.0)
+	check(e.stage == 2 and sunk.call("boss_2"), "and then the corners")
+	e.hit(9999.0)
+	run(6.0)
+	check(not e.alive() and b.enemies.all(func(o: Enemy) -> bool: return not o.alive() or not o.awake()), "with it everybody falls who was after the player")
+	for c in b.level.region.size():
+		if b.level.region[c] >= 0 and b.level.legend[b.level.kind[c]].has("exit"):
+			p.pos = Vector3(c % b.level.w + 0.5, b.level.floor_h[c], c / b.level.w + 0.5)
+	run(0.3)
+	check(b.finished, "the way out is behind it")
+
+
 ## The two other arenas hold some waves, and what one earns there can be spent.
 func _shop() -> void:
 	for map in [1, 2]:
@@ -1878,6 +1927,10 @@ func _campaign() -> void:
 	run(0.1)
 	g._go_on()
 	check(g.level_no == 5 and g.music.title == "ice", "then the sixth")
+	g.battle.finished = true
+	run(0.1)
+	g._go_on()
+	check(g.level_no == 6 and g.battle.boss != null and g.battle.boss.id == "lord", "then the seventh")
 	g.battle.finished = true
 	run(0.1)
 	g._go_on()
