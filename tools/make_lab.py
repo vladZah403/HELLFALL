@@ -215,7 +215,7 @@ things = [
     # the cryo hall: the one with the card is seen first
     ["key_red", 32.6, 31.0], ["shooter", 31.2, 30.6, 180], ["crawler", 24.0, 35.0, -150], ["hunter", 40.0, 22.0, 150],
     ["crawler", 34.0, 23.6, 160, "23"], ["shooter", 43.0, 36.0, 180], ["crawler", 38.0, 39.6, 180], ["moth", 36.6, 27.0, 180], ["moth", 27.0, 34.6, 180, "23"], ["hunter", 33.0, 40.4, 180, "3"],
-    ["medkit_small", 19.0, 40.4], ["shells", 44.4, 29.0], ["medkit", 23.0, 20.8, "1"], ["bullets", 39.6, 40.4],
+    ["medkit_small", 19.0, 40.4], ["shells", 44.4, 29.0], ["medkit", 23.0, 20.8], ["armor", 20.2, 40.4], ["bullets", 39.6, 40.4],
     # the laboratories
     ["crawler", 31.0, 44.4, 180], ["hunter", 47.0, 44.4, 180], ["crawler", 35.0, 43.6, 180, "3"],
     ["crawler", 20.0, 52.0, -90], ["crawler", 22.4, 54.6, 180], ["shooter", 16.0, 54.6, -60, "23"], ["gun_shotgun", 15.6, 49.4], ["shells", 22.8, 48.0],

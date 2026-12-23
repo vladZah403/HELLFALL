@@ -33,7 +33,7 @@ func _initialize() -> void:
 		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
-		[_ambush, _moths, _boss, _bursters, _plateau, _arena, _records],
+		[_things, _halves, _bodies, _ambush, _moths, _boss, _bursters, _plateau, _arena, _records],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -207,6 +207,89 @@ func _check_gore() -> void:
 
 
 ## The cutter: only for the wounded and near, over in 0.9 s, the view stays where it was.
+func _thing(id: String, x: float, z: float, holds := "") -> Thing:
+	var t := Thing.make(id, Vector3(x, b.level.floor_h[b.level.cell(x, z)], z), b, holds)
+	b.view.get_parent().add_child(t)
+	b.canisters.append(t)
+	return t
+
+
+## Barrels, crates, stations, plates that throw, the locked container.
+func _things() -> void:
+	visit(0, 20.0, 28.0, 0)
+	var t := _thing("box", 23.0, 28.0, "shells")
+	var lay := b.pickups.size()
+	t.hit(100.0)
+	run(0.3)
+	check(not t in b.canisters and b.pickups.size() == lay + 1, "a crate breaks and drops what is in it")
+	t = _thing("barrel", 26.0, 28.0)
+	var e := add("crawler", 26.9, 28.0, 0)
+	t.hit(20.0)
+	run(0.5)
+	check(t in b.canisters, "a barrel burns before it blows up")
+	run(1.2)
+	check(not t in b.canisters and not e.alive() and not b._fires.is_empty(), "it kills what is near and leaves a fire")
+	run(9.0)
+	check(b._fires.is_empty(), "the fire goes out")
+	t = _thing("med", 21.0, 28.0)
+	b.use()
+	check(not t.spent, "a station keeps what the player does not need")
+	p.hp = 20.0
+	b.use()
+	check(t.spent and p.hp == 80.0, "it heals once")
+	b.use()
+	check(p.hp == 80.0, "and only once")
+	visit(0, 49.5, 42.6, -90)
+	var trap: Array = b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "crane")
+	b.use()
+	run(2.5)
+	check(trap.size() == 1 and trap[0].pos > 0.0, "the lever on the containers opens the locked one")
+	for no in 4:
+		visit(no, 0.0, 0.0, 0)
+		for c in b.level.kind.size():
+			if b.level.region[c] < 0 or not b.level.def_at(Vector3(c % b.level.w + 0.5, 0, c / b.level.w + 0.5)).has("throw"):
+				continue
+			p.pos = Vector3(c % b.level.w + 0.5, b.level.floor_h[c], c / b.level.w + 0.5)
+			p.vel = Vector2.ZERO
+			var from := p.pos.y
+			var top := from
+			for i in 40:
+				g.tick(DT, Vector2.ZERO, 0.0, false)
+				top = maxf(top, p.pos.y)
+			check(top > from + 1.5, "level %d: the plate throws one %.1f m up" % [no + 1, top - from])
+			break
+	g.level_no = 0
+
+
+## The cutter goes through every kind of monster.
+func _halves() -> void:
+	for id: String in ["hunter", "shooter", "crawler", "brute", "moth", "burster", "warden"]:
+		visit(0, 20.0, 28.0, 0)
+		_hold("shotgun")
+		p.pitch = -0.05
+		var e := add(id, 21.3, 28.0, 180)
+		e.hp = e.full * 0.08
+		b.bash()
+		var saws := b.sawing()
+		for i in 90:
+			p.hp = 100.0
+			g.tick(DT, Vector2.ZERO, 0.0, false)
+		check(saws and e.cut and e.half != null, "the cutter goes through: " + id)
+
+
+## Bodies lie for a while and then sink, the blood stays.
+func _bodies() -> void:
+	visit(0, 20.0, 28.0, 0)
+	var e := add("hunter", 26.0, 28.0, 180)
+	e.hit(e.hp + 1.0)
+	run(20.0)
+	check(e.visible and not e._gone, "a body lies there after 20 seconds")
+	var marks := b.litter.marks()
+	run(20.0)
+	check(e._gone and not e.visible, "after 40 it has sunk")
+	check(b.litter.marks() >= marks and marks > 0, "its blood stays, %d marks" % marks)
+
+
 func _check_saw() -> void:
 	fresh(20.0, 28.0, 0)
 	b.free_aim = true

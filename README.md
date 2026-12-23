@@ -19,9 +19,10 @@ levels and at checkpoints.
 | Walk | WASD | left half of the screen |
 | Look and aim | mouse (also up and down), left and right arrows | right half of the screen |
 | Fire | left button, Ctrl | red button (drag it to turn while firing) |
-| Hit with the gun | right button, F | |
+| Hit with the gun; a cutter for whoever is nearly dead | right button, F | |
+| Jump | Space | |
 | Choose a weapon | 1 to 5, wheel, Q | button with two arrows |
-| Open a door, call a lift, pull a switch | E, Space | door button |
+| Open a door, call a lift, pull a switch, use a station | E | door button |
 | Map | Tab, M | button with a folded sheet |
 | Walk slowly | Shift | a light push of the stick |
 | Pause | Esc, P | top right corner |
@@ -64,6 +65,11 @@ target by itself.
 - Weapons in hand: `python tools/make_guns.py shotgun` renders one from its
   sculpture with the camera of `data/config.json`; `look shotgun FILE.png` is a quick
   preview with guides, `icons` updates the panel, `fire` the flashes and cases
+- What stands about and breaks, burns, heals or hangs: `data/objects.json`, `scripts/game/thing.gd`;
+  plates that throw one up are cells of a level with `throw`
+- Weapons in the light of the room: `python tools/make_arms.py pistol` bakes one from
+  `tools/heavy.py` with the hands of `tools/hands.py`; metal, wear and glints: `shaders/arms.gdshader`
+- The panel and the buttons of the menu: `python tools/make_ui.py panel`
 - Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`; sizes
   and times of the screen: `data/config.json`
 - Checks, all by `bash tools/check/run.sh` (Git Bash; without a word it lists them):
