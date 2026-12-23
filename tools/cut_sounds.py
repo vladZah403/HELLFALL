@@ -11,6 +11,7 @@ long goes out; data/config.json, "music", says where a song loops and which leve
 plays it.
 """
 import io
+import sys
 import wave
 import zipfile
 from pathlib import Path
@@ -63,6 +64,50 @@ def voices():
                     at = np.arange(0, y.shape[1] - 1, 1 / slower)
                     y = np.stack([np.interp(at, np.arange(y.shape[1]), c) for c in y])
                     save(f"{name}_{i + 1}", drive(y, target))
+
+
+# from four more packs of OpenGameArt (all CC0), unpacked somewhere: python tools/cut_sounds.py more FOLDER
+# sound: takes of (file, from, to, how much slower, how much of the game's own sound lies under it)
+MORE = {
+    "rifle": [("C_28P", 0.60, 0.90, 1.0, 0.0), ("C_28P", 3.24, 3.54, 1.0, 0.0), ("C_28P", 6.01, 6.31, 1.0, 0.0), ("C_28P", 9.14, 9.44, 1.0, 0.0)],
+    "casing": [("workshop - clink1", 0.12, 0.36, 1.0, 0.0), ("workshop - clink3", 0.24, 0.57, 1.0, 0.0), ("workshop - dull pings 2", 0.81, 0.96, 1.0, 0.0), ("workshop - dull ping", 0.21, 0.37, 1.0, 0.0)],
+    "clang": [("workshop - metal hammering 3", 0.10, 0.34, 1.0, 0.0), ("workshop - metal hammering 3", 1.72, 1.97, 1.0, 0.0), ("workshop - metal hammering 3", 2.73, 2.98, 1.0, 0.0), ("workshop - metal hammering", 1.08, 1.34, 1.0, 0.0)],
+    "switch": [("metal_button_press1", 0.0, 0.3, 1.0, 0.0), ("metal_button_press2", 0.0, 0.3, 1.0, 0.0)],
+    "locked": [("metal_interaction2", 0.0, 0.36, 1.0, 0.0)],
+    "mover_stop": [("workshop - lower hammering", 0.93, 1.3, 1.0, 0.0), ("workshop - lower hammering", 3.35, 3.66, 1.0, 0.0)],
+    "far_clank": [("workshop - loud clatter", 0.17, 1.25, 1.7, 0.0), ("workshop - metal clatter", 0.38, 1.1, 1.7, 0.0), ("workshop - thuds", 0.57, 1.2, 1.7, 0.0)],
+    "far_groan": [("Demon Growl", 0.03, 3.0, 1.2, 0.0), ("Demon Call One Voice", 0.05, 3.2, 1.2, 0.0), ("Beast Growl 5", 0.0, 2.6, 1.3, 0.0)],
+    "splat": [("squish_03", 0.0, 0.2, 1.0, 0.0), ("squish_03", 0.0, 0.2, 1.18, 0.0), ("squish_03", 0.0, 0.2, 0.86, 0.0)],
+    "gib": [("squish_03", 0.0, 0.46, 1.5, 0.7), ("squish_03", 0.0, 0.46, 1.25, 0.7)],
+    "hiss_wake": [("Yucky Beast 2", 0.0, 0.6, 0.85, 0.0)],
+    "hiss_attack": [("Yucky Beast", 0.0, 0.43, 0.8, 0.0), ("Yucky Beast 1", 0.21, 0.56, 0.9, 0.0)],
+    "hiss_pain": [("Beast Growl", 0.0, 0.4, 0.75, 0.0)],
+    "hiss_death": [("Yucky Beast 3", 0.0, 0.78, 0.85, 0.0)],
+    "gurgle_death": [("Yucky Beast 5", 0.0, 0.78, 1.0, 0.0)],
+    "flutter_wake": [("Pixie", 0.0, 0.99, 0.75, 0.0)],
+    "flutter_pain": [("Pixie", 0.0, 0.4, 0.62, 0.0)],
+    "flutter_death": [("Dieing pixie", 0.0, 1.37, 0.8, 0.0)],
+    "depth_wake": [("Beast Growl 3", 0.0, 2.77, 1.3, 0.35)],
+    "depth_attack": [("Beast Growl 2", 0.0, 1.5, 1.35, 0.35)],
+    "depth_pain": [("Beast Growl 1", 0.0, 1.0, 1.35, 0.35)],
+    "depth_death": [("Dieing Beast", 0.0, 1.41, 2.1, 0.35)],
+}
+
+
+def more(folder):
+    files = {p.stem: p for p in Path(folder).rglob("*") if p.suffix.lower() in (".wav", ".mp3") and not p.name.startswith("._")}
+    for name, takes in MORE.items():
+        old = load(ROOT / f"assets/sounds/{name}.wav")
+        for i, (file, a, b, slower, under) in enumerate(takes):
+            x = load(files[file])
+            y = cut(np.pad(x, ((0, 0), (int(0.002 * SR), 0))), a + 0.002, min(b, x.shape[1] / SR), min(0.08, (b - a) * 0.3))
+            at = np.arange(0, y.shape[1] - 1, 1 / slower)
+            y = np.stack([np.interp(at, np.arange(y.shape[1]), c) for c in y])
+            if under:  # as loud as the recording times `under`
+                n = max(y.shape[1], old.shape[1])
+                z = old * 10 ** ((loudness(y, 0.1) - loudness(old, 0.1)) / 20) * under
+                y = np.pad(y, ((0, 0), (0, n - y.shape[1]))) + np.pad(z, ((0, 0), (0, n - z.shape[1])))
+            save(f"{name}_{i + 1}" if len(takes) > 1 else name, drive(y, loudness(old, 0.1)))
 
 
 def load(name):
@@ -164,4 +209,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["more"]:
+        more(sys.argv[2])
+    else:
+        main()

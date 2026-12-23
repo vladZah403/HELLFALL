@@ -1,7 +1,8 @@
-"""The trailer: python tools/trailer.py GODOT WORKDIR shoot [level[:scene,scene] ...] | cut OUT.mp4
+"""The trailer: python tools/trailer.py GODOT WORKDIR shoot [level[:scene,scene] ...] | cut OUT.mp4 [sounds]
 
 `shoot` films the staged scenes of tools/check/trailer.gd, a film for each level, into WORKDIR/SCENE.mp4;
-`cut` puts them together in time with the song and writes the words and the logo.
+`cut` puts them together in time with the song and writes the words and the logo;
+with `sounds` the song is quiet and the game itself is heard.
 """
 import json
 import subprocess
@@ -120,26 +121,26 @@ def last(t, logo, back):
     return a * (1 + 2.5 * np.exp(-t * 14))
 
 
-def mix(noise, pictures):
+def mix(noise, pictures, song_loud=0.72, game_loud=0.8):
     """The song with what is heard in the scenes over it."""
     w = wave.open(str(ROOT / f"assets/own/{SONG}.wav"))
     song = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, w.getnchannels()).astype(np.float32) / 32768
     rate = w.getframerate()
     total = int(pictures / 60 * 48000)
     at = (np.arange(total) / 48000 + FIRST_BAR * 4 * BEAT) * rate
-    s = np.stack([np.interp(at, np.arange(len(song)), song[:, i % song.shape[1]]) for i in (0, 1)], 1) * 0.72
+    s = np.stack([np.interp(at, np.arange(len(song)), song[:, i % song.shape[1]]) for i in (0, 1)], 1) * song_loud
     fade = np.clip((total - np.arange(total)) / (48000 * 2.2), 0, 1) * np.clip(np.arange(total) / 24000, 0, 1)
     s *= fade[:, None]
     for f, path, lead, count, loud in noise:
         x = np.load(path)[int(lead / 60 * 48000):int((lead + count) / 60 * 48000)]
         x = x * np.clip((len(x) - np.arange(len(x))) / 2400, 0, 1)[:, None]
         i = int(f / 60 * 48000)
-        s[i:i + len(x)] += x[:total - i] * loud * 0.8
+        s[i:i + len(x)] += x[:total - i] * loud * game_loud
     s = np.tanh(s * 1.1).astype(np.float32)
     return s
 
 
-def cut(work, out):
+def cut(work, out, sounds=False):
     to = av.open(str(out), "w", options={"movflags": "faststart"})
     v = to.add_stream("libx264", 60, options={"preset": "medium", "maxrate": "9M", "bufsize": "12M"})
     v.width, v.height, v.pix_fmt, v.bit_rate = W, H, "yuv420p", 6200000
@@ -151,7 +152,7 @@ def cut(work, out):
         noise.append((first, work / f"{scene}.npy", round(skip * BEAT * 60), round((beat + beats) * BEAT * 60) - first, 0.55 if beat < 24 else 1.0))
         beat += beats
     pictures = round(beat * BEAT * 60) + int(6.4 * 60)
-    s = mix(noise, pictures)
+    s = mix(noise, pictures, 0.16, 1.35) if sounds else mix(noise, pictures)
     n, beat, heard = 0, 0, 0
 
     def put(a):
@@ -229,4 +230,4 @@ if __name__ == "__main__":
     if sys.argv[3] == "shoot":
         shoot(sys.argv[1], work, sys.argv[4:])
     else:
-        cut(work, Path(sys.argv[4]))
+        cut(work, Path(sys.argv[4]), "sounds" in sys.argv[5:])

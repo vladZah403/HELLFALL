@@ -21,3 +21,12 @@
 ## Font
 
 - Press Start 2P, SIL Open Font License, see `assets/fonts`
+
+## Recordings (`assets/own`, not in this repository)
+
+- Songs: "FPS Metal Doom" by alec_koff and "Aggressive Metal (Sinister)" by brightestavenue, Pixabay Content License
+- From OpenGameArt, all CC0: Male Grunt/Yelling sounds (HaelDB), Monster Sound Effects 2 (Ogrebane), Monster or beast
+  sounds (pauliuw), Metal Interactions (qubodup), 68 Workshop Sounds, The Free Firearm Sound Library, Squish Sounds
+  Effects (EZduzziteh)
+- The shots of the pistol and the shotgun come from zvukipro.com, for private and creative use: to be replaced before
+  the game is sold or widely published
