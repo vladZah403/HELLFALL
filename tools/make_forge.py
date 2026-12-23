@@ -177,6 +177,7 @@ rect("%", 29, 34, 29, 35)
 rect("0", 25, 33, 28, 36)
 
 things = [
+    ["terminal", 5.5, 16.5, "forge1"], ["terminal", 48.5, 4.5, "forge2"],
     # what breaks
     ["bottle", 26.5, 25.5], ["bottle", 43.5, 9.5], ["bottle", 50.5, 62.5], ["bottle", 23.5, 62.5], ["bottle", 45.5, 41.5], ["bottle", 40.5, 62.5], ["console", 55.5, 46.5], ["console", 41.5, 19.5],
     ["part", 16.4, 29.2], ["part", 26.6, 34.8],  # in two of the secrets

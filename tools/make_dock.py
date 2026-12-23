@@ -194,6 +194,7 @@ rect("e", 24, 48, 26, 49)
 
 # monsters have a direction; "23" at the end: only on the second and third skill
 things = [
+    ["terminal", 6.5, 29.5, "dock1"], ["terminal", 32.5, 9.5, "dock2"],
     # what breaks
     ["console", 27.5, 31.5], ["console", 43.5, 28.5], ["console", 3.5, 19.5], ["bottle", 40.5, 38.5], ["bottle", 58.5, 18.5], ["bottle", 57.5, 38.5], ["bottle", 3.5, 29.5],
     ["part", 5.6, 18.4], ["part", 41.2, 30.2],  # in two of the secrets

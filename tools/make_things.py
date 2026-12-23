@@ -401,7 +401,7 @@ def station(c, light, full):
     c.ball((0, 1.27, 0), (0.05, 0.045, 0.05), light if full else "dark", "hard")
 
 
-def console(c, whole):
+def console(c, whole, tells=False):
     """A desk with two screens; broken they are dark and the cover hangs open."""
     c.box((0, 0.36, -0.04), (0.38, 0.36, 0.2), "gun", edge=0.03)
     c.box((0, 0.3, 0.17), (0.3, 0.2, 0.02), "dark", edge=0.01)
@@ -412,7 +412,7 @@ def console(c, whole):
     for s in (-1, 1):
         with c.put(turn("y", s * -14), (s * 0.2, 1.06, -0.1)):
             c.box((0, 0, 0), (0.19, 0.16, 0.05), "gun", edge=0.02)
-            c.box((0, 0, 0.048), (0.16, 0.13, 0.01), "sapphire" if whole else "dark", edge=0.003)
+            c.box((0, 0, 0.048), (0.16, 0.13, 0.01), "green" if tells else "sapphire" if whole else "dark", edge=0.003)
             if whole:
                 for k in range(4):
                     c.box((-0.05 + 0.02 * (k % 2), 0.08 - k * 0.05, 0.06), (0.08 - 0.015 * (k % 3), 0.009, 0.004), "hot", "paint", edge=0)
@@ -515,7 +515,7 @@ THINGS = {  # the canvas in pixels, then the frames: what to build with which wo
     "barrel": ((52, 80), [(barrel, False), (barrel, True)]), "box": ((78, 74), [(box,)]), "tank": ((68, 172), [(tank, True), (tank, False)]),
     "brazier": ((54, 72), [(brazier,)]), "post": ((56, 156), [(post, True), (post, False)]), "hung": ((48, 222), [(hung,)]),
     "med": ((44, 104), [(station, "green", True), (station, "green", False)]), "ammo": ((44, 104), [(station, "amber", True), (station, "amber", False)]), "bones": ((60, 32), [(bones,)]),
-    "console": ((72, 100), [(console, True), (console, False)]), "bottle": ((56, 96), [(bottle, True), (bottle, False)]), "statue": ((80, 154), [(statue, True), (statue, False)]), "crystal": ((78, 124), [(crystal, True), (crystal, False)]),
+    "console": ((72, 100), [(console, True), (console, False)]), "terminal": ((72, 100), [(console, True, True)]), "bottle": ((56, 96), [(bottle, True), (bottle, False)]), "statue": ((80, 154), [(statue, True), (statue, False)]), "crystal": ((78, 124), [(crystal, True), (crystal, False)]),
 }
 
 
@@ -525,7 +525,7 @@ def thing(name):
     for f, *word in frames:
         c = Clay(PAINT)
         f(c, *word)
-        up = name in ("charge", "canister", "barrel", "tank", "post", "hung", "med", "ammo", "console", "bottle", "statue", "crystal")
+        up = name in ("charge", "canister", "barrel", "tank", "post", "hung", "med", "ammo", "console", "terminal", "bottle", "statue", "crystal")
         img = c.stand(w, h, PPM, 25.0 if name == "charge" else 33.0 if name == "box" else 0.0 if up else 18.0, foot=9 if name == "box" else 3, pitch=8 if up else 16, grain=0.03, lit=True)
         done.append((outline(img), rim(c.relief, img)))
     return name, sheet([d[0] for d in done]), sheet([d[1].convert("RGBA") for d in done]).convert("RGB")

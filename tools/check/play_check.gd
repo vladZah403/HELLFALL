@@ -148,6 +148,8 @@ func _goal(what: String) -> Vector3:
 		return b.boss.position
 	if SWITCHES.has(what):
 		return Vector3.INF if what in b.level.pressed else SWITCHES[what]
+	if what.begins_with("gun_") and b.arsenal.has(what.trim_prefix("gun_")):
+		return Vector3.INF  # with full pockets it could never take it
 	for i in b.pickups:
 		if i.id == what:
 			return i.position

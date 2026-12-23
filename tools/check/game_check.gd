@@ -34,7 +34,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -362,7 +362,7 @@ func _blood() -> void:
 	check(b.litter.runs() == 0, "and stops")
 	var dead := add("hunter", 25.0, 28.0, 180)
 	dead.hit(80.0)
-	var e := add("hunter", 27.0, 28.0, 180)
+	var e := add("hunter", dead.position.x + 0.3, 28.0, 180)
 	e.wake()
 	for i in 30:
 		run(0.1)
@@ -615,6 +615,53 @@ func _thing(id: String, x: float, z: float, holds := "") -> Thing:
 
 
 ## Barrels, crates, stations, plates that throw, the locked container.
+func _tales() -> void:
+	for i in g.LEVELS.size():
+		g.level_no = i
+		g.begin()
+		b = g.battle
+		p = b.player
+		var pages := b.canisters.filter(func(c: Canister) -> bool: return c is Thing and (c as Thing).def.has("reads"))
+		check(pages.size() >= 2 and pages.all(func(c: Thing) -> bool: return Story.has_log(c.inside)), "%s: %d terminals with something to read" % [g.LEVELS[i], pages.size()])
+		check(Story.has_scene(g.LEVELS[i]), "and a ride leads there")
+		var crates := b.canisters.filter(func(c: Canister) -> bool: return c is Thing and (c as Thing).id == "box" and (c as Thing).inside != "").size()
+		var meant: int = b.level.things.filter(func(t: Array) -> bool: return t[0] == "box" and t.size() > 3).size()
+		check(crates == meant, "all %d full crates are there" % meant)
+	g.level_no = 0
+	fresh(20.0, 28.0, 0)
+	_thing("terminal", 21.0, 28.0, "dock1")
+	b.use()
+	check(g.story.visible and b.pages == (["dock1"] as Array[String]), "a terminal opens its page")
+	g.story._t = 0.5
+	g.story.press()
+	check(g.story.visible and g.story.all_said(), "a key shows the rest")
+	g.story.press()
+	check(not g.story.visible and g.level_no == 0, "the next one closes it")
+	g.telling = true
+	g.to_menu()
+	g.menu.chosen.emit("play")
+	check(g.story.visible and not g.hud.visible, "before the first level comes the ride")
+	g.story._t = 99.0
+	g.story.press()
+	check(not g.story.visible and g.hud.visible and g.playing and g.level_no == 0, "then the level begins")
+	g.battle.finished = true
+	run(0.1)
+	g._go_on()
+	check(g.story.visible and g.level_no == 0, "between two levels too")
+	g.story._t = 99.0
+	g.story.press()
+	check(g.level_no == 1 and not g.battle.finished and g.playing, "and it leads to the second")
+	g.level_no = g.LEVELS.size() - 1
+	g.begin()
+	g.battle.finished = true
+	run(0.1)
+	g._go_on()
+	g.story._t = 99.0
+	g.story.press()
+	check(g.menu.visible and not g.playing and g.level_no == 0, "after the last ride the menu")
+	g.telling = false
+
+
 func _things() -> void:
 	visit(0, 20.0, 28.0, 0)
 	var t := _thing("box", 23.0, 28.0, "shells")

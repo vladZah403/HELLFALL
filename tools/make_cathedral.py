@@ -138,6 +138,7 @@ rect("%", 52, 26, 53, 26)
 rect("0", 50, 22, 55, 25)
 
 things = [
+    ["terminal", 4.5, 37.5, "cathedral1"], ["terminal", 47.5, 41.5, "cathedral2"],
     # what breaks
     ["statue", 4.5, 25.5], ["statue", 50.5, 57.5], ["statue", 6.5, 37.5], ["statue", 58.5, 37.5], ["statue", 14.5, 25.5], ["statue", 18.5, 53.5], ["statue", 14.5, 38.5], ["statue", 46.5, 45.5], ["statue", 35.5, 53.5], ["statue", 64.5, 19.5], ["statue", 17.5, 18.5], ["statue", 43.5, 20.5],
     ["part", 16.4, 16.4], ["part", 12.4, 61.2],  # in two of the secrets

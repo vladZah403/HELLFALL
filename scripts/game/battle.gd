@@ -6,6 +6,7 @@ extends RefCounted
 signal geared  # there is a new weapon or a part
 signal improved  # a part went on the weapon in hand
 signal said(text: String, seconds: float)
+signal opened(page: String)  # of a terminal, see Story
 signal shook(power: float)
 signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
 signal remembered  # the checkpoint is reached, see `reached`
@@ -52,6 +53,7 @@ var _gust_in := 0.0
 var streak := 0  # killed one right after the other
 var streak_for := 0.0  # seconds until that is over
 var best_streak := 0
+var pages: Array[String] = []  # of the terminals, read in this level
 var secrets := 0
 var all_secrets := 0
 var time := 0.0
@@ -132,7 +134,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 		all_secrets += 1 if m.secret else 0
 	for t: Array in level.things:
 		# the last word: "23" only for the second and third skill, "a" an ambush
-		var mark: String = t[-1] if t[-1] is String and t.size() > 1 else ""
+		var mark: String = t[-1] if t[-1] is String and t.size() > 1 and not Thing.knows(t[0]) else ""  # with an object it is what it holds
 		if mark.trim_suffix("a") != "" and not str(skill + 1) in mark:
 			continue
 		var at := Vector3(float(t[1]), 0, float(t[2]))
@@ -527,6 +529,12 @@ func use() -> void:
 	if not player.alive:
 		return
 	var post := _station()
+	if post and post.def.has("reads"):
+		if not post.inside in pages:
+			pages.append(post.inside)
+		sounds.play("switch")
+		opened.emit(post.inside)
+		return
 	if post:
 		_draw_from(post)
 		return
@@ -554,7 +562,7 @@ func use() -> void:
 ## The station in front of the player that still has something, or null.
 func _station() -> Thing:
 	for c in canisters:
-		if c is Thing and (c as Thing).def.has("gives") and not (c as Thing).spent and absf(c.position.y - player.pos.y) < 1.0:
+		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("reads")) and not (c as Thing).spent and absf(c.position.y - player.pos.y) < 1.0:
 			var d := Vector2(c.position.x - player.pos.x, c.position.z - player.pos.z)
 			if d.length() < Thing.REACH and d.normalized().dot(player.forward()) > 0.5:
 				return c

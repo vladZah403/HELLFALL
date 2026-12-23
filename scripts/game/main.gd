@@ -17,6 +17,7 @@ var air := Air.new(sounds)
 var camera := Camera3D.new()
 var hud := Hud.new()
 var map := Automap.new()
+var story := Story.new()
 var touch := TouchPad.new()
 var menu := GameMenu.new()
 var music := Music.new()
@@ -41,6 +42,8 @@ var _shake := 0.0
 var _over_for := 0.0  # since the player died or got out
 var _done := false  # the end of the level is written down
 var _heart := 0.0  # until the next beat that can be heard
+var telling := OS.get_cmdline_user_args().is_empty()  # the rides between the levels
+var _riding := false
 var curtained := OS.get_cmdline_user_args().is_empty()  # levels begin behind a curtain; the checks do not wait for it
 var _curtain := ColorRect.new()
 var _down := 0.0  # seconds until the curtain is gone
@@ -74,8 +77,9 @@ func _ready() -> void:
 	_curtain.visible = false
 	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
 	_curtain.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	for c: Node in [_curtain, hud, touch, map, menu, sounds, music, air]:
+	for c: Node in [_curtain, hud, touch, map, story, menu, sounds, music, air]:
 		add_child(c)
+	story.closed.connect(_told)
 	menu.chosen.connect(_chosen)
 	menu.changed.connect(func(_id: String, _v: float) -> void:
 		_apply()
@@ -138,6 +142,9 @@ func begin() -> void:
 		sounds.play(air.step(p.pos))
 		battle.stepped())
 	battle.said.connect(hud.say)
+	battle.opened.connect(func(page: String) -> void:
+		touch.release_all()
+		story.open_log(page))
 	battle.struck.connect(hud.struck)
 	battle.geared.connect(func() -> void: arms.get_ready(battle))
 	battle.improved.connect(func() -> void: arms.inspect(battle))
@@ -190,6 +197,8 @@ func _behind() -> bool:
 
 
 func to_menu() -> void:
+	story.visible = false
+	_riding = false
 	_note_wave()
 	arena = false
 	level_no = 0
@@ -212,6 +221,8 @@ func _chosen(action: String) -> void:
 			arena = action == "arena"
 			level_no = 0
 			carry = {}
+			if not arena and _tell(LEVELS[0]):
+				return
 			begin()
 			resume()
 		"continue":
@@ -250,12 +261,47 @@ func _go_on() -> void:
 	if arena:
 		begin()
 		return
+	var last := level_no + 1 >= LEVELS.size()
+	if battle.finished and _tell("end" if last else LEVELS[level_no + 1]):
+		return
+	_go_down()
+
+
+## Into the next level, or the same again.
+func _go_down() -> void:
 	if battle.finished and level_no + 1 >= LEVELS.size():
 		to_menu()
 		return
 	if battle.finished:
 		level_no += 1
 	begin()
+
+
+## The ride before a level. False: nobody would see it.
+func _tell(scene: String) -> bool:
+	if not telling or not Story.has_scene(scene):
+		return false
+	playing = true
+	menu.close()
+	touch.release_all()
+	hud.visible = false
+	_riding = true
+	story.open_scene(scene)
+	return true
+
+
+## A page or a ride is over.
+func _told() -> void:
+	sounds.play("click")
+	if not _riding:
+		return  # it was a page
+	_riding = false
+	if battle.finished:
+		_go_down()
+	else:
+		begin()
+	if playing:  # not back in the menu
+		resume()
 
 
 func over() -> bool:
@@ -271,6 +317,10 @@ func _input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
 			if menu.back():
 				get_viewport().set_input_as_handled()
+		return
+	if story.visible:
+		if e.is_pressed() and not e.is_echo() and not (e is InputEventMouseButton and e.device == InputEvent.DEVICE_ID_EMULATION):
+			story.press()
 		return
 	if map.visible:
 		if e.is_pressed() and not e.is_echo() and not (e is InputEventMouseButton and e.device == InputEvent.DEVICE_ID_EMULATION):
@@ -350,7 +400,7 @@ func resume() -> void:
 	playing = true
 	arms.visible = true
 	menu.close()
-	hud.visible = true
+	hud.visible = not _riding
 	if not touch.visible:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -372,7 +422,7 @@ func _process(dt: float) -> void:
 		_lift(dt)
 	touch.modulate.a = 0.0 if menu.visible else 1.0
 	battle.view.set_process(playing or menu.page in ["main", "skill", "options", "screen"])
-	music.follow(playing and battle.in_danger(), dt)
+	music.follow(playing and not story.visible and battle.in_danger(), dt)
 	air.follow(playing and not map.visible, battle.player.pos, music.fight(), dt)
 	if not playing:
 		arms.visible = hud.visible
@@ -381,7 +431,7 @@ func _process(dt: float) -> void:
 			camera.position = Vector3(20.6, 3.4, 29.6)
 			camera.rotation = Vector3(-0.12, -0.75 + 0.35 * sin(_idle * 0.12), 0)
 		return
-	if map.visible or _behind():
+	if story.visible or map.visible or _behind():
 		_mouse_turn = 0.0
 		_mouse_tilt = 0.0
 		return
