@@ -19,6 +19,7 @@ uniform float white = 0.0; // a hit: so far on the way to white, as the eye sees
 uniform float mirror = 0.0; // 1: the left side is seen on the right
 uniform vec3 shift = vec3(0.0); // it is seen beside its place
 uniform float tall = 1.0; // drawn up, and slimmer by as much
+uniform float slim = 1.0; // a flat thing seen from its side is only so wide
 uniform float char = 0.0; // so far has fire blackened it
 uniform float sunk = 0.0; // so much of it has gone down into the blood it lies in
 uniform float body = 0.0; // it lies on the floor, so far around its place, and leans away from who looks down on it
@@ -37,7 +38,7 @@ void vertex() {
 		place.xz += to.xz * min(body / max(far, 0.01), 0.4);
 		up = up * cos(lean) - front * sin(lean);
 	}
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right / tall, 0.0), vec4(up * tall, 0.0), vec4(front, 0.0), place);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right * slim / tall, 0.0), vec4(up * tall, 0.0), vec4(front, 0.0), place);
 	UV = vec2((mix(UV.x, 1.0 - UV.x, mirror) + frame) / frames, (UV.y + row) / rows);
 }
 

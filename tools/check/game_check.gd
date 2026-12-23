@@ -33,7 +33,9 @@ func _initialize() -> void:
 		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
-		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters, _plateau, _arena, _records, _parts, _second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
+		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
+		[_plateau, _arena, _records, _parts],
+		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -155,6 +157,40 @@ func _parts() -> void:
 		b.unpack(kept)
 		check(b.arsenal.current.id == id and b.arsenal.current.parts == most and b.arsenal.current.damage == w.damage and b.arsenal.parts == 3 - most, "%s keeps its parts in the next level" % id)
 		b.unpack({"weapons": ["pistol", "shotgun"], "current": "pistol"})  # a run saved by an older version
+	var held := {}
+	for more in 2:  # how long the automatic fires until it is too hot
+		fresh(20.0, 28.0, 0)
+		b.arsenal.take_weapon("rifle", more)
+		b.arsenal.hold("rifle")
+		held[more] = 0.0
+		while not b.arsenal.current.too_hot and held[more] < 20.0:
+			b.arsenal.ammo["bullets"] = 200
+			run(0.1, true)
+			held[more] += 0.1
+		run(3.0)
+		check(b.arsenal.current.ready_to_fire(), "the automatic cools down again")
+	check(held[0] > 3.5 and held[0] < 7.0 and held[1] > held[0] * 1.6, "it fires for %.1f s, with the jacket for %.1f s" % [held[0], held[1]])
+	fresh(20.0, 28.0, 0)
+	b.arsenal.take_weapon("launcher", 1)
+	b.arsenal.hold("launcher")
+	b.arsenal.ammo["grenades"] = 5
+	var fat := add("brute", 26.0, 28.0, 180)
+	fat.speed = 0.0
+	b._shoot(b.arsenal.current)
+	var stuck := false
+	for i in 40:
+		run(0.02)
+		stuck = stuck or b._charges.any(func(c: Array) -> bool: return c[3].has("left") and c[3]["on"] == fat)
+	check(stuck and fat.hp == fat.full, "a sticky charge stays on whom it met")
+	run(1.2)
+	check(b._charges.is_empty() and fat.hp < fat.full - 60.0, "blinks and goes off: %.0f left" % fat.hp)
+	fresh(20.0, 28.0, 0)
+	b.arsenal.take_weapon("lance", 1)
+	b.arsenal.hold("lance")
+	b.arsenal.ammo["cells"] = 5
+	var row := [add("brute", 25.0, 28.0, 180), add("brute", 26.5, 30.4, 180), add("brute", 27.0, 26.0, 180)]
+	b._shoot(b.arsenal.current)
+	check(row.all(func(e: Enemy) -> bool: return e.hp < e.full), "with the second coil its lightning goes on to two more")
 	fresh(20.0, 28.0, 0)
 	for no: int in g.LEVELS.size():
 		visit(no, 0.0, 0.0, 0)
@@ -279,6 +315,16 @@ func _bishop() -> void:
 	e.hit(e.hp - e.full * 0.5)
 	check((e as Boss).stage == 1 and e.position.distance_to(at) > 1.0, "hurt enough it is somewhere else at once")
 	check(b.level.region_at(e.position) != null, "and still in its hall")
+	var rung := false
+	for i in 60:
+		run(0.5)
+		rung = rung or (e as Boss)._attack == "halo"
+	check(rung, "now fire flies from its halo")
+	var burnt := b._fires.size()
+	e.hit(e.hp - e.full * 0.2)
+	run(2.0)
+	check((e as Boss).stage == 2 and b._fires.size() >= burnt + 20, "at the end the floor burns: %d fires" % b._fires.size())
+	check(b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "boss_2" and not m.door).all(func(m: Level.Mover) -> bool: return is_equal_approx(m.pos, m.far)), "and has sunk there")
 	for c in b.level.region.size():
 		if b.level.region[c] >= 0 and b.level.legend[b.level.kind[c]].has("exit"):
 			p.pos = Vector3(c % b.level.w + 0.5, b.level.floor_h[c], c / b.level.w + 0.5)
@@ -289,6 +335,10 @@ func _bishop() -> void:
 	run(3.0)
 	check(b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "boss_dead").all(func(m: Level.Mover) -> bool: return m.state != Level.Mover.REST), "it falls, the way out opens")
 	check(b.finished, "and only then the level is won")
+	var ring: Node = (e as Boss)._halo
+	b.enemies.erase(e)
+	e.free()
+	check(not is_instance_valid(ring) or ring.is_queued_for_deletion(), "its ring goes with its body")
 	g.level_no = 0
 
 

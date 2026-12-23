@@ -4,6 +4,7 @@ python tools/figures.py FILE.png NAME [--yaw=0,45] [--only=walk,death:5-7] [--fi
 
 A shape is made from its bones at rest (see bones.py), so a pose moves every part with its pattern.
 """
+import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from math import cos, pi, radians, sin
@@ -987,12 +988,172 @@ def caller(p, grand=False):
     return c
 
 
+def bishop_moves(name, t):
+    """It holds its staff in its right hand and spreads the other arm; to call and to throw it spreads both."""
+    b = HORNED
+    if name in ("death", "death2"):
+        return {**hunter_moves(name, t), "staff": 0.0}
+    upright = [(0, 0.8, -0.6), (0, 0.8, -0.6)]
+
+    def stand(breath, sway=0.0, lean=0.0):
+        return b.pose((0, 0.95 + 0.012 * breath, -0.05), (2 * sway, 1 + lean), (4 * sway, -2 - 2 * breath + lean), (-3 * sway, 8 - 2 * breath),
+                      foot=[(-0.16, 0.055, 0.06), (0.16, 0.055, -0.04)], sole=[(0, 0), (0, 0)], shank=upright,
+                      hand=[("chest", -0.47, -0.12 + 0.015 * breath, 0.24), ("chest", 0.6, -0.02 + 0.05 * breath, 0.2)], reach=[(-0.1, 0.1, 0.9), (0.7, 0.45, 0.5)],
+                      elbow=[("chest", -1, -0.5, -0.2), ("chest", 0.6, -1, -0.2)], flat=[(0, 0.4, 1.0), (0, 1.0, 0.5)])
+    if name == "idle":
+        return stand(t)
+    if name == "walk":  # it glides, the robe sways
+        return stand(sin(2 * pi * t), sin(2 * pi * t), 5)
+    gather = b.pose((0, 0.92, -0.06), (0, 8), (0, 16), (0, 14), foot=[(-0.17, 0.055, 0.08), (0.17, 0.055, -0.08)], sole=[(0, 0), (0, 0)], shank=upright,
+                    hand=[("chest", -0.3, -0.05, 0.4), ("chest", 0.26, -0.08, 0.4)], reach=[(0.3, 0.2, 0.9), (-0.4, 0.3, 0.8)], flat=[(0, 0.4, 1.0)] * 2, gape=0.3)
+    spread = b.pose((0, 0.99, -0.12), (0, -4), (0, -14), (0, -10), foot=[(-0.17, 0.055, 0.08), (0.17, 0.055, -0.08)], sole=[(0, 0), (0, 0)], shank=upright,
+                    hand=[("chest", -0.62, 0.34, 0.1), ("chest", 0.62, 0.34, 0.1)], reach=[(-0.3, 0.7, 0.4), (0.4, 0.75, 0.4)],
+                    elbow=[("chest", -1, -0.5, -0.3), ("chest", 1, -0.5, -0.3)], flat=[(0, 0.3, 1.0)] * 2, gape=1.0)
+    if name == "wind":
+        return keyed([(0.0, stand(0)), (0.33, gather), (0.66, blend(gather, spread, 0.7)), (1.0, spread)], t)
+    cast = b.pose((0, 0.93, 0.02), (0, 8), (-6, 16), (0, 0), foot=[(-0.17, 0.055, 0.16), (0.17, 0.055, -0.14)], sole=[(0, 0), (0, 0)], shank=upright,
+                  hand=[("chest", -0.36, 0.1, 0.5), ("chest", 0.3, 0.16, 0.52)], reach=[(0.1, 0.2, 0.95), (-0.1, 0.3, 0.95)], flat=[(0, 1.0, 0.2)] * 2, gape=1.0)
+    if name == "strike":
+        return keyed([(0.0, blend(spread, cast, 0.6)), (0.4, cast), (1.0, blend(cast, stand(0), 0.5))], t)
+    hurt = b.pose((-0.03, 0.9, -0.16), (8, -8), (20, -18, -6), (16, -24, -10), foot=[(-0.2, 0.055, 0.08), (0.2, 0.055, -0.2)], sole=[(0, 0), (0, 0)], shank=upright,
+                  hand=[("chest", -0.5, 0.1, 0.18), ("chest", 0.5, 0.2, 0.2)], reach=[(-0.3, 0.6, 0.5), (0.6, 0.6, 0.3)], flat=[(0, 0.4, 1.0)] * 2, gape=1.0)
+    return hurt if t < 0.5 else blend(hurt, gather, 0.6)
+
+
+HALO = (0, 0.1, -0.17)  # where the ring behind its head stands; the game turns it (assets/sprites/halo.png)
+
+
 def bishop(p):
-    return caller(p, True)
+    """The bishop of the cathedral: a tall skull with deep sockets under a mitre of bone, gold on its robe, a staff that burns."""
+    c = Clay({"robe": "0e0306 26080c 44101a 661a1e 8a2e26 b4543a", "under": "0a0608 1a1012 2c1c1c 443029 5e463a 7c6250",
+              "skin": "1c1a1c 3c383a 625c5a 8c847c b4aa9c d8d0c0", "bone": BONE, "gold": "1c0c06 4a2a10 8a5a18 c08a2a e8bc50 ffe89c",
+              "fire": ember("4a1204 b03a08 ff9a2a fff0b0", p["fire"]), "dark": "020202 050304 0a0607", "wood": "0c0806 1e120c 38241a 543a28 70523a"})
+    c.feel = {"robe": ("cloth", 0.2), "under": ("cloth", 0.2), "skin": ("sinew", 0.14), "bone": ("bone", 0.12), "gold": ("metal", 0.1), "wood": ("bone", 0.1)}
+    b, hot = HORNED, p["gape"]
+    low, high, skull = b.pelvis(p), b.trunk(p), b.skull(p)
+    lean = (p["foot"][0] + p["foot"][1]) / 2 - at(low, b.hips0 + (0, -0.9, 0))
+    lean = V((np.clip(lean[0], -0.08, 0.08), 0, np.clip(lean[2], -0.1, 0.1)))
+    for i in range(18):  # the robe falls in pleats, wider below, its hem torn; the darker cloth under it shows between them
+        a = 2 * pi * i / 18
+        x, z = sin(a), cos(a)
+        short = (0.0, 0.06, 0.02, 0.12, 0.0, 0.04)[i % 6]
+        knee = at(low, b.hips0 + (x * 0.19, -0.45, z * 0.18)) + lean * 0.5
+        foot = at(low, b.hips0 + (x * (0.37 - short * 0.3), -0.92 + short, z * (0.35 - short * 0.3))) + lean
+        mat = "robe" if i % 3 else "under"
+        c.limb(at(low, b.hips0 + (x * 0.1, 0.06, z * 0.1)), knee, 0.062, 0.062, mat)
+        c.limb(knee, foot, 0.06, 0.034, mat, "hard" if i % 2 else "soft")
+        if i % 3 == 1:
+            c.limb(foot + (0, 0.05, 0), foot + (0, 0.02, 0), 0.04, 0.036, "gold", "hard")
+    with c.put(*low):
+        c.tube(b.hips0 + (0, 0.03, 0), b.hips0 + (0, 0.08, 0), 0.15, "gold")
+        # a long stole down its front, gilt, with small skulls
+        for x in (-0.065, 0.065):
+            chain(c, [b.hips0 + (x, 0.05, 0.15), b.hips0 + (x * 1.15, -0.22, 0.215), b.hips0 + (x * 1.4, -0.56, 0.31)], (0.036, 0.034, 0.036), "under", "hard")
+            chain(c, [b.hips0 + (x, 0.05, 0.172), b.hips0 + (x * 1.15, -0.22, 0.24), b.hips0 + (x * 1.4, -0.56, 0.335)], (0.014, 0.014, 0.016), "gold", "hard")
+            c.ball(b.hips0 + (x * 1.4, -0.58, 0.335), (0.034, 0.04, 0.03), "bone", "hard")
+    with c.put(*high):
+        m = b.chest0
+        c.ball(m + (0, 0.02, -0.01), (0.16, 0.2, 0.12), "skin")
+        c.limb(m + (0, -0.1, -0.03), m + (0, -0.32, -0.12), 0.1, 0.1, "under")
+        for k in range(5):
+            for s in SIDES:
+                c.limb(m + (s * 0.14, 0.12 - k * 0.055, 0.04), m + (s * 0.018, 0.085 - k * 0.055, 0.135), 0.015, 0.012, "bone", "hard")
+        c.ball(m + (0, -0.02, 0.09), (0.05, 0.075, 0.05), "fire", "hard")
+        for s in SIDES:  # the cope: over the shoulders and down the back, its edges gilt
+            for k in range(5):
+                a = m + (s * (0.09 + k * 0.042), 0.21 - k * 0.018, -0.03)
+                c.limb(a, a + (s * 0.06, -0.36 - 0.03 * (k % 2), 0.06 - k * 0.06), 0.06, 0.026, "robe", "hard")
+            chain(c, [m + (s * 0.07, 0.22, 0.09), m + (s * 0.14, 0.02, 0.155), m + (s * 0.16, -0.2, 0.14)], (0.022, 0.018), "gold", "hard")
+            c.plate(m + (s * 0.21, 0.17, 0), (0.095, 0.08, 0.1), "gold", (s, 0.9, 0.1), 70, thick=0.014)
+            c.limb(m + (s * 0.13, 0.2, -0.1), m + (s * 0.12, 0.36, -0.12), 0.05, 0.02, "robe", "hard")  # a high collar behind the head
+        for k in range(4):
+            c.limb(m + ((k - 1.5) * 0.09, 0.18, -0.12), m + ((k - 1.5) * 0.12, -0.5, -0.2), 0.07, 0.04, "robe")
+    for j, s in enumerate(SIDES):
+        arm = b.arm(p, j)
+        shoulder, elbow, hand = arm[0]
+        with bone(c, 0, arm):
+            c.limb(shoulder, elbow, 0.062, 0.05, "robe")
+        with bone(c, 1, arm):
+            c.limb(elbow, hand, 0.032, 0.025, "skin")
+            for k in range(6):  # a wide sleeve, open below
+                a = 2 * pi * k / 6
+                c.limb(elbow, elbow * 0.3 + hand * 0.7 + (0.085 * sin(a), 0, 0.085 * cos(a)), 0.05, 0.02, "robe")
+                c.ball(elbow * 0.3 + hand * 0.7 + (0.085 * sin(a), 0, 0.085 * cos(a)), 0.02, "gold", "hard")
+        end = arm[1][2]
+        r = unit(p["reach"][j]) if "reach" in p else unit(end - arm[1][1])
+        side = unit(np.cross(r, (0, 0, 1.0)) + V((0, 0, 1e-3)))
+        c.ball(end, 0.035, "skin")
+        if j == 0 and p.get("staff", 1.0) > 0.5:  # the staff: black wood, a gilt crook with fire in it; the fingers lie round it
+            grip = end + r * 0.045
+            top, foot = grip + V((-0.02, 0.86, 0.03)), grip + V((0.02, -0.9, -0.02))
+            foot[1] = max(foot[1], 0.03)
+            c.limb(foot, top, 0.019, 0.02, "wood", "hard")
+            for y in (0.16, 0.56, 0.8):
+                q = grip + (top - grip) * y
+                c.ball(q, (0.032, 0.022, 0.032), "gold", "hard")
+            hook = [top + (sin(a) * 0.135, 0.12 - cos(a) * 0.13, 0) for a in np.linspace(0, -1.62 * pi, 12)]
+            chain(c, hook, (0.024, 0.014), "gold", "hard")
+            c.ball(top + (0, 0.13, 0), 0.056 + 0.03 * hot, "fire", "hard")
+            for k in range(4):
+                c.limb(grip + (-0.03, 0.035 - k * 0.024, 0.02), grip + (0.02, 0.03 - k * 0.024, 0.04), 0.013, 0.012, "bone", "hard")
+            continue
+        for k in (-1.5, -0.5, 0.5, 1.5):
+            mid = end + r * 0.09 + side * k * 0.032
+            c.limb(end, mid, 0.016, 0.013, "skin", "hard")
+            c.limb(mid, mid + r * 0.09 + side * k * 0.018, 0.013, 0.005, "bone", "hard")
+    h = b.head0 + (0, 0.05, 0)
+    with c.put(*skull):
+        # the skull, larger than a man's: a broad brow, sockets like pits, cheekbones, a row of teeth
+        c.limb(h + (0, -0.16, -0.06), h + (0, -0.02, -0.03), 0.05, 0.07, "skin")
+        c.ball(h + (0, 0.05, 0.0), (0.115, 0.125, 0.13), "bone", "hard")
+        c.ball(h + (0, -0.045, 0.06), (0.074, 0.075, 0.075), "bone", "hard")
+        for s in SIDES:
+            c.limb(h + (s * 0.095, 0.035, 0.09), h + (s * 0.018, 0.045, 0.145), 0.022, 0.018, "bone", "hard")  # the brow
+            c.limb(h + (s * 0.1, -0.03, 0.05), h + (s * 0.052, -0.058, 0.122), 0.022, 0.02, "bone", "hard")  # the cheek
+            c.ball(h + (s * 0.048, -0.004, 0.118), (0.036, 0.034, 0.05), "dark", "paint")
+            c.ball(h + (s * 0.046, -0.006, 0.112), 0.013, "fire", "hard")
+            c.limb(h + (s * 0.088, -0.04, 0.01), h + (s * 0.05, -0.165 - 0.05 * hot, 0.085), 0.02, 0.018, "bone", "hard")  # the jaw
+        c.limb(h + (0, -0.035, 0.135), h + (0, -0.062, 0.137), 0.012, 0.018, "dark", "paint")
+        c.ball(h + (0, -0.125 - 0.02 * hot, 0.09), (0.046, 0.022 + 0.03 * hot, 0.06), "dark", "paint")
+        c.limb(h + (-0.045, -0.172 - 0.05 * hot, 0.1), h + (0.045, -0.172 - 0.05 * hot, 0.1), 0.022, 0.022, "bone", "hard")
+        for k in range(-2, 3):
+            c.limb(h + (k * 0.017, -0.098, 0.132 - abs(k) * 0.006), h + (k * 0.017, -0.122, 0.132 - abs(k) * 0.006), 0.009, 0.007, "bone", "hard")
+            c.limb(h + (k * 0.016, -0.158 - 0.05 * hot, 0.122 - abs(k) * 0.006), h + (k * 0.016, -0.138 - 0.05 * hot, 0.122 - abs(k) * 0.006), 0.008, 0.006, "bone", "hard")
+        # the mitre: a gilt band, two tall horns of cloth and gold that meet in points
+        for k in range(12):
+            a = 2 * pi * k / 12
+            c.ball(h + (sin(a) * 0.112, 0.115, cos(a) * 0.122 - 0.005), (0.036, 0.026, 0.034), "gold", "hard")
+        for z in (0.07, -0.08):
+            for s in SIDES:
+                c.limb(h + (s * 0.075, 0.13, z), h + (s * 0.05, 0.27, z * 0.8), 0.05, 0.036, "robe", "hard")
+                c.limb(h + (s * 0.105, 0.14, z), h + (s * 0.075, 0.27, z * 0.8), 0.018, 0.016, "gold", "hard")
+                c.limb(h + (s * 0.075, 0.27, z * 0.8), h + (0, 0.42, z * 0.55), 0.018, 0.012, "gold", "hard")
+            c.limb(h + (0, 0.13, z), h + (0, 0.38, z * 0.6), 0.052, 0.016, "robe", "hard")
+            c.limb(h + (0, 0.15, z * 1.6), h + (0, 0.33, z * 1.15), 0.014, 0.012, "gold", "hard")
+            c.limb(h + (-0.035, 0.25, z * 1.4), h + (0.035, 0.25, z * 1.4), 0.013, 0.013, "gold", "hard")
+    if hot > 0.35 and p["fire"] > 0.6:
+        end = b.arm(p, 1)[1][2]
+        c.ball(V(end) + (0, 0.16, 0.06), 0.04 + 0.08 * hot, "fire", "hard")
+    return c
+
+
+def halo(k, n=12):
+    """The ring behind its head, turned a little farther with every picture: gold, twelve rays, small fires on it."""
+    c = Clay({"gold": "1c0c06 4a2a10 8a5a18 c08a2a e8bc50 ffe89c", "bone": BONE, "fire": ember("4a1204 b03a08 ff9a2a fff0b0", 1.0)})
+    c.feel = {"gold": ("metal", 0.1)}
+    y, by = 0.8, 2 * pi / 6 * k / n
+    for r, w in ((0.4, 0.024), (0.3, 0.012)):
+        chain(c, [(sin(a) * r, y + cos(a) * r, 0) for a in np.linspace(0, 2 * pi, 33)], (w, w), "gold", "hard")
+    for i in range(12):
+        a = by + 2 * pi * i / 12
+        d = V((sin(a), cos(a), 0))
+        c.limb((0, y, 0) + d * 0.3, (0, y, 0) + d * (0.6 if i % 2 == 0 else 0.5), 0.02, 0.004, "gold" if i % 2 == 0 else "bone", "hard")
+        c.ball((0, y, 0.02) + d * 0.4, 0.036 if i % 2 == 0 else 0.022, "fire" if i % 2 == 0 else "gold", "hard")
+    return c
 
 
 FIGURES = {"hunter": (hunter, hunter_moves), "brute": (brute, brute_moves), "crawler": (crawler, crawler_moves),
-           "shooter": (shooter, shooter_moves), "warder": (warder, warder_moves), "caller": (caller, hunter_moves), "bishop": (bishop, hunter_moves)}
+           "shooter": (shooter, shooter_moves), "warder": (warder, warder_moves), "caller": (caller, hunter_moves), "bishop": (bishop, bishop_moves)}
 
 
 # ---------- wounds, and a body cut in two ----------
@@ -1191,7 +1352,29 @@ def _strip(job):
     return picture(*job)
 
 
+def ring():
+    """assets/sprites/halo.png, and where the ring stands in every picture of the bishop: data/halo.json (metres of the figure)."""
+    out, n, size = Path(__file__).resolve().parent.parent, 12, 88
+    row, relief = Image.new("RGBA", (size * n, size)), Image.new("RGB", (size * n, size), (128, 128, 0))
+    for k in range(n):
+        c = halo(k, n)
+        img = c.statue(size, size, 64.0, 0, foot=size // 2 - 51, scale=2, feel=c.feel, pitch=0)
+        row.paste(outline(img), (k * size, 0))
+        relief.paste(rim(c.relief, img), (k * size, 0))
+    row.save(out / "assets/sprites/halo.png")
+    relief.save(out / "assets/sprites/halo_n.png")
+    where = []
+    for move in ("idle", "walk", "wind", "strike", "pain"):
+        for i in range(FRAMES[move]):
+            t = i / FRAMES[move] if move == "walk" else (i + 1) / FRAMES[move] if move == "wind" else i / (FRAMES[move] - 1)
+            p = bishop_moves(move, 0.5 - 0.5 * cos(2 * pi * i / FRAMES[move]) if move == "idle" else t)
+            where.append([round(float(q), 3) for q in at(HORNED.skull(p), HORNED.head0 + V((0, 0.05, 0)) + HALO)])
+    (out / "data/halo.json").write_text(json.dumps(where) + "\n", encoding="utf-8", newline="\n")
+
+
 def main(args):
+    if args == ["ring"]:
+        return ring()
     option = {a.split("=")[0]: a.split("=")[1] for a in args if a.startswith("--")}
     where, name = [a for a in args if not a.startswith("--")]
     fine, sharp, zoom = int(option.get("--fine", 1)), int(option.get("--sharp", 1)), int(option.get("--zoom", 3))
@@ -1220,6 +1403,7 @@ def main(args):
         for x, (img, relief) in enumerate(row):
             out.alpha_composite(lamps(img, relief).crop(box), (x * size[0], y * size[1]))
     out.resize((out.width * zoom, out.height * zoom), 0).convert("RGB").save(where)
+    return None
 
 
 if __name__ == "__main__":

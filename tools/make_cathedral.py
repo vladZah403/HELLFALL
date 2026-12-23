@@ -58,6 +58,8 @@ legend = {
     "[": shut(0, "key_red", "wall_nave"), "{": shut(-3, "key_blue"), "(": shut(0, "boss_1"), ")": shut(0, "boss_2"),
     "m": {"floor": 0, "ceil": 2.8, "light": [0.8, 0.32, 0.28], "wall": "wall_flesh", "floor_tex": "floor_nave"},
     "n": {"floor": -3, "ceil": -0.2, "light": [0.8, 0.32, 0.28], "wall": "wall_flesh", "floor_tex": "floor_nave"},
+    # what sinks and burns at the end
+    "S": {"floor": 0, "ceil": 14, "light": [0.95, 0.66, 0.62], "lift": {"to": -0.35, "speed": 0.5, "wait": 1e9, "trap": "boss_2"}, **FLESH},
     # secrets
     "!": secret(0, "wall_nave"), "&": secret(-3, "wall_flesh"), "%": secret(0.5, "wall_nave"),
     "o": {"floor": 0, "ceil": 2.6, "light": [0.75, 1.1, 0.95], "wall": "wall_nave", "floor_tex": "floor_lift"},
@@ -108,6 +110,8 @@ for z in (20, 42):
     rect("2", 60, z + 1, 61, z + 2)
     rect("1", 81, z, 84, z + 3)
     rect("2", 82, z + 1, 83, z + 2)
+for x, z, a, b in ((69, 27, 74, 27), (69, 38, 74, 38), (64, 31, 64, 34), (81, 31, 81, 34)):
+    rect("S", x, z, a, b)
 rect("]", 86, 32, 86, 33)
 rect("x", 87, 30, 90, 35)
 rect("e", 88, 32, 89, 33)
@@ -167,7 +171,7 @@ things = [
     ["bishop", 79.0, 33.0, 180],
     ["shield", 61.0, 22.0], ["double", 61.0, 44.0], ["double", 83.0, 22.0, "12"], ["shield", 83.0, 44.0, "12"],
     *[["brazier", x, z] for x in (63.6, 80.0) for z in (29.0, 36.8)],
-    ["bones", 67.4, 29.0], ["bones", 74.0, 37.6], ["bones", 80.6, 24.8], ["hung", 68.0, 36.8], ["hung", 75.4, 28.6], ["hung", 64.0, 33.6], ["ammo", 58.8, 26.0], ["ammo", 58.8, 40.0], ["med", 85.2, 27.0],
+    ["bones", 67.4, 29.0], ["bones", 74.0, 37.6], ["bones", 80.6, 24.8], ["hung", 68.0, 36.8], ["hung", 75.4, 28.6], ["hung", 62.4, 33.6], ["ammo", 58.8, 26.0], ["ammo", 58.8, 40.0], ["med", 85.2, 27.0],
     ["medkit", 64.0, 20.8], ["medkit", 64.0, 45.2], ["medkit", 79.6, 20.8], ["medkit", 79.6, 45.2, "12"], ["shells", 70.0, 20.6], ["fuel", 72.2, 20.6], ["fuel", 72.2, 45.4], ["shells", 70.0, 45.4], ["bullets", 74.4, 20.6], ["bullets", 74.4, 45.4],
     ["cells", 59.0, 30.0], ["cells", 59.0, 36.0], ["grenades", 85.0, 38.0], ["grenades", 85.0, 25.0], ["cells", 84.8, 40.0], ["shells", 84.8, 29.0],
     ["canister", 66.0, 28.0], ["canister", 66.0, 38.0], ["canister", 78.0, 28.0], ["canister", 78.0, 38.0],

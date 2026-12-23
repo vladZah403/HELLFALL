@@ -12,6 +12,10 @@ var stage := 0
 
 var _attack := "claws"
 var _more := 0  # volleys still to come
+var _halo: Billboard  # it turns behind its head
+var _turned := 0.0
+
+static var _rings: Array = []  # where that is in each of its pictures, metres of the figure: right, up, ahead
 
 
 func hit(damage: float, delay := 0.0) -> void:
@@ -19,6 +23,10 @@ func hit(damage: float, delay := 0.0) -> void:
 		return
 	super(damage, delay)
 	if not alive():
+		if _halo:
+			_battle.litter.burst([Litter.EMBER], 24, _halo.position, 5.0, 1.0, 1.0, 1.0)
+			_halo.queue_free()
+			_halo = null
 		_battle.boss_died(self)
 		return
 	while stage < STAGES.size() and hp < full * STAGES[stage]:
@@ -45,7 +53,44 @@ func tick(dt: float) -> void:
 	if state == STRIKE and _more > 0 and _t > 0.3:
 		_more -= 1
 		_t = 0.0
-		_fan(0.5)
+		if _attack == "halo":
+			_round(0.5 * (_more % 2))
+		else:
+			_fan(0.5)
+	if alive() and def.has("ring"):
+		_turn_ring(dt)
+
+
+## Its body is cleared away: the ring does not stay in the air.
+func _exit_tree() -> void:
+	if is_instance_valid(_halo):
+		_halo.queue_free()
+
+
+## Gold and fire behind its head: the angrier it is, the faster it turns; before it throws its fire all round it races.
+func _turn_ring(dt: float) -> void:
+	if _rings.is_empty():
+		_rings = JSON.parse_string(FileAccess.get_file_as_string("res://data/halo.json"))
+	var zoom := 64.0 / float(def["pixels"])  # of the figure
+	if not _halo:
+		_halo = Billboard.new().setup("res://assets/sprites/halo.png", 12, 32.0 / float(def["pixels"]), true)
+		get_parent().add_child(_halo)
+	var busy := _attack == "halo" and (state == WIND or state == STRIKE)
+	_turned += dt * (5.0 + 5.0 * stage + (22.0 if busy else 0.0))
+	var at: Array = _rings[clampi(_frame(), 0, _rings.size() - 1)]
+	var f := Vector2.from_angle(angle)
+	_halo.position = position + Vector3(f.y * at[0] + f.x * at[2], at[1], -f.x * at[0] + f.y * at[2]) * zoom
+	var eye := _battle.player.pos
+	var to := Vector2(eye.x - position.x, eye.z - position.z).normalized()
+	var faces := to.dot(f)
+	_halo.tell("slim", maxf(0.12, absf(faces)))
+	# the picture of the body is flat and its head leans out of it: the ring is behind that picture, or before it when one stands at its back
+	var ahead := (_halo.position - position).dot(Vector3(to.x, 0.0, to.y))
+	_halo.moved(Vector3(to.x, 0.0, to.y) * ((0.2 if faces < -0.2 else -0.2) - ahead))
+	_halo.show_frame(int(_turned) % 12)
+	_halo.glowing(0.75 + 0.35 * stage + (0.8 if busy else 0.0))
+	_battle.view.shine_on(_halo, position + Vector3.UP)
+	_halo.visible = visible
 
 
 func _part(what: String) -> float:
@@ -67,7 +112,11 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 
 func _choose(far: float) -> String:
 	if def.has("odds"):
-		return _throw_dice((def["odds"] as Dictionary).duplicate())
+		var some := (def["odds"] as Dictionary).duplicate()
+		for id: String in some.keys():
+			if int((def["attacks"].get(id, {}) as Dictionary).get("stage", 0)) > stage:
+				some.erase(id)
+		return _throw_dice(some)
 	var odds := {"claws": 0.0, "fan": 0.6, "stamp": 0.4}
 	if far < 3.8:
 		odds = {"claws": 0.65, "fan": 0.0, "stamp": 0.35}
@@ -75,6 +124,8 @@ func _choose(far: float) -> String:
 		odds = {"claws": 0.0, "fan": 0.85, "stamp": 0.15}
 	if _attack == "stamp":
 		odds["stamp"] = 0.0  # never twice in a row
+	if stage >= int((def["attacks"].get("rain", {}) as Dictionary).get("stage", 9)) and _attack != "rain":
+		odds["rain"] = 0.35
 	return _throw_dice(odds)
 
 
@@ -102,12 +153,27 @@ func _strike(to: Vector2, far: float) -> void:
 		"fan":
 			_more = stage
 			_fan(0.0)
+		"halo":
+			_more = int(own["volleys"]) + stage - 1
+			_round(0.0)
 		"rain":
 			_battle.rain(int(own["count"]) + stage * 2, float(own["damage"]))
 		"call":
 			_battle.summon(self, int(own["count"]) + stage)
 		"stamp":
 			_battle.shockwave(position, float(own["damage"]), float(own["speed"]))
+
+
+## Fire from the ring to all sides, the gaps move from volley to volley.
+func _round(shift: float) -> void:
+	var own: Dictionary = def["attacks"]["halo"]
+	var from := position + Vector3(0, 1.2, 0)  # so low that a pillar or a jump helps
+	var n := int(own["count"])
+	for i in n:
+		var d := Vector3.RIGHT.rotated(Vector3.UP, (i + shift) * TAU / n + angle)
+		_battle.bolt(self, from + d * 0.9, d, float(own["speed"]), float(own["damage"]), "fireball", float(own["wide"]))
+	_battle.view.flash(position + Vector3(0, height, 0), 7.0, Color(1.0, 0.55, 0.16), 0.25)
+	_battle.noise("fire", position, 0.4)
 
 
 func _fan(shift: float) -> void:

@@ -54,6 +54,8 @@ legend = {
     "*": {"floor": -2.5, "ceil": 3.5, "light": [1.2, 0.9, 0.5], "throw": 9.5, "riser": "wall_hazard", "floor_tex": "floor_pad"},
     "W": {"floor": -0.8, "ceil": 3.5, "light": [0.8, 0.7, 0.6], "wall": "wall_metal", "riser": "wall_hazard", "floor_tex": "floor_grate"},
     # the warden's hall
+    # what sinks and burns at the end
+    "S": {"floor": -6.5, "ceil": 2, "light": [0.95, 0.6, 0.44], "lift": {"to": -6.85, "speed": 0.5, "wait": 1e9, "trap": "boss_2"}, "wall": "wall_basalt", "riser": "wall_basalt", "floor_tex": "floor_iron", "header": "wall_basalt"},
     "y": {"floor": -6.5, "ceil": 2, "light": [0.95, 0.6, 0.44], "wall": "wall_basalt", "floor_tex": "floor_iron", "header": "wall_basalt"},
     "Y": {"floor": -6.5, "ceil": 2, "light": [1.3, 0.95, 0.7], "wall": "wall_basalt", "floor_tex": "floor_iron", "ceil_tex": "ceil_lamp"},
     "h": {"floor": -7.0, "ceil": 2, "light": [1.6, 0.9, 0.42], "fx": "pulse", "wall": "wall_basalt", "riser": "wall_basalt", "floor_tex": "slag", "hurt": 18},
@@ -147,6 +149,8 @@ rect("1", 23, 50, 26, 53)
 rect("2", 24, 51, 25, 52)
 rect("1", 47, 50, 50, 53)
 rect("2", 48, 51, 49, 52)
+for x, z, a, b in ((34, 48, 39, 48), (34, 55, 39, 55), (31, 50, 31, 53), (42, 50, 42, 53)):
+    rect("S", x, z, a, b)
 rect("]", 36, 63, 37, 63)
 rect("x", 33, 64, 40, 67)
 rect("e", 36, 65, 37, 66)
@@ -215,7 +219,7 @@ things = [
     ["crawler", 17.6, 44.6, 0], ["crawler", 18.4, 45.6, 0], ["crawler", 55.6, 44.6, 180], ["crawler", 56.4, 45.6, 180, "23"], ["shooter", 17.0, 45.6, 0, "3"],
     ["hunter", 18.4, 58.6, 0], ["hunter", 55.4, 58.6, 180, "23"], ["crawler", 17.4, 59.6, 0, "23"], ["crawler", 56.4, 59.4, 180], ["shooter", 56.6, 58.2, 180, "3"],
     ["medkit", 24.9, 51.9], ["medkit", 48.9, 51.9], ["shells", 22.0, 42.0], ["shells", 51.8, 61.8], ["bullets", 51.8, 42.0], ["bullets", 22.0, 61.8],
-    ["cells", 31.6, 61.8], ["cells", 42.4, 61.8], ["medkit", 51.8, 48.4, "12"], ["medkit", 22.0, 55.4, "1"], ["shells", 36.9, 48.6], ["grenades", 22.0, 48.4], ["grenades", 51.8, 55.4], ["bullets", 36.9, 55.2],
+    ["cells", 31.6, 61.8], ["cells", 42.4, 61.8], ["medkit", 51.8, 48.4, "12"], ["medkit", 22.0, 55.4, "1"], ["shells", 36.9, 47.6], ["grenades", 22.0, 48.4], ["grenades", 51.8, 55.4], ["bullets", 36.9, 56.6],
     ["medkit", 16.8, 44.2], ["medkit", 56.8, 60.6],
 ]
 
