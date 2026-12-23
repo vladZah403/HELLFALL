@@ -2,7 +2,8 @@ class_name Thing
 extends Canister
 ## What stands about in a level and answers when it is shot or used: data/objects.json. `hp`: it breaks then, `fuse`:
 ## it burns so many seconds before it blows up, `burns`: and leaves a fire for as long, `breaks`: a crate, what is in it
-## falls out, `dies`: it stays there broken. `hangs`: from the ceiling, it sways. `gives`: once, to who presses "use".
+## falls out, `dies`: it stays there broken, `stump`: only so high; `shards`: [how far they fly, how much they hurt],
+## `steams`: so many seconds hot gas comes out. `hangs`: from the ceiling, it sways. `gives`: once, to who presses "use".
 
 const REACH := 1.5  # of a hand
 
@@ -58,7 +59,7 @@ static func make(which: String, at: Vector3, b: Battle, holds := "") -> Thing:
 ## Stations and lamps look away from the wall behind them, crates stand nearly straight, the rest as it happens.
 func _turned(at: Vector3) -> float:
 	var chance := fmod(absf(at.x * 7.3 + at.z * 3.1), 1.0)
-	if not (def.has("gives") or id == "post"):
+	if not (def.has("gives") or def.has("wall") or id == "post"):
 		return (chance - 0.5) * 0.5 if id == "box" else chance * TAU
 	var best := 0.0
 	var most := -1.0
@@ -158,6 +159,7 @@ func _sway(dt: float) -> void:
 ## Broken for good, but it stays where it is.
 func put_down(view: LevelView) -> void:
 	spent = true
+	height = def.get("stump", height)
 	if _glass:
 		_glass.visible = false
 	fuse = -1.0

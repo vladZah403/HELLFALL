@@ -178,6 +178,8 @@ rect("!", 66, 45, 67, 45)
 rect("o", 65, 46, 69, 49)
 
 things = [
+    # what breaks
+    ["console", 38.5, 45.5], ["console", 34.5, 50.5], ["bottle", 28.5, 5.5], ["bottle", 80.5, 36.5], ["bottle", 45.5, 17.5], ["bottle", 18.5, 37.5],
     ["part", 13.6, 34.6], ["part", 48.4, 9.0],  # in two of the secrets
     ["med", 3.8, 29.0], ["bones", 7.6, 27.2], ["barrel", 14.6, 30.4],
     ["barrel", 20.0, 24.4], ["barrel", 36.0, 22.2], ["barrel", 25.4, 34.6], ["barrel", 38.8, 24.0], ["box", 27.6, 24.6, "shells"], ["box", 36.4, 32.4, "bullets"], ["brazier", 26.8, 28.4], ["brazier", 37.4, 28.4], ["post", 24.0, 17.0], ["bones", 30.4, 36.0], ["bones", 42.6, 32.4], ["ammo", 44.6, 39.2],

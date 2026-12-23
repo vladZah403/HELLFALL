@@ -364,6 +364,7 @@ func _elites() -> void:
 		hurt = hurt or steel.state == Enemy.PAIN
 	check(not hurt, "in armour it does not flinch")
 	fresh(20.0, 28.0, 0)
+	b.arsenal.take_weapon("rifle", 0)
 	var fiery := b.add_enemy("shooter", Vector3(26.0, 0, 28.0), 180, "fiery")
 	fiery.kindle(3.0)
 	check(fiery.burning <= 0.0, "the fiery one does not burn")
@@ -611,6 +612,20 @@ func _things() -> void:
 	check(not t in b.canisters and not e.alive() and not b._fires.is_empty(), "it kills what is near and leaves a fire")
 	run(9.0)
 	check(b._fires.is_empty(), "the fire goes out")
+	for kind: String in ["console", "bottle", "statue", "crystal"]:
+		t = _thing(kind, 26.0, 28.0)
+		e = add("brute", 27.0, 28.0, 0)
+		e.speed = 0.0
+		var health := e.hp
+		t.hit(60.0)
+		run(1.0)
+		check(t in b.canisters and t.spent and (e.hp < health) == (kind != "console"), "%s breaks, stays there, and hurts who stands beside it: %.0f" % [kind, health - e.hp])
+		p.hp = 100.0
+		b.canisters.erase(t)
+		t.queue_free()
+		e.hit(9999.0)
+	run(6.0)
+	check(b._jets.is_empty(), "the gas runs out")
 	t = _thing("med", 21.0, 28.0)
 	b.use()
 	check(not t.spent, "a station keeps what the player does not need")

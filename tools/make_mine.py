@@ -132,6 +132,8 @@ rect("%", 68, 25, 69, 25)
 rect("0", 66, 22, 71, 24)
 
 things = [
+    # what breaks
+    ["crystal", 36.5, 16.5], ["crystal", 56.5, 39.5], ["crystal", 26.5, 18.5], ["crystal", 64.5, 6.5], ["crystal", 11.5, 37.5], ["crystal", 44.5, 36.5], ["crystal", 66.5, 26.5], ["crystal", 11.5, 23.5], ["crystal", 26.5, 31.5], ["crystal", 29.5, 41.5], ["crystal", 44.5, 23.5], ["crystal", 61.5, 23.5], ["console", 39.5, 53.5], ["console", 61.5, 50.5], ["console", 36.5, 44.5], ["bottle", 52.5, 46.5], ["bottle", 46.5, 53.5], ["bottle", 49.5, 38.5],
     ["part", 24.6, 48.4], ["part", 55.0, 52.4],
     # the hut
     ["med", 3.8, 31.0], ["ammo", 3.8, 33.4], ["shells", 5.0, 28.8], ["bullets", 6.4, 28.8], ["cells", 7.8, 28.8], ["medkit", 8.8, 34.2], ["armor", 5.0, 34.2],

@@ -196,6 +196,8 @@ rect("O", 47, 14, 50, 17)
 
 # a monster has a direction; "23" at the end: only on the second and third skill; "a": an ambush, noise does not wake it
 things = [
+    # what breaks
+    ["console", 13.5, 34.5], ["console", 41.5, 16.5], ["console", 60.5, 14.5], ["console", 12.5, 49.5], ["console", 11.5, 11.5], ["console", 3.5, 31.5], ["bottle", 56.5, 49.5], ["bottle", 4.5, 47.5], ["bottle", 14.5, 27.5],
     ["part", 10.4, 24.9], ["part", 32.2, 59.3],  # in two of the secrets
     ["med", 2.8, 28.4], ["box", 6.4, 31.4, "shells"], ["bones", 3.6, 30.0],
     ["tank", 19.0, 25.0], ["tank", 19.0, 36.4], ["tank", 45.0, 28.0], ["tank", 45.0, 34.4], ["barrel", 24.0, 22.4], ["barrel", 39.6, 38.8], ["box", 44.8, 40.6, "cells"], ["ammo", 19.0, 38.6],

@@ -31,6 +31,7 @@ PAINT = {
     "flesh": "1c0c0a 40201a 6c3c30 966050 bc8874 d8ac98", "meat": "1a0403 3e0a08 6c1410 96241c c04436", "cloth": "0a0c0e 171b1f 272d32 3a4248 525c62",
     "rust": "160a06 2e160c 4c2614 6c3a1e 8c5430 a87048", "bone": "2a241a 5a5040 8c8068 bcb094 e4dcc4",
     "brine": ("glow", "0a3a1c 125c2a 1c8a3c 34b858 6ae08a"), "coal": ("glow", "3a0a04 7c1c08 d04a10 ff9a30 ffe08a"),
+    "stone": "16171a 2c2e32 474a4f 666a6e 878b8c a8aba8", "ice": "0c2436 1a4a68 2f7c9e 5cb0cc 9cdcec e2fbff", "frost": ("glow", "1c5a80 3a9cc8 9ae4ff"),
     "violet": ("glow", "3a0a6c 8a34e0 d8a0ff"), "plasma": ("glow", "0b5468 0b5468 0b5468 0b5468 1888a2 36c2d0 86eeee f0ffff"), "hot": ("glow", "7ceef2 c8ffff ffffff"),
 }
 
@@ -400,6 +401,96 @@ def station(c, light, full):
     c.ball((0, 1.27, 0), (0.05, 0.045, 0.05), light if full else "dark", "hard")
 
 
+def console(c, whole):
+    """A desk with two screens; broken they are dark and the cover hangs open."""
+    c.box((0, 0.36, -0.04), (0.38, 0.36, 0.2), "gun", edge=0.03)
+    c.box((0, 0.3, 0.17), (0.3, 0.2, 0.02), "dark", edge=0.01)
+    c.box((0, 0.76, 0.08), (0.42, 0.03, 0.26), "steel", edge=0.012, rot=turn("x", 14))
+    for i in range(9):
+        for j in range(3):
+            c.box((-0.28 + i * 0.07, 0.83 - j * 0.017, 0.08 + j * 0.065), (0.024, 0.012, 0.02), ("amber" if (i * 5 + j * 3) % 7 == 0 else "white") if whole else "dark", edge=0.003)
+    for s in (-1, 1):
+        with c.put(turn("y", s * -14), (s * 0.2, 1.06, -0.1)):
+            c.box((0, 0, 0), (0.19, 0.16, 0.05), "gun", edge=0.02)
+            c.box((0, 0, 0.048), (0.16, 0.13, 0.01), "sapphire" if whole else "dark", edge=0.003)
+            if whole:
+                for k in range(4):
+                    c.box((-0.05 + 0.02 * (k % 2), 0.08 - k * 0.05, 0.06), (0.08 - 0.015 * (k % 3), 0.009, 0.004), "hot", "paint", edge=0)
+            else:
+                for a in (20, 95, 160, 250, 320):
+                    c.limb((0, 0, 0.062), (np.cos(np.radians(a)) * 0.13, np.sin(np.radians(a)) * 0.1, 0.062), 0.006, 0.012, "steel", "paint")
+    if not whole:
+        c.box((0.12, 0.2, 0.26), (0.16, 0.012, 0.12), "dark", edge=0.004, rot=turn("x", -24))
+        for i in range(5):
+            c.limb((-0.2 + i * 0.09, 0.36, 0.18), (-0.24 + i * 0.1, 0.1 + 0.03 * (i % 3), 0.28), 0.01, 0.008, "red" if i % 2 else "yellow", "hard")
+
+
+def bottle(c, whole):
+    """Two bottles of gas under pressure in a frame."""
+    for s in (-1, 1):
+        top = 1.02 if whole or s < 0 else 0.7
+        c.tube((s * 0.15, 0.06, 0), (s * 0.15, top, 0), 0.128, "teal")
+        c.tube((s * 0.15, 0.62, 0), (s * 0.15, 0.7, 0), 0.131, "white")
+        if whole or s < 0:
+            c.ball((s * 0.15, top, 0), (0.128, 0.1, 0.128), "teal", "hard")
+            c.tube((s * 0.15, 1.08, 0), (s * 0.15, 1.19, 0), 0.035, "brass")
+            c.limb((s * 0.15 - 0.05, 1.17, 0), (s * 0.15 + 0.05, 1.17, 0), 0.016, 0.016, "red", "hard")
+        else:
+            for a in range(0, 360, 45):
+                x, z = np.cos(np.radians(a)), np.sin(np.radians(a))
+                c.limb((s * 0.15 + x * 0.12, top - 0.04, z * 0.12), (s * 0.15 + x * 0.2, top + 0.1, z * 0.2), 0.035, 0.008, "steel", "hard")
+    for y in (0.1, 0.48, 0.9):
+        c.box((0, y, 0), (0.31, 0.02, 0.15), "gun", edge=0.01)
+    c.box((0, 0.03, 0), (0.33, 0.03, 0.18), "gun", edge=0.01)
+    c.box((0, 0.3, 0.14), (0.09, 0.09, 0.01), "yellow", edge=0.004)
+    c.limb((0, 0.35, 0.153), (0, 0.29, 0.153), 0.012, 0.012, "dark", "paint")
+    c.ball((0, 0.25, 0.153), 0.013, "dark", "paint")
+
+
+def statue(c, whole):
+    """A hooded mourner of stone on a pedestal, the face a hole; broken it ends at the knees."""
+    c.box((0, 0.09, 0), (0.33, 0.09, 0.33), "stone", edge=0.03)
+    c.box((0, 0.3, 0), (0.27, 0.16, 0.27), "stone", edge=0.02)
+    c.box((0, 0.48, 0), (0.31, 0.04, 0.31), "stone", edge=0.015)
+    c.box((0, 0.3, 0.275), (0.13, 0.06, 0.008), "gold", edge=0.004)
+    high = 1.5 if whole else 0.86
+    for i in range(12):  # the folds of the robe
+        a = i * np.pi / 6
+        x, z = np.cos(a), np.sin(a)
+        k = (high - 0.5) / 1.0
+        c.limb((x * 0.19, 0.52, z * 0.17), (x * (0.19 - 0.07 * k), high - (0.0 if whole else 0.12 * (i % 3) / 2), z * (0.17 - 0.06 * k)), 0.065, 0.055, "stone")
+    c.limb((0, 0.55, 0), (0, high - 0.06, 0), 0.17, 0.12, "stone")
+    if not whole:
+        c.ball((0.24, 0.56, 0.2), (0.09, 0.07, 0.08), "stone", "hard")
+        return
+    c.ball((0, 1.5, 0), (0.24, 0.13, 0.16), "stone")
+    for s in (-1, 1):
+        c.limb((s * 0.22, 1.48, 0), (s * 0.2, 1.2, 0.12), 0.075, 0.07, "stone")
+        c.limb((s * 0.2, 1.2, 0.12), (s * 0.03, 1.3, 0.24), 0.07, 0.04, "stone")
+        c.limb((s * 0.2, 1.18, 0.1), (s * 0.19, 0.86, 0.13), 0.06, 0.02, "stone")
+        for k in range(5):  # broken wings
+            c.limb((s * 0.1, 1.5 - k * 0.07, -0.13), (s * (0.44 - k * 0.055), 1.84 - k * 0.17, -0.2), 0.04, 0.018, "stone", "hard")
+    c.limb((0, 1.3, 0.24), (0, 1.42, 0.24), 0.045, 0.02, "stone")
+    c.ball((0, 1.74, 0.0), (0.135, 0.17, 0.145), "stone")
+    c.limb((0, 1.86, -0.02), (0, 1.96, -0.07), 0.07, 0.02, "stone")
+    c.ball((0, 1.72, 0.1), (0.078, 0.11, 0.07), "dark", "paint")
+    for x in (-0.032, 0.032):
+        c.ball((x, 1.735, 0.15), 0.013, "ruby", "paint")
+
+
+def crystal(c, whole):
+    """Ice that has grown out of the floor, a light deep in it."""
+    spikes = ((0, 0, 1.55, 0.03, 0.02, 0.17), (0.2, 0.08, 1.0, 0.16, 0.05, 0.12), (-0.19, 0.06, 1.18, -0.15, 0.03, 0.13), (0.06, 0.21, 0.72, 0.06, 0.17, 0.1),
+              (-0.08, -0.18, 0.9, -0.06, -0.12, 0.12), (0.26, -0.12, 0.55, 0.14, -0.08, 0.09), (-0.28, -0.08, 0.5, -0.12, -0.04, 0.09))
+    for i, (x, z, h, dx, dz, r) in enumerate(spikes):
+        h = h if whole else 0.14 + 0.07 * (i % 3)
+        c.limb((x, 0, z), (x + dx * h * 0.6, h * 0.74, z + dz * h * 0.6), r, r * 0.78, "ice", "hard")
+        if whole:
+            c.limb((x + dx * h * 0.6, h * 0.74, z + dz * h * 0.6), (x + dx * h, h, z + dz * h), r * 0.78, 0.008, "ice", "hard")
+            c.limb((x + r * 0.7, 0.08, z + r * 0.72), (x + dx * h * 0.6 + r * 0.4, h * 0.66, z + dz * h * 0.6 + r * 0.6), 0.012, 0.03, "frost", "paint")
+    c.ball((0, 0.02, 0), (0.42, 0.06, 0.36), "ice", "hard")
+
+
 def bones(c):
     for i in range(9):
         a, r = i * 2.4, 0.08 + 0.03 * i
@@ -424,6 +515,7 @@ THINGS = {  # the canvas in pixels, then the frames: what to build with which wo
     "barrel": ((52, 80), [(barrel, False), (barrel, True)]), "box": ((78, 74), [(box,)]), "tank": ((68, 172), [(tank, True), (tank, False)]),
     "brazier": ((54, 72), [(brazier,)]), "post": ((56, 156), [(post, True), (post, False)]), "hung": ((48, 222), [(hung,)]),
     "med": ((44, 104), [(station, "green", True), (station, "green", False)]), "ammo": ((44, 104), [(station, "amber", True), (station, "amber", False)]), "bones": ((60, 32), [(bones,)]),
+    "console": ((72, 100), [(console, True), (console, False)]), "bottle": ((56, 96), [(bottle, True), (bottle, False)]), "statue": ((80, 154), [(statue, True), (statue, False)]), "crystal": ((78, 124), [(crystal, True), (crystal, False)]),
 }
 
 
@@ -433,7 +525,7 @@ def thing(name):
     for f, *word in frames:
         c = Clay(PAINT)
         f(c, *word)
-        up = name in ("charge", "canister", "barrel", "tank", "post", "hung", "med", "ammo")
+        up = name in ("charge", "canister", "barrel", "tank", "post", "hung", "med", "ammo", "console", "bottle", "statue", "crystal")
         img = c.stand(w, h, PPM, 25.0 if name == "charge" else 33.0 if name == "box" else 0.0 if up else 18.0, foot=9 if name == "box" else 3, pitch=8 if up else 16, grain=0.03, lit=True)
         done.append((outline(img), rim(c.relief, img)))
     return name, sheet([d[0] for d in done]), sheet([d[1].convert("RGBA") for d in done]).convert("RGB")

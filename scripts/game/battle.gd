@@ -78,6 +78,7 @@ var _look := Config.of("look")
 var _saw := Config.of("saw")
 var _saw_t := -1.0  # seconds since the cutter was drawn, less than 0: it is not in hand
 var _sawn: Enemy = null  # whom it cuts
+var _jets: Array = []  # hot gas: [where, seconds left, until the next cloud, until it scalds again]
 var _rich := false  # it reeled: this pays more
 var _spray := 0.0
 var _wet := 0.0  # blood on the glass before the eyes, see Hud
@@ -339,6 +340,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 			_blast(o[1], o[2], o[3])
 	_tick_rain(dt)
 	_tick_fires(dt)
+	_tick_jets(dt)
 	_greet()
 	if waves:
 		waves.tick(dt)
@@ -1536,6 +1538,23 @@ func _break(t: Thing) -> void:
 				litter.toss(Litter.BONE, t.position + Vector3(randf_range(-0.3, 0.3), randf_range(0.4, 1.8), randf_range(-0.3, 0.3)), Vector3(randf_range(-2.5, 2.5), randf_range(0.0, 2.5), randf_range(-2.5, 2.5)), 5.0, 0.7, 0.25)
 			litter.pool(t.position, 1.9)
 			view.flash(mid, 5.0, Color(0.3, 1.4, 0.5), 0.35)
+		"steam":
+			noise("crack", mid, 0.8, 1.1)
+			noise("steam", mid)
+			litter.burst([Litter.SCRAP], 8, mid, 3.4, 5.0, 1.1)
+			_jets.append([t.position, float(t.def["steams"]), 0.0, 0.0])
+		"stone":
+			noise("crack", mid, 1.0, 0.5)
+			litter.burst([Litter.SCRAP], 26, mid, 3.0, 9.0, 2.2)
+			for i in 6 if smoke else 0:
+				smoke.puff(t.position + Vector3(randf_range(-0.6, 0.6), randf_range(0.2, 1.6), randf_range(-0.6, 0.6)), Vector3(0, 0.3, 0), 1.4, 0.4, 1.3, 0.4)
+			_shards(t, mid)
+		"ice":
+			noise("crack", mid, 0.9, 1.6)
+			for i in 30:
+				litter.toss(Litter.BONE, t.position + Vector3(randf_range(-0.3, 0.3), randf_range(0.2, 1.3), randf_range(-0.3, 0.3)), Vector3(randf_range(-5, 5), randf_range(0.5, 4.0), randf_range(-5, 5)), 4.0, 0.9, 0.5)
+			view.flash(mid, 6.0, Color(0.4, 1.0, 1.5), 0.25)
+			_shards(t, mid)
 		"sparks":
 			noise("crack", mid, 0.8, 1.4)
 			litter.burst([Litter.EMBER], 14, mid, 3.0, 0.8, 0.5, 1.0)
@@ -1547,6 +1566,40 @@ func _break(t: Thing) -> void:
 				smoke.puff(mid, Vector3(0, 0.4, 0), 0.9, 0.3, 0.9, 0.35)
 	if t.def.has("dies"):
 		t.put_down(view)
+
+
+## The pieces hit who stands close and in sight; the player less.
+func _shards(t: Thing, from: Vector3) -> void:
+	var reach := float(t.def["shards"][0])
+	var hurt := float(t.def["shards"][1])
+	for e in enemies:
+		if e.alive() and e.position.distance_to(t.position) < reach + e.radius and level.sees(from, e.chest()):
+			_bleed(e.chest(), (e.position - t.position).normalized(), 3)
+			e.hit(hurt)
+	if player.alive and player.pos.distance_to(t.position) < reach * 0.7 and level.sees(from, player.eye()):
+		player.damage(hurt * 0.25, t.position)
+
+
+## Hot gas out of a broken bottle: it scalds whoever stands in it.
+func _tick_jets(dt: float) -> void:
+	for j: Array in _jets.duplicate():
+		j[1] -= dt
+		j[2] -= dt
+		j[3] -= dt
+		var from: Vector3 = j[0] + Vector3(0.15, 0.75, 0)
+		if j[1] <= 0.0:
+			_jets.erase(j)
+			continue
+		if j[2] <= 0.0 and smoke:
+			j[2] = 0.05
+			smoke.puff(from, Vector3(randf_range(-0.9, 0.9), randf_range(1.6, 3.0), randf_range(-0.9, 0.9)), 0.9, 0.15, 1.1, 0.35, Color(0.9, 0.95, 1.0), Color(0.08, 0.09, 0.1))
+		if j[3] <= 0.0:
+			j[3] = 0.4
+			for e in enemies:
+				if e.alive() and not e is Boss and e.position.distance_to(j[0]) < 1.5 + e.radius:
+					e.hit(9.0)
+			if player.alive and player.pos.distance_to(j[0]) < 1.4:
+				player.damage(4.0, j[0])
 
 
 func _burn(at: Vector3, seconds: float) -> void:
