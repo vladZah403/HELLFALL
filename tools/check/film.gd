@@ -56,7 +56,7 @@ func _initialize() -> void:
 			b.improve()
 		_on()
 		b.view._process(beat)  # the light and the doors
-		g.music.follow(b.in_danger(), beat)
+		g.music.follow(b.in_danger(), beat, b.heat())
 		g.air.follow(true, b.player.pos, g.music.fight(), beat)
 		await process_frame
 	quit()

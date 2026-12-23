@@ -34,7 +34,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales, _shop, _feats],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales, _shop, _feats, _heat],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -1331,6 +1331,19 @@ func _feats() -> void:
 	g.menu.close()
 
 
+func _heat() -> void:
+	fresh(20.0, 28.0, 0)
+	run(0.05)
+	check(b.heat() == 0.0, "no fight, no heat")
+	add("crawler", 24.0, 28.0, 180).wake()
+	run(0.05)
+	var one := b.heat()
+	for i in 4:
+		add("brute", 24.0 + i, 26.0, 180).wake()
+	run(0.05)
+	check(one > 0.1 and one < 0.45 and b.heat() > 0.9, "one spider %.2f, four tanks more %.2f" % [one, b.heat()])
+
+
 ## The two other arenas hold some waves, and what one earns there can be spent.
 func _shop() -> void:
 	for map in [1, 2]:
@@ -1511,6 +1524,17 @@ func _menu() -> void:
 	m.follow(false, 9.0)
 	m.follow(false, 9.0)
 	check(loud > 0.9 and m.fight() < 0.01 and not m.song.playing, "the music follows the fight")
+	m.follow(true, 0.1, 0.2)
+	var dull := m._dull.cutoff_hz
+	m.follow(true, 2.0, 1.0)
+	check(dull < 6000.0 and m._dull.cutoff_hz > 19000.0, "weak in a small fight (%.0f Hz), all of it in a big one (%.0f Hz)" % [dull, m._dull.cutoff_hz])
+	m.follow(false, 9.0)
+	m.follow(false, 9.0)
+	var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/enemies.json"))
+	for id: String in kinds:
+		var throat: String = kinds[id]["voice"]
+		for what: String in ["wake", "attack", "pain", "death"]:
+			check(g.sounds._take("%s_%s" % [throat, what]) != null, "%s has a voice: %s_%s" % [id, throat, what])
 	if m.song.stream:
 		m._at = 5.0
 		var on := m._next_phrase()

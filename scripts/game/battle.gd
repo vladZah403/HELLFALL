@@ -653,6 +653,19 @@ func in_danger() -> bool:
 	return player.alive and ((boss and boss.awake()) or enemies.any(func(e: Enemy) -> bool: return e.awake() and far(e.position) < 26.0))
 
 
+## How hard the fight is, 0 to 1: how many are after the player and how big they are, his streak, his wounds.
+func heat() -> float:
+	if not in_danger():
+		return 0.0
+	if boss and boss.awake():
+		return 1.0
+	var all := 0.0
+	for e in enemies:
+		if e.awake() and far(e.position) < 26.0:
+			all += 0.5 + float(e.def["hp"]) / 150.0 + (0.5 if e.elite != "" else 0.0)
+	return clampf(0.12 + all * 0.15 + 0.06 * streak + (0.2 if player.hp < 30.0 else 0.0), 0.0, 1.0)
+
+
 # ---------- the player's shots ----------
 
 ## Screws a part that was found on the weapon in hand.

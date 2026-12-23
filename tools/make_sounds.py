@@ -268,3 +268,44 @@ save("lock", rise * np.interp(q, [0, 0.01, 0.1, 0.125, 0.135, 0.23, 0.27], [0, 1
 # kills one after the other: a struck piece of iron with a fifth over it, played higher from kill to kill
 q = t(0.5)
 save("streak", sum(a * np.sin(2 * np.pi * f * q) * np.exp(-q * k) for f, a, k in ((392, 1.0, 9), (588, 0.7, 10), (1043, 0.35, 16), (1571, 0.2, 24))) * (1 - np.exp(-q * 900)), 0.35)
+
+# five monsters that used to borrow the voices of others; own noise again
+R = np.random.default_rng(33)
+WHAT = (("wake", 1.0, 1.0, 1.15), ("attack", 0.6, 1.3, 1.0), ("pain", 0.45, 1.5, 0.9), ("death", 1.35, 1.15, 0.45))
+
+
+def tail(x, s):
+    return x[:int(SR * s)] if len(x) >= int(SR * s) else np.pad(x, (0, int(SR * s) - len(x)))
+
+
+for what, k, a, b in WHAT:
+    # sniper: a dry voice in a radio, a beep before it, the carrier breaks off at the end
+    n = 0.62 * k + 0.16
+    q = t(n)
+    say = np.pad(voice(0.62 * k, 150 * a, 118 * b, 0.9, 0.3, [(760, 110), (1900, 200)], 0.3, 9), (int(SR * 0.12), 0))
+    say = tail(np.tanh(say * 2.6), n)
+    say = say - low(say, 520)  # a small speaker has no depth
+    beep = np.sin(2 * np.pi * (1180 if what != "death" else 640) * q) * ((q < 0.07) | (q > n - 0.05))
+    save(f"radio_{what}", say * 0.8 + beep * 0.3 + noise(n) * 0.07, 0.5)
+    # stalker: breath and no tone, a rattle under it, swelling like something played backwards
+    n = 0.9 * k
+    q = t(n)
+    breath = voice(n, 90 * a, 70 * b, 2.2, 0.93, [(880, 200), (2300, 380), (4300, 700)], 0.2, 7)
+    rattle = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(34, 15, len(q))) / SR))
+    swell = (q / n) ** 1.6 * np.minimum(1, (n - q) * 22) if what in ("wake", "attack") else np.exp(-q * 3.0 / n)
+    save(f"whisper_{what}", breath * (0.45 + 0.55 * rattle) * swell * 2.2, 0.55)
+    # warder: deep, shut in an iron helmet that rings along
+    n = 0.62 * k + 0.12
+    q = t(n)
+    deep = tail(voice(0.62 * k, 98 * a, 74 * b, 1.3, 0.35, [(260, 60), (540, 70), (1010, 90)], 0.15, 24), n)
+    late = np.pad(deep, (int(SR * 0.021), 0))[:len(deep)]
+    save(f"helm_{what}", low(deep + 0.7 * late, 1700) + 0.12 * sum(np.sin(2 * np.pi * f * q) * np.exp(-q * 11) for f in (317, 823, 1291)), 0.6)
+    # caller: three throats sing one chord that does not fit
+    n = 1.05 * k
+    save(f"chant_{what}", sum(g * voice(n, 146 * a * f, 138 * b * f, 0.35, 0.16, [(430, 60), (1120, 110), (2500, 200)], 0.035, 5.5) for f, g in ((1.0, 1.0), (1.059, 0.7), (1.498, 0.6))), 0.55)
+    # bishop: a whole choir over a very low bell
+    n = 1.9 * k
+    q = t(n)
+    choir = sum(g * voice(n, 73 * a * f, 69 * b * f, 0.3, 0.14, [(390, 70), (870, 100), (2300, 200)], 0.03, 4.6 + f) for f, g in ((1.0, 1.0), (2.01, 0.6), (2.83, 0.5), (4.0, 0.3)))
+    bell = sum(np.sin(2 * np.pi * 61 * f * q) * np.exp(-q * d) / (1 + f * 0.3) for f, d in ((1, 1.6), (2.4, 2.4), (5.1, 4), (8.2, 6)))
+    save(f"choir_{what}", choir * 0.8 + bell * 0.7, 0.7)

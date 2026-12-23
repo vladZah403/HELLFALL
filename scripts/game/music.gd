@@ -2,9 +2,11 @@ class_name Music
 extends AudioStreamPlayer
 ## Two loops that run side by side; a fight fades in over the calm one. A level may have a song for its
 ## fights (data/config.json, "music"): it breaks in at once, stops after the fight and goes on in the next one.
+## The music of a fight is as strong as the fight: against one monster it is dull and holds back, against many it opens up.
 
 const CALM := 0
 const FIGHT := 1
+const BUS := &"Fight"
 const HOLD := 4.0  # seconds the fight goes on after the last monster
 
 var loudness := 0.6
@@ -14,6 +16,8 @@ var song := AudioStreamPlayer.new()
 var _heat := 0.0  # 0 calm, 1 fight
 var _song_heat := 0.0
 var _hold := 0.0
+var force := 1.0  # how strong the fight is, see Battle.heat
+var _dull: AudioEffectLowPassFilter
 var _both := AudioStreamSynchronized.new()
 var _conf := Config.of("music")
 var _phrase := 0.0
@@ -23,6 +27,12 @@ var _at := 0.0  # where the song stopped
 func _ready() -> void:
 	_both.stream_count = 2
 	stream = _both
+	if AudioServer.get_bus_index(BUS) < 0:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, BUS)
+		AudioServer.add_bus_effect(AudioServer.bus_count - 1, AudioEffectLowPassFilter.new())
+	_dull = AudioServer.get_bus_effect(AudioServer.get_bus_index(BUS), 0)
+	song.bus = BUS
 	add_child(song)
 
 
@@ -48,7 +58,9 @@ func take(which: String) -> void:
 	play()
 
 
-func follow(danger: bool, dt: float) -> void:
+func follow(danger: bool, dt: float, strong := 1.0) -> void:
+	if danger:  # up in a second, down in four: it does not flutter
+		force = strong if _hold <= 0.0 else move_toward(force, strong, dt * (1.0 if strong > force else 0.25))
 	_hold = HOLD if danger else _hold - dt
 	var hot := _hold > 0.0
 	_heat = move_toward(_heat, 1.0 if hot else 0.0, dt * (1.6 if hot else 0.4))
@@ -74,9 +86,11 @@ func _next_phrase() -> float:
 
 func _mix() -> void:
 	volume_db = _db(loudness * 0.8)
-	song.volume_db = _db(loudness * 0.8 * fight())
+	var open := sqrt(force)
+	_dull.cutoff_hz = 1500.0 * pow(13.0, open)  # up to 19500: all of it
+	song.volume_db = _db(loudness * 0.8 * fight() * lerpf(0.6, 1.0, open))
 	_both.set_sync_stream_volume(CALM, _db(cos(_heat * PI / 2)))
-	_both.set_sync_stream_volume(FIGHT, _db(0.0 if song.stream else fight()))
+	_both.set_sync_stream_volume(FIGHT, _db(0.0 if song.stream else fight() * lerpf(0.6, 1.0, open)))
 
 
 func _db(loud: float) -> float:
