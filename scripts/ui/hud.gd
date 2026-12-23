@@ -363,6 +363,8 @@ func _draw_plates() -> void:
 		draw_rect(r, AMBER if now else Color("22282b") if own else Color("121517"))
 		if now:
 			draw_rect(Rect2(r.position, Vector2(r.size.x, z)), Color("fff0b8"))
+		for i in (own[0].parts if not own.is_empty() else 0):  # the parts on it
+			draw_rect(Rect2(r.position + Vector2(2, 2 + i * 3) * z, Vector2(3, 2) * z), DARK if now else AMBER)
 		_line(str(slot), r.position + Vector2(8, 1) * z, int(8 * z), DARK if now else Color(INK if has else (Color("b0492f") if own else Color("333b3f")), see))
 
 
@@ -372,6 +374,11 @@ const POWERS := {"rage": ["ЯРОСТЬ", Color("ff4a2a")], "shield": ["ЩИТ",
 ## What lasts for a while: a bar for each over the plate of the weapon, and its colour at the edges of the view.
 func _draw_powers() -> void:
 	var n := 0
+	if battle.arsenal.parts > 0 and player.alive:
+		var more := battle.arsenal.current.parts < battle.arsenal.current.up.size()
+		var gap := roundf(size.y * float(_own["margin"]))
+		_line("T: ДЕТАЛЬ %d" % battle.arsenal.parts, Vector2(size.x - gap - PLATE.x * _z, size.y - gap - (PLATE.y + 12) * _z), int(8 * _z), AMBER if more else DIM)
+		n = 1
 	for id: String in POWERS:
 		var left := float(player.powers.get(id, 0.0))
 		if left <= 0.0 or not player.alive:

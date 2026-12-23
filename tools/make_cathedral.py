@@ -134,6 +134,7 @@ rect("%", 52, 26, 53, 26)
 rect("0", 50, 22, 55, 25)
 
 things = [
+    ["part", 16.4, 16.4], ["part", 12.4, 61.2],  # in two of the secrets
     # the porch
     ["med", 3.8, 34.6], ["bones", 8.4, 29.4], ["bones", 5.2, 36.2], ["hung", 10.2, 35.6], ["brazier", 12.2, 30.6], ["brazier", 12.2, 35.4],
     ["shells", 3.8, 28.8], ["bullets", 5.0, 28.8], ["medkit_small", 3.8, 36.6], ["cells", 11.8, 28.8], ["grenades", 10.8, 36.8],

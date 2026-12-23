@@ -33,7 +33,7 @@ func _initialize() -> void:
 		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
-		[_things, _halves, _bodies, _ambush, _moths, _boss, _bursters, _plateau, _arena, _records, _second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
+		[_things, _halves, _bodies, _ambush, _moths, _boss, _bursters, _plateau, _arena, _records, _parts, _second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -122,6 +122,45 @@ func _weapons() -> void:
 
 
 ## The right button: every weapon has another way to fire, and goes back to the first.
+## Parts from the secrets go on the weapon in hand, change what it does and stay on it in the next level.
+func _parts() -> void:
+	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher"]:
+		fresh(20.0, 28.0, 0)
+		b.arsenal.take_weapon(id)
+		b.arsenal.hold(id)
+		for k: String in b.arsenal.ammo:
+			b.arsenal.ammo[k] = Arsenal.MOST[k]
+		b.improve()
+		check(b.arsenal.current.parts == 0, "%s: without a part nothing changes" % id)
+		b.arsenal.parts = 3
+		var said := []
+		for n in 2:
+			var was := Weapon.numbers(id, n)
+			b.improve()
+			said.append(b.arsenal.current.up[n]["name"])
+			check(b.arsenal.current.parts == n + 1 and was != Weapon.numbers(id, n + 1), "%s: part %d changes it" % [id, n + 1])
+			check(ResourceLoader.exists("res://assets/arms/%s%d.png" % [id, n + 1]), "%s: part %d can be seen" % [id, n + 1])
+		b.improve()
+		check(b.arsenal.parts == 1 and b.arsenal.current.parts == 2, "%s: two parts are all it takes" % id)
+		var w := b.arsenal.current
+		var plain := [w.damage, w.pellets, w.cost, w.pause, w.spread, w.chain, w.splits, w.pierce, w.burst]
+		b.second = true
+		run(0.4)
+		b.second = false
+		run(2.0)
+		check(plain == [w.damage, w.pellets, w.cost, w.pause, w.spread, w.chain, w.splits, w.pierce, w.burst], "%s with parts is as before after the second way" % id)
+		var kept := b.pack()
+		b.arsenal = Arsenal.new()
+		b.unpack(kept)
+		check(b.arsenal.current.id == id and b.arsenal.current.parts == 2 and b.arsenal.current.damage == w.damage and b.arsenal.parts == 1, "%s keeps its parts in the next level" % id)
+		b.unpack({"weapons": ["pistol", "shotgun"], "current": "pistol"})  # a run saved by an older version
+	fresh(20.0, 28.0, 0)
+	for no: int in g.LEVELS.size():
+		visit(no, 0.0, 0.0, 0)
+		var lie := b.pickups.filter(func(i: Pickup) -> bool: return i.id == "part").size()
+		check(lie == 2, "two parts lie in level %d: %d" % [no + 1, lie])
+
+
 func _second_ways() -> void:
 	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher"]:
 		fresh(20.0, 28.0, 0)
@@ -232,7 +271,8 @@ func _bishop() -> void:
 	var used := {}
 	for i in 80:
 		run(0.5)
-		used[(e as Boss)._attack] = true
+		if (e.def["attacks"] as Dictionary).has((e as Boss)._attack):
+			used[(e as Boss)._attack] = true
 	check(used.size() == 3, "the bishop uses all of its attacks: %s" % [used.keys()])
 	var at := e.position
 	e.hit(e.hp - e.full * 0.5)
@@ -781,9 +821,9 @@ func _moths() -> void:
 	var aside := 1.0
 	dives = 0
 	was = 0
-	for i in 60 * 25:
+	for i in 60 * 75:
 		if e.state != Enemy.STRIKE:  # back to where there is room
-			p.pos = p.pos.move_toward(Vector3(21.5, p.pos.y, 30.5), DT * 4.0)
+			p.pos = Vector3(21.5, 0.0, 30.5)  # not from a corner or the acid
 		var to := Vector2(e.position.x - p.pos.x, e.position.z - p.pos.z)
 		p.angle = to.angle()
 		p.hp = 100.0

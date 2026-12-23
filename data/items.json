@@ -10,6 +10,7 @@
 "rage":         {"power": "rage", "seconds": 20, "say": "ЯРОСТЬ! F ПИЛИТ ЛЮБОГО"},
 "shield":       {"power": "shield", "seconds": 12, "say": "ЩИТ! УРОНА НЕТ"},
 "double":       {"power": "double", "seconds": 20, "say": "ДВОЙНОЙ УРОН!"},
+"part":         {"part": 1, "say": "ДЕТАЛЬ! T: ПОСТАВИТЬ НА ОРУЖИЕ В РУКАХ"},
 "key_red":      {"key": "red", "say": "КРАСНАЯ КАРТА"},
 "key_blue":     {"key": "blue", "say": "СИНЯЯ КАРТА"},
 "gun_shotgun":  {"weapon": "shotgun", "ammo": "shells", "amount": 10, "say": "ДРОБОВИК!"},

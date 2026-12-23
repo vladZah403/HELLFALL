@@ -35,24 +35,47 @@ var case_from: Array = [0.16, -0.16, -0.45]  # where it appears in the world: me
 var burst := 1  # shots of one pull
 var chain := 0  # how many more its lightning jumps to
 var splits := 0  # how many small charges fly out of the large one
+var up: Array = []  # the parts that can be screwed on: what each of them changes
+var parts := 0  # how many of them are
 var alt := {}  # its second way to fire: what is different then
 var second := false  # it is set to that
 
 var pump_at := 0.0  # when the pump begins to move, if it has one
 
+var _own := {}  # its numbers with the parts it has
 var _since := 9.0
 var _before := 9.0  # the same one step earlier
 
 
-static func make(which: String) -> Weapon:
+static func make(which: String, with_parts := 0) -> Weapon:
 	if _all.is_empty():
 		_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/weapons.json"))
 	var w := Weapon.new()
 	w.id = which
-	var d: Dictionary = _all[which]
-	for k: String in d:
-		w.set(k, d[k])
+	w.parts = clampi(with_parts, 0, (_all[which].get("up", []) as Array).size())
+	w._own = numbers(which, w.parts)
+	for k: String in w._own:
+		w.set(k, w._own[k])
 	return w
+
+
+## What data/weapons.json says about a weapon with so many parts on it.
+static func numbers(which: String, with_parts: int) -> Dictionary:
+	var d: Dictionary = (_all[which] as Dictionary).duplicate(true)
+	for i in with_parts:
+		var more: Dictionary = d["up"][i]
+		for k: String in more:
+			if k == "alt":
+				(d["alt"] as Dictionary).merge(more["alt"], true)
+			elif k == "hurry":  # everything it does goes so much faster
+				for id: String in ["pause", "case_at", "pump_at"]:
+					if d.has(id):
+						d[id] = float(d[id]) * float(more[k])
+				d["alt"]["pause"] = float(d["alt"]["pause"]) * float(more[k])
+				d["times"] = (d["times"] as Array).map(func(t: float) -> float: return t * float(more[k]))
+			elif k != "name":
+				d[k] = more[k]
+	return d
 
 
 ## The right button: other numbers for the next shot.
@@ -60,10 +83,9 @@ func mode(other: bool) -> void:
 	if other == second:
 		return
 	second = other
-	var d: Dictionary = _all[id]
 	var plain := Weapon.new()
 	for k: String in alt:
-		set(k, alt[k] if other else d.get(k, plain.get(k)))
+		set(k, alt[k] if other else _own.get(k, plain.get(k)))
 
 
 func tick(dt: float) -> void:

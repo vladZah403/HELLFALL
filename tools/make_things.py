@@ -138,6 +138,20 @@ def rage(c):
     c.tube((0, 0.0, 0), (0, 0.05, 0), 0.15, "gun")
 
 
+def part(c):
+    """A piece of a weapon: a toothed ring of brass on a steel block, with a red handle."""
+    c.box((0, 0.1, 0), (0.15, 0.05, 0.085), "gun", edge=0.014)
+    c.box((0, 0.155, 0), (0.125, 0.014, 0.07), "steel", edge=0.006)
+    c.tube((-0.03, 0.27, -0.05), (-0.03, 0.27, 0.05), 0.095, "brass")
+    for a in range(0, 360, 45):
+        x, y = np.cos(np.radians(a)), np.sin(np.radians(a))
+        c.limb((-0.03 + x * 0.09, 0.27 + y * 0.09, 0), (-0.03 + x * 0.125, 0.27 + y * 0.125, 0), 0.026, 0.02, "brass", "hard")
+    c.tube((-0.03, 0.27, -0.06), (-0.03, 0.27, 0.062), 0.045, "steel")
+    c.tube((-0.03, 0.27, 0.05), (-0.03, 0.27, 0.066), 0.022, "dark", "paint")
+    c.limb((0.105, 0.16, 0), (0.125, 0.33, 0), 0.02, 0.02, "steel", "hard")
+    c.limb((0.125, 0.33, 0), (0.13, 0.4, 0), 0.03, 0.03, "ruby", "hard")
+
+
 def ward(c):
     """A ball of cold light held by a ring of steel."""
     c.ball((0, 0.27, 0), 0.115, "plasma", "hard")
@@ -390,7 +404,7 @@ THINGS = {  # the canvas in pixels, then the frames: what to build with which wo
     "medkit_small": ((48, 36), [(medkit, False)]), "medkit": ((54, 42), [(medkit, True)]), "armor": ((60, 51), [(armor, "teal")]),
     "armor_big": ((60, 51), [(armor, "gold")]), "shells": ((48, 36), [(shells,)]), "bullets": ((44, 38), [(bullets,)]), "cells": ((30, 42), [(cells,)]),
     "grenades": ((48, 36), [(grenades,)]), "key_red": ((36, 45), [(key, "ruby")]), "key_blue": ((36, 45), [(key, "sapphire")]),
-    "rage": ((48, 44), [(rage,)]), "shield": ((44, 44), [(ward,)]), "double": ((46, 44), [(double,)]),
+    "rage": ((48, 44), [(rage,)]), "shield": ((44, 44), [(ward,)]), "double": ((46, 44), [(double,)]), "part": ((44, 46), [(part,)]),
     "charge": ((24, 28), [(charge, True), (charge, False)]), "canister": ((50, 86), [(canister, False), (canister, True)]),
     "barrel": ((52, 80), [(barrel, False), (barrel, True)]), "box": ((78, 74), [(box,)]), "tank": ((68, 172), [(tank, True), (tank, False)]),
     "brazier": ((54, 72), [(brazier,)]), "post": ((56, 156), [(post, True), (post, False)]), "hung": ((48, 222), [(hung,)]),

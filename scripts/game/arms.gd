@@ -26,6 +26,7 @@ var _shots := 0  # since it was last seen to
 var _idle := 0.0
 var _hang := Vector2.ZERO  # it comes after jumps, falls and landings
 var _tilt := 0.0
+var _known := {}  # the sheets of the weapons the player has: none is loaded in the middle of a fight, none is kept in vain
 var _ready_made: Array[Texture2D] = []  # kept, so that taking a weapon up never waits for the disk
 
 
@@ -35,8 +36,6 @@ static func has(id: String) -> bool:
 
 func _init() -> void:
 	for id: String in _own["weapons"]:
-		for what: String in ["", "_n", "_m"]:
-			_ready_made.append(load(WAY % [id, what]))
 		_ready_made.append(load(WAY % ["flash_", id]))
 	for id: String in _own["case"]["size"]:
 		for what: String in ["", "_n", "_m"]:
@@ -83,6 +82,8 @@ func _dress(node: MeshInstance3D, id: String, wide: float, high: float) -> void:
 	if node.get_meta("id", "") == id:
 		return
 	node.set_meta("id", id)
+	for what: String in ["", "_n", "_m"]:
+		_known[WAY % [id, what]] = load(WAY % [id, what])
 	var look: Texture2D = load(WAY % [id, ""])
 	node.material_override.set_shader_parameter("tex", look)
 	node.material_override.set_shader_parameter("facing", load(WAY % [id, "_n"]))
@@ -129,7 +130,7 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 		_hold_saw(b, dt, hang)
 	if not has(w.id):
 		return
-	_dress(_gun, w.id, _points[w.id]["canvas"][2], _points[w.id]["canvas"][3])
+	_dress(_gun, sheet(w), _points[w.id]["canvas"][2], _points[w.id]["canvas"][3])
 	_gun.material_override.set_shader_parameter("shine", _own["own"].get(w.id, {}).get("shine", _own["shine"]))  # a flat top mirrors a lamp all at once
 	_gun.material_override.set_shader_parameter("power", _own["own"].get(w.id, {}).get("power", _own["power"]))  # pale paint needs less light than black steel
 	var spot: Dictionary = _points[w.id]
@@ -167,6 +168,32 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 		_dress(_shells[i], c[4], n, n)
 		_shells[i].material_override.set_shader_parameter("frame", float(posmod(int(c[2]), int(_own["case"]["frames"]))))
 		_put(_shells[i], c[0] - Vector2(n, n) / 2.0, Vector2(n, n))
+
+
+## The name of its pictures: with the parts that are on it.
+static func sheet(w: Weapon) -> String:
+	return w.id + (str(w.parts) if w.parts > 0 else "")
+
+
+## Loads what the player carries or can find here and lets go of the rest; at the start of a level, when a weapon is
+## taken, a part found. What the next part will show is fetched by the way: nobody waits for it.
+func get_ready(b: Battle) -> void:
+	var a := b.arsenal
+	var now := {}
+	for i in b.pickups:
+		if i.data.has("weapon") and has(i.data["weapon"]) and not a.has(i.data["weapon"]):
+			for what: String in ["", "_n", "_m"]:
+				var path := WAY % [i.data["weapon"], what]
+				now[path] = _known[path] if _known.has(path) else load(path)
+	for w in a.weapons:
+		if not has(w.id):
+			continue
+		for what: String in ["", "_n", "_m"]:
+			var path := WAY % [sheet(w), what]
+			now[path] = _known[path] if _known.has(path) else load(path)
+			if a.parts > 0 and w.parts < w.up.size():
+				ResourceLoader.load_threaded_request(WAY % [w.id + str(w.parts + 1), what])
+	_known = now
 
 
 ## Begins to turn the weapon over and look at it.

@@ -32,7 +32,7 @@ static func seconds_of(which: String) -> float:
 func tick(dt: float, view: LevelView) -> void:
 	_time += dt
 	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
-	if data.has("key") or data.has("weapon") or data.has("power"):
+	if data.has("key") or data.has("weapon") or data.has("power") or data.has("part"):
 		position.y += 0.22 + 0.07 * sin(_time * 3.0)
 		if solid:
 			solid.rotation.y = _time * 1.6
@@ -51,6 +51,8 @@ func give(player: Player, arsenal: Arsenal) -> bool:
 		player.armor = minf(100.0, player.armor + float(data["armor"]))
 	if data.has("power"):
 		player.powers[data["power"]] = float(data["seconds"])
+	if data.has("part"):
+		arsenal.parts += 1
 	if data.has("key"):
 		arsenal.keys.append(data["key"])
 	var fresh: bool = data.has("weapon") and not arsenal.has(data["weapon"])

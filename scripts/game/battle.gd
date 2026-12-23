@@ -3,6 +3,8 @@ extends RefCounted
 ## Everything that happens in a level: monsters, shots, blasts, things to take,
 ## doors, secrets and the way out. One call of tick() is one step of the game.
 
+signal geared  # there is a new weapon or a part
+signal improved  # a part went on the weapon in hand
 signal said(text: String, seconds: float)
 signal shook(power: float)
 signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
@@ -179,14 +181,23 @@ func free_nodes() -> void:
 ## What the player takes along to the next level. Cards stay behind.
 func pack() -> Dictionary:
 	return {"hp": maxf(player.hp, 50.0), "armor": player.armor, "ammo": arsenal.ammo.duplicate(),
-			"weapons": arsenal.weapons.map(func(w: Weapon) -> String: return w.id), "current": arsenal.current.id}
+			"weapons": arsenal.weapons.map(func(w: Weapon) -> String: return w.id), "current": arsenal.current.id,
+			"parts": arsenal.parts, "improved": arsenal.weapons.map(func(w: Weapon) -> int: return w.parts)}
 
 
 func unpack(d: Dictionary) -> void:
 	player.hp = clampf(float(d.get("hp", 100.0)), 1.0, 100.0)
 	player.armor = clampf(float(d.get("armor", 0.0)), 0.0, 100.0)
-	for id: String in d.get("weapons", []):
-		arsenal.take_weapon(id)
+	var better: Array = d.get("improved", [])
+	var ids: Array = d.get("weapons", [])
+	for i in ids.size():
+		var n := int(better[i]) if i < better.size() else 0
+		if ids[i] == "pistol" and n > 0:
+			arsenal.weapons[0] = Weapon.make("pistol", n)
+			arsenal.current = arsenal.weapons[0]
+		else:
+			arsenal.take_weapon(ids[i], n)
+	arsenal.parts = clampi(int(d.get("parts", 0)), 0, 99)
 	for kind: String in arsenal.ammo:
 		arsenal.ammo[kind] = clampi(int(d.get("ammo", {}).get(kind, 0)), 0, Arsenal.MOST[kind])
 	arsenal.hold(d.get("current", "pistol"))
@@ -534,8 +545,10 @@ func _tick_pickups(dt: float) -> void:
 		p.placed = true
 		d = p.position - player.pos
 		if player.alive and Vector2(d.x, d.z).length() < 0.85 and absf(d.y) < 1.2 and p.give(player, arsenal):
-			sounds.play("key" if p.data.has("key") or p.data.has("weapon") else "pickup")
+			sounds.play("key" if p.data.has("key") or p.data.has("weapon") or p.data.has("part") else "pickup")
 			said.emit(p.data["say"], 1.8)
+			if p.data.has("weapon") or p.data.has("part"):
+				geared.emit()
 			_spring(p.id)
 			pickups.erase(p)
 			p.queue_free()
@@ -563,6 +576,20 @@ func in_danger() -> bool:
 
 
 # ---------- the player's shots ----------
+
+## Screws a part that was found on the weapon in hand.
+func improve() -> void:
+	if not player.alive or sawing() or arsenal.lowered() > 0.0:
+		return
+	var what := arsenal.improve()
+	if what != "":
+		sounds.play("pump", 0.0, 0.8)
+		said.emit(what, 2.5)
+		improved.emit()
+	else:
+		sounds.play("denied")
+		said.emit("НЕТ ДЕТАЛЕЙ, ИЩИ ТАЙНИКИ" if arsenal.parts <= 0 else "БОЛЬШЕ НЕ УЛУЧШИТЬ", 1.8)
+
 
 ## A blow with the gun, for whoever has come too close.
 func bash() -> void:

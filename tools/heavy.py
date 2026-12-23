@@ -347,6 +347,80 @@ def launcher(c, turned):
     back(c, 0.005, (0.0285, 0.0465), 0.0185)
 
 
+def parts(name, c, slide, level):
+    """What the player has screwed on: `level` 1 or 2 parts. The weapon under them stays as it is, and so does the hand."""
+    if level < 1:
+        return
+    k = np.cos(np.radians(45))
+    if name == "pistol":
+        c, s = Slim(c, *SLIM), slide / SLIM[0][1]
+        b = 0.0105
+        # a brake before the muzzle
+        hull(c, (0, b, -0.283), (0.0235, 0.0235, 0.021), 0.012, "plate", 0.005)
+        c.tube((0, b, -0.3055), (0, b, -0.285), 0.0112, "hole", "paint")
+        for z in (-0.292, -0.277):
+            c.limb((-0.014, b + 0.0225, z), (0.014, b + 0.0225, z), 0.0034, 0.0034, "hole", "paint")
+            c.limb((-0.0232, b - 0.004, z), (-0.0232, b + 0.013, z), 0.0034, 0.0034, "hole", "paint")
+        if level > 1:  # a red heavy slide with a rib
+            for x in (-1, 1):
+                hull(c, (x * 0.0262, b - 0.0005, -0.158 + s), (0.0034, 0.0125, 0.03), 0.003, "scarlet", 0.0025)
+            hull(c, (0, b + 0.0265, -0.138 + s), (0.0068, 0.0045, 0.045), 0.004, "gilt", 0.003)
+    elif name == "shotgun":
+        b, t = 0.022, -0.021
+        # a crown on the muzzle that holds the pellets together
+        hull(c, (0, b, -0.4215), (0.0335, 0.0335, 0.0125), 1, "iron", 0.006)
+        c.tube((0, b, -0.437), (0, b, -0.42), 0.0175, "hole", "paint")
+        for a in range(0, 360, 45):
+            x, y = np.cos(np.radians(a)), np.sin(np.radians(a))
+            c.limb((x * 0.0275, b + y * 0.0275, -0.43), (x * 0.0255, b + y * 0.0255, -0.45), 0.0062, 0.0024, "gilt", "hard")
+        if level > 1:  # a second tube of shells at its left side
+            c.tube((-0.034, t + 0.006, -0.39), (-0.034, t + 0.006, -0.185), 0.0125, "scarlet")
+            for z in (-0.388, -0.2):
+                hull(c, (-0.034, t + 0.006, z), (0.0152, 0.0152, 0.0075), 1, "gilt", 0.005)
+            hull(c, (0, 0.0635, -0.12), (0.0085, 0.0045, 0.045), 0.004, "scarlet", 0.003)
+    elif name == "rifle":
+        b = 0.02
+        # a longer barrel in a fourth, bright ring
+        hull(c, (0, b, -0.436), (0.0195, 0.0195, 0.022), 1, "iron", 0.005)
+        hull(c, (0, b, -0.4555), (0.0232, 0.0232, 0.0062), 1, "gilt", 0.005)
+        c.tube((0, b, -0.4625), (0, b, -0.45), 0.0115, "hole", "paint")
+        for z in (-0.443, -0.43):
+            c.limb((-0.0195 * k - 0.006, b + 0.0195 * k - 0.006, z), (-0.0195 * k + 0.006, b + 0.0195 * k + 0.006, z), 0.003, 0.003, "hole", "paint")
+        if level > 1:  # a tank that cools it, on the rails
+            c.tube((0, 0.0695, -0.16), (0, 0.0695, -0.075), 0.0112, "volt")
+            for z in (-0.16, -0.1175, -0.075):
+                hull(c, (0, 0.0695, z), (0.0142, 0.0142, 0.0058), 1, "plate", 0.005)
+            pipe = [(-0.006, 0.0695, -0.166), (-0.012, 0.062, -0.185), (-0.012, 0.047, -0.21)]
+            for m, n in zip(pipe, pipe[1:]):
+                c.limb(m, n, 0.0042, 0.0042, "gilt", "hard")
+    elif name == "lance":
+        b = 0.02
+        # a third prong above
+        way = [(0, b + 0.0275, -0.318), (0, b + 0.0295, -0.36), (0, b + 0.022, -0.4), (0, b + 0.0135, -0.422)]
+        for i, (m, n) in enumerate(zip(way, way[1:])):
+            c.limb(m, n, 0.0108 - i * 0.0018, 0.009 - i * 0.0018, "plate", "hard")
+        c.ball(way[-1], 0.0068, "gilt", "hard")
+        c.tube((0, b + 0.0284, -0.352), (0, b + 0.0284, -0.362), 0.013, "gilt")
+        if level > 1:  # a smaller tank at each side of the large one
+            for x in (-1, 1):
+                c.tube((x * 0.0285, 0.0585, -0.145), (x * 0.0285, 0.0585, -0.05), 0.0095, "volt")
+                for z in (-0.145, -0.05):
+                    hull(c, (x * 0.0285, 0.0585, z), (0.0125, 0.0125, 0.006), 1, "gilt", 0.005)
+    elif name == "launcher":
+        b = 0.022
+        # a collar with teeth round the mouth
+        hull(c, (0, b, -0.424), (0.0445, 0.0445, 0.0105), 1, "plate", 0.007)
+        c.tube((0, b, -0.4375), (0, b, -0.42), 0.0285, "hole", "paint")
+        for a in range(0, 360, 60):
+            x, y = np.cos(np.radians(a + 30)), np.sin(np.radians(a + 30))
+            c.ball((x * 0.037, b + y * 0.037, -0.4335), 0.0052, "gilt", "hard")
+        if level > 1:  # three small charges on the bridge
+            hull(c, (0, 0.0835, -0.14), (0.0165, 0.0055, 0.062), 0.005, "iron", 0.004)
+            for z in (-0.18, -0.14, -0.1):
+                c.tube((0, 0.086, z), (0, 0.106, z), 0.0128, "scarlet")
+                c.ball((0, 0.107, z), (0.0128, 0.0085, 0.0128), "gilt", "hard")
+
+
 GUNS = {
     "pistol": {"build": pistol, "muzzle": tuple(Slim(None, *SLIM).p((0, 0.0105, -0.262))), "barrel": 0.2, "window": tuple(Slim(None, *SLIM).p((0.0125, 0.034, -0.094)))},
     "rifle": {"build": rifle, "muzzle": (0, 0.02, -0.4215), "barrel": 0.23, "window": (0.0235, 0.054, -0.115), "butt": (0, -0.03, 0.12)},

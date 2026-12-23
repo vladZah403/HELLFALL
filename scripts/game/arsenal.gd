@@ -9,6 +9,7 @@ const LANDS := 0.13  # when in that time it lands
 var weapons: Array[Weapon] = [Weapon.make("pistol")]
 var ammo := {"shells": 0, "bullets": 0, "cells": 0, "grenades": 0}
 var keys: Array[String] = []
+var parts := 0  # found, not yet screwed on
 var current: Weapon = weapons[0]
 
 var _change := float(Config.of("gun")["change"])  # seconds to put a weapon away; as long to raise the next
@@ -77,11 +78,23 @@ func has(id: String) -> bool:
 	return weapons.any(func(w: Weapon) -> bool: return w.id == id)
 
 
-func take_weapon(id: String) -> void:
+func take_weapon(id: String, with_parts := 0) -> void:
 	if not has(id):
-		weapons.append(Weapon.make(id))
+		weapons.append(Weapon.make(id, with_parts))
 		weapons.sort_custom(func(a: Weapon, b: Weapon) -> bool: return a.slot < b.slot)
 		select(id)
+
+
+## Screws a part on what is in hand; its name, or "" if there is none left or nothing more fits.
+func improve() -> String:
+	var w := current
+	if parts <= 0 or _next or w.parts >= w.up.size():
+		return ""
+	parts -= 1
+	var better := Weapon.make(w.id, w.parts + 1)
+	weapons[weapons.find(w)] = better
+	current = better
+	return better.up[better.parts - 1]["name"]
 
 
 ## False: no room for more.

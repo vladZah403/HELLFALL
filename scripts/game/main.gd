@@ -139,11 +139,14 @@ func begin() -> void:
 		battle.stepped())
 	battle.said.connect(hud.say)
 	battle.struck.connect(hud.struck)
+	battle.geared.connect(func() -> void: arms.get_ready(battle))
+	battle.improved.connect(func() -> void: arms.inspect(battle))
 	battle.remembered.connect(func() -> void:
 		battle.reached["start"] = carry.get("start", carry)
 		carry = battle.reached
 		_write_run(level_no))
 	battle.shook.connect(func(k: float) -> void: _shake = maxf(_shake, k))
+	arms.get_ready(battle)
 	hud.setup(battle)
 	hud.level_no = level_no
 	hud.levels = LEVELS.size()
@@ -312,6 +315,8 @@ func _input(e: InputEvent) -> void:
 				battle.bash()
 			KEY_R:
 				arms.inspect(battle)
+			KEY_T:
+				battle.improve()
 			KEY_TAB, KEY_M:
 				_open_map()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:

@@ -6,6 +6,7 @@ weapon three sheets, its frames side by side, one pixel to a pixel of the room's
   NAME.png    colour; alpha 1, or 0.8 where it glows by itself
   NAME_n.png  where it faces: red right, green up; blue: metres from the eye
   NAME_m.png  red: rough; green: metal 1/3, on the outline + 2/3; blue: open to the light (0 in a fold)
+With PARTS=1 or 2 before the command: the weapon with its first part, with both: NAME1.png, NAME2.png.
 data/arms.json: where the muzzle is, the flash burns, the cases fly out, in pixels from the crosshair.
 """
 import copy
@@ -346,6 +347,8 @@ def figure(name, i, with_hands=True):
     pose = guns.Pose(up, back, g["butt"])
     c = Clay({k: "000000" for k in list(guns.PAINT) + [k for k in STUFF if k not in guns.PAINT]})
     g["build"](c, slide)
+    if name in heavy.GUNS:
+        heavy.parts(name, c, slide, PARTS)
     arms = []
     for hand, z, size, to, goes in ([] if name in HOLDS else g["hands"]):
         to = np.array(SLEEVE.get(name, to), float)
@@ -367,6 +370,7 @@ def figure(name, i, with_hands=True):
     return c, view, pose, arm
 
 
+PARTS = int(os.environ.get("PARTS", 0))  # 1, 2: with what the player has screwed on, see heavy.parts()
 LAYERS = 11  # material, colour 3, facing 3, distance, open, rough, metres along the ray
 
 
@@ -714,7 +718,9 @@ def main(names):
     for n in names:
         g, view = guns.GUNS[n], View(n)
         for part, end in enumerate(("", "_n", "_m")):
-            sheet([done[n, i][part] for i in range(len(g["frames"]))]).save(OUT / f"{n}{end}.png")
+            sheet([done[n, i][part] for i in range(len(g["frames"]))]).save(OUT / f"{n}{PARTS or ''}{end}.png")
+        if PARTS:
+            continue  # it stands where it stood
         shot = figure(n, 1)[2]
         spots = {"muzzle": g["muzzle"], "flash": shot.to(g["muzzle"]), "window": shot.to(g["window"])}
         dx, dy = view.shift
