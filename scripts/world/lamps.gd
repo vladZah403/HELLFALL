@@ -9,7 +9,7 @@ const FLASHES := 8
 const FAR := 44.0  # metres; lamps farther away are off
 const NEAR := 6.5  # so far the player sees even where no lamp shines
 const CEILINGS := ["ceil_lamp", "ceil_lab_lamp"]
-const GLOWS := {"acid": [Color(0.26, 1.0, 0.1), 2.6, 6.5], "coolant": [Color(0.16, 0.7, 1.0), 2.6, 6.5], "slag": [Color(1.0, 0.3, 0.04), 6.0, 8.5]}  # colour, power, reach
+const GLOWS := {"acid": [Color(0.26, 1.0, 0.1), 2.6, 6.5], "coolant": [Color(0.16, 0.7, 1.0), 2.6, 6.5], "slag": [Color(1.0, 0.3, 0.04), 6.0, 8.5], "ichor": [Color(1.0, 0.1, 0.05), 2.6, 6.5]}  # colour, power, reach
 const WALLS := {"wall_furnace": [Color(1.0, 0.4, 0.07), 7.0, 7.5], "wall_cryo": [Color(0.1, 0.72, 0.95), 3.4, 6.5], "wall_tech": [Color(0.1, 0.85, 0.55), 2.0, 5.0]}  # these shine too: a lamp for every 3 metres
 const CEILING := {"forge": Color(0.44, 0.36, 1.0)}  # over the fire the lamps are cold
 const SUN := Color(1.0, 0.4, 0.13)
@@ -24,7 +24,10 @@ var level: Level
 var _own := Config.of("look")
 var all: Array[Lamp] = []
 var _rooms := {}  # room -> its lamps
+var _faints := {}  # region -> [what beats with its lamps, what is always there]
 var _flashes: Array[OmniLight3D] = []
+var _turn := 0
+var _seen_from := Vector3.INF
 var _next := 0.0  # when the shadows are given out again
 var _near: OmniLight3D
 var _sun: DirectionalLight3D
@@ -44,6 +47,8 @@ class Lamp:
 	var halo := 0.0  # metres of shine round it
 	var beam: Array = []  # its light in the dust, see Glare
 	var blades := 0  # of the fan before it
+	var swing := 0.0  # it hangs loose
+	var rest := Basis.IDENTITY
 
 
 ## `doors`: what hangs over them, [where, colour, how it shines, room].
@@ -234,6 +239,8 @@ func _listed(d: Dictionary) -> Lamp:
 	lamp.halo = d.get("halo", 0.0)
 	lamp.beam = d.get("beam", [])
 	lamp.blades = d.get("blades", 0)
+	lamp.swing = d.get("swing", 0.0)
+	lamp.rest = lamp.node.basis
 	return lamp
 
 
@@ -286,10 +293,14 @@ func tint(r: Level.Region) -> Color:
 
 ## The faint light that is everywhere in a region.
 func faint(r: Level.Region, time: float) -> Color:
-	var k: float = _own["faint"][level.music] * r.light.get_luminance() * Level.beat(r.fx, r.phase, time)
-	if level.sky_over(r.cells[0]):
-		return SHADE * k * float(_own["sky_light"])
-	return tint(r) * k + Color(0.35, 0.33, 1.0) * float(_own["night"][level.music])
+	if not _faints.has(r):  # what never changes is worked out once: this is asked hundreds of times a picture
+		var k: float = _own["faint"][level.music] * r.light.get_luminance()
+		if level.sky_over(r.cells[0]):
+			_faints[r] = [SHADE * k * float(_own["sky_light"]), Color(0, 0, 0)]
+		else:
+			_faints[r] = [tint(r) * k, Color(0.35, 0.33, 1.0) * float(_own["night"][level.music])]
+	var own: Array = _faints[r]
+	return own[0] + own[1] if r.fx == "" else own[0] * Level.beat(r.fx, r.phase, time) + own[1]
 
 
 ## `flashes`: [position, radius, colour, seconds left, seconds in all] of what burns for a moment.
@@ -297,10 +308,19 @@ func tick(time: float, eye: Vector3, flashes: Array) -> void:
 	_next -= 1.0
 	_near.position = eye
 	var k := float(_own["lamps"][level.music])
-	for lamp in all:
+	_turn += 1
+	var whole := eye.distance_to(_seen_from) > 3.0  # the first picture, or the player is elsewhere at once
+	if whole or _turn % 6 == 0:
+		_seen_from = eye
+	for i in all.size():
+		var lamp := all[i]
+		if not whole and lamp.fx == "" and lamp.swing == 0.0 and (i + _turn) % 6 != 0:  # it shines as it did
+			continue
 		var near := eye.distance_to(lamp.at) < FAR
 		if lamp.node.visible != near:
 			lamp.node.visible = near
+		if lamp.swing > 0.0 and near:
+			lamp.node.basis = Basis(Vector3.RIGHT, sin(time * 1.3 + lamp.phase) * 0.16 * lamp.swing) * Basis(Vector3.BACK, cos(time * 1.05 + lamp.phase) * 0.16 * lamp.swing) * lamp.rest
 		var now := lamp.power * Level.beat(lamp.fx, lamp.phase, time) * k
 		if lamp.fx != "" or absf(lamp.node.light_energy - now) > 0.001:
 			lamp.node.light_energy = now

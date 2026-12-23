@@ -10,6 +10,7 @@ uniform sampler2D faint : filter_nearest, repeat_disable; // the light that is e
 uniform float size = 1.0; // 2 metres by the metres that the picture is wide
 uniform float glow = 2.4;
 uniform float flow = 0.0; // a liquid
+uniform float screens = 0.0; // its lights and screens go on and off, a hand wide each
 
 varying flat vec3 around;
 varying float shade;
@@ -20,6 +21,12 @@ void vertex() {
 	shade = UV2.y;
 	above = 0.85 + 0.3 * NORMAL.y;
 	UV *= size;
+}
+
+float blink(vec2 cell) {
+	float own = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
+	float t = floor(TIME * (1.0 + own * 5.0) + own * 40.0);
+	return own < 0.45 ? 1.0 : 0.25 + 1.0 * step(0.35, fract(sin(t * 91.7 + own * 57.0) * 4375.8));
 }
 
 void fragment() {
@@ -34,5 +41,5 @@ void fragment() {
 	NORMAL_MAP = texture(relief, uv).rgb;
 	ROUGHNESS = m.g;
 	METALLIC = m.b * 0.8;
-	EMISSION = c * around * open * above + texture(shine, uv).rgb * glow;
+	EMISSION = c * around * open * above + texture(shine, uv).rgb * glow * mix(1.0, blink(floor(uv / size * 12.0)), screens);
 }

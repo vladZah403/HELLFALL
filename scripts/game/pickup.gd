@@ -25,10 +25,14 @@ static func make(which: String, at: Vector3) -> Pickup:
 	return p
 
 
+static func seconds_of(which: String) -> float:
+	return float(_all[which]["seconds"])
+
+
 func tick(dt: float, view: LevelView) -> void:
 	_time += dt
 	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
-	if data.has("key") or data.has("weapon"):
+	if data.has("key") or data.has("weapon") or data.has("power"):
 		position.y += 0.22 + 0.07 * sin(_time * 3.0)
 		if solid:
 			solid.rotation.y = _time * 1.6
@@ -45,6 +49,8 @@ func give(player: Player, arsenal: Arsenal) -> bool:
 		if player.armor >= 100.0:
 			return false
 		player.armor = minf(100.0, player.armor + float(data["armor"]))
+	if data.has("power"):
+		player.powers[data["power"]] = float(data["seconds"])
 	if data.has("key"):
 		arsenal.keys.append(data["key"])
 	var fresh: bool = data.has("weapon") and not arsenal.has(data["weapon"])

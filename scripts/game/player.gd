@@ -7,6 +7,7 @@ signal landed(speed: float)
 signal stepped
 signal thrown
 signal jumped
+signal dashed
 
 const RADIUS := 0.35
 const TALL := 1.7
@@ -18,6 +19,9 @@ const GRAVITY := 22.0
 const JUMP := 5.9  # metres a second upwards: 0.79 m high
 const EARLY := 0.12  # seconds a jump is remembered before the floor is reached
 const LATE := 0.09  # and is still allowed after an edge
+const DASH := 21.0  # metres a second of a dash
+const DASHES := 0.17  # and how long it takes
+const AGAIN := 0.9  # seconds until the next
 const LOOK := 1.25  # how far up or down the mouse can look
 
 var level: Level
@@ -31,6 +35,8 @@ var hp := 100.0
 var armor := 0.0
 var alive := true
 var toughness := 1.0  # times every blow
+var powers := {}  # "rage", "shield", "double" -> seconds left
+var guarded := false  # while the cutter works most of a blow goes past
 
 var recoil := 0.0  # the view jumps up after a shot
 var lean := 0.0  # and tilts when stepping sideways
@@ -42,6 +48,9 @@ var _stride := 0.0
 var _burn := 0.0
 var _wants := 0.0  # to jump, for so long
 var _off := 0.0  # seconds since the floor was left
+var _dash := Vector2.ZERO
+var _dash_for := 0.0
+var _rested := 0.0  # until it can dash again
 
 
 func spawn(l: Level) -> void:
@@ -57,11 +66,33 @@ func spawn(l: Level) -> void:
 	_lag = 0.0
 	_dip = 0.0
 	_wants = 0.0
+	_dash_for = 0.0
+	_rested = 0.0
+	powers.clear()
 	on_floor = true
 
 
 func jump() -> void:
 	_wants = EARLY
+
+
+func has_power(id: String) -> bool:
+	return float(powers.get(id, 0.0)) > 0.0
+
+
+## Aside, ahead or back, as the keys are held; ahead if none is.
+func dash(go: Vector2) -> void:
+	if not alive or _rested > 0.0:
+		return
+	var f := forward()
+	_dash = (f * go.y + Vector2(-f.y, f.x) * go.x).normalized() if go.length() > 0.1 else f
+	_dash_for = DASHES
+	_rested = AGAIN
+	dashed.emit()
+
+
+func dashing() -> bool:
+	return _dash_for > 0.0
 
 
 func forward() -> Vector2:
@@ -78,9 +109,15 @@ func tick(dt: float, go: Vector2, slow: bool, solids: Array) -> void:
 	if not alive:
 		go = Vector2.ZERO
 	var f := forward()
-	var wish := (f * go.y + Vector2(-f.y, f.x) * go.x).limit_length(1.0) * (SLOW if slow else SPEED)
+	var wish := (f * go.y + Vector2(-f.y, f.x) * go.x).limit_length(1.0) * (SLOW if slow else SPEED) * (1.2 if has_power("rage") else 1.0)
 	var grip := 11.0 if on_floor else 2.5
 	vel = vel.lerp(wish, 1.0 - exp(-grip * dt))
+	for id: String in powers:
+		powers[id] = maxf(0.0, float(powers[id]) - dt)
+	_rested -= dt
+	if _dash_for > 0.0:
+		_dash_for -= dt
+		vel = _dash * DASH if _dash_for > 0.0 else _dash * SPEED
 	var was := pos
 	pos = level.slide(pos, vel * dt, RADIUS, TALL, STEP if on_floor else 0.1)
 	for s: Array in solids:  # [position, radius, height] of things that stand in the way
@@ -177,9 +214,9 @@ func _floor_hurts(dt: float) -> void:
 
 ## `from`: where the blow came from, if it came from somewhere.
 func damage(amount: float, from := Vector3.INF) -> void:
-	if not alive:
+	if not alive or has_power("shield") or dashing():
 		return
-	amount *= toughness
+	amount *= toughness * (0.35 if guarded else 1.0)
 	var kept := minf(armor, amount * 0.4)
 	armor -= kept
 	hp = maxf(0.0, hp - (amount - kept))

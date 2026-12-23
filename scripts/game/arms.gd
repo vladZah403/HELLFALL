@@ -17,6 +17,15 @@ var _burst := 0
 var _around := Vector3.ZERO  # the light of the place
 var _turn := 0.0  # of the disc
 var _screen := Vector2(960, 540)
+var _moves := Config.of("handling")
+var _shown_by := ""  # the weapon that is handled just now
+var _act: Array = []  # what is done with it: [seconds, right, down, degrees, how large]
+var _act_t := 0.0
+var _act_rolls: Array = []  # seconds at which it is heard
+var _shots := 0  # since it was last seen to
+var _idle := 0.0
+var _hang := Vector2.ZERO  # it comes after jumps, falls and landings
+var _tilt := 0.0
 var _ready_made: Array[Texture2D] = []  # kept, so that taking a weapon up never waits for the disk
 
 
@@ -129,9 +138,13 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 	var kick: Array = _own["recoil"][w.id]
 	var back := maxf(0.0, 1.0 - w.since() / float(kick[1]))
 	var shift := hang + way * float(kick[0]) * back * back + Vector2(0, b.arsenal.lowered() * float(_own["rows"]) * 0.5 + p.recoil * 150.0 * per)
+	var done := _handle(b, dt, w, per)
+	shift += Vector2(done.x, done.y) * per + _hang * per
 	var blow := b.arsenal.thrust()
 	shift -= Vector2(70, 34) * per * blow
-	var zoom := 1.0 + 0.34 * blow
+	var zoom := (1.0 + 0.34 * blow) * done.w
+	_gun.material_override.set_shader_parameter("roll", deg_to_rad(done.z + _tilt))
+	_gun.material_override.set_shader_parameter("aspect", screen.x / screen.y)
 	var f := w.frame()
 	var part: Array = spot["canvas"]
 	_gun.material_override.set_shader_parameter("frame", float(f))
@@ -154,6 +167,61 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 		_dress(_shells[i], c[4], n, n)
 		_shells[i].material_override.set_shader_parameter("frame", float(posmod(int(c[2]), int(_own["case"]["frames"]))))
 		_put(_shells[i], c[0] - Vector2(n, n) / 2.0, Vector2(n, n))
+
+
+## Begins to turn the weapon over and look at it.
+func inspect(b: Battle) -> void:
+	if _act.is_empty() and b.arsenal.lowered() == 0.0 and not b.sawing():
+		_begin(b.arsenal.current.id, "inspect")
+
+
+func _begin(id: String, what: String) -> void:
+	var own: Dictionary = _moves[id]
+	_shown_by = id
+	_act = own[what]
+	_act_rolls = (own["heard"] as Array).duplicate() if what == "load" else []
+	_act_t = 0.0
+
+
+## Right, down, degrees and how large, on top of everything else: after some shots it is seen to, each weapon in its
+## own way; left alone for long it is looked at. A shot, a blow or another weapon ends that at once.
+func _handle(b: Battle, dt: float, w: Weapon, _per: float) -> Vector4:
+	var p := b.player
+	var f := p.forward()
+	var aside := p.vel.dot(Vector2(-f.y, f.x)) / Player.SPEED
+	var ease_in := 1.0 - exp(-dt * 9.0)
+	_tilt = lerpf(_tilt, clampf(aside, -2.0, 2.0) * float(_moves["lean"]), ease_in)
+	var air := 0.0 if p.on_floor else clampf(-p.fall, -9.0, 9.0)
+	_hang = _hang.lerp(Vector2(-aside * 3.0, air * float(_moves["air"])), ease_in)
+	if w.passed(0.0):
+		_shots += 1
+	var busy := w.since() < maxf(w.pause, 0.45) or b.arsenal.lowered() > 0.0 or b.arsenal.thrust() > 0.0 or b.sawing()
+	if w.id != _shown_by and not _act.is_empty() or busy:
+		_act = []
+	if w.id != _shown_by:
+		_shown_by = w.id
+		_shots = 0
+	_idle = 0.0 if busy or p.vel.length() > 0.5 or b.in_danger() else _idle + dt
+	if _act.is_empty():
+		if not busy and _shots >= int(_moves[w.id]["after"]):
+			_shots = 0
+			_begin(w.id, "load")
+		elif _idle > float(_moves["idle"]):
+			_idle = 0.0
+			_begin(w.id, "inspect")
+		return Vector4(0, 0, 0, 1)
+	_act_t += dt
+	while not _act_rolls.is_empty() and _act_t >= float(_act_rolls[0][0]):
+		b.sounds.play(_act_rolls[0][1], 5.0, float(_act_rolls[0][2]))
+		_act_rolls.pop_front()
+	var from := [0.0, 0.0, 0.0, 0.0, 1.0]
+	for to: Array in _act:
+		if _act_t < float(to[0]):
+			var k := smoothstep(float(from[0]), float(to[0]), _act_t)
+			return Vector4(lerpf(from[1], to[1], k), lerpf(from[2], to[2], k), lerpf(from[3], to[3], k), lerpf(from[4], to[4], k))
+		from = to
+	_act = []
+	return Vector4(0, 0, 0, 1)
 
 
 func _fly(dt: float, w: Weapon) -> void:

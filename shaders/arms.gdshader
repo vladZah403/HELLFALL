@@ -10,6 +10,8 @@ uniform sampler2D made : filter_nearest, repeat_disable; // red: rough, green: m
 uniform float frames = 1.0;
 uniform float frame = 0.0;
 uniform vec4 place = vec4(0.0, 0.0, 1.0, 1.0); // middle and half of its size, in parts of half the view
+uniform float roll = 0.0; // radians, round the middle
+uniform float aspect = 1.78; // of the screen
 uniform vec3 faint = vec3(0.02);
 uniform vec3 fire = vec3(0.0); // the flash of the shot
 uniform vec3 fire_at = vec3(0.1, -0.1, -0.9);
@@ -28,7 +30,9 @@ varying float edge;
 varying float open;
 
 void vertex() {
-	POSITION = vec4(place.xy + VERTEX.xy * 2.0 * place.zw, 0.5, 1.0);
+	vec2 at = VERTEX.xy * 2.0 * place.zw * vec2(aspect, 1.0);
+	at = mat2(vec2(cos(roll), sin(roll)), vec2(-sin(roll), cos(roll))) * at / vec2(aspect, 1.0);
+	POSITION = vec4(place.xy + at, 0.5, 1.0);
 	POSITION.y *= -1.0; // this renderer counts downwards
 	UV.x = (UV.x + frame) / frames;
 }

@@ -4,7 +4,7 @@ extends Control
 ## For checks (after `--`): --shots=DIR saves pictures (see shots.gd) and quits,
 ## --level=2 begins there, --arena in the arena, --touch shows the phone controls.
 
-const LEVELS: Array[String] = ["dock", "lab", "plateau", "forge"]
+const LEVELS: Array[String] = ["dock", "lab", "plateau", "forge", "cathedral"]
 const OLD: Array[String] = ["dock", "lab", "forge"]  # what the numbers in the first saves meant
 const ARENA := "arena"
 
@@ -120,6 +120,7 @@ func begin() -> void:
 		sounds.play("hurt"))
 	p.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))
 	p.thrown.connect(func() -> void: sounds.play("launcher", 3.0, 0.7))
+	p.dashed.connect(func() -> void: sounds.play("swing", 1.0, 0.75))
 	p.jumped.connect(func() -> void: sounds.play("leap", 6.0))
 	p.stepped.connect(func() -> void:
 		sounds.play(air.step(p.pos))
@@ -250,8 +251,6 @@ func _input(e: InputEvent) -> void:
 		else:
 			if over() and _over_for > 1.0:
 				_go_on()
-			if e.button_index == MOUSE_BUTTON_RIGHT:
-				battle.bash()
 			if playing:
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventKey and e.pressed and not e.echo:
@@ -262,8 +261,12 @@ func _input(e: InputEvent) -> void:
 				battle.player.jump()
 			KEY_E:
 				battle.use()
+			KEY_SHIFT:
+				battle.player.dash(_walk_keys())
 			KEY_F:
 				battle.bash()
+			KEY_R:
+				arms.inspect(battle)
 			KEY_TAB, KEY_M:
 				_open_map()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
@@ -331,6 +334,7 @@ func _process(dt: float) -> void:
 		_mouse_tilt = 0.0
 		return
 	var firing := touch.firing
+	battle.second = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		firing = firing or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	firing = firing or Input.is_physical_key_pressed(KEY_CTRL)
@@ -358,7 +362,7 @@ func _process(dt: float) -> void:
 	if battle.slow_for > 0.0:
 		battle.slow_for -= dt
 		dt *= 0.3
-	tick(dt, (_walk_keys() + touch.stick).limit_length(1.0), turn, firing, Input.is_physical_key_pressed(KEY_SHIFT), tilt)
+	tick(dt, (_walk_keys() + touch.stick).limit_length(1.0), turn, firing, Input.is_physical_key_pressed(KEY_C), tilt)
 
 
 ## One step of the game; the checks call it without any input.

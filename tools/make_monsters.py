@@ -1,15 +1,16 @@
 """Sculpts and draws HELLFALL's monsters: python tools/make_monsters.py [name ... | name:whole | name:hurt | name:cut]
 
 Rows are the monster turned by 45 degrees each, the first one looks at the player.
-Those of figures.py have bones and many pictures: 18 columns (2 of rest, 8 steps, 3 of
-winding up, 3 of the blow, 2 of pain), a ninth row holds two ways to die, 8 pictures each.
+Those of figures.py have bones and many pictures: 30 columns (6 of rest, 12 steps, 4 of
+winding up, 4 of the blow, twice 2 of pain), a ninth row holds two ways to die, 12 pictures each.
 The others have 12 columns: 4 steps, wind-up, strike, pain, 5 of dying in the first row
-only (the warden has 2 more: it opens its ribs, it throws fire).
+only (the warden has 2 more: it opens its ribs, it throws fire), then 4 half steps.
 NAME_hurt.png is the same sheet with wounds. NAME_cut.png: 8 columns, the first row a body without its
 upper part falls, the second row that part turns over in the air (7), then lies.
 NAME_n.png beside a sheet is for the lamps: red and green where a pixel faces, blue 1 what
 glows, 0.5 the outline, where the light draws a rim.
 """
+import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from math import cos, pi, sin
@@ -23,7 +24,7 @@ from clay import Clay, hexes, turn  # noqa: E402
 from figures import CUTS, FIGURES, FLIES, FRAMES, GORE, HOLE, ROOM, WOUNDS, carve, drop, picture, smooth  # noqa: E402
 from make_art import outline, rim  # noqa: E402
 
-OUT = Path(__file__).resolve().parent.parent / "assets/sprites"
+OUT = Path(os.environ.get("OUT", Path(__file__).resolve().parent.parent / "assets/sprites"))
 STEPS, WIND, STRIKE, PAIN, DEATH, OPEN, THROW = 4, 4, 5, 6, 7, 12, 13
 COLUMNS = 12
 
@@ -125,7 +126,7 @@ def moth(act, k):
     """A dried husk under four torn wings; circles overhead and dives claws first."""
     c = Clay({"husk": "0d0a08 2b2018 523d2c 7d6046 a88862 d0b48a", "wing": "120a10 30192a 57304a 84506a b3808c dcb4a8", "bone": BONE,
               "eye": ("glow", "2a9a20 7cf04a e8ffc0"), "vein": "0a0608 1c0f18 341a2a 4c2a3c"})
-    flap = {WIND: 62, STRIKE: 22, PAIN: -38}.get(act, [48, 8, -34, 4][k % 4])
+    flap = {WIND: 62, STRIKE: 22, PAIN: -38}.get(act, round(np.interp(k % 4, range(5), (48, 8, -34, 4, 48))))
     dive = act == STRIKE
     y = 0.62 + (0.05 if act == WIND else 0) - (flap * 0.0012 if act < STEPS else 0)
     # the belly hangs when it hovers and trails when it dives
@@ -285,7 +286,10 @@ def draw(job):
     name, row, col, what = job
     f, (w, h), _ = MONSTERS[name]
     k = SCALE.get(name, 2)
-    if col < DEATH or col >= OPEN:
+    more = COLUMNS + 2 if name == "warden" else COLUMNS
+    if col >= more:  # the steps between the steps
+        figure, pose = f(0, col - more + 0.5), None
+    elif col < DEATH or col >= OPEN:
         figure, pose = f(col, col if col < STEPS else 0), None
     else:
         figure, pose = f(PAIN, 0), dying(name, col - DEATH)
@@ -307,7 +311,7 @@ def draw_figure(job):
 
 def draw_cut(job):
     name, row, col = job
-    return (row, col), *picture(name, "death", col, what=("lower", "upper")[row])
+    return (row, col), *picture(name, "death", col if row else col * (FRAMES["death"] - 1) / FLIES, what=("lower", "upper")[row])
 
 
 def in_two(name, pool):
@@ -363,7 +367,7 @@ def main(names):
     plain = [n for n in names if n in MONSTERS]
     full = [(n.split(":")[0], what) for n in names if n.split(":")[0] in FIGURES for what in ([n.split(":")[1]] if ":" in n else ["whole", "hurt", "cut"])]
     full = [(n, what) for n, what in full if what == "whole" or n in {"hurt": WOUNDS, "cut": CUTS}[what]]
-    wide = {n: COLUMNS + 2 if n == "warden" else COLUMNS for n in plain}
+    wide = {n: (COLUMNS + 2 if n == "warden" else COLUMNS) + STEPS for n in plain}
     size = {n: (MONSTERS[n][1][0] * SCALE.get(n, 2), MONSTERS[n][1][1] * SCALE.get(n, 2)) for n in plain}
     kinds = [(n, what) for n in plain for what in ("whole", "hurt")]
     sheets = {n if what == "whole" else n + "_hurt": sheet(size[n], wide[n], 8) for n, what in kinds}

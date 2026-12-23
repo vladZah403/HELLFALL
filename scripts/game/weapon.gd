@@ -32,6 +32,12 @@ var case := ""  # the picture of what it throws out
 var case_at := 0.0  # and how long after the shot
 var case_from: Array = [0.16, -0.16, -0.45]  # where it appears in the world: metres right, up and back from the eye
 
+var burst := 1  # shots of one pull
+var chain := 0  # how many more its lightning jumps to
+var splits := 0  # how many small charges fly out of the large one
+var alt := {}  # its second way to fire: what is different then
+var second := false  # it is set to that
+
 var pump_at := 0.0  # when the pump begins to move, if it has one
 
 var _since := 9.0
@@ -47,6 +53,17 @@ static func make(which: String) -> Weapon:
 	for k: String in d:
 		w.set(k, d[k])
 	return w
+
+
+## The right button: other numbers for the next shot.
+func mode(other: bool) -> void:
+	if other == second:
+		return
+	second = other
+	var d: Dictionary = _all[id]
+	var plain := Weapon.new()
+	for k: String in alt:
+		set(k, alt[k] if other else d.get(k, plain.get(k)))
 
 
 func tick(dt: float) -> void:

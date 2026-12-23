@@ -22,6 +22,11 @@ const FUSE := 1.7  # seconds until it blows up by itself
 const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
 
 var _beat := 0
+var second := false  # the right button is held
+var _was_second := false
+var _volley := 0  # shots still to come of this pull
+var _next_shot := 0.0
+var _hit_last: Enemy = null  # whom the last shot met first
 var level: Level
 var view := LevelView.new()
 var litter := Litter.new()
@@ -36,6 +41,7 @@ var sounds: Sounds
 var canisters: Array[Canister] = []  # and other things that can be shot, see Thing
 var scenery: Array[Thing] = []  # and those that cannot
 var enemies: Array[Enemy] = []
+var living: Array[Enemy] = []  # those of them that are alive in this step
 var pickups: Array[Pickup] = []
 var kills := 0
 var secrets := 0
@@ -72,6 +78,8 @@ var _fight := Config.of("fight")
 var _turns_in := 0.0  # until it is settled again whose turn it is
 var _thud := false  # this shot has been heard to hit
 var _fires: Array = []  # what still burns: [where, seconds left, its picture, until it bites again]
+var _rain: Array = []  # fire about to come down: [seconds, where, damage]
+var rats: Array[Rat] = []
 var _torn: Array = []  # cables that throw sparks: [where, seconds until the next]
 
 
@@ -102,6 +110,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	for lamp in view.lamps.all:  # one that is failing drops sparks now and then
 		if lamp.fx == "flicker" and lamp.halo > 1.0:
 			_torn.append([lamp.at - Vector3(0, 0.25, 0), randf_range(1.0, 7.0), 3.0])
+	_let_rats_in()
 	player.spawn(level)
 	player.toughness = HURTS[skill]
 	if not carry.is_empty():
@@ -157,7 +166,7 @@ func free_nodes() -> void:
 	for f: Array in _fires:
 		f[2].queue_free()
 	_fires.clear()
-	for list: Array in [canisters, enemies, pickups, scenery]:
+	for list: Array in [canisters, enemies, pickups, scenery, rats]:
 		for n: Node in list:
 			n.queue_free()
 		list.clear()
@@ -223,7 +232,8 @@ func _take_up(d: Dictionary) -> void:
 	if not level.pressed.is_empty():
 		view.rebuild()
 	for e: Array in d["dead"]:
-		enemies[e[0]].lie_dead(e[1])
+		if e[0] < enemies.size():  # not one that was called in the fight
+			enemies[e[0]].lie_dead(e[1])
 	kills = d["dead"].size()
 	if d.get("seen") is PackedByteArray and d["seen"].size() == level.seen.size():
 		level.seen = d["seen"].duplicate()
@@ -253,10 +263,12 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	time += dt
 	var solids := []
 	var bodies := [[player.pos, Player.RADIUS, Player.TALL]]
+	living.clear()
 	for c in canisters:
 		solids.append([c.position, c.radius, c.height])
 	for e in enemies:
 		if e.alive():
+			living.append(e)
 			solids.append([e.position, e.radius, e.height])
 			if e.state != Enemy.SLEEP:
 				bodies.append([e.position, e.radius, e.height])
@@ -264,19 +276,15 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		noise("mover_" + n[1], _middle(n[0]))
 	player.tick(dt, go * (float(_saw["walk"]) if sawing() else 1.0), slow, solids)
 	flow.update(player.pos, dt)
-	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.awake()):
+	if living.any(func(e: Enemy) -> bool: return e is Flyer):  # those asleep, too: a shot must know at once who hears it
 		air.update(player.pos, dt)
 	if lost:
 		siege.update(player.pos, dt)
 		lost = false
 	_look_round()
 	arsenal.tick(dt)
-	if firing and player.alive and not sawing():
-		if arsenal.can_fire():
-			_shoot(arsenal.current)
-		elif arsenal.dry():
-			sounds.play("denied")
-			arsenal.select_best()
+	_pull(firing, dt)
+	player.guarded = sawing()
 	_after_shot(arsenal.current)
 	if arsenal.lands(dt) and player.alive:
 		_bash()
@@ -285,7 +293,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_beat += 1
 	for i in enemies.size():
 		var e := enemies[i]
-		if e.state == Enemy.CHASE and e.foe == null and far(e.position) > 18.0:  # those far away walk in turns, two steps at once
+		if e.state == Enemy.CHASE and e.foe == null and far(e.position) > 13.0:  # those far away walk in turns, two steps at once
 			if (i + _beat) % 2 == 0:
 				e.tick(dt * 2.0)
 		else:
@@ -301,6 +309,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		if o[0] <= 0.0:
 			_pops.erase(o)
 			_blast(o[1], o[2], o[3])
+	_tick_rain(dt)
 	_tick_fires(dt)
 	_greet()
 	if waves:
@@ -308,6 +317,9 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_tick_pickups(dt)
 	_tick_effects(dt)
 	_tick_torn(dt)
+	for r: Rat in rats:
+		if far(r.position) < 22.0:
+			r.tick(dt, view, player.pos)
 	litter.tick(dt)
 	if smoke:
 		_smoulder(dt)
@@ -350,6 +362,10 @@ func _light_up() -> void:
 			var c: Array = e.def["glare"]
 			var k := e.wound()
 			view.steady.append([e.chest(), 1.5 + 2.5 * k, Color(c[0], c[1], c[2]) * (0.3 + k), 1.0, 1.0])
+		if e is Caller and (e as Caller).calling():
+			view.steady.append([(e as Caller).calling().position + Vector3.UP * 0.4, 1.0 + 2.5 * e.wound(), Color(0.7, 0.25, 1.1) * (0.4 + e.wound()), 1.0, 1.0])
+	for r: Array in _rain:
+		view.steady.append([r[1] + Vector3.UP * 0.4, 2.6, Color(1.5, 0.5, 0.1) * clampf(1.3 - float(r[0]), 0.2, 1.3), 1.0, 1.0])
 	for i in range(0, _fires.size(), 3):
 		view.steady.append([_fires[i][0] + Vector3.UP * 0.6, 5.0, Color(1.0, 0.45, 0.12) * randf_range(0.8, 1.15), 1.0, 1.0])
 	view.steady.sort_custom(func(a: Array, b: Array) -> bool: return far(a[0]) < far(b[0]))
@@ -371,6 +387,33 @@ func _smoulder(dt: float) -> void:
 	_wisp = 0.05
 	var on := Vector3(player.vel.x, 0, player.vel.y)
 	smoke.puff(_barrel(w, 1.1), on * 0.8 + Vector3(randf_range(-0.1, 0.1), 0.45, randf_range(-0.1, 0.1)), 0.7, 0.05, 0.26, 0.34 * (1.0 - w.since()))
+
+
+## One for every so many metres of the level, always at the same places, by the walls.
+func _let_rats_in() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = level.w * 1000 + level.h
+	for n in 400:
+		if rats.size() >= mini(14, level.regions.size()):
+			return
+		var c := dice.randi_range(0, level.region.size() - 1)
+		if level.region[c] < 0 or level.regions[level.region[c]].mover or level.sky_over(c) or level.legend[level.kind[c]].has("hurt"):
+			continue
+		if [c - 1, c + 1, c - level.w, c + level.w].any(func(o: int) -> bool: return o >= 0 and o < level.region.size() and level.region[o] < 0):
+			var r := Rat.make(level, Vector3(c % level.w + 0.5, level.floor_h[c], c / level.w + 0.5))
+			rats.append(r)
+			_world.add_child(r)
+
+
+## A shot or a blast that comes too near.
+func _hit_rats(at: Vector3, near: float) -> void:
+	for r: Rat in rats.duplicate():
+		if r.position.distance_to(at) < near:
+			rats.erase(r)
+			_effect("blood", r.position + Vector3(0, 0.12, 0), 0.5, 0.05, 0.0)
+			litter.splash(r.position + Vector3(0, 0.1, 0), Vector3.UP, 1.0)
+			litter.stain(Litter.SPLAT, r.position, 0.4)
+			r.queue_free()
 
 
 func _tick_torn(dt: float) -> void:
@@ -552,7 +595,7 @@ func _for_saw() -> Enemy:
 	var f := player.forward()
 	for e in enemies:
 		var d := Vector2(e.position.x - player.pos.x, e.position.z - player.pos.z)
-		if e.alive() and e.can_be_sawn() and d.length() < minf(least, float(_saw["reach"]) + _wide(e)) and d.normalized().dot(f) > 0.8 \
+		if e.alive() and (e.can_be_sawn() or (player.has_power("rage") and not e is Boss)) and d.length() < minf(least, float(_saw["reach"]) + _wide(e)) and d.normalized().dot(f) > 0.8 \
 				and absf(e.position.y - player.pos.y) < (2.4 if e is Flyer else 0.8) \
 				and level.sees(player.eye(), e.chest()):
 			best = e
@@ -608,12 +651,22 @@ func _cut_on(dt: float) -> void:
 			_bleed(at, to, 14)
 			litter.above(at)
 			e.hit(e.hp + 1.0)
+			_feast(e)
 			struck.emit("kill")
 			_sawn = null
 	if _saw_t >= float(_saw["seconds"]) - 0.1:
 		arsenal.away = false
 	if _saw_t >= float(_saw["seconds"]):
 		_saw_t = -1.0
+
+
+## Who cuts one in two gets some of his health back.
+func _feast(e: Enemy) -> void:
+	var some := minf(clampf(e.full * 0.25, 12.0, 40.0), 100.0 - player.hp)
+	if some >= 1.0:
+		player.hp += some
+		said.emit("+%d ЗДОРОВЬЯ" % int(some), 1.2)
+		sounds.play("pickup")
 
 
 func _bash() -> void:
@@ -632,7 +685,7 @@ func _bash() -> void:
 	var at := player.eye().lerp(best.position + Vector3(0, best.height * 0.7, 0), 0.7)
 	sounds.play("smack")
 	shook.emit(0.22)
-	best.hit(BUTT if best is Enemy else BUTT * 0.25)
+	best.hit(BUTT * (3.0 if player.has_power("rage") else 1.0) if best is Enemy else BUTT * 0.25)
 	if best is Enemy:
 		(best as Enemy).stagger(f * 10.0)
 		_effect("blood", at, 0.95, 0.05, 0.0)
@@ -656,15 +709,42 @@ func _after_shot(w: Weapon) -> void:
 		sounds.play("pump")
 
 
+## The left button fires, the right one in the second way of the weapon, if there is enough for it.
+func _pull(firing: bool, dt: float) -> void:
+	var w := arsenal.current
+	var other := second and not firing
+	if _volley > 0:
+		_next_shot -= dt
+		if _next_shot <= 0.0 and player.alive and not sawing() and not arsenal.away:
+			_volley -= 1
+			_next_shot = 0.075
+			_shoot(w)
+	elif (firing or other) and player.alive and not sawing():
+		if w.ready_to_fire():
+			w.mode(other)
+		if arsenal.can_fire():
+			_shoot(w)
+			_volley = w.burst - 1
+			_next_shot = 0.075
+		elif arsenal.dry():
+			if not other:
+				sounds.play("denied")
+				arsenal.select_best()
+			elif not _was_second:
+				sounds.play("denied")
+	_was_second = other
+	if not other and w.ready_to_fire() and _volley == 0:
+		w.mode(false)
+
+
 func _shoot(w: Weapon) -> void:
 	arsenal.spend()
 	_thud = false
-	sounds.play(w.id)
+	_hit_last = null
+	sounds.play(w.id, 0.0, 0.78 if w.second and w.burst == 1 else 1.0)
 	view.muzzle_flash(w.light, w.glare)
 	player.jolt(w.jolt)
 	player.vel -= player.forward() * w.kick
-	if enemies.any(func(e: Enemy) -> bool: return e is Flyer and e.state == Enemy.SLEEP):
-		air.update(player.pos, 1.0)
 	for e in enemies:
 		if e.state == Enemy.SLEEP and not e.waits and e.paths().steps_from(e.position) < w.noise:
 			e.wake()
@@ -678,12 +758,45 @@ func _shoot(w: Weapon) -> void:
 		for i in w.pellets:
 			var off := Vector3(randf_range(-1, 1) * w.spread, randf_range(-1, 1) * w.spread * 0.6, -1.0)
 			_trace(w, from, (look * off).normalized())
+		_leap_on(w)
 		return
 	var aim := Vector3(f.x, _find_height(from, f), f.y).normalized()
 	for i in w.pellets:
 		var dir := aim.rotated(Vector3.UP, randf_range(-1, 1) * w.spread)
 		dir.y += randf_range(-1, 1) * w.spread * 0.6
 		_trace(w, from, dir.normalized())
+	_leap_on(w)
+
+
+## Lightning goes on from whom it met to those who stand near, weaker each time.
+func _leap_on(w: Weapon) -> void:
+	var from := _hit_last
+	var met := [from]
+	var power := w.damage * _might()
+	for i in w.chain if from else 0:
+		var best: Enemy = null
+		var near := 6.5
+		for e in enemies:
+			var d := e.chest().distance_to(from.chest())
+			if e.alive() and not e in met and d < near and level.sees(from.chest(), e.chest()):
+				near = d
+				best = e
+		if not best:
+			return
+		power *= 0.75
+		if smoke:
+			smoke.lightning(from.chest(), best.chest())
+		view.flash(best.chest(), 5.0, Color(0.3, 0.9, 1.0), 0.2)
+		_effect("spark", best.chest(), 0.9, 0.045)
+		best.hit(power)
+		struck.emit("hit" if best.alive() else "kill")
+		met.append(best)
+		from = best
+
+
+## Twice as strong while that lasts.
+func _might() -> float:
+	return 2.0 if player.has_power("double") else 1.0
 
 
 func _targets() -> Array[Target]:
@@ -712,7 +825,18 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 		if t is Enemy and not (t as Enemy).alive():
 			continue
 		var head := free_aim and t is Enemy and (t as Enemy).in_head(from, dir)
-		var hurt := w.roll_damage() * (HEAD if head else 1.0)
+		var hurt := w.roll_damage() * (HEAD if head else 1.0) * _might()
+		if t is Enemy and not _hit_last:
+			_hit_last = t
+		if t is Enemy and (t as Enemy).shielded(dir) and not w.pierce:
+			(t as Enemy).ward(hurt)
+			if not _thud:
+				_thud = true
+				noise("clang", at, 0.4, randf_range(1.1, 1.4))
+			_effect("spark", at, 0.6, 0.04)
+			litter.burst([Litter.EMBER], 3, at, 3.0, 0.5, 0.8, 1.0)
+			struck.emit("hit")
+			continue
 		if t is Enemy and float(m[0]) < w.cuts:
 			(t as Enemy).blade = dir
 		t.hit(hurt)
@@ -743,6 +867,7 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 	if not wall.is_empty() and (met.is_empty() or w.pierce):
 		if level.is_sky(wall):
 			return
+		_hit_rats(wall["pos"], 0.4)
 		_effect("spark" if w.pierce else "puff", wall["pos"] + wall["normal"] * 0.06, 0.8 if w.pierce else 0.5, 0.04)
 		litter.mark(Litter.SOOT if w.pierce else Litter.HOLE + randi() % 2, wall["pos"], wall["normal"], 0.5 if w.pierce else 0.42)
 		if randf() < 0.5:
@@ -788,7 +913,7 @@ func _lob(w: Weapon, from: Vector3, f: Vector2) -> void:
 	var b := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE, true).glowing(0.8)
 	b.position = from + ahead * maxf(0.0, float(out.get("t", 0.5)) - 0.08) - Vector3(0, 0.1, 0)
 	_world.add_child(b)
-	_charges.append([b, v, 0.0, w, _barrel(w, 1.0) - b.position])
+	_charges.append([b, v, 0.0, {"damage": w.damage * _might(), "blast": w.blast, "splits": w.splits}, _barrel(w, 1.0) - b.position])
 
 
 func _tick_charges(dt: float) -> void:
@@ -826,7 +951,13 @@ func _tick_charges(dt: float) -> void:
 		if boom:
 			_charges.erase(c)
 			s.queue_free()
-			_blast(s.position + Vector3(0, 0.15, 0), (c[3] as Weapon).damage, (c[3] as Weapon).blast)
+			_blast(s.position + Vector3(0, 0.15, 0), c[3]["damage"], c[3]["blast"])
+			for i in int(c[3]["splits"]):
+				var small := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE * 0.7, true).glowing(1.0)
+				small.position = s.position + Vector3(0, 0.2, 0)
+				_world.add_child(small)
+				var way := Vector3.RIGHT.rotated(Vector3.UP, (i + randf() * 0.5) * TAU / float(c[3]["splits"]))
+				_charges.append([small, way * randf_range(4.0, 6.5) + Vector3(0, randf_range(4.0, 6.5), 0), randf_range(0.5, 0.9), {"damage": 42.0, "blast": 2.7, "splits": 0}, Vector3.ZERO])
 
 
 # ---------- monsters ----------
@@ -857,9 +988,14 @@ func voice(e: Enemy, what: String) -> void:
 
 func enemy_died(e: Enemy) -> void:
 	kills += 1
+	if e is Caller:  # those it called fall with it
+		for o in enemies:
+			if o.master == e and o.alive():
+				o.master = null
+				o.hit(o.hp + 1.0)
 	if e.burst:
 		fell_down(e)
-	if e.def["drop"] != "" and randf() < 0.6:
+	if e.def["drop"] != "" and not e.risen and randf() < 0.6:
 		_put(e.def["drop"], e.position)
 
 
@@ -1022,6 +1158,80 @@ func _tick_waves(dt: float) -> void:
 			_waves.erase(w)
 
 
+## Fire comes down where the player stands and round about; the floor glows there first.
+func rain(count: int, damage: float) -> void:
+	for i in count:
+		var by := Vector3.ZERO if i == 0 else Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
+		var at := player.pos + by + Vector3(player.vel.x, 0, player.vel.y) * 0.3 * float(i % 2)
+		var c := level.cell(at.x, at.z)
+		if c < 0 or level.region[c] < 0:
+			continue
+		at.y = level.floor_h[c]
+		_rain.append([1.0 + i * 0.16, at, damage])
+		litter.stain(Litter.SOOT, at, 1.6)
+
+
+func _tick_rain(dt: float) -> void:
+	for r: Array in _rain.duplicate():
+		r[0] -= dt
+		if randf() < dt * 22.0:
+			litter.burst([Litter.EMBER], 2, r[1] + Vector3(randf_range(-0.8, 0.8), 0.05, randf_range(-0.8, 0.8)), 2.6, 0.5, 1.0, 1.0)
+		if r[0] <= 0.0:
+			_rain.erase(r)
+			_blast(r[1] + Vector3(0, 0.4, 0), r[2], 2.5)
+
+
+## Small ones creep out of the floor round their master, not without end.
+func summon(who: Enemy, count: int) -> void:
+	var most := 7 - enemies.filter(func(e: Enemy) -> bool: return e.awake() and e != who).size()
+	for i in mini(count, most):
+		var at := _free_spot(who.position, 1.8, 5.0)
+		if at.is_finite():
+			var e := add_enemy(who.def.get("child", "crawler"), at, 0.0)
+			e.master = who
+			e.wake()
+			_risen_from(at)
+
+
+## A body gets up again.
+func raised(body: Enemy, by: Enemy) -> void:
+	kills -= 1  # it will be counted once more
+	body.master = by
+	body.rise()
+	_risen_from(body.position)
+
+
+func _risen_from(at: Vector3) -> void:
+	noise("bolt", at, 0.6, 0.6)
+	view.flash(at + Vector3.UP * 0.6, 5.0, Color(0.7, 0.25, 1.1), 0.45)
+	litter.burst([Litter.EMBER], 10, at + Vector3.UP * 0.3, 3.4, 0.9, 1.0, 1.0)
+
+
+## Away in a flash, to a place a little farther from the player.
+func blink(e: Enemy) -> void:
+	var at := _free_spot(player.pos, 8.0, 14.0)
+	if not at.is_finite():
+		return
+	for p: Vector3 in [e.position, at]:
+		view.flash(p + Vector3.UP, 7.0, Color(1.3, 0.6, 0.2), 0.4)
+		litter.burst([Litter.EMBER], 16, p + Vector3.UP, 4.5, 0.9, 1.0, 1.0)
+	noise("bolt", at, 0.3, 0.5)
+	e.position = at
+
+
+## A place on foot from here, as high as `mid`, between so many metres away; INF if there is none.
+func _free_spot(mid: Vector3, least: float, most: float) -> Vector3:
+	for n in 40:
+		var at := mid + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(least, most)
+		var free := true
+		for by: Vector2 in [Vector2(0.9, 0), Vector2(-0.9, 0), Vector2(0, 0.9), Vector2(0, -0.9), Vector2.ZERO]:
+			var c := level.cell(at.x + by.x, at.z + by.y)
+			free = free and c >= 0 and level.region[c] >= 0 and absf(level.floor_h[c] - mid.y) < 0.3 and not level.legend[level.kind[c]].has("hurt")
+		if free and level.sees(mid + Vector3.UP, at + Vector3.UP):
+			return Vector3(at.x, mid.y, at.z)
+	return Vector3.INF
+
+
 func boss_stage(n: int) -> void:
 	_spring("boss_%d" % n)
 
@@ -1031,8 +1241,9 @@ func boss_died(b: Boss) -> void:
 	for i in 9:
 		_later.append([i * 0.22, b.position + Vector3(randf_range(-1.2, 1.2), randf_range(0.5, 3.0), randf_range(-1.2, 1.2))])
 	_waves.clear()
+	_rain.clear()
 	slow_for = 1.1
-	said.emit("СТРАЖ ПОВЕРЖЕН", 4.0)
+	said.emit(str(b.def.get("falls", "СТРАЖ ПОВЕРЖЕН")), 4.0)
 	for e in enemies:
 		if e != b and e.awake():
 			e.hit(9999.0)
@@ -1129,6 +1340,7 @@ func gore(at: Vector3, dir: Vector3, drops: int) -> void:
 func _blast(mid: Vector3, power: float, reach: float) -> void:
 	var near := mid.distance_to(player.pos + Vector3(0, 0.9, 0))
 	noise("boom", mid, 0.6)
+	_hit_rats(mid, reach * 0.8)
 	litter.stain(Litter.SOOT, mid, minf(reach, 4.0) * 0.6)
 	litter.burst([Litter.EMBER], 9, mid, 5.0, 0.8, 1.0, 1.0)
 	litter.burst([Litter.SCRAP], 6, mid, 5.0, 5.0)

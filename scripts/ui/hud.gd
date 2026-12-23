@@ -136,6 +136,7 @@ func _draw() -> void:
 		_draw_blows(Vector2(size.x / 2, size.y / 2).floor())
 	_draw_drops()
 	_draw_plates()
+	_draw_powers()
 	if _boss_shown():
 		_draw_boss()
 	if battle.waves and battle.waves.no > 0 and not _boss_shown():
@@ -210,7 +211,7 @@ func _draw_results() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.02, 0.02, 0.8))
 	var y := size.y * 0.14
 	var last := level_no + 1 >= levels
-	_text("ЯДРО ПОГАШЕНО" if last else "СЕКТОР ЗАЧИЩЕН", Vector2(size.x / 2, y), 2, Color("7dffb0"), 0)
+	_text("СОБОР ПАЛ" if last else "СЕКТОР ЗАЧИЩЕН", Vector2(size.x / 2, y), 2, Color("7dffb0"), 0)
 	if last:
 		for line: String in ["Сектор Ноль замолчал.", "Клеть везёт тебя наверх, к свету."]:
 			y += 14 * k
@@ -365,10 +366,36 @@ func _draw_plates() -> void:
 		_line(str(slot), r.position + Vector2(8, 1) * z, int(8 * z), DARK if now else Color(INK if has else (Color("b0492f") if own else Color("333b3f")), see))
 
 
+const POWERS := {"rage": ["ЯРОСТЬ", Color("ff4a2a")], "shield": ["ЩИТ", Color("6ad8ff")], "double": ["УРОН X2", Color("c77dff")]}
+
+
+## What lasts for a while: a bar for each over the plate of the weapon, and its colour at the edges of the view.
+func _draw_powers() -> void:
+	var n := 0
+	for id: String in POWERS:
+		var left := float(player.powers.get(id, 0.0))
+		if left <= 0.0 or not player.alive:
+			continue
+		var color: Color = POWERS[id][1]
+		var wide := PLATE.x * _z
+		var at := Vector2(size.x - roundf(size.y * float(_own["margin"])) - wide, size.y - roundf(size.y * float(_own["margin"])) - (PLATE.y + 16 + n * 17) * _z)
+		var on := left > 3.0 or fmod(left, 0.5) > 0.2
+		_line(POWERS[id][0], at, int(8 * _z), color if on else DIM)
+		draw_rect(Rect2(at + Vector2(0, 9) * _z, Vector2(wide, 4 * _z)), DARK)
+		draw_rect(Rect2(at + Vector2(1, 10) * _z, Vector2((wide - 2 * _z) * minf(1.0, left / float(Pickup.seconds_of(id))), 2 * _z)), color)
+		for i in 3:
+			var w := (3 - i) * 5.0 * k
+			var c := Color(color, 0.09 if on else 0.03)
+			draw_rect(Rect2(0, 0, size.x, w), c)
+			draw_rect(Rect2(0, 0, w, size.y), c)
+			draw_rect(Rect2(size.x - w, 0, w, size.y), c)
+		n += 1
+
+
 func _draw_boss() -> void:
 	var w := 200.0 * k
 	var at := Vector2(size.x / 2 - w / 2, 18 * k)
-	_text("СТРАЖ ЯДРА", Vector2(size.x / 2, 6 * k), 1, Color("ffd27a"), 0)
+	_text(str(battle.boss.def.get("title", "СТРАЖ ЯДРА")), Vector2(size.x / 2, 6 * k), 1, Color("ffd27a"), 0)
 	draw_rect(Rect2(at - Vector2(3, 3) * k, Vector2(w + 6 * k, 12 * k)), Color("0b0d0f"))
 	draw_rect(Rect2(at - Vector2(2, 2) * k, Vector2(w + 4 * k, 10 * k)), Color("a8742c"))
 	draw_rect(Rect2(at - Vector2(1, 1) * k, Vector2(w + 2 * k, 8 * k)), DARK)

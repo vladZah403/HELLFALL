@@ -40,9 +40,38 @@ void vertex() {
 	UV = vec2((mix(UV.x, 1.0 - UV.x, mirror) + frame) / frames, (UV.y + row) / rows);
 }
 
+float same(vec4 a, vec4 b) {
+	vec4 d = abs(a - b);
+	return step(d.r + d.g + d.b + d.a, 0.16);
+}
+
+// From close by one pixel of the picture covers many of the screen: its corners take the colour of the two neighbours
+// that agree with each other, so slanting edges have steps half as large.
+vec2 finer(vec2 at, vec2 size) {
+	vec2 p = at * size;
+	vec2 to = sign(fract(p) - 0.5) / size;
+	vec2 mid = (floor(p) + 0.5) / size;
+	vec4 a = textureLod(tex, mid + vec2(to.x, 0.0), 0.0);
+	vec4 b = textureLod(tex, mid + vec2(0.0, to.y), 0.0);
+	vec4 c = textureLod(tex, mid - vec2(to.x, 0.0), 0.0);
+	vec4 d = textureLod(tex, mid - vec2(0.0, to.y), 0.0);
+	return same(a, b) * (1.0 - same(a, d)) * (1.0 - same(b, c)) > 0.5 ? mid + vec2(to.x, 0.0) : mid;
+}
+
+float grain(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
 void fragment() {
 	vec2 at = UV - vec2(0.0, sunk / rows); // it goes down where it lies: its lowest pixels first
-	vec4 c = texture(tex, at);
+	vec2 size = vec2(textureSize(tex, 0));
+	vec2 wide = fwidth(UV * size);
+	float near = solid > 0.5 ? smoothstep(0.5, 0.25, max(wide.x, wide.y)) : 0.0; // 1: more than four pixels of the screen to one of its own
+	vec2 fine = at * size * 3.0;
+	if (near > 0.0) {
+		at = finer(at, size);
+	}
+	vec4 c = near > 0.0 ? textureLod(tex, at, 0.0) : texture(tex, at);
 	if (c.a < 0.4 || at.y * rows < floor(UV.y * rows)) {
 		discard;
 	}
@@ -52,11 +81,19 @@ void fragment() {
 	float bright = smoothstep(0.1, 0.6, max(c.r, max(c.g, c.b)));
 	edge = 0.0;
 	if (solid > 0.5) {
-		vec3 m = texture(relief, at).rgb;
+		vec4 m = near > 0.0 ? textureLod(relief, at, 0.0) : texture(relief, at);
+		m.b = min(m.b, m.a); // the packed ones carry the mark of rim and glow in alpha, where packing hurts it least
 		n.xy = (m.xy * 2.0 - 1.0) * vec2(1.0 - 2.0 * mirror, 1.0);
 		n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
 		bright = step(0.75, m.b);
 		edge = step(0.25, m.b) - bright;
+		if (near > 0.0 && edge + bright < 0.5) { // pores and scratches, three to a pixel
+			float g = grain(floor(fine));
+			vec2 slope = vec2(grain(floor(fine) + vec2(1.0, 0.0)), grain(floor(fine) + vec2(0.0, 1.0))) - g;
+			n.xy += slope * 0.32 * near;
+			n = normalize(n);
+			c.rgb *= 1.0 + (g - 0.5) * 0.2 * near;
+		}
 	}
 	float wet = sunk > 0.0 ? smoothstep(0.35, 0.0, 1.0 - fract(UV.y * rows)) * min(sunk * 6.0, 1.0) : 0.0;
 	c.rgb = mix(c.rgb, vec3(0.24, 0.012, 0.012), wet * 0.8);

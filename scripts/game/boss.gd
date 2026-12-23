@@ -27,6 +27,8 @@ func hit(damage: float, delay := 0.0) -> void:
 		_set_state(PAIN)
 		_battle.voice(self, "pain")
 		_battle.boss_stage(stage)
+		if def.has("blinks"):
+			_battle.blink(self)
 
 
 ## Nothing distracts it from the player.
@@ -47,7 +49,7 @@ func tick(dt: float) -> void:
 
 
 func _part(what: String) -> float:
-	var own: Dictionary = def["attacks"][_attack]
+	var own: Dictionary = def["attacks"].get(_attack, {})
 	return float(own.get(what, def[what])) / (1.0 + stage * 0.12)
 
 
@@ -64,6 +66,8 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 
 
 func _choose(far: float) -> String:
+	if def.has("odds"):
+		return _throw_dice((def["odds"] as Dictionary).duplicate())
 	var odds := {"claws": 0.0, "fan": 0.6, "stamp": 0.4}
 	if far < 3.8:
 		odds = {"claws": 0.65, "fan": 0.0, "stamp": 0.35}
@@ -71,12 +75,21 @@ func _choose(far: float) -> String:
 		odds = {"claws": 0.0, "fan": 0.85, "stamp": 0.15}
 	if _attack == "stamp":
 		odds["stamp"] = 0.0  # never twice in a row
-	var dice := randf() * (float(odds["claws"]) + float(odds["fan"]) + float(odds["stamp"]))
+	return _throw_dice(odds)
+
+
+func _throw_dice(odds: Dictionary) -> String:
+	if def.has("odds") and _attack != "fan":
+		odds.erase(_attack)  # never twice in a row
+	var sum := 0.0
+	for id: String in odds:
+		sum += float(odds[id])
+	var dice := randf() * sum
 	for id: String in odds:
 		dice -= float(odds[id])
 		if dice <= 0.0 and float(odds[id]) > 0.0:
 			return id
-	return "claws" if far < 3.8 else "fan"
+	return "fan"
 
 
 func _strike(to: Vector2, far: float) -> void:
@@ -89,6 +102,10 @@ func _strike(to: Vector2, far: float) -> void:
 		"fan":
 			_more = stage
 			_fan(0.0)
+		"rain":
+			_battle.rain(int(own["count"]) + stage * 2, float(own["damage"]))
+		"call":
+			_battle.summon(self, int(own["count"]) + stage)
 		"stamp":
 			_battle.shockwave(position, float(own["damage"]), float(own["speed"]))
 
@@ -106,6 +123,8 @@ func _fan(shift: float) -> void:
 
 
 func _frame() -> int:
+	if _moves == MANY:
+		return super()
 	if _attack == "fan" and state == WIND:
 		return F_OPEN
 	if _attack == "fan" and state == STRIKE:

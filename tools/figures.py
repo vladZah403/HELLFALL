@@ -19,7 +19,7 @@ from make_art import outline, rim  # noqa: E402
 
 V = np.array
 BONE = "1d1712 4a3d2e 7d6b50 ab9875 d2c19c ece0c0 fbf6e2"
-FRAMES = {"idle": 2, "walk": 8, "wind": 3, "strike": 3, "pain": 2, "death": 8, "death2": 8}
+FRAMES = {"idle": 6, "walk": 12, "wind": 4, "strike": 4, "pain": 4, "death": 12, "death2": 12}
 
 
 def both(f):
@@ -860,8 +860,139 @@ def shooter_moves(name, t):
     return keyed([(0.0, bent), (0.22, sink), (0.45, kneel), (0.66, tip), (0.84, down(0.5)), (1.0, down(1.0))], t)
 
 
+# ---------- the one behind a shield ----------
+
+def warder(p):
+    """The same suit in black and blue, and before it a door of steel with a slit, held by the free arm."""
+    c = shooter(p)
+    c.ramps[c.names.index("suit")] = hexes("06080d 10151f 1c2535 2c394e 42536c 60748e 8a9db4")
+    c.ramps[c.names.index("tank")] = hexes("0c0a08 262018 4a3c22 7a6028 ac8a38 dcbc62")
+    for title, shades in (("plate", "0a0c0e 1a1f24 30383f 4c575f 6e7b84 98a5ac c8d2d6"), ("warn", "2a1c04 5c4008 94690e c4921c e8bc44")):
+        c.names.append(title)
+        c.ramps.append(hexes(shades))
+        c.glows.append(False)
+    c.feel = {**c.feel, "plate": ("metal", 0.14)}
+    b = SEALED
+    high = b.trunk(p)
+    hand = b.arm(p, 0)[1][2]
+    with c.put(high[0], hand + high[0] @ V((0.05, -0.12, 0.1))):
+        c.box((0, 0, 0), (0.33, 0.62, 0.03), "plate", edge=0.02)
+        for s in SIDES:  # bent back at its edges
+            c.box((s * 0.36, 0, -0.045), (0.075, 0.6, 0.026), "plate", edge=0.02, rot=turn("y", s * 38))
+            c.box((s * 0.2, 0.0, 0.034), (0.02, 0.6, 0.014), "steel", edge=0.006)
+        c.box((0, 0.4, 0.03), (0.17, 0.045, 0.02), "rubber", edge=0.006)
+        c.box((0, 0.4, 0.045), (0.14, 0.018, 0.014), "volt", edge=0.003)
+        for y in (-0.6, 0.6):
+            c.box((0, y, 0.01), (0.34, 0.035, 0.035), "steel", edge=0.01)
+        for i in range(-3, 4):
+            c.box((i * 0.12, -0.36, 0.034), (0.03, 0.15, 0.02), "warn", "paint", edge=0, rot=turn("z", -32))
+        for x in (-0.27, 0.27):
+            for y in (-0.5, -0.12, 0.2, 0.52):
+                c.ball((x, y, 0.034), 0.022, "steel", "hard")
+        c.limb((-0.16, 0.12, 0.034), (0.02, -0.1, 0.034), 0.012, 0.006, "rubber", "paint")  # somebody tried an axe
+    return c
+
+
+def warder_moves(name, t):
+    """Of the shooter, but the free arm keeps the shield up until something throws it aside."""
+    p = shooter_moves(name, t)
+    if name in ("idle", "walk", "wind", "strike"):
+        b = SEALED
+        r, shift = b.trunk(p)
+        out = 0.12 * sin(pi * min(1, t)) if name == "strike" else 0.0
+        p["hand"][0] = r @ (b.chest0 + V((-0.1, -0.2, 0.36 + out))) + shift
+    return p
+
+
+# ---------- the one who calls the dead ----------
+
+def caller(p, grand=False):
+    """Skin and bone in a torn robe, a crown of splinters, pale fire between its hands. `grand`: the bishop of the
+    cathedral, in gold, a burning ring behind its head."""
+    fire = ("2a0a3c 6a1c94 b45cf0 eccbff", "4a1204 b03a08 ff9a2a fff0b0")[grand]
+    c = Clay({"robe": "0a060e 1a1024 2c1c3a 44305a 624a7e 8a70a4" if not grand else "120406 2e0a0e 521418 7c2422 a8402e d06e48",
+              "skin": "1c1a1c 3c383a 625c5a 8c847c b4aa9c d8d0c0", "bone": BONE, "gold": "1c0c06 4a2a10 8a5a18 c08a2a e8bc50 ffe89c",
+              "fire": ember(fire, p["fire"]), "dark": "050406 0e0a12 1a1420"})
+    c.feel = {"robe": ("cloth", 0.2), "skin": ("sinew", 0.14), "bone": ("bone", 0.12), "gold": ("metal", 0.1)}
+    b, hot = HORNED, p["gape"]
+    low, high, skull = b.pelvis(p), b.trunk(p), b.skull(p)
+    lean = (p["foot"][0] + p["foot"][1]) / 2 - at(low, b.hips0 + (0, -0.9, 0))
+    lean = V((np.clip(lean[0], -0.08, 0.08), 0, np.clip(lean[2], -0.1, 0.1)))
+    for i in range(16):  # the robe hangs in strips, some torn short
+        a = 2 * pi * i / 16
+        x, z = sin(a), cos(a)
+        short = (0.0, 0.1, 0.03, 0.16, 0.0, 0.06)[i % 6]
+        knee = at(low, b.hips0 + (x * 0.2, -0.45, z * 0.19)) + lean * 0.5
+        foot = at(low, b.hips0 + (x * (0.33 - short * 0.3), -0.9 + short, z * (0.32 - short * 0.3))) + lean
+        c.limb(at(low, b.hips0 + (x * 0.11, 0.05, z * 0.11)), knee, 0.07, 0.066, "robe")
+        c.limb(knee, foot, 0.064, 0.03, "robe", "hard" if i % 2 else "soft")
+    with c.put(*low):
+        c.tube(b.hips0 + (0, 0.02, 0), b.hips0 + (0, 0.08, 0), 0.155, "gold" if grand else "bone")
+        for x in (-0.05, 0.05):
+            chain(c, [b.hips0 + (x, 0.03, 0.15), b.hips0 + (x * 1.3, -0.2, 0.2), b.hips0 + (x * 1.4, -0.42, 0.22)], (0.018, 0.016, 0.012), "gold" if grand else "bone", "hard")
+        c.ball(b.hips0 + (0, 0.04, 0.17), (0.05, 0.055, 0.04), "bone", "hard")
+    with c.put(*high):
+        m = b.chest0
+        c.ball(m + (0, 0.02, -0.01), (0.17, 0.2, 0.13), "skin")
+        c.limb(m + (0, -0.1, -0.03), m + (0, -0.32, -0.12), 0.1, 0.1, "robe")
+        for k in range(5):
+            for s in SIDES:
+                c.limb(m + (s * 0.15, 0.13 - k * 0.055, 0.03), m + (s * 0.02, 0.09 - k * 0.055, 0.135), 0.016, 0.012, "bone", "hard")
+        if grand:
+            c.ball(m + (0, -0.02, 0.1), (0.075, 0.09, 0.05), "fire", "hard")
+        for s in SIDES:  # the mantle
+            for k in range(4):
+                a = m + (s * (0.1 + k * 0.045), 0.2 - k * 0.02, -0.02)
+                c.limb(a, a + (s * 0.05, -0.24 - 0.03 * (k % 2), 0.1 - k * 0.06), 0.06, 0.02, "robe", "hard")
+            c.plate(m + (s * 0.21, 0.16, 0), (0.1, 0.09, 0.11), "gold" if grand else "bone", (s, 0.9, 0.1), 70, thick=0.014)
+            c.limb(m + (s * 0.24, 0.22, 0), m + (s * 0.36, 0.4, -0.05), 0.026, 0.006, "bone", "hard")
+    for j, s in enumerate(SIDES):
+        arm = b.arm(p, j)
+        shoulder, elbow, hand = arm[0]
+        with bone(c, 0, arm):
+            c.limb(shoulder, elbow, 0.06, 0.045, "robe")
+        with bone(c, 1, arm):
+            c.limb(elbow, hand, 0.034, 0.026, "skin")
+            for k in range(5):  # a wide sleeve
+                a = 2 * pi * k / 5
+                c.limb(elbow, elbow * 0.35 + hand * 0.65 + (0.07 * sin(a), 0, 0.07 * cos(a)), 0.05, 0.022, "robe")
+        end, r = arm[1][2], unit(p["reach"][j]) if "reach" in p else unit(arm[1][2] - arm[1][1])
+        side = unit(np.cross(r, (0, 0, 1.0)) + V((0, 0, 1e-3)))
+        c.ball(end, 0.035, "skin")
+        for k in (-1.5, -0.5, 0.5, 1.5):
+            mid = end + r * 0.09 + side * k * 0.026
+            c.limb(end, mid, 0.016, 0.013, "skin", "hard")
+            c.limb(mid, mid + r * 0.09 + side * k * 0.012, 0.013, 0.004, "bone", "hard")
+    head = b.head0
+    with c.put(*skull):
+        c.ball(head + (0, 0.02, -0.04), (0.115, 0.14, 0.13), "robe")  # a hood
+        both(lambda s: c.limb(head + (s * 0.08, 0.08, 0.02), head + (s * 0.07, -0.16, 0.0), 0.05, 0.05, "robe"))
+        c.ball(head + (0, 0.0, 0.05), (0.075, 0.105, 0.08), "bone", "hard")
+        c.limb(head + (0, -0.07, 0.07), head + (0, -0.17 - 0.03 * hot, 0.1), 0.045, 0.02, "bone", "hard")
+        for s in SIDES:
+            c.ball(head + (s * 0.033, 0.02, 0.112), (0.024, 0.028, 0.03), "dark", "paint")
+            c.ball(head + (s * 0.033, 0.016, 0.118), 0.014, "fire", "hard")
+        for k in range(-3, 4):  # the crown
+            a = radians(k * 24)
+            c.limb(head + (sin(a) * 0.1, 0.06 + cos(a) * 0.09, -0.03), head + (sin(a) * 0.24, 0.08 + cos(a) * (0.32 if k % 2 else 0.24), -0.08), 0.018, 0.004, "gold" if grand and k % 2 == 0 else "bone", "hard")
+        if grand:
+            ring = [head + (sin(a) * 0.36, 0.06 + cos(a) * 0.36, -0.16) for a in np.linspace(0, 2 * pi, 25)]
+            chain(c, ring, (0.022, 0.022), "gold", "hard")
+            for k in range(12):
+                a = 2 * pi * k / 12
+                c.ball(head + (sin(a) * 0.36, 0.06 + cos(a) * 0.36, -0.14), 0.03, "fire", "hard")
+    if hot > 0.35 and p["fire"] > 0.6:
+        hands = [b.arm(p, j)[1][2] for j in (0, 1)]
+        c.ball((hands[0] + hands[1]) / 2 + (0, 0.1, 0.06), 0.05 + 0.11 * hot, "fire", "hard")
+    return c
+
+
+def bishop(p):
+    return caller(p, True)
+
+
 FIGURES = {"hunter": (hunter, hunter_moves), "brute": (brute, brute_moves), "crawler": (crawler, crawler_moves),
-           "shooter": (shooter, shooter_moves)}
+           "shooter": (shooter, shooter_moves), "warder": (warder, warder_moves), "caller": (caller, hunter_moves), "bishop": (bishop, hunter_moves)}
 
 
 # ---------- wounds, and a body cut in two ----------
@@ -876,6 +1007,7 @@ WOUNDS = {"hunter": [("chest", (0.1, 0.02, 0.12), 0.085), ("chest", (-0.2, 0.14,
           "shooter": [("chest", (0.1, 0.03, 0.15), 0.07), ("chest", (-0.12, -0.08, 0.14), 0.062), ("chest", (0.17, -0.14, 0.03), 0.055),
                       (0, (-0.03, 0.0, 0.11), 0.055), (1, (0.04, -0.05, 0.1), 0.055)],
           "crawler": [("chest", (0.09, 0.11, 0.08), 0.06), ("chest", (-0.12, 0.08, -0.03), 0.055), ("chest", (0.02, 0.12, -0.14), 0.05)]}
+WOUNDS |= {"warder": WOUNDS["shooter"], "caller": WOUNDS["hunter"][:3], "bishop": WOUNDS["hunter"][:3]}
 CUTS = {"hunter": ((0.0, -0.03, 0.0), (0.85, 1.0, 0.0), (0.0, -0.02, -0.075)), "brute": ((0.0, -0.16, 0.0), (0.4, 1.0, 0.0), (0.0, -0.16, -0.14)),
         "shooter": ((0.0, -0.05, 0.0), (0.8, 1.0, 0.0), (0.0, -0.04, -0.06)), "crawler": ((0.0, 0.0, 0.0), (1.0, 0.2, 0.0), (0.0, 0.03, 0.0))}  # a point of the plane, to where the upper part is, the spine; from the chest
 
@@ -889,7 +1021,8 @@ class Spider:
         return crawler_frames(p)[0]
 
 
-BODIES = {"hunter": HORNED, "brute": TANK, "shooter": SEALED, "crawler": Spider}
+CUTS |= {"warder": CUTS["shooter"], "caller": CUTS["hunter"], "bishop": CUTS["hunter"]}
+BODIES = {"warder": SEALED, "caller": HORNED, "bishop": HORNED, "hunter": HORNED, "brute": TANK, "shooter": SEALED, "crawler": Spider}
 
 
 def limbs(b, name, p):
@@ -1015,7 +1148,18 @@ def picture(name, move, i, yaw=0, fine=2, sharp=2, what="whole"):
     n = FRAMES[move]
     t = i / n if move == "walk" else (i + 1) / n if move == "wind" else i / max(1, n - 1)
     shape, moves = FIGURES[name]
-    p = moves(move, t)
+    if move == "idle":  # it breathes and looks to both sides
+        p = moves("idle", 0.5 - 0.5 * cos(2 * pi * i / n))
+        for part, far in (("skull", 24.0), ("chest", 5.0)):
+            if part in p:
+                p[part] = p[part] + V((far * sin(2 * pi * i / n), 0, 0, 0))
+    elif move == "pain":  # two kinds, each struck and then half recovered
+        p = moves("pain", 0.0 if i < 2 else 1.0)
+        if i % 2:
+            rest = moves("idle", 0.0)
+            p = {k: blend(q, rest[k], 0.45) if k in rest else q for k, q in p.items()}
+    else:
+        p = moves(move, t)
     figure = shape(p) if what == "whole" else hurt(shape(p), name, p, what)
     dying = move.startswith("death")
     w, h, foot = ROOM

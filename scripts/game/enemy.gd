@@ -6,8 +6,9 @@ extends Target
 enum { SLEEP, ALERT, CHASE, WIND, STRIKE, PAIN, DYING, DEAD }
 
 ## The columns of a sheet (see tools/make_monsters.py): where a movement begins and how many pictures it has.
-const FEW := {"idle": [0, 1], "walk": [0, 4], "wind": [4, 1], "strike": [5, 1], "pain": [6, 1], "death": [7, 5]}
-const MANY := {"idle": [0, 2], "walk": [2, 8], "wind": [10, 3], "strike": [13, 3], "pain": [16, 2], "death": [0, 8]}  # a ninth row holds two ways to die
+const FEW := {"idle": [0, 1], "walk": [0, 8], "wind": [4, 1], "strike": [5, 1], "pain": [6, 1], "death": [7, 5]}
+const MANY := {"idle": [0, 6], "walk": [6, 12], "wind": [18, 4], "strike": [22, 4], "pain": [26, 4], "death": [0, 12]}  # a ninth row holds two ways to die
+const HALVES := {"idle": [0, 1], "walk": [0, 1], "wind": [0, 1], "strike": [0, 1], "pain": [0, 1], "death": [0, 8]}
 const STEP := 0.56
 
 static var _all := {}
@@ -58,6 +59,10 @@ var _half_lies := false
 var sawn := false  # the cutter does it: not even a burster goes off
 var _drowns := false
 var _gone := false  # sunk into its blood
+var risen := false  # it was dead once
+var master: Enemy = null  # who called it back
+var _warded := 0.0  # what its shield took lately
+var _open := 0.0  # seconds without its shield
 
 
 static func knows(which: String) -> bool:
@@ -68,12 +73,12 @@ static func knows(which: String) -> bool:
 
 static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> Enemy:
 	assert(knows(which), "no such monster: " + which)
-	var e: Enemy = Boss.new() if _all[which].has("attacks") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
+	var e: Enemy = Boss.new() if _all[which].has("attacks") else Caller.new() if _all[which].has("calls") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
 	e.id = which
 	e.def = _all[which]
 	var many: bool = e.def.has("stride")
 	e._moves = MANY if many else FEW
-	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", 18 if many else 12)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 9 if many else 8).glowing(0.75)
+	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", 30 if many else 16)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 9 if many else 8).glowing(0.75)
 	if e.def.has("gore"):  # kept from now on: nothing is loaded in the middle of a fight
 		for what: String in ["hurt", "cut"]:
 			e._hurt.append([load("res://assets/sprites/%s_%s.png" % [which, what]), load("res://assets/sprites/%s_%s_n.png" % [which, what])])
@@ -172,6 +177,43 @@ func _flinch() -> void:
 	_way = randi() % 2
 
 
+## A shot that goes along `dir` meets the shield it holds before it, not while it strikes or reels.
+func shielded(dir: Vector3) -> bool:
+	if not def.has("shield") or state in [STRIKE, PAIN, SLEEP] or held or _open > 0.0:
+		return false
+	return Vector2(dir.x, dir.z).normalized().dot(Vector2.from_angle(angle)) < -0.45
+
+
+## The shield takes it; too much at once throws it aside.
+func ward(damage: float) -> void:
+	wake()
+	_warded += damage
+	_sway = (_sway + Vector2.from_angle(angle) * -0.03).limit_length(float(_fight["sway_most"]))
+	if _warded > float(def["shield"]):
+		_warded = 0.0
+		_open = 1.6
+		_flinch()
+		_battle.voice(self, "pain")
+
+
+## Called back by another: it gets up where it fell.
+func rise() -> void:
+	risen = true
+	hp = full * 0.5
+	_drowns = false
+	_way = 0
+	visible = true
+	tell("sunk", 0.0)
+	tell("body", 0.0)
+	_set_state(ALERT)
+	_rest = 0.8
+	_battle.voice(self, "wake")
+
+
+func can_rise() -> bool:
+	return state == DEAD and not cut and not burst and not _gone and not _drowns and not risen and _t > 1.0 and not self is Boss
+
+
 func can_be_sawn() -> bool:
 	return not _hurt.is_empty() and hp <= full * float(def.get("sawn_at", _fight["wounded"]))
 
@@ -198,7 +240,7 @@ func _show_wounds() -> void:
 ## Cut in two: what stands falls, the rest flies along `dir`.
 func _fall_apart(dir: Vector3) -> void:
 	cut = true
-	_moves = MANY  # as many pictures of the fall for all
+	_moves = HALVES  # as many pictures of the fall for all
 	_way = 0
 	var pixel := (mesh as QuadMesh).size.x / (float((mat.get_shader_parameter("tex") as Texture2D).get_width()) / frames)
 	wear(_hurt[1][0], _hurt[1][1], 8, 2)
@@ -343,6 +385,8 @@ func tick(dt: float) -> void:
 		return
 	_rest -= dt
 	_eyes -= dt
+	_open -= dt
+	_warded = maxf(0.0, _warded - dt * 18.0)
 	_stood += dt
 	_breath += dt * (0.8 if state == SLEEP else 1.7)
 	_turn_no += 1
@@ -390,7 +434,7 @@ func tick(dt: float) -> void:
 				_set_state(CHASE)
 				_rest = _part("rest") * randf_range(0.8, 1.3)
 		PAIN:
-			if _t > 0.22:
+			if _t > 0.26:
 				_set_state(CHASE)
 		DYING:
 			if _t > float(_moves["death"][1]) * float(def.get("fall", 0.1)):
@@ -518,7 +562,7 @@ func _free_side(ahead: Vector2) -> float:
 	var mine := (-ahead).angle()
 	var next := 9.0
 	var p := prey()
-	for e in _battle.enemies:
+	for e in _battle.living:
 		if e != self and e.awake() and not e.foe and _battle.far(e.position) < 9.0:
 			var gap := angle_difference(mine, Vector2(e.position.x - p.x, e.position.z - p.z).angle())
 			if absf(gap) < absf(next):
@@ -568,7 +612,7 @@ func _settle(dt: float) -> void:
 func _keep_apart(dt: float) -> void:
 	var level := _battle.level
 	var apart := Vector2.ZERO
-	for e in _battle.enemies:  # they do not stand in each other
+	for e in _battle.living:  # they do not stand in each other
 		if e != self and absf(e.position.x - position.x) < 2.0 and e.alive():
 			var d := Vector2(position.x - e.position.x, position.z - e.position.z)
 			var gap := d.length() - radius - e.radius
@@ -646,7 +690,7 @@ func _show() -> void:
 	var to := Vector2(eye.x - position.x, eye.z - position.z)
 	view.shine_on(self, position + Vector3.UP)
 	show_frame(_frame())
-	var row := posmod(roundi((to.angle() - angle) / (PI / 4)), 8) if alive() else (8 if _moves == MANY and not cut else 0)
+	var row := posmod(roundi((to.angle() - angle) / (PI / 4)), 8) if alive() else (8 if _moves == MANY else 0)
 	tell("row", float(row))
 	if state == DEAD:  # it lies in its blood, and who walks over it looks down on it: it does not fill the view
 		tell("body", minf(radius, 0.55) * minf(_t * 2.0, 1.0))
@@ -686,18 +730,21 @@ func _frame() -> int:
 	match state:
 		CHASE, ALERT:
 			if _stood < 0.12:
-				return _column("walk", int(_walk) % int(_moves["walk"][1]))
+				var step := int(_walk) % int(_moves["walk"][1])
+				if _moves == FEW:  # between two of the first four stands one of the last four
+					return step / 2 if step % 2 == 0 else frames - 4 + step / 2
+				return _column("walk", step)
 		WIND:  # the last picture stays longest: it is the one to be known by
-			return _column("wind", int(wound() * 5.0))
+			return _column("wind", int(wound() * (6.0 if _moves == MANY else 5.0)))
 		STRIKE:
-			return _column("strike", int(_t / _part("strike") * 2.2 + 0.4))
+			return _column("strike", int(_t / _part("strike") * 3.2 + 0.4))
 		PAIN:
-			return _column("pain", _way)
+			return _column("pain", _way * 2 + int(_t > 0.12) if _moves == MANY else _way)
 		DYING, DEAD:
 			var last: int = _moves["death"][1] - 1
-			var i := last if state == DEAD else mini(last, int(_t / float(def.get("fall", 0.1))))
+			var i := last if state == DEAD else mini(last, int(_t / float(def.get("fall", 0.1)) * (0.67 if _moves == MANY and not cut else 1.0)))
 			return _column("death", i) + (_way * (last + 1) if _moves == MANY else 0)
-	return _column("idle", int(_breath) % 2)
+	return _column("idle", int(_breath * 2.0) % 6)
 
 
 func _column(move: String, i: int) -> int:

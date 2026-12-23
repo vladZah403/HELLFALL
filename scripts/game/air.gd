@@ -4,11 +4,11 @@ extends Node
 ## then something far away, and the echo of the room. Loudness and sizes: data/config.json, "air".
 
 const BEDS := {"dock": "hall", "lab": "machines", "plateau": "hall", "forge": "fire"}
-const LIQUIDS := {"acid": "brew", "slag": "brew", "coolant": "flow"}
+const LIQUIDS := {"acid": "brew", "slag": "brew", "ichor": "brew", "coolant": "flow"}
 const FAR := {"dock": ["far_groan", "far_clank", "far_drip"], "lab": ["far_beeps", "far_drip", "far_clank"],
 		"plateau": ["far_groan"], "forge": ["far_groan", "far_clank"]}
 const STEPS := {"floor_grate": "step_metal", "floor_iron": "step_metal", "floor_lift": "step_metal", "floor_sand": "step_sand",
-		"crate": "step_wood", "acid": "step_wet", "slag": "step_wet", "coolant": "step_wet"}
+		"crate": "step_wood", "acid": "step_wet", "slag": "step_wet", "ichor": "step_wet", "coolant": "step_wet"}
 const REACH := 14  # metres a liquid is heard
 
 var _conf := Config.of("air")

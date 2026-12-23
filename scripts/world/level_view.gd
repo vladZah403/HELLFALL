@@ -29,6 +29,7 @@ var _beating := {}  # the materials that shine unsteadily -> [colour, how]
 var _moving := {}  # Mover -> MeshInstance3D
 var _switches: Array[MeshInstance3D] = []
 var _faint_image: Image
+var _told := {}  # region -> how it shone when it was last put into that picture
 var _faint: ImageTexture  # a texel for each region: the light that is everywhere in it
 var _flashes: Array = []  # [position, radius, colour, life, full life]
 var _muzzle := 0.0
@@ -116,6 +117,10 @@ func _process(dt: float) -> void:
 	_turn = fmod(_turn + dt * 0.16, 1.0)
 	for fan: Node3D in dressing.fans:
 		fan.transform = fan.get_meta("at") * Transform3D(Basis(Vector3.BACK, _turn * TAU), Vector3.ZERO)
+	for s in dressing.swings:
+		var much: float = s.get_meta("much")
+		var at: float = s.get_meta("phase")
+		s.rotation = Vector3(sin(time * 1.3 + at) * much, 0, cos(time * 1.05 + at * 0.7) * much)
 	_step_outside(dt)
 	if level.haze == "sand":  # the wind does not blow indoors
 		air.visible = _outside > 0.5
@@ -206,6 +211,9 @@ func _update_lights() -> void:
 	_even = not _even
 	if _even:  # every other picture is enough for what is so faint
 		for i in level.regions.size():
+			if level.regions[i].fx == "" and _told.get(i) == "":
+				continue
+			_told[i] = level.regions[i].fx
 			_faint_image.set_pixel(i, 0, lamps.faint(level.regions[i], time))
 		_faint.update(_faint_image)
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -469,5 +477,6 @@ func _material(tex: String) -> Material:
 			m.set_shader_parameter("shine", load(path + "_e.png"))
 		m.set_shader_parameter("faint", _faint)
 		m.set_shader_parameter("size", 0.5 if picture.get_width() > 256 else 1.0)
-		m.set_shader_parameter("flow", 1.0 if tex in ["acid", "coolant", "slag"] else 0.0)
+		m.set_shader_parameter("screens", 1.0 if tex in ["wall_tech", "wall_rack"] else 0.0)
+		m.set_shader_parameter("flow", 1.0 if tex in ["acid", "coolant", "slag", "ichor"] else 0.0)
 	return _mats[tex]

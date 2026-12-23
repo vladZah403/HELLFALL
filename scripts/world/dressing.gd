@@ -16,6 +16,7 @@ var level: Level
 var faces: Faces
 var cuts := {}  # Vector2i(cell, side) -> Vector2(from, to): here a wall has an opening
 var fans: Array[Node3D] = []
+var swings: Array[Node3D] = []  # what hangs and moves in the draught
 var door_lamps: Array = []  # [where, colour, how it shines, room]
 var spots: Array = []  # where a lamp can hang on a wall: [its frame, own]
 
@@ -485,6 +486,44 @@ func _fan(p: Dictionary) -> void:
 	faces = was
 
 
+## What `build` makes round the point it hangs from becomes a thing of its own that swings by `much`.
+func _hangs(from: Vector3, own: Vector2i, much: float, build: Callable) -> void:
+	var was := faces
+	faces = Faces.new(true)
+	build.call()
+	for part: Array in faces.meshes(view._material):
+		var node := MeshInstance3D.new()
+		node.mesh = part[0]
+		node.position = from
+		node.layers = LevelView.layer(own.y)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # else every lamp near it draws its shadows anew in every picture
+		node.set_meta("much", much)
+		node.set_meta("phase", from.x * 1.7 + from.z * 2.3)
+		view.add_child(node)
+		swings.append(node)
+	faces = was
+
+
+## A chain from the ceiling, `long` metres, a hook at its end if wanted.
+func _chain(p: Dictionary) -> void:
+	var long: float = p["long"]
+	var own := _inside(p)
+	_hangs(_v(p["at"]), own, 0.09, func() -> void:
+		var n := int(long / 0.13)
+		for i in n:
+			var t := Transform3D(Basis(Vector3.UP, PI / 2 * (i % 2)), Vector3(0, -i * 0.13, 0))
+			for x: float in [-0.035, 0.035]:
+				_box(t, Vector3(x - 0.012, -0.15, -0.012), Vector3(x + 0.012, 0.0, 0.012), "trim", own, 1.0, true)
+			for y: float in [-0.15, 0.0]:
+				_box(t, Vector3(-0.047, y - 0.012, -0.012), Vector3(0.047, y + 0.012, 0.012), "trim", own, 1.0, true)
+		if p.get("hook", false):
+			var path := []
+			for k in 9:
+				var a := PI * 0.5 - k * PI * 1.35 / 8.0
+				path.append(Vector3(cos(a) * 0.13, -n * 0.13 - 0.16 + sin(a) * 0.13, 0))
+			_tube(Transform3D.IDENTITY, path, 0.022, 6, "trim", own, true))
+
+
 func _curve(t: Transform3D, a: Vector2, b: Vector2, w0: float, w1: float, inward: bool, tex: String, own: Vector2i) -> void:
 	var k := -1.0 if inward else 1.0
 	var na := Vector3(a.x, a.y, 0).normalized() * k
@@ -588,9 +627,12 @@ func _alarm(p: Dictionary) -> void:
 
 ## A lamp under a shade on a rod from the ceiling.
 func _shade(p: Dictionary) -> void:
-	var at := _v(p["at"])
 	var own := _inside(p)
-	var t := Transform3D(Basis.IDENTITY, at)
+	var up := float(p.get("rod", 1.0)) + 0.3
+	_hangs(_v(p["at"]) + Vector3(0, up, 0), own, 0.035 + 0.05 * float(p.get("swing", 0.0)), _shade_at.bind(p, own, Transform3D(Basis.IDENTITY, Vector3(0, -up, 0))))
+
+
+func _shade_at(p: Dictionary, own: Vector2i, t: Transform3D) -> void:
 	_tube(t, [Vector3(0, 0.3, 0), Vector3(0, float(p.get("rod", 1.0)) + 0.3, 0)], 0.03, 6, "trim", own)
 	var r0 := 0.12
 	var r1 := 0.42

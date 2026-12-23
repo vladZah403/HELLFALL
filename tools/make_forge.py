@@ -48,11 +48,11 @@ legend = {
     # the shambles: islands in the slag, what hangs there was brought down for the warden
     "z": {"floor": -2.5, "door": {"to": 0.1, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal",
           "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
-    "J": {"floor": -2.5, "ceil": 3.5, "light": [0.8, 0.42, 0.3], "wall": "wall_basalt", "riser": "wall_girder", "floor_tex": "floor_iron"},
-    "i": {"floor": -3.0, "ceil": 3.5, "light": [1.5, 0.85, 0.4], "fx": "pulse", "wall": "wall_basalt", "riser": "wall_basalt", "floor_tex": "slag", "hurt": 18},
-    "6": {"floor": -1.8, "ceil": 3.5, "light": [1.0, 0.6, 0.4], "wall": "wall_basalt", "riser": "wall_hazard", "floor_tex": "floor_grate"},
+    "J": {"floor": -2.5, "ceil": 3.5, "light": [0.42, 0.44, 0.52], "wall": "wall_metal", "riser": "wall_girder", "floor_tex": "floor_iron"},
+    "i": {"floor": -3.0, "ceil": 3.5, "light": [0.6, 0.4, 0.4], "fx": "pulse", "wall": "wall_metal", "riser": "wall_girder", "floor_tex": "ichor", "hurt": 18},
+    "6": {"floor": -1.8, "ceil": 3.5, "light": [0.7, 0.68, 0.72], "wall": "wall_metal", "riser": "wall_hazard", "floor_tex": "floor_grate"},
     "*": {"floor": -2.5, "ceil": 3.5, "light": [1.2, 0.9, 0.5], "throw": 9.5, "riser": "wall_hazard", "floor_tex": "floor_pad"},
-    "W": {"floor": -0.8, "ceil": 3.5, "light": [1.0, 0.7, 0.5], "wall": "wall_furnace", "riser": "wall_hazard", "floor_tex": "floor_grate"},
+    "W": {"floor": -0.8, "ceil": 3.5, "light": [0.8, 0.7, 0.6], "wall": "wall_metal", "riser": "wall_hazard", "floor_tex": "floor_grate"},
     # the warden's hall
     "y": {"floor": -6.5, "ceil": 2, "light": [0.95, 0.6, 0.44], "wall": "wall_basalt", "floor_tex": "floor_iron", "header": "wall_basalt"},
     "Y": {"floor": -6.5, "ceil": 2, "light": [1.3, 0.95, 0.7], "wall": "wall_basalt", "floor_tex": "floor_iron", "ceil_tex": "ceil_lamp"},
@@ -179,7 +179,7 @@ things = [
     ["med", 30.6, 34.6], ["ammo", 43.0, 37.4], ["hung", 33.6, 33.2], ["bones", 39.4, 33.0],
     ["hung", 47.4, 33.2], ["hung", 50.4, 37.4], ["hung", 53.8, 35.2], ["hung", 57.6, 33.4], ["hung", 58.0, 38.0], ["hung", 62.4, 36.6],
     ["brazier", 45.8, 32.8], ["brazier", 45.8, 38.8], ["brazier", 64.8, 36.4], ["bones", 47.6, 36.0], ["bones", 63.0, 35.8], ["barrel", 46.0, 37.4], ["barrel", 63.4, 37.0], ["box", 48.2, 38.8, "shells"],
-    ["burster", 63.4, 36.4, 180], ["crawler", 47.6, 38.0, 180, "a"], ["shooter", 64.4, 33.4, 180], ["moth", 56.0, 35.0, 180, "23"], ["crawler", 64.6, 37.6, 180, "3"],
+    ["burster", 63.4, 36.4, 180], ["warder", 56.0, 37.0, 180, "23"], ["crawler", 47.6, 38.0, 180, "a"], ["shooter", 64.4, 33.4, 180], ["moth", 56.0, 35.0, 180, "23"], ["crawler", 64.6, 37.6, 180, "3"],
     ["armor_big", 64.6, 32.8], ["medkit", 63.0, 32.8], ["grenades", 64.6, 34.4], ["cells", 60.0, 35.0], ["bullets", 56.0, 37.0], ["shells", 55.0, 33.0],
     ["barrel", 22.0, 46.0], ["barrel", 51.6, 45.0], ["barrel", 22.0, 58.6], ["barrel", 51.6, 58.0], ["brazier", 32.6, 48.6], ["brazier", 41.4, 48.6], ["brazier", 32.6, 55.4], ["brazier", 41.4, 55.4], ["ammo", 21.8, 52.0], ["ammo", 52.2, 52.0], ["bones", 30.0, 52.4], ["bones", 43.4, 52.0], ["bones", 36.4, 60.4],
     ["canister", 13.0, 24.4], ["canister", 14.0, 24.8], ["canister", 27.6, 11.6], ["canister", 27.8, 12.6], ["canister", 22.0, 24.6],
@@ -189,7 +189,7 @@ things = [
     # the start
     ["medkit_small", 3.8, 15.6], ["shells", 7.8, 15.6], ["bullets", 3.8, 11.8], ["armor", 4.4, 8.0], ["medkit", 6.0, 7.8], ["cells", 7.6, 8.0],
     # the casting hall: they stand on every step
-    ["hunter", 16.0, 7.0, 90], ["crawler", 14.6, 21.6, -90], ["crawler", 17.6, 22.6, -110, "23"], ["shooter", 26.0, 14.0, 180], ["crawler", 21.0, 12.0, 180],
+    ["hunter", 16.0, 7.0, 90], ["crawler", 14.6, 21.6, -90], ["crawler", 17.6, 22.6, -110, "23"], ["shooter", 26.0, 14.0, 180], ["caller", 40.0, 23.6, 180, "a"], ["crawler", 21.0, 12.0, 180],
     ["shooter", 22.0, 23.0, -150, "23"], ["brute", 37.0, 11.0, 180, "a"], ["shooter", 40.4, 16.6, 180, "a"], ["hunter", 31.0, 18.0, 180, "a"], ["hunter", 31.0, 7.0, 150, "3a"],
     ["crawler", 38.0, 22.0, 180, "a"], ["crawler", 40.0, 19.0, 180, "3a"], ["moth", 34.0, 15.0, 180, "a"], ["moth", 34.0, 19.0, 180, "23"], ["grenades", 40.6, 11.4],
     ["gun_shotgun", 13.4, 5.2], ["shells", 14.8, 5.0], ["medkit", 27.6, 4.8], ["bullets", 19.8, 24.8], ["shells", 30.0, 24.6], ["cells", 41.0, 4.8],
@@ -207,7 +207,7 @@ things = [
     ["hunter", 41.6, 33.0, 180], ["shooter", 42.6, 36.4, -160], ["crawler", 32.0, 36.6, -60, "23"], ["brute", 31.4, 33.4, 0, "3"],
     ["shells", 30.8, 36.8], ["shells", 32.2, 36.8], ["bullets", 33.8, 36.8], ["bullets", 39.8, 36.8], ["cells", 41.2, 36.8], ["cells", 42.8, 34.6], ["grenades", 35.6, 36.8], ["grenades", 37.0, 33.0],
     ["medkit", 42.8, 32.8], ["medkit", 30.8, 32.8], ["armor", 34.6, 32.8],
-    ["armor_big", 26.0, 34.0], ["medkit", 26.0, 35.6], ["bullets", 27.4, 35.8], ["cells", 27.4, 33.8],
+    ["double", 27.4, 34.8], ["armor_big", 26.0, 34.0], ["medkit", 26.0, 35.6], ["bullets", 27.4, 35.8], ["cells", 27.4, 33.8],
     # the warden and those it calls
     ["checkpoint", 44.6, 15.0, 0], ["checkpoint", 37.0, 42.4, 90],
     ["warden", 36.5, 58.6, -90],
@@ -221,9 +221,9 @@ things = [
 # The slag, the furnaces and the lamps under the ceilings are found by Lamps.
 lights = [
     # the shambles
-    {"at": [55.0, -2.0, 35.6], "color": "ff4a0a", "power": 12, "reach": 13, "fx": "fire", "shadow": True},
+    *[{"at": [x, 2.5, z], "to": [x, -2.5, z + 0.1], "color": COLD, "power": 22, "reach": 10, "beam": [0.3, 4.6, 0.2, 2.2, 0.0], "swing": 0.5, "shadow": x == 51.6, **DOWN} for x, z in ((51.6, 34.6), (59.6, 36.4))],
     {"at": [47.0, 2.6, 35.0], "color": AMBER, "power": 7, "reach": 9, "fx": "flicker", "halo": 1.8},
-    {"at": [63.6, 2.6, 35.6], "color": "ff3a18", "power": 8, "reach": 9, "fx": "pulse", "halo": 1.8},
+    {"at": [63.6, 2.6, 35.6], "color": AMBER, "power": 7, "reach": 9, "halo": 1.8},
     {"at": [5.4, 5.6, 13.9], "color": COLD, "power": 9, "reach": 10, "fx": "flicker", "halo": 2.0},
     # the casting hall: lamps over the platform and the south, where no fire reaches
     *[{"at": [x, y, z], "to": [x, y - 5, z + 0.1], "color": AMBER, "power": 20, "reach": 10, "beam": [0.35, 2.9, 0.14, 4.4, 0.0], "extra": True, **DOWN} for x, y, z in ((20.4, 6.2, 14.6), (27.6, 6.2, 14.0), (18.6, 6.6, 22.6))],
@@ -242,6 +242,8 @@ lights = [
 props = [
     # the shambles
     stain(POOL, 47.4, -2.5, 33.4, 2.0), *trail((45.4, 35.0), (47.2, 33.8), y=-2.5), stain(POOL, 62.6, -2.5, 36.8, 1.8), stain(HAND, 45.0, -1.1, 36.6, 0.62, out=[1, 0, 0], turn=0),
+    *[{"what": "shade", "at": [x, 2.8, z], "rod": 0.65, "color": COLD, "swing": 0.5} for x, z in ((51.6, 34.6), (59.6, 36.4))],
+    *[{"what": "chain", "at": [x, 3.45, z], "long": n, "hook": True} for x, z, n in ((48.6, 34.0, 2.4), (53.0, 37.6, 3.0), (57.4, 34.8, 2.0), (60.8, 38.4, 2.8), (50.2, 32.8, 1.8), (55.6, 38.6, 2.2), (62.6, 35.6, 1.6))],
     {"what": "steam", "at": [49.2, -2.6, 38.6], "way": [0.6, 1.0, -0.2], "on": 1.5, "off": 3.0, "power": 3.4}, cable([45.1, 2.9, 37.0], [55.0, 3.4, 34.0], 1.0), cable([55.4, 3.4, 34.0], [65.9, 2.8, 37.0], 1.1),
     # the way in
     stain(POOL, 5.0, 3, 12.6, 1.6), *trail((5.4, 12.8), (8.6, 13.9), y=3), stain(HAND, 9.0, 4.35, 12.4, 0.62, out=[-1, 0, 0], turn=0),
@@ -267,4 +269,5 @@ props = [
     *trail((36.6, 59.8), (39.0, 57.0), y=-6.5), cable([21.1, -0.4, 47.0], [29.0, 1.8, 46.5], 1.0), cable([45.0, 1.8, 57.0], [52.9, -0.6, 54.0], 1.1),
 ]
 
-m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things, lights=lights, props=props, par=420)
+m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things, lights=lights, props=props, par=420,
+       after=["Ядро погасло, но под ним бьётся сердце.", "Клеть идёт глубже: там кто-то молится."])
