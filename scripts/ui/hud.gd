@@ -14,6 +14,9 @@ const WIDTH := 316.0  # hud pixels the longest lines need
 
 const PLATES := preload("res://assets/ui/plates.png")  # left, right; below them the blood that gathers on them, three stages
 const DIGITS := preload("res://assets/ui/digits.png")  # 0 to 9, 16 pixels each, grey: they take a colour
+const FACE := preload("res://assets/ui/face.png")  # 92 x 68 each: across what it does, down how badly it is hurt, the last one is dead
+const FRAME := preload("res://assets/ui/frame.png")
+enum { AHEAD, LEFT, RIGHT, PAIN, GRIN }  # the columns of the face
 const SIGNS := preload("res://assets/ui/signs.png")  # cross, shield, endless, shells, bullets, cells, grenades, fuel: 12 pixels each
 const DROPS := preload("res://assets/ui/drops.png")  # six splashes on the glass
 const ICONS := preload("res://assets/ui/weapons.png")
@@ -39,6 +42,9 @@ var _met_for := 0.0
 var _blows: Array = []  # [where it came from, seconds left]
 var _lag := Vector2.ZERO  # the gun comes after the view
 var _held := ""  # the weapon seen last
+var _look := AHEAD  # what the face does
+var _look_for := 1.0
+var _had := 0  # weapons
 var _slots_for := 0.0  # how long the numbers of the weapons are still shown
 var _own := Config.of("hud")
 var _message := ""
@@ -64,6 +70,9 @@ func setup(b: Battle) -> void:
 	_blows.clear()
 	_lag = Vector2.ZERO
 	_held = b.arsenal.current.id
+	_look = AHEAD
+	_look_for = 1.0
+	_had = b.arsenal.weapons.size()
 	_slots_for = 0.0
 
 
@@ -77,7 +86,14 @@ func lag() -> Vector2:
 	return _lag
 
 
+func _make_face(look: int, seconds: float) -> void:
+	_look = look
+	_look_for = seconds
+
+
 func struck(what: String) -> void:
+	if what == "kill" and _look != PAIN:
+		_make_face(GRIN, 0.7)
 	if _met == "kill" and what != "kill" and _met_for > 0.1:
 		return
 	_met = what
@@ -89,6 +105,7 @@ func turned(by: float, tilt: float) -> void:
 
 
 func pain(amount: int, from := Vector3.INF) -> void:
+	_make_face(PAIN, 0.55)
 	if from.is_finite():
 		_blows.append([from, 1.0])
 		if _blows.size() > 5:
@@ -103,6 +120,17 @@ func tick(dt: float) -> void:
 	_message_for -= dt
 	_met_for -= dt
 	_slots_for -= dt
+	_look_for -= dt
+	if battle.arsenal.weapons.size() > _had:  # glad of a new weapon
+		_make_face(GRIN, 1.6)
+	_had = battle.arsenal.weapons.size()
+	if _look_for <= 0.0:
+		if _look == PAIN and not _blows.is_empty():  # then to where it came from
+			var d: Vector3 = _blows[-1][0] - player.pos
+			var side := wrapf(Vector2(d.x, d.z).angle() - player.angle, -PI, PI)
+			_make_face(AHEAD if absf(side) < 0.4 else (RIGHT if side > 0.0 else LEFT), 0.8)
+		else:
+			_make_face([AHEAD, AHEAD, LEFT, RIGHT][randi() % 4], randf_range(0.6, 1.8))
 	if battle.arsenal.current.id != _held:
 		_held = battle.arsenal.current.id
 		_slots_for = float(_own["slots_seconds"])
@@ -331,6 +359,14 @@ func _draw_plates() -> void:
 	var at := Vector2(edge, size.y - edge - PLATE.y * z) + shake.round()
 	var low := player.hp < float(_own["low_health"])
 	var health := RED if low else (AMBER if player.hp < 60.0 else Color("9fe06a"))
+	# the soldier himself, left of it
+	var box := Rect2(at, Vector2(PLATE.y, PLATE.y) * z)
+	draw_texture_rect(FRAME, box, false)
+	if _look == PAIN and player.alive:
+		draw_rect(box.grow(-4 * z), Color(0.6, 0.06, 0.02, 0.5 * minf(1.0, _look_for * 3.0)))
+	var stage := clampi(int((100.0 - player.hp) / 20.0), 0, 4) if player.alive else 5
+	draw_texture_rect_region(FACE, box.grow(-4 * z), Rect2((_look if player.alive else AHEAD) * 92 + 14, stage * 68, 64, 64))
+	at.x += (PLATE.y + 2) * z
 	draw_texture_rect_region(PLATES, Rect2(at, PLATE * z), Rect2(Vector2.ZERO, PLATE))
 	var hurt := clampi(int((100.0 - player.hp) / 24.0), 0, 3)
 	if hurt > 0:

@@ -33,7 +33,7 @@ func _initialize() -> void:
 		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
-		[_things, _halves, _bodies, _ambush, _moths, _boss, _bursters, _plateau, _arena, _records, _parts, _second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
+		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters, _plateau, _arena, _records, _parts, _second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -469,6 +469,36 @@ func _bodies() -> void:
 	run(20.0)
 	check(e._gone and not e.visible, "after 40 it has sunk")
 	check(b.litter.marks() >= marks and marks > 0, "its blood stays, %d marks" % marks)
+
+
+## No body hangs over a pit, and acid takes what falls into it.
+func _edges() -> void:
+	visit(0, 20.0, 28.0, 0)
+	var lev := b.level
+	var ledge := -1
+	var acid := -1
+	for z in range(1, lev.h - 1):
+		for x in range(1, lev.w - 1):
+			var c := z * lev.w + x
+			if lev.region[c] < 0 or lev.regions[lev.region[c]].mover:
+				continue
+			if lev.legend[lev.kind[c]].has("hurt"):
+				if acid < 0 and lev.region[c + 1] == lev.region[c] and lev.region[c - 1] == lev.region[c]:
+					acid = c
+			elif ledge < 0 and lev.region[c + 1] >= 0 and lev.floor_h[c + 1] < lev.floor_h[c] - 0.5 and lev.region[c - 1] == lev.region[c] and not lev.regions[lev.region[c + 1]].mover:
+				ledge = c
+	check(ledge >= 0 and acid >= 0, "there is a ledge and a pool")
+	var e := add("hunter", ledge % lev.w + 0.95, ledge / lev.w + 0.5, 180)
+	e.lie_dead(Vector3(ledge % lev.w + 0.95, lev.floor_h[ledge], ledge / lev.w + 0.5))
+	var other := add("hunter", ledge % lev.w + 1.05, ledge / lev.w + 0.5, 180)
+	other.lie_dead(Vector3(ledge % lev.w + 1.05, lev.floor_h[ledge], ledge / lev.w + 0.5))
+	run(1.5)
+	check(e.position.x < ledge % lev.w + 0.5 and absf(e.position.y - lev.floor_h[ledge]) < 0.05, "a body on the edge slides back: %.2f" % (e.position.x - ledge % lev.w))
+	check(absf(other.position.y - lev.floor_h[ledge + 1]) < 0.05, "one over the pit falls to its floor")
+	var third := add("hunter", acid % lev.w + 0.5, acid / lev.w + 0.5, 180)
+	third.lie_dead(Vector3(acid % lev.w + 0.5, lev.floor_h[acid], acid / lev.w + 0.5))
+	run(4.0)
+	check(third._gone and not third.visible, "acid has taken a body after 4 seconds")
 
 
 func _check_saw() -> void:

@@ -58,6 +58,7 @@ var _half_t := 0.0
 var _half_lies := false
 var sawn := false  # the cutter does it: not even a burster goes off
 var _drowns := false
+var _half_melts := 0.0  # seconds its upper part has been in acid
 var _gone := false  # sunk into its blood
 var risen := false  # it was dead once
 var master: Enemy = null  # who called it back
@@ -444,7 +445,7 @@ func _lies() -> bool:
 
 func tick(dt: float) -> void:
 	_t += dt
-	if _sink():
+	if _sink(dt):
 		return
 	_burn_on(dt)
 	_rest -= dt
@@ -699,13 +700,37 @@ func _keep_apart(dt: float) -> void:
 
 func _rest_on_floor(dt: float) -> void:
 	var level := _battle.level
-	var g := level.ground(position, radius * 0.6, height, STEP)
+	if not alive() and not def.has("attacks"):
+		_off_the_edge(dt)
+	var g := level.ground(position, radius * 0.6 if alive() or def.has("attacks") else 0.05, height, STEP)  # a body lies on what is under its middle
 	if position.y - g > STEP:
 		_fall += 22.0 * dt
 		position.y = maxf(g, position.y - _fall * dt)
 	else:
 		_fall = 0.0
 		position.y = move_toward(position.y, g, dt * 8.0)
+
+
+## A body does not hang over a pit: it slides back onto the floor it lies on.
+func _off_the_edge(dt: float) -> void:
+	var level := _battle.level
+	var c := level.cell(position.x, position.z)
+	if c < 0 or level.region[c] < 0 or position.y > level.floor_h[c] + STEP:
+		return
+	var away := Vector2.ZERO
+	for i in 8:
+		var d := Vector2.from_angle(i * PI / 4)
+		var n := level.cell(position.x + d.x * 0.7, position.z + d.y * 0.7)
+		if n >= 0 and level.region[n] >= 0 and level.floor_h[n] < level.floor_h[c] - 0.3:
+			away -= d
+	if away.length() > 0.5:
+		position = level.slide(position, away.normalized() * dt * 1.6, 0.3, height, STEP)
+
+
+func _in_acid(at: Vector3) -> bool:
+	var level := _battle.level
+	var c := level.cell(at.x, at.z)
+	return c >= 0 and level.region[c] >= 0 and level.legend[level.kind[c]].has("hurt") and at.y < level.floor_h[c] + 0.1
 
 
 func _strike(to: Vector2, far: float) -> void:
@@ -727,20 +752,24 @@ func _strike(to: Vector2, far: float) -> void:
 
 
 ## Some time after its death it goes down into its blood; that stays. The warden stays, too.
-func _sink() -> bool:
+func _sink(dt: float) -> bool:
 	if _gone:
 		return true
 	if state != DEAD or def.has("attacks"):
 		return false
-	var since := _t - float(_fight["lies"])
+	if half and _half_lies and _in_acid(half.position):
+		_half_melts += dt
+		half.mat.set_shader_parameter("sunk", minf(_half_melts / float(_fight["melts"]), 1.0))
+	var melts := _in_acid(position)  # what falls into acid or slag is gone soon
+	var since := _t - (0.7 if melts else float(_fight["lies"]))
 	if since <= 0.0:
 		return false
 	if not _drowns:
 		_drowns = true
 		_battle.drowns(self)
-	var left := 1.0 - since / float(_fight["sinks"])
+	var left := 1.0 - since / float(_fight["melts" if melts else "sinks"])
 	for one: Billboard in [self, half]:
-		if one:
+		if one and (one == self or _half_melts == 0.0):
 			one.mat.set_shader_parameter("sunk", 1.0 - left)
 	if left <= 0.0:
 		_gone = true

@@ -107,6 +107,7 @@
 	"wounded": 0.5,
 	"lies": 30,
 	"sinks": 4,
+	"melts": 2.5,
 	"cut_throw": [3.4, 4.6],
 	"cut_spin": 15
 },

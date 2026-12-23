@@ -19,9 +19,9 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(tex, UV);
 	float wet = step(1.5, frame) * step(frame, 5.5) + step(15.5, frame);
-	ALBEDO = c.rgb * mix(1.0, 0.7, wet);
+	ALBEDO = c.rgb * mix(1.0, 0.45, wet);
 	ROUGHNESS = mix(0.9, 0.36, wet);
-	SPECULAR = mix(0.5, 0.14, wet);
-	EMISSION = c.rgb * around;
+	SPECULAR = mix(0.5, 0.07, wet);
+	EMISSION = c.rgb * mix(1.0, 0.6, wet) * around;
 	ALPHA = c.a * opaque;
 }

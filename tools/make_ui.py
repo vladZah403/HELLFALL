@@ -70,6 +70,20 @@ def plate(right):
     return a.astype("uint8")
 
 
+def frame():
+    """A square of the same steel for the soldier's face."""
+    w = PLATE[1]
+    yy, xx = np.mgrid[0:w, 0:w]
+    cut = np.minimum.reduce([xx + yy - 3, 2 * (w - 1) - xx - yy - 3, xx + (w - 1 - yy) - 3, (w - 1 - xx) + yy - 3, xx, yy, w - 1 - xx, w - 1 - yy])
+    rgb = ramp(IRON, steel(w, w, 23) * 0.8)
+    gilt = ramp(GILT, np.clip(0.8 - yy / w * 0.5, 0, 1) + (rng(5).random((w, w)) - 0.5) * 0.12)
+    rgb[cut == 1] = gilt[cut == 1]
+    rgb[cut == 0] = (8, 7, 6)
+    rgb[cut == 2] = ramp(IRON, np.full((w, w), 0.08))[cut == 2]
+    rgb[cut >= 4] = np.stack([9 + 4 * (yy % 2), 11 + 5 * (yy % 2), 13 + 5 * (yy % 2)], -1)[cut >= 4]
+    return np.dstack([crunch(rgb, 7), np.where(cut >= 0, 255, 0)]).astype("uint8")
+
+
 def gore_on(stage):
     """Blood that has run over the plate."""
     w, h = PLATE
@@ -163,6 +177,7 @@ def panel():
     for stage in (1, 2, 3):
         both.paste(Image.fromarray(gore_on(stage), "RGBA"), (0, h * stage))
     both.save(ROOT / "ui/plates.png")
+    Image.fromarray(frame(), "RGBA").save(ROOT / "ui/frame.png")
     digits()
     signs()
     drops()
