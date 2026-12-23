@@ -72,6 +72,8 @@ func take(game: Variant, to: String) -> void:
 				var line := _option("--line=", "")
 				if _option("--blow=", "") != "":
 					await _blow(name, _option("--blow=", ""), float(_option("--far=", "3")))
+				elif OS.get_cmdline_user_args().has("--blood"):
+					await _bloody(name)
 				elif _option("--things=", "") != "":
 					await _things(name, _option("--things=", "").split(","))
 				elif _option("--saw=", "") != "":
@@ -182,6 +184,19 @@ func _blow(name: String, id: String, far: float) -> void:
 	e.flash_white()
 	e._show()
 	await _shot("%s_%s_5_hit" % [name, id])
+
+
+## With --blood: a fight has passed here, blood on the wall ahead and tracks on the floor.
+func _bloody(name: String) -> void:
+	_clear()
+	var b: Battle = g.battle
+	seed(5)
+	for i in 9:
+		b.litter.splash(b.player.eye() + Vector3(0, 0.1, 0), Vector3(b.player.forward().x, 0.25, b.player.forward().y).rotated(Vector3.UP, (i - 4) * 0.13), 14.0)
+	for i in 9:
+		b.trod_at(b.player.pos + Vector3(b.player.forward().x, 0, b.player.forward().y) * (1.0 + i * 0.6), b.player.angle, 0.7, 0.9)
+	_run(260)
+	await _shot(name + "_blood")
 
 
 ## Things in two rows before the player, seen without a weapon.

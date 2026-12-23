@@ -1282,17 +1282,39 @@ func drowns(e: Enemy) -> void:
 		litter.pool(e.half.position, 1.3, float(_fight["sinks"]))
 
 
+func _in_blood(at: Vector3) -> bool:
+	for e in enemies:
+		if not e.alive() and e.visible and Vector2(e.position.x - at.x, e.position.z - at.z).length() < 0.9 and absf(e.position.y - at.y) < 0.5:
+			return true
+	return false
+
+
+## A monster has made a step; near the player its bloody soles are seen too.
+func trod(e: Enemy) -> void:
+	if far(e.position) > 20.0:
+		return
+	if _in_blood(e.position):
+		e.soles = 7
+	if e.soles <= 0:
+		return
+	e.soles -= 1
+	trod_at(e.position, e.angle, clampf(e.radius * 1.9, 0.6, 1.2), clampf(e.soles / 5.0, 0.25, 0.85))
+
+
+func trod_at(at: Vector3, angle: float, size: float, strong: float) -> void:
+	var c := level.cell(at.x, at.z)
+	if c >= 0 and not level.legend[level.kind[c]].has("hurt"):
+		litter.mark(Litter.STEPS, Vector3(at.x, level.floor_h[c], at.z), Vector3.UP, size, strong, -angle - PI / 2)
+
+
 ## Who walks through fresh blood leaves prints, right and left.
 func stepped() -> void:
-	for e in enemies:
-		if not e.alive() and e.visible and Vector2(e.position.x - player.pos.x, e.position.z - player.pos.z).length() < 0.9 and absf(e.position.y - player.pos.y) < 0.5:
-			_soles = 9.0
+	if _in_blood(player.pos):
+		_soles = 9.0
 	if _soles <= 0.0:
 		return
 	_soles -= 1.0
-	var c := level.cell(player.pos.x, player.pos.z)
-	if c >= 0 and not level.legend[level.kind[c]].has("hurt"):
-		litter.mark(Litter.STEPS, Vector3(player.pos.x, level.floor_h[c], player.pos.z), Vector3.UP, 0.75, clampf(_soles / 6.0, 0.25, 0.9), -player.angle - PI / 2)
+	trod_at(player.pos, player.angle, 0.75, clampf(_soles / 6.0, 0.25, 0.9))
 
 
 func wet() -> float:

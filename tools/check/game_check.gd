@@ -34,7 +34,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -351,6 +351,25 @@ func _streaks() -> void:
 	check(b.streak == 3 and p.hp > 50.0, "three in a row count, the third gives health: %.0f" % p.hp)
 	run(Battle.STREAK + 0.2)
 	check(b.streak == 0 and b.best_streak == 3, "after a while the streak is over")
+
+
+func _blood() -> void:
+	fresh(20.0, 28.0, 0)
+	var wall := b.level.ray(p.eye(), Vector3(0, 0, -1), 30.0)
+	b.litter.mark(Litter.SPLAT, wall["pos"], wall["normal"], 0.9)
+	check(b.litter.runs() > 0, "blood runs down the wall: %d threads" % b.litter.runs())
+	run(12.0)
+	check(b.litter.runs() == 0, "and stops")
+	var dead := add("hunter", 25.0, 28.0, 180)
+	dead.hit(80.0)
+	var e := add("hunter", 27.0, 28.0, 180)
+	e.wake()
+	for i in 30:
+		run(0.1)
+		p.hp = 100.0
+		if e.soles > 0:
+			break
+	check(e.soles > 0, "who walks over a body has bloody soles")
 
 
 func _elites() -> void:

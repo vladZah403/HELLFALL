@@ -50,6 +50,8 @@ var _leans := false
 var blade := Vector3.ZERO  # the next hit cuts, this way
 var cut := false  # it was cut in two: `half` is its upper part
 var half: Billboard = null
+var soles := 0  # steps that still leave blood
+var _trod := 0.0  # metres since its last step
 var elite := ""  # "steel", "swift" or "fiery": see config.json
 var dazed := 0.0  # seconds it still reels and can do nothing: the moment for the cutter
 var _reeled := false  # only once
@@ -698,6 +700,10 @@ func _go(dir: Vector2, fast: float, dt: float, down: bool) -> void:
 		_stood = 0.0
 	_walk += gone * _pace
 	position = to
+	_trod += gone
+	if _trod > maxf(0.6, radius * 1.5) and not self is Flyer:
+		_trod = 0.0
+		_battle.trod(self)
 	_face(dir.angle(), dt)
 
 

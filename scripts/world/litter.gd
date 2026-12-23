@@ -13,6 +13,7 @@ enum { HOLE, HOLE2, SPLAT, SPLAT2, SPLAT3, POOL, SOOT, SHADOW, CASE, SHELL, MEAT
 const MARKS := 460
 const BITS := 320
 const SHADOWS := 96
+const RUNS := 120  # threads of blood on the walls
 const NEAR := 24.0  # shadows farther away are not drawn
 const PULL := 17.0
 
@@ -22,6 +23,9 @@ var _view: LevelView
 var _marks: Array[MeshInstance3D] = []
 var _next_mark := 0
 var _grows: Array = []  # pools that spread: [mark, its whole basis, seconds, of how many]
+var _runs: Array[MeshInstance3D] = []
+var _next_run := 0
+var _flows: Array = []  # those that still run: [thread, seconds, of how many]
 var _drips: Array = []  # [where on the ceiling, seconds until the next drop, drops left]
 var _marked := 0
 var _shadows: MultiMesh
@@ -46,6 +50,20 @@ func setup(view: LevelView) -> void:
 		node.visible = false
 		add_child(node)
 		_marks.append(node)
+	var wet := ShaderMaterial.new()
+	wet.shader = preload("res://shaders/run.gdshader")
+	wet.set_shader_parameter("faint", view.faint_map())
+	var strip := QuadMesh.new()
+	strip.size = Vector2(0.14, 1.0)
+	strip.center_offset = Vector3(0, -0.5, 0)
+	for i in RUNS:
+		var node := MeshInstance3D.new()
+		node.mesh = strip
+		node.material_override = wet
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visible = false
+		add_child(node)
+		_runs.append(node)
 	for p: Dictionary in old:  # what was there before the player came
 		var out: Array = p.get("out", [0, 1, 0])
 		mark(int(p["frame"]), Vector3(p["at"][0], p["at"][1], p["at"][2]), Vector3(out[0], out[1], out[2]), p["size"], 1.0, deg_to_rad(float(p["turn"])) if p.has("turn") else randf() * TAU)
@@ -105,9 +123,39 @@ func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0, 
 			_grows = _grows.filter(func(g: Array) -> bool: return g[0] != node)
 			_next_mark = (_next_mark + 1) % MARKS
 			_marked = mini(_marked + 1, MARKS)
+			if frame >= SPLAT and frame <= SPLAT3 and absf(normal.y) < 0.1 and size > 0.4:
+				for i in randi_range(1, 3):
+					_run_down(at + side.rotated(normal, -turn) * randf_range(-0.28, 0.28) * size, normal, randf_range(0.5, 1.7) * size)
 			return true
 		size *= 0.6
 	return false
+
+
+func runs() -> int:
+	return _flows.size()
+
+
+## A thread of blood starts at `at` and comes so far down, not past the end of its wall.
+func _run_down(at: Vector3, normal: Vector3, far: float) -> void:
+	var side := Vector3.UP.cross(normal) * 0.06
+	var long := 0.0
+	while long < far and _fits(at + Vector3.DOWN * (long + 0.08), normal, side, Vector3.UP * 0.05):
+		long += 0.1
+	if long < 0.2:
+		return
+	var node := _runs[_next_run]
+	_next_run = (_next_run + 1) % RUNS
+	_flows = _flows.filter(func(f: Array) -> bool: return f[0] != node)
+	var c := level.cell(at.x + normal.x * 0.1, at.z + normal.z * 0.1)
+	node.transform = Transform3D(Basis(Vector3.UP.cross(normal), Vector3.UP * long, normal), at + normal * (0.018 + 0.0004 * (_next_run % 8)))
+	node.set_instance_shader_parameter("region", float(level.region[c]))
+	node.set_instance_shader_parameter("size", long)
+	node.set_instance_shader_parameter("seed", randf() * 9.0)
+	node.set_instance_shader_parameter("grown", 0.0)
+	node.visible = false
+	node.layers = _view.layer_of(c)
+	node.visible = true
+	_flows.append([node, 0.0, long * randf_range(3.0, 6.0)])
 
 
 func _fits(at: Vector3, normal: Vector3, side: Vector3, up: Vector3) -> bool:
@@ -137,6 +185,10 @@ func _spread(dt: float) -> void:
 		var k: float = lerpf(0.25, 1.0, sqrt(clampf(float(g[2]) / float(g[3]), 0.0, 1.0)))
 		(g[0] as Node3D).basis = (g[1] as Basis).scaled_local(Vector3(k, k, 1.0))
 	_grows = _grows.filter(func(g: Array) -> bool: return g[2] < g[3])
+	for f: Array in _flows:
+		f[1] += dt
+		(f[0] as MeshInstance3D).set_instance_shader_parameter("grown", 1.0 - pow(1.0 - clampf(float(f[1]) / float(f[2]), 0.0, 1.0), 2.0))
+	_flows = _flows.filter(func(f: Array) -> bool: return f[1] < f[2])
 	for d: Array in _drips:
 		d[1] -= dt
 		if d[1] <= 0.0:
