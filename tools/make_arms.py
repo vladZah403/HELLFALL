@@ -39,7 +39,7 @@ STUFF = {
     "wood": ("3a1c0e", 0.72, 0, "wood", 0.8), "groove": ("120804", 0.9, 0, "", 0), "shell": ("6a100c", 0.55, 0, "grain", 0.3), "brass": ("8a6326", 0.3, 1, "steel", 0.4),
     "skin": ("17181b", 0.7, 0, "glove", 0.9), "nail": ("17181b", 0.7, 0, "glove", 0.9), "cuff": ("111214", 0.8, 0, "weave", 0.7), "cloth": ("1a1f18", 0.92, 0, "folds", 1.0), "seam": ("08090a", 0.9, 0, "", 0),
     "scarlet": ("8c140c", 0.45, 0, "grain", 0.4), "hot": ("ff8a2a", 0.5, 0, "", 0), "tooth": ("a9b0b4", 0.18, 1, "", 0),
-    "slide": ("0d0f12", 0.46, 1, "steel", 0.5), "plasma": ("0a5a70", 0.4, 0, "", 0), "volt": ("4cb4c4", 0.4, 0, "", 0), "spent": ("04181e", 0.25, 0, "", 0), "drab": ("1b2013", 0.5, 0, "steel", 0.8), "yellow": ("8a5a08", 0.5, 0, "grain", 0.4),
+    "slide": ("0d0f12", 0.46, 1, "steel", 0.5), "plasma": ("147c9a", 0.4, 0, "", 0), "volt": ("65e8fe", 0.4, 0, "", 0), "spent": ("04181e", 0.25, 0, "", 0), "drab": ("1b2013", 0.5, 0, "steel", 0.8), "yellow": ("8a5a08", 0.5, 0, "grain", 0.4),
 }
 STUFF |= {  # the hands of tools/hands.py: the first three have their colours in the model
     "flesh": ("7a5540", 0.5, 0, "", 0), "leather": ("17181b", 0.6, 0, "", 0), "sleeve": ("1a1f18", 0.92, 0, "", 0),
