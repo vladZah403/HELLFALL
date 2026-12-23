@@ -9,7 +9,7 @@ var bad := 0
 
 
 func _init() -> void:
-	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "arena"]:
+	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "arena"]:
 		_map(id)
 	_order()
 	_order_lab()

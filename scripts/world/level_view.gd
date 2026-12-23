@@ -6,11 +6,13 @@ const WALL_DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0,
 const M_PER_TEX := 2.0  # metres to one on the pictures; larger surfaces have their own `size`
 const MAX_FLASHES := 8
 const HAZE := Color(0.34, 0.1, 0.06)  # what hangs in the air under the open sky
+const SNOW := Color(0.34, 0.42, 0.55)  # and in a blizzard
 const CONTACT := 0.7  # metres of wall that darken towards the floor and the ceiling
 const AIR := {  # colour, drift, size, sway, glimmer, how many
 	"dust": [Vector3(0.42, 0.4, 0.34), Vector3(0.1, -0.05, 0.06), 0.022, 0.35, 0.0, 110],
 	"flakes": [Vector3(0.55, 0.8, 0.9), Vector3(0.05, -0.22, 0.04), 0.024, 0.3, 0.0, 110],
 	"embers": [Vector3(1.0, 0.5, 0.14), Vector3(0.12, 0.55, 0.08), 0.032, 0.5, 0.8, 90],
+	"snow": [Vector3(0.8, 0.88, 0.98), Vector3(6.5, -1.7, 2.4), 0.06, 0.6, 0.0, 900],
 	"sand": [Vector3(0.62, 0.4, 0.28), Vector3(5.5, -0.5, 1.8), 0.032, 0.4, 0.0, 170],
 }
 
@@ -79,6 +81,8 @@ func _fill_air(what: String) -> void:
 	mat.shader = preload("res://shaders/air.gdshader")
 	for i in 5:
 		mat.set_shader_parameter(["color", "drift", "size", "wind", "glimmer"][i], own[i])
+	if what == "snow":
+		mat.set_shader_parameter("speck", 0.0095)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = m
 	node.material_override = mat
@@ -122,7 +126,7 @@ func _process(dt: float) -> void:
 		var at: float = s.get_meta("phase")
 		s.rotation = Vector3(sin(time * 1.3 + at) * much, 0, cos(time * 1.05 + at * 0.7) * much)
 	_step_outside(dt)
-	if level.haze == "sand":  # the wind does not blow indoors
+	if level.haze in ["sand", "snow"]:  # the wind does not blow indoors
 		air.visible = _outside > 0.5
 	_muzzle = move_toward(_muzzle, 0.0, dt * 7.0)
 	for f: Array in _flashes:
@@ -140,7 +144,9 @@ func _step_outside(dt: float) -> void:
 	_outside = there if _outside < 0.0 else move_toward(_outside, there, dt * 1.6)
 	var own := Config.of("look")
 	var tone: Color = Lamps.GREY.get(level.music, Lamps.GREY["dock"]) * float(own["fog_light"])
-	_env.fog_light_color = tone.lerp(HAZE * float(own["haze"]), _outside).linear_to_srgb()
+	_env.fog_light_color = tone.lerp((SNOW if level.haze == "snow" else HAZE) * float(own["haze"]), _outside).linear_to_srgb()
+	if level.haze == "snow":
+		_env.fog_density = lerpf(own["fog"], own["blizzard"], _outside)
 
 
 ## A shot lights everything near the player for a moment.
@@ -299,7 +305,9 @@ func _flat(faces: Faces, c: int) -> void:
 		fl.append(Vector3(p.x, level.floor_h[c], p.y))
 		ce.append(Vector3(p.x, level.ceil_h[c], p.y))
 		uv.append(p / M_PER_TEX)
-	faces.quad(_tex(c, "floor_tex", "floor_slab"), fl, uv, Vector3.UP, Vector3.RIGHT, _own(c), _corners(c, true))
+	var m := level.regions[level.region[c]].mover
+	var under := "coolant" if m and m.crack and m.pos < m.home - 0.15 else _tex(c, "floor_tex", "floor_slab")
+	faces.quad(under, fl, uv, Vector3.UP, Vector3.RIGHT, _own(c), _corners(c, true))
 	faces.quad(_tex(c, "ceil_tex", "ceil_panel"), ce, uv, Vector3.DOWN, Vector3.RIGHT, _own(c), _corners(c, false))
 
 
@@ -465,6 +473,7 @@ func _material(tex: String) -> Material:
 		if tex == "sky":
 			m.shader = preload("res://shaders/sky.gdshader")
 			m.set_shader_parameter("tex", load("res://assets/textures/sky.png"))
+			m.set_shader_parameter("cold", 1.0 if level.haze == "snow" else 0.0)
 			m.set_shader_parameter("ridge", load("res://assets/sprites/ridge.png"))
 			return m
 		var path := "res://assets/surfaces/%s" % tex

@@ -13,12 +13,14 @@ const GLOWS := {"acid": [Color(0.26, 1.0, 0.1), 2.6, 6.5], "coolant": [Color(0.1
 const WALLS := {"wall_furnace": [Color(1.0, 0.4, 0.07), 7.0, 7.5], "wall_cryo": [Color(0.1, 0.72, 0.95), 3.4, 6.5], "wall_tech": [Color(0.1, 0.85, 0.55), 2.0, 5.0]}  # these shine too: a lamp for every 3 metres
 const CEILING := {"forge": Color(0.44, 0.36, 1.0)}  # over the fire the lamps are cold
 const SUN := Color(1.0, 0.4, 0.13)
+const SNOW_SUN := Color(0.62, 0.74, 1.0)
 const SUN_WAY := Vector3(-0.66, -0.46, -0.42)  # the way its light goes
 const SHADE := Color(0.42, 0.42, 1.3)  # what the sky gives where the sun does not reach
+const PALE := Color(0.5, 0.56, 0.68)  # and under a sky full of snow
 const BOLT := Color(0.62, 0.72, 1.0)
 const SMALL := "ffa040"  # the lamps on the walls
 const DARK := 1.1  # places with less light than that get one
-const GREY := {"dock": Color(0.42, 0.38, 1.0), "lab": Color(0.4, 0.7, 1.0), "plateau": Color(0.75, 0.5, 0.42), "forge": Color(1.0, 0.52, 0.26)}
+const GREY := {"dock": Color(0.42, 0.38, 1.0), "lab": Color(0.4, 0.7, 1.0), "plateau": Color(0.75, 0.5, 0.42), "forge": Color(1.0, 0.52, 0.26), "ice": Color(0.42, 0.66, 1.0)}
 
 var level: Level
 var _own := Config.of("look")
@@ -172,7 +174,7 @@ func _open_sky() -> void:
 			under |= LevelView.layer(level.room[c])
 	if under == 0:
 		return
-	_sun = _far_light(SUN, SUN_WAY, under)
+	_sun = _far_light(SNOW_SUN if level.haze == "snow" else SUN, SUN_WAY, under)
 	_sun.light_energy = _own["sun"]
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -296,7 +298,7 @@ func faint(r: Level.Region, time: float) -> Color:
 	if not _faints.has(r):  # what never changes is worked out once: this is asked hundreds of times a picture
 		var k: float = _own["faint"][level.music] * r.light.get_luminance()
 		if level.sky_over(r.cells[0]):
-			_faints[r] = [SHADE * k * float(_own["sky_light"]), Color(0, 0, 0)]
+			_faints[r] = [(PALE if level.haze == "snow" else SHADE) * k * float(_own["sky_light"]), Color(0, 0, 0)]
 		else:
 			_faints[r] = [tint(r) * k, Color(0.35, 0.33, 1.0) * float(_own["night"][level.music])]
 	var own: Array = _faints[r]

@@ -60,6 +60,7 @@ class Mover:
 	var found := false
 	var shown := false  # a gate that is no secret: the wall goes on above it
 	var trap := ""  # opens by itself when this thing is taken
+	var crack := false  # thin ice: it goes down under whoever stands on it, and freezes again
 
 
 static func load_file(path: String) -> Level:
@@ -180,6 +181,7 @@ func _set_up(r: Region, id: int) -> void:
 		m.key = d.get("key", "")
 		m.secret = d.get("secret", false)
 		m.trap = d.get("trap", "")
+		m.crack = d.get("crack", false)
 		m.shown = d.get("shown", false)
 		r.mover = m
 		movers.append(m)
@@ -373,7 +375,7 @@ func sees(a: Vector3, b: Vector3) -> bool:
 ## The player presses "use": starts the first lift or door in front of them.
 func use(p: Vector3, angle: float, keys: Array = []) -> Mover:
 	var m := facing(p, angle)
-	return m if m and m.trap == "" and (m.key == "" or m.key in keys) and launch(m) else null
+	return m if m and m.trap == "" and not m.crack and (m.key == "" or m.key in keys) and launch(m) else null
 
 
 ## The first lift or door in front of someone.
@@ -387,6 +389,12 @@ func facing(p: Vector3, angle: float) -> Mover:
 		if regions[region[c]].mover:
 			return regions[region[c]].mover
 	return null
+
+
+## The ice has given way here: cold water.
+func broken_ice(p: Vector3) -> bool:
+	var r := region_at(p)
+	return r != null and r.mover != null and r.mover.crack and r.mover.pos < r.mover.home - 0.15
 
 
 ## The switch in front of someone: {"id", "say"} or {}. Its letter stands for one switch.
@@ -430,6 +438,8 @@ func move(dt: float, bodies: Array) -> Array:
 						m.armed = true
 						m.delay = 0.0
 					elif m.armed:
+						if m.crack and m.delay == 0.0:
+							news.append([m, "crack"])
 						m.delay += dt
 						if m.delay > 0.45:
 							m.armed = false

@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, ambient_light_disabled, f
 
 uniform sampler2D tex : filter_nearest, repeat_enable;
 uniform sampler2D ridge : filter_nearest, repeat_enable;
+uniform float cold = 0.0; // a grey sky full of snow
 uniform float bolt = 0.0; // lightning
 
 void fragment() {
@@ -16,5 +17,6 @@ void fragment() {
 	c = c * (1.0 + bolt * 1.6) + bolt * vec3(0.10, 0.10, 0.14);
 	vec4 far = textureLod(ridge, uv, 0.0); // stands still before the clouds
 	c = min(mix(c, far.rgb, step(0.5, far.a)), vec3(1.0));
+	c = mix(c, vec3(0.30, 0.36, 0.45) * (0.55 + 0.9 * dot(c, vec3(0.4, 0.4, 0.2))), cold);
 	ALBEDO = OUTPUT_IS_SRGB ? c : pow(c, vec3(2.2));
 }

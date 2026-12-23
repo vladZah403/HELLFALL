@@ -2,7 +2,7 @@ extends SceneTree
 ## A bot plays the whole level by the same rules as the player: finds the cards,
 ## opens the doors, fights, heals and leaves. Shows that the level can be
 ## finished and where it hurts most.
-## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1..5] [--seed=1]
+## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1..6] [--seed=1]
 
 var beat := 1.0 / 40.0  # seconds of a step
 const LIMIT := 700.0  # seconds of the game
@@ -15,15 +15,17 @@ const PLANS := [
 	["gun_rifle", "key_blue", "gate", "shaft", "exit"],
 	["key_red", "boss", "exit"],
 	["key_red", "key_blue", "boss", "exit"],
+	["key_red", "down", "exit"],
 ]
-const SWITCHES := {"bridge": Vector3(31.5, 3, 14.2), "lift": Vector3(58.5, 1.5, 14.2), "gate": Vector3(31.5, 0, 50.7), "shaft": Vector3(78.5, 0, 20.3)}
-const LOOKS := {"gate": PI / 2}  # the others are to the north
+const SWITCHES := {"bridge": Vector3(31.5, 3, 14.2), "lift": Vector3(58.5, 1.5, 14.2), "gate": Vector3(31.5, 0, 50.7), "shaft": Vector3(78.5, 0, 20.3), "down": Vector3(71.5, -4, 36.5)}
+const LOOKS := {"gate": PI / 2, "down": 0.0}  # the others are to the north
 const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
 	[["last hall", 0, 32.5, 42, 99], ["store", 42, 0, 99, 99], ["red card", 0, 0, 17, 16], ["hall", 17.5, 14, 42, 32.5], ["gallery", 17, 0, 42, 14], ["start", 0, 0, 99, 99]],
 	[["last hall", 51, 0, 99, 99], ["labs", 0, 42, 51, 99], ["cryo hall", 17, 20, 47, 42], ["balcony", 16, 0, 47, 20], ["machines", 0, 0, 17, 23], ["start", 0, 0, 99, 99]],
 	[["last field", 63.5, 0, 99, 99], ["pass", 46.5, 25, 63.5, 40], ["store", 46.5, 13, 63, 25], ["bunker", 18, 41, 46, 99], ["ridge", 0, 0, 46.5, 15.5], ["landing place", 17.5, 15, 46.5, 41], ["start", 0, 0, 99, 99]],
 	[["warden", 0, 38, 99, 99], ["armoury", 20, 26, 44, 38], ["cooling", 42, 0, 99, 38], ["casting", 12, 0, 42, 26], ["start", 0, 0, 99, 99]],
 	[["bishop", 57, 0, 99, 99], ["sacristy", 48, 20, 57, 40], ["tower", 14, 0, 48, 19], ["crypt", 10, 46, 57, 99], ["nave", 13, 19, 48, 46], ["start", 0, 0, 99, 99]],
+	[["ice hall", 48, 24, 99, 49], ["lake", 36, 0, 99, 24], ["pumps", 36, 37, 58, 99], ["entrance", 35, 24, 48, 37], ["field", 10, 0, 35, 99], ["start", 0, 0, 99, 99]],
 ]
 ## What one usually has by then.
 const GEAR := {"hp": 85.0, "armor": 30.0, "weapons": ["shotgun", "rifle", "lance"], "ammo": {"shells": 24, "bullets": 100, "cells": 30}, "current": "shotgun"}
@@ -95,7 +97,7 @@ func _initialize() -> void:
 	g.playing = false
 	g.menu.values["skill"] = float(skill)
 	g.level_no = no
-	g.carry = [{}, GEAR, GEAR3, GEAR3, GEAR3][no]
+	g.carry = [{}, GEAR, GEAR3, GEAR3, GEAR3, GEAR3][no]
 	g.begin()
 	_take_over()
 	if _arg("duels", 0) > 0:

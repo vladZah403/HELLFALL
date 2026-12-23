@@ -706,6 +706,59 @@ def floor_pad():
     return s
 
 
+def wall_ice():
+    """Old ice: large broken faces, white where it has cracked, dark and deep between; rime on what looks up."""
+    s = Sheet(4, 4, "3d6480", 0.24, 0.0, 141)
+    d1, d2, who = s.cells(1.5, 1, 9)
+    e1, e2, _ = s.cells(4.5, 2, 5)
+    deep = s.noise(0.8, 4, 3)
+    s.h += who * 5.0 + (s.noise(1.5, 3, 4) - 0.5) * 5.0 + step(0, 14, d2 - d1) * 2.2
+    s.tone((who - 0.5) * 0.55 + (deep - 0.5) * 0.7)
+    s.paint(step(0.45, 0.8, deep) * 0.6, "14304c", 0.16)
+    s.paint(step(3.2, 0.2, d2 - d1), "b8dcec", 0.5)
+    s.paint(step(0.9, 0.0, e2 - e1) * step(0.45, 0.7, s.noise(1.5, 3, 5)) * 0.8, "9cc8dc", 0.4)
+    slope = (np.roll(s.h, 6, 0) - s.h)
+    s.paint(step(0.3, 1.6, -slope + (s.noise(9, 3, 6) - 0.5) * 1.2) * 0.75, "d4e6ee", 0.85)
+    s.h += (s.noise(20, 3, 7) - 0.5) * 0.35
+    s.c = s.c * 0.62 + s.c.mean(2, keepdims=True) * 0.38  # the lamps are blue already
+    return s
+
+
+def floor_snow():
+    """Snow the wind has driven into low waves."""
+    s = Sheet(4, 4, "77889a", 0.9, 0.0, 142)
+    wave = s.noise(1.1, 4, 1, stretch=0.45)
+    s.h += wave * 5.0 + s.noise(6, 3, 2) * 0.9 + s.noise(30, 2, 3) * 0.3
+    s.tone((wave - 0.5) * 0.3 + (s.noise(28, 2, 4) - 0.5) * 0.14)
+    s.paint(step(0.35, 0.1, wave) * 0.5, "4f667c", 0.7)
+    s.paint(step(0.86, 0.95, s.noise(40, 1, 5)) * 0.5, "c4d2de", 0.35)
+    return s
+
+
+def floor_ice():
+    """The frozen lake where it bears: dark, smooth, few white cracks deep in it."""
+    s = Sheet(4, 4, "1c4058", 0.1, 0.0, 143)
+    d1, d2, _ = s.cells(0.8, 1, 16)
+    s.tone((s.noise(1.0, 4, 2) - 0.5) * 0.8)
+    s.paint(step(1.4, 0.0, d2 - d1), "8fc0d4", 0.3)
+    s.paint(step(0.62, 0.85, s.noise(1.6, 4, 3)) * 0.75, "a9bccb", 0.8)
+    s.h += (s.noise(2, 3, 4) - 0.5) * 0.5 - step(0.8, 0.0, d2 - d1) * 0.4
+    return s
+
+
+def floor_thin():
+    """And where it does not: pale, a web of cracks all over it, the water shines through."""
+    s = Sheet(3, 3, "4a8ca4", 0.14, 0.0, 144)
+    d1, d2, who = s.cells(1.9, 1, 6)
+    e1, e2, _ = s.cells(5.0, 2, 4)
+    s.tone((who - 0.5) * 0.4 + (s.noise(1.5, 3, 3) - 0.5) * 0.4)
+    s.paint(step(2.6, 0.3, d2 - d1), "e4f6fc", 0.45)
+    s.paint(step(0.9, 0.0, e2 - e1) * 0.75, "c0e4f0", 0.4)
+    s.h += who * 0.8 - step(1.2, 0.0, d2 - d1) * 0.9
+    s.shine(step(5.0, 1.0, d2 - d1) * 0.2, "38b4e0")
+    return s
+
+
 def from_picture(name):
     """An old 64 pixel texture: what is bright stands out."""
     a = np.array(Image.open(ROOT / f"assets/textures/{name}.png").convert("RGB")).astype(float) / 255
@@ -723,7 +776,7 @@ GLOWS = {"wall_lab_dark": 0.7, "wall_cryo": 0.5, "wall_rack": 0.7, "wall_switch"
 
 
 SURFACES = [trim, pipe, cable, wall_metal, wall_pipes, wall_hazard, wall_block, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, crate, riser, lift_side,
-            wall_door, wall_door_red, wall_door_blue, wall_tech, wall_nave, wall_flesh, floor_nave, ichor, acid, exit_pad, floor_pad]
+            wall_door, wall_door_red, wall_door_blue, wall_tech, wall_nave, wall_flesh, floor_nave, ichor, acid, exit_pad, floor_pad, wall_ice, floor_snow, floor_ice, floor_thin]
 
 
 def main(names):

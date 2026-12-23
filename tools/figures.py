@@ -905,6 +905,83 @@ def warder_moves(name, t):
     return p
 
 
+# ---------- the one with the long gun ----------
+
+def sniper(p):
+    """The suit in ash and black under a torn cape and a hood; one red lens, a long barrel with a glass on it."""
+    c = shooter(p)
+    fire = p["fire"]
+    for title, shades in (("suit", "07080a 121518 202529 30373c 444d52 5e686c 808a8c"), ("tank", "0a0b0c 16191b 262b2e 3a4145 545d61 757f82"),
+                          ("glass", "2a0202 7a0806 e02414 ff8a5a"), ("volt", "2a0202 8a0a08 f03018 ffb088")):
+        glows = title in ("glass", "volt")
+        shades = ember(shades, fire) if glows else shades
+        i = c.names.index(title)
+        c.ramps[i] = hexes(shades[1] if isinstance(shades, tuple) else shades)
+        c.glows[i] = isinstance(shades, tuple)
+    c.names.append("cape")
+    c.ramps.append(hexes("0b0a07 1b1910 302c1c 4a442c 675f40 8a8058"))
+    c.glows.append(False)
+    c.feel = {**c.feel, "cape": ("cloth", 0.2)}
+    b = SEALED
+    low, high, skull = b.pelvis(p), b.trunk(p), b.skull(p)
+    head, chest = b.head0, b.chest0
+    with c.put(*skull):  # the hood leaves the lens free
+        c.plate(head + (0, 0.015, -0.012), (0.196, 0.205, 0.205), "cape", (0, 0.42, -1), 112, thick=0.03)
+        c.ball(head + (0, 0.005, 0.175), 0.05, "glass", "hard")
+        c.tube(head + (0, 0.005, 0.13), head + (0, 0.005, 0.185), 0.068, "rubber", inner=0.045)
+    for i in range(11):  # and the cape hangs from the shoulders in strips, over the tank
+        a = radians(-112 + 22.4 * i)
+        x, z = sin(a), -cos(a)
+        short = (0.0, 0.14, 0.05, 0.2, 0.02, 0.1)[i % 6]
+        top = at(high, chest + (x * 0.27, 0.18, z * 0.2))
+        mid = at(high, chest + (x * 0.36, -0.16, z * 0.42))
+        end = at(low, b.hips0 + (x * 0.4, -0.38 + short, z * 0.46))
+        c.limb(top, mid, 0.066, 0.076, "cape")
+        c.limb(mid, end, 0.074, 0.034, "cape", "hard" if i % 2 else "soft")
+    with c.put(*high):
+        for s in SIDES:
+            c.ball(chest + (s * 0.24, 0.15, -0.01), (0.15, 0.1, 0.16), "cape")
+    arm = b.arm(p, 1)
+    _shoulder, root, aim = arm[0]
+    d = unit(aim - root)
+    with bone(c, 1, arm):
+        tip = aim + d * 0.62
+        c.tube(aim - d * 0.05, tip, 0.034, "steel")
+        for k in (0.12, 0.2, 0.28):
+            c.tube(aim + d * k, aim + d * (k + 0.035), 0.052, "rubber")
+        c.tube(tip - d * 0.02, tip + d * 0.1, 0.055, "steel", inner=0.028)
+        up = unit(np.cross(unit(np.cross(d, (0, 1, 0))), d))
+        a = root + d * 0.2 + up * 0.155
+        c.tube(a, a + d * 0.26, 0.042, "rubber")
+        c.tube(a + d * 0.25, a + d * 0.31, 0.054, "steel")
+        c.ball(a + d * 0.312, 0.036, "volt", "hard")
+    return c
+
+
+# ---------- the one nobody sees ----------
+
+def stalker(p):
+    """The horned one's kin that lives in the dark: the colour of ice, quills of glass down its back."""
+    c = hunter(p)
+    fire = p["fire"]
+    for title, shades in (("skin", "060a10 101a26 1e3040 32506a 4e7690 78a4b8 b0d4dc"), ("sinew", "0a1018 16283a 28485c 46707e 74a0a6 a8ccc8"),
+                          ("horn", "0a141c 183244 2c5a72 4c8ca4 80c0cc c0ecec"), ("claw", "101c24 28485a 4c7e92 80b4c0 b8dee0 ecffff"), ("eye", "04303a 08808c 30dcdc c8fff4")):
+        got = ember(shades, fire) if title == "eye" else shades
+        i = c.names.index(title)
+        c.ramps[i] = hexes(got[1] if isinstance(got, tuple) else got)
+        c.glows[i] = isinstance(got, tuple)
+    b = HORNED
+    with c.put(*b.trunk(p)):
+        m = b.chest0
+        for i in range(6):
+            y = 0.2 - 0.085 * i
+            for s in ((-1, 1) if i % 2 else (0,)):
+                a = m + (s * 0.075, y, -0.115 + 0.012 * i)
+                e = a + V((s * 0.13, 0.17 - 0.02 * i, -0.3 + 0.03 * i))
+                chain(c, [a, (a + e) / 2 + (0, 0.035, 0), e], (0.03, 0.02, 0.003), "horn", "hard")
+    return c
+
+
 # ---------- the one who calls the dead ----------
 
 def caller(p, grand=False):
@@ -1153,7 +1230,7 @@ def halo(k, n=12):
 
 
 FIGURES = {"hunter": (hunter, hunter_moves), "brute": (brute, brute_moves), "crawler": (crawler, crawler_moves),
-           "shooter": (shooter, shooter_moves), "warder": (warder, warder_moves), "caller": (caller, hunter_moves), "bishop": (bishop, bishop_moves)}
+           "shooter": (shooter, shooter_moves), "warder": (warder, warder_moves), "caller": (caller, hunter_moves), "sniper": (sniper, shooter_moves), "stalker": (stalker, hunter_moves), "bishop": (bishop, bishop_moves)}
 
 
 # ---------- wounds, and a body cut in two ----------
@@ -1168,7 +1245,7 @@ WOUNDS = {"hunter": [("chest", (0.1, 0.02, 0.12), 0.085), ("chest", (-0.2, 0.14,
           "shooter": [("chest", (0.1, 0.03, 0.15), 0.07), ("chest", (-0.12, -0.08, 0.14), 0.062), ("chest", (0.17, -0.14, 0.03), 0.055),
                       (0, (-0.03, 0.0, 0.11), 0.055), (1, (0.04, -0.05, 0.1), 0.055)],
           "crawler": [("chest", (0.09, 0.11, 0.08), 0.06), ("chest", (-0.12, 0.08, -0.03), 0.055), ("chest", (0.02, 0.12, -0.14), 0.05)]}
-WOUNDS |= {"warder": WOUNDS["shooter"], "caller": WOUNDS["hunter"][:3], "bishop": WOUNDS["hunter"][:3]}
+WOUNDS |= {"sniper": WOUNDS["shooter"], "stalker": WOUNDS["hunter"], "warder": WOUNDS["shooter"], "caller": WOUNDS["hunter"][:3], "bishop": WOUNDS["hunter"][:3]}
 CUTS = {"hunter": ((0.0, -0.03, 0.0), (0.85, 1.0, 0.0), (0.0, -0.02, -0.075)), "brute": ((0.0, -0.16, 0.0), (0.4, 1.0, 0.0), (0.0, -0.16, -0.14)),
         "shooter": ((0.0, -0.05, 0.0), (0.8, 1.0, 0.0), (0.0, -0.04, -0.06)), "crawler": ((0.0, 0.0, 0.0), (1.0, 0.2, 0.0), (0.0, 0.03, 0.0))}  # a point of the plane, to where the upper part is, the spine; from the chest
 
@@ -1182,8 +1259,8 @@ class Spider:
         return crawler_frames(p)[0]
 
 
-CUTS |= {"warder": CUTS["shooter"], "caller": CUTS["hunter"], "bishop": CUTS["hunter"]}
-BODIES = {"warder": SEALED, "caller": HORNED, "bishop": HORNED, "hunter": HORNED, "brute": TANK, "shooter": SEALED, "crawler": Spider}
+CUTS |= {"sniper": CUTS["shooter"], "stalker": CUTS["hunter"], "warder": CUTS["shooter"], "caller": CUTS["hunter"], "bishop": CUTS["hunter"]}
+BODIES = {"sniper": SEALED, "stalker": HORNED, "warder": SEALED, "caller": HORNED, "bishop": HORNED, "hunter": HORNED, "brute": TANK, "shooter": SEALED, "crawler": Spider}
 
 
 def limbs(b, name, p):

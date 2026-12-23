@@ -111,6 +111,7 @@ SONGS = {  # beats a minute, the plan of the fight, how far the calm one is shif
     "dock": (126, [RIFF_A] * 8 + [RIFF_B] * 4 + [RIFF_A] * 4 + [RIFF_C] * 4 + [RIFF_B] * 4, 0, ()),
     "lab": (104, [RIFF_D] * 8 + [RIFF_E] * 4 + [RIFF_D] * 4 + [RIFF_E] * 4, -2, (0, 7, 8, 12, 15, 12, 8, 3)),
     "plateau": (138, [RIFF_I] * 8 + [RIFF_J] * 4 + [RIFF_I] * 4 + [RIFF_C] * 2 + [RIFF_J] * 4 + [RIFF_I] * 2, -1, (0, 3, 7, 10, 12, 10, 7, 3)),
+    "ice": (116, [RIFF_J] * 4 + [RIFF_D] * 8 + [RIFF_J] * 4 + [RIFF_C] * 2 + [RIFF_D] * 4 + [RIFF_J] * 2, -3, (0, 7, 14, 15, 19, 15, 14, 7)),
     "forge": (152, [RIFF_F] * 8 + [RIFF_G] * 4 + [RIFF_F] * 4 + [RIFF_H] * 4 + [RIFF_G] * 4 + [RIFF_F] * 4 + [RIFF_H] * 4, 1, ()),
 }
 

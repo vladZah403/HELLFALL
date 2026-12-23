@@ -26,7 +26,7 @@ extends RefCounted
 ##   down; a weapon that `cuts` (metres, data/weapons.json) and kills cuts it in two: the upper part flies off (`cut_throw`:
 ##   metres a second along the shot, up) and turns over, `cut_spin` pictures a second.
 ## look: `rows` of the room's picture, `shapes` built round the level, `extras` in the air; `exposure`; `fog` for each
-##   metre, how much of the lamps' light hangs in it, how thick the `haze` under the open sky is; `bloom`; `contrast`,
+##   metre, how much of the lamps' light hangs in it, how thick the `haze` (and the fog of a `blizzard`) under the open sky is; `bloom`; `contrast`,
 ##   `colour` and `vignette` of the finished picture; how strong the shine round a lamp (`halo`), a cone of light
 ##   (`beam`) and `smoke` are; the size of the weapon, how dark it can get at least and how much of the room's colour it
 ##   loses; how strong the light is: `lamps` for each kind of level, `flashes`, `near` the player, what is everywhere

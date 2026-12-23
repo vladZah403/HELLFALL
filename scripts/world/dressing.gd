@@ -7,7 +7,7 @@ extends RefCounted
 ## Everything on a wall is built in its own frame: u to the right as seen from the room, v up, w out of the wall.
 
 const ARCHED := 6.0  # rooms of this height get arches
-const NATURAL := ["wall_rock", "wall_basalt"]
+const NATURAL := ["wall_rock", "wall_basalt", "wall_ice"]
 const STONE := ["wall_block", "wall_bunker"]  # their pillars are of concrete
 const BUSY := ["wall_tech", "wall_furnace", "wall_cryo"]  # screens and what shines: no place for a lamp
 

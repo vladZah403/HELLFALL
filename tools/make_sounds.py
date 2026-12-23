@@ -258,3 +258,13 @@ R = np.random.default_rng(31)
 q = t(1.1)
 steam = noise(1.1)
 save("steam", (steam - low(steam, 2600)) * (np.exp(-q * 2.6) * (1 - np.exp(-q * 60))) * (1 + 0.25 * np.sin(2 * np.pi * 23 * q)), 0.5)
+
+# a sniper has its aim: two thin notes that rise, then the click of the lock
+R = np.random.default_rng(32)
+q = t(0.32)
+rise = np.sin(2 * np.pi * np.cumsum(np.interp(q, [0, 0.12, 0.13, 0.26], [1500, 1750, 2350, 2600])) / SR)
+save("lock", rise * np.interp(q, [0, 0.01, 0.1, 0.125, 0.135, 0.23, 0.27], [0, 1, 0.8, 0, 1, 0.8, 0]) * 0.6 + noise(0.32) * np.exp(-((q - 0.275) / 0.006) ** 2), 0.4)
+
+# kills one after the other: a struck piece of iron with a fifth over it, played higher from kill to kill
+q = t(0.5)
+save("streak", sum(a * np.sin(2 * np.pi * f * q) * np.exp(-q * k) for f, a, k in ((392, 1.0, 9), (588, 0.7, 10), (1043, 0.35, 16), (1571, 0.2, 24))) * (1 - np.exp(-q * 900)), 0.35)

@@ -27,14 +27,14 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--part="):
 			part = int(a.trim_prefix("--part="))
-	g.files = "user://game_check%d_" % part  # never the player's own save
+	g.files = "user://game_check%d_%s_" % [part, OS.get_environment("SEED")]  # never the player's own save
 	g.playing = false  # only the steps below move the game
 	var parts := [
 		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -340,6 +340,99 @@ func _bishop() -> void:
 	e.free()
 	check(not is_instance_valid(ring) or ring.is_queued_for_deletion(), "its ring goes with its body")
 	g.level_no = 0
+
+
+func _streaks() -> void:
+	fresh(20.0, 28.0, 0)
+	p.hp = 50.0
+	for i in 3:
+		add("crawler", 26.0 + i, 28.0, 180).hit(999.0)
+		run(0.5)
+	check(b.streak == 3 and p.hp > 50.0, "three in a row count, the third gives health: %.0f" % p.hp)
+	run(Battle.STREAK + 0.2)
+	check(b.streak == 0 and b.best_streak == 3, "after a while the streak is over")
+
+
+func _thin_ice() -> void:
+	g.level_no = g.LEVELS.find("mine")
+	fresh(43.5, 12.5, 0)
+	p.hp = 100.0
+	check(b.level.region_at(p.pos).mover.crack and p.pos.y > -0.05, "the thin ice bears at first")
+	run(0.3)
+	check(p.pos.y > -0.05, "for a moment")
+	run(1.6)
+	check(p.pos.y < -0.4 and p.hp < 100.0, "then it breaks, the water is cold: %.0f" % p.hp)
+	b.time = 0.0
+	p.pos = Vector3(37.5, 0.0, 12.5)
+	run(10.5)
+	check(not b.level.broken_ice(Vector3(43.5, 0, 12.5)), "and freezes again")
+	g.level_no = 0
+
+
+func _snipers() -> void:
+	fresh(20.0, 28.0, 0)
+	var e := add("sniper", 30.0, 28.0, 180) as Sniper
+	e.wake()
+	var hurt := 0.0
+	var warned := 0.0
+	var seen := true
+	for i in 400:
+		run(0.02)
+		if e.state == Enemy.WIND:
+			warned += 0.02
+			seen = seen and e._beam.visible
+		if p.hp < 100.0:
+			hurt = 100.0 - p.hp
+			break
+	check(seen, "its ray is seen while it aims")
+	check(hurt > 15.0 and warned > 1.3, "who stands still is hit after %.1f s of its ray: %.0f" % [warned, hurt])
+	fresh(20.0, 28.0, 0)
+	e = add("sniper", 30.0, 28.0, 180) as Sniper
+	e.wake()
+	for i in 400:
+		run(0.02)
+		if e._locked:
+			p.pos.z += 1.0
+			while e.state == Enemy.WIND:
+				run(0.02)
+			run(0.05)
+			break
+	check(p.hp == 100.0, "who steps aside when it turns white is not")
+	fresh(20.0, 28.0, 0)
+	e = add("sniper", 30.0, 28.0, 180) as Sniper
+	e.def = e.def.duplicate()
+	e.def["pain"] = 1.0
+	e.wake()
+	while e.state != Enemy.WIND:
+		run(0.02)
+	run(0.5)
+	e.hit(5.0)
+	run(0.04)
+	check(e.state == Enemy.PAIN and not e._beam.visible, "a hit breaks its aim")
+
+
+func _stalkers() -> void:
+	fresh(20.0, 28.0, 0)
+	var e := add("stalker", 30.0, 28.0, 180) as Stalker
+	run(0.1)
+	check(e.veil == 1.0 and e.mat.shader == Stalker.BENT, "nobody sees it")
+	var marks := b.litter.marks()
+	e.wake()
+	run(1.2)
+	check(b.litter.marks() > marks, "but it leaves tracks: %d" % (b.litter.marks() - marks))
+	e.hit(5.0)
+	run(0.25)
+	check(e.veil == 0.0 and e.mat.shader == Stalker.PLAIN, "hit, it shows")
+	e.speed = 0.0
+	e.position = Vector3(30.0, 0.0, 28.0)
+	var hid := false
+	for i in 200:
+		run(0.02)
+		hid = hid or e.veil == 1.0
+	check(hid, "and is gone again")
+	e.hit(999.0)
+	run(1.5)
+	check(e.veil == 0.0, "dead it is seen")
 
 
 ## What is done with the weapon between shots never keeps it from firing.
@@ -1301,9 +1394,10 @@ func _fire() -> void:
 	var ran := 0.0
 	for i in 10:
 		run(0.1)
-		ran = maxf(ran, was.distance_to(e.position))
+		ran += was.distance_to(e.position)  # its way: it runs in curves
+		was = e.position
 		p.hp = 100.0
-	check(ran > 1.0, "in flames it runs about: %.1f m" % ran)
+	check(ran > 1.8, "in flames it runs about: %.1f m" % ran)
 	var had := e.hp
 	run(1.5)
 	check(e.hp < had - 8.0, "and burns on: %.0f" % (had - e.hp))
@@ -1321,6 +1415,8 @@ func _fire() -> void:
 	var by := add("brute", 26.9, 28.0, 180)
 	one.hp = 5000.0
 	by.hp = 5000.0
+	one.speed = 0.0
+	by.speed = 0.0
 	one.kindle(20.0)
 	var both := false
 	for i in 60:
@@ -1513,6 +1609,10 @@ func _campaign() -> void:
 	run(0.1)
 	g._go_on()
 	check(g.level_no == 4 and g.battle.boss != null and g.battle.boss.id == "bishop", "then the fifth")
+	g.battle.finished = true
+	run(0.1)
+	g._go_on()
+	check(g.level_no == 5 and g.music.title == "ice", "then the sixth")
 	g.battle.finished = true
 	run(0.1)
 	g._go_on()

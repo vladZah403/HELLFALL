@@ -9,7 +9,7 @@ extends RefCounted
 ## with --blow=hunter [--far=3] a blow in four pictures and a hit,
 ## with --things=medkit,barrel they lie before the player, with --saw=hunter the cutter goes through one that is nearly dead,
 ## with --improved every weapon has its part on it, with --line=warden,hunter:wind [--far=6] these monsters stand there side by side; one rests, or does what is
-## told after its name: wind, strike, pain, dead, dead2, hurt, cut, side, back.
+## told after its name: wind, strike, pain, dead, dead2, hurt, cut, side, back, hid.
 
 const VIEWS := {
 	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
@@ -21,6 +21,7 @@ const VIEWS := {
 	"plateau": {"start": [4.2, 28.9, 0.0], "gully": [11.0, 28.9, 0.0], "landing": [19.0, 38.0, -40.0], "landing2": [44.0, 17.5, 140.0], "ridge": [21.0, 14.4, 60.0], "hut": [11.6, 8.6, 200.0],
 		"bunker": [25.0, 49.6, -40.0], "store": [48.0, 23.6, -40.0], "pass": [47.8, 36.6, -25.0], "field": [64.8, 33.0, 0.0], "field2": [79.6, 43.0, -130.0], "shaft": [76.0, 37.0, -45.0]},
 	"cathedral": {"start": [3.6, 32.9, 0.0], "nave": [14.6, 33.0, 0.0], "nave2": [46.6, 21.0, 150.0], "altar": [36.0, 33.0, 0.0], "tower": [40.6, 17.4, -140.0], "card": [31.0, 5.0, 90.0], "crypt": [31.0, 53.6, 150.0], "crypt2": [44.6, 62.6, -160.0], "sacristy": [49.6, 32.9, 0.0], "sanctuary": [58.6, 33.0, 0.0], "sanctuary2": [84.6, 45.4, -140.0]},
+	"mine": {"start": [4.6, 32.0, 0.0], "field": [11.8, 32.0, 0.0], "field2": [33.0, 43.0, -130.0], "ledge": [21.0, 19.6, 40.0], "hall": [37.0, 32.0, 0.0], "lake": [40.6, 21.6, -60.0], "lake2": [62.6, 6.0, 140.0], "pumps": [40.6, 39.0, 50.0], "ice_hall": [56.8, 31.8, 20.0], "ice_hall2": [70.4, 44.6, -140.0]},
 	"arena": {"start": [21.0, 24.6, -90.0], "wide": [34.0, 30.0, -135.0], "ledge": [8.0, 7.4, 45.0], "gate": [12.0, 24.0, 180.0]},
 	"forge": {"start": [3.4, 13.4, 0.0], "foundry": [13.0, 14.0, 0.0], "foundry2": [40.6, 24.6, -150.0], "cooling": [43.6, 24.6, -60.0], "ring": [43.8, 5.2, 20.0],
 		"card": [58.6, 14.6, 180.0], "armory": [31.0, 33.0, 20.0], "arena": [36.8, 41.6, 90.0], "arena2": [22.0, 61.8, -30.0]},
@@ -131,7 +132,7 @@ func _line(name: String, ids: PackedStringArray, far: float) -> void:
 		var at := Vector2(p.pos.x, p.pos.z) + f * far + side * (float(l[1]) - wide / 2.0)
 		e.position = Vector3(at.x, p.pos.y, at.y)
 		g._world.add_child(e)
-		var does: Array = {"rest": [Enemy.SLEEP, 0.0], "wind": [Enemy.WIND, 0.97], "strike": [Enemy.STRIKE, 0.35], "pain": [Enemy.PAIN, 0.0], "dead": [Enemy.DEAD, 9.0], "dead2": [Enemy.DEAD, 9.0], "hurt": [Enemy.SLEEP, 0.0], "cut": [Enemy.DEAD, 9.0], "side": [Enemy.SLEEP, 0.0], "back": [Enemy.SLEEP, 0.0]}[l[2]]
+		var does: Array = {"rest": [Enemy.SLEEP, 0.0], "wind": [Enemy.WIND, 0.97], "strike": [Enemy.STRIKE, 0.35], "pain": [Enemy.PAIN, 0.0], "dead": [Enemy.DEAD, 9.0], "dead2": [Enemy.DEAD, 9.0], "hurt": [Enemy.SLEEP, 0.0], "cut": [Enemy.DEAD, 9.0], "side": [Enemy.SLEEP, 0.0], "hid": [Enemy.SLEEP, 0.0], "back": [Enemy.SLEEP, 0.0]}[l[2]]
 		e.state = does[0]
 		e._way = int(l[2] == "dead2")
 		if l[2] in ["hurt", "dead", "dead2"]:
@@ -144,6 +145,12 @@ func _line(name: String, ids: PackedStringArray, far: float) -> void:
 		if l[2] in ["side", "back"]:
 			e.angle += PI if l[2] == "back" else PI / 2
 		e._show()
+		if e is Stalker and l[2] == "hid":
+			(e as Stalker)._dress()
+		if e is Sniper and e.state == Enemy.WIND:
+			e._t = 0.8
+			(e as Sniper)._take_aim(0.0)
+			(e as Sniper)._draw_ray()
 		if e is Boss and e.def.has("ring") and e.alive() and e.state != Enemy.DEAD:
 			(e as Boss)._turn_ring(0.0)
 	g.battle.view._process(0.0)

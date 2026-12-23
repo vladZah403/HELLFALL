@@ -48,6 +48,10 @@ var enemies: Array[Enemy] = []
 var living: Array[Enemy] = []  # those of them that are alive in this step
 var pickups: Array[Pickup] = []
 var kills := 0
+var _gust_in := 0.0
+var streak := 0  # killed one right after the other
+var streak_for := 0.0  # seconds until that is over
+var best_streak := 0
 var secrets := 0
 var all_secrets := 0
 var time := 0.0
@@ -277,6 +281,9 @@ func noise(id: String, at: Vector3, dull := 1.0, pitch := 1.0) -> void:
 
 func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	time += dt
+	streak_for -= dt
+	if streak_for <= 0.0:
+		streak = 0
 	var solids := []
 	var bodies := [[player.pos, Player.RADIUS, Player.TALL]]
 	living.clear()
@@ -289,6 +296,9 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 			if e.state != Enemy.SLEEP:
 				bodies.append([e.position, e.radius, e.height])
 	for n: Array in level.move(dt, bodies):
+		if (n[0] as Level.Mover).crack:
+			_ice(n[0], n[1])
+			continue
 		noise("mover_" + n[1], _middle(n[0]))
 	player.tick(dt, go * (float(_saw["walk"]) if sawing() else 1.0), slow, solids)
 	flow.update(player.pos, dt)
@@ -298,6 +308,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		siege.update(player.pos, dt)
 		lost = false
 	_look_round()
+	_gust(dt)
 	arsenal.tick(dt)
 	_pull(firing, dt)
 	player.guarded = sawing()
@@ -362,7 +373,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 func _shade() -> void:
 	var all := []
 	for e in enemies:
-		if e.alive():
+		if e.alive() and not (e is Stalker and (e as Stalker).veil > 0.5):  # it would give it away
 			all.append([e.position, e.radius])
 	for c in canisters:
 		all.append([c.position, c.radius])
@@ -449,6 +460,29 @@ func _tick_torn(dt: float) -> void:
 				continue
 			litter.burst([Litter.EMBER], 6, t[0], 2.0, 0.7, 0.3, 1.0)
 			view.flash(t[0], 4.5, Color(0.55, 0.7, 1.2), 0.12)
+
+
+## Thin ice: it cracks under a foot, then goes down; the water closes over it, later it freezes again.
+func _ice(m: Level.Mover, what: String) -> void:
+	var at := _middle(m)
+	if what == "crack":
+		noise("crack", at, 0.7, 1.3)
+	elif what == "start" and m.state == Level.Mover.GOING:
+		noise("crack", at, 0.6, 0.7)
+		litter.burst([Litter.SCRAP], 10, at + Vector3(0, 0.2, 0), 2.6, 1.6)
+		for i in 5:
+			_effect("puff", at + Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)), 0.7, 0.05)
+
+
+## In the blizzard: clouds of snow go by at the height of the eyes.
+func _gust(dt: float) -> void:
+	_gust_in -= dt
+	if _gust_in > 0.0 or not smoke or level.haze != "snow" or not level.sky_over(level.cell(player.pos.x, player.pos.z)):
+		return
+	_gust_in = 0.16
+	var at := player.eye() + Vector3(randf_range(-9, 3), randf_range(-1.2, 1.6), randf_range(-8, 6))
+	if level.is_open(at):
+		smoke.puff(at, Vector3(7.0, -0.4, 2.6), 1.5, 0.9, 2.6, 0.2, Color(0.9, 0.95, 1.0), Color(0.12, 0.14, 0.17))
 
 
 ## Under the open sky the thunder comes a second after the lightning.
@@ -1117,8 +1151,24 @@ func voice(e: Enemy, what: String) -> void:
 	noise("%s_%s" % [e.def["voice"], what], e.position, 0.7)
 
 
+const STREAK := 3.5  # seconds one has for the next kill
+
+
+## From the third on every kill of a streak gives a little health back.
+func _count_streak() -> void:
+	streak = streak + 1 if streak_for > 0.0 else 1
+	streak_for = STREAK
+	best_streak = maxi(best_streak, streak)
+	if streak < 2:
+		return
+	sounds.play("streak", 0.0, minf(0.8 + streak * 0.1, 1.7))
+	if streak > 2 and player.alive:
+		player.hp = maxf(player.hp, minf(100.0, player.hp + minf(streak, 6.0)))
+
+
 func enemy_died(e: Enemy) -> void:
 	kills += 1
+	_count_streak()
 	if e is Caller:  # those it called fall with it
 		for o in enemies:
 			if o.master == e and o.alive():
@@ -1206,6 +1256,18 @@ func enemy_fires(e: Enemy) -> void:
 	bolt(e, from, dir, float(e.def["bolt"]), float(e.def["damage"]), "bolt", 0.7)
 	view.flash(from, 4.0, Color(0.3, 0.9, 1.0), 0.18)
 	noise("bolt", from, 0.7)
+
+
+## A sniper has fired: the way of its shot, and what it does to a wall.
+func sniped(from: Vector3, to: Vector3, wall: Dictionary) -> void:
+	if smoke:
+		smoke.streak(from, to, 9.0, Color(3.0, 1.1, 0.7))
+	view.flash(from, 5.0, Color(1.4, 0.5, 0.3), 0.12)
+	noise("rifle", from, 1.0, 0.55)
+	if not wall.is_empty():
+		litter.mark(Litter.HOLE, wall["pos"], wall["normal"], 0.5)
+		litter.burst([Litter.EMBER], 7, to, 3.0, 0.5, 1.0, 1.0)
+		noise("ricochet", to, 0.5)
 
 
 func bolt(e: Enemy, from: Vector3, dir: Vector3, speed: float, damage: float, picture: String, wide: float) -> void:

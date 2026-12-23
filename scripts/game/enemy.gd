@@ -82,7 +82,7 @@ static func knows(which: String) -> bool:
 
 static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> Enemy:
 	assert(knows(which), "no such monster: " + which)
-	var e: Enemy = Boss.new() if _all[which].has("attacks") else Caller.new() if _all[which].has("calls") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
+	var e: Enemy = Boss.new() if _all[which].has("attacks") else Caller.new() if _all[which].has("calls") else Sniper.new() if _all[which].has("lock") else Stalker.new() if _all[which].has("shows") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
 	e.id = which
 	e.def = _all[which]
 	var many: bool = e.def.has("stride")
@@ -176,7 +176,7 @@ func hit(damage: float, delay := 0.0) -> void:
 		return
 	if state == SLEEP:
 		wake()
-	if state != STRIKE and randf() < float(def["pain"]):
+	if state != STRIKE and not (_panic > 0.0 and burning > 0.0) and randf() < float(def["pain"]):  # in flames it runs, whatever hits it
 		_flinch()
 		_battle.voice(self, "pain")
 
