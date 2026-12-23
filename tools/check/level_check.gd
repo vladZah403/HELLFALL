@@ -9,7 +9,7 @@ var bad := 0
 
 
 func _init() -> void:
-	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "arena"]:
+	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "arena", "arena_ice", "arena_flesh"]:
 		_map(id)
 	_order()
 	_order_lab()
@@ -53,7 +53,7 @@ func _map(id: String) -> void:
 	var l := Level.load_file("res://data/levels/%s.json" % id)
 	check(l.region_at(l.start) != null, "%s: the start is inside a room" % id)
 	var secret := l.movers.filter(func(m: Level.Mover) -> bool: return m.secret).size()
-	check(secret == (0 if id == "arena" else 4), "%s: secrets: %d" % [id, secret])
+	check(secret == (0 if id.begins_with("arena") else 4), "%s: secrets: %d" % [id, secret])
 	for m in l.movers:
 		check(m.trap == "" or m.trap == "boss_1" or m.trap == "boss_2" or m.trap == "boss_dead" or _has(l, m.trap), "%s: something opens the trap %s" % [id, m.trap])
 	for t: Array in l.things:
@@ -295,11 +295,12 @@ func _order_plateau() -> void:
 
 
 func _order_arena() -> void:
-	var l := Level.load_file("res://data/levels/arena.json")
-	var all := _reach(l, [], false)
-	for t: Array in l.things:
-		check(all.has(l.cell(t[1], t[2])), "arena: one can get to %s at %s, %s" % t.slice(0, 3))
-	_ways_out(l, all)
+	for id: String in ["arena", "arena_ice", "arena_flesh"]:
+		var l := Level.load_file("res://data/levels/%s.json" % id)
+		var all := _reach(l, [], false)
+		for t: Array in l.things:
+			check(all.has(l.cell(t[1], t[2])), id + ": one can get to %s at %s, %s" % t.slice(0, 3))
+		_ways_out(l, all)
 
 
 ## From everything that burns one can walk out again.

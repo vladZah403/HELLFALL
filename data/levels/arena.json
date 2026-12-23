@@ -1,4 +1,4 @@
-{"title": "Арена: сколько продержишься?", "music": "forge", "start": [21.0, 24.6, -90], "air": "embers",
+{"title": "Арена: яма", "music": "forge", "start": [21.0, 24.6, -90], "air": "embers",
 "legend": {
   "#": {"solid": true},
   "H": {"solid": true, "wall": "wall_furnace"},
@@ -100,6 +100,7 @@
   ["bones", 19.0, 29.0],
   ["bones", 23.6, 8.0],
   ["bones", 13.4, 20.0],
+  ["shop", 21.0, 18.8],
   ["med", 21.0, 30.6],
   ["ammo", 21.0, 7.0]
 ]}

@@ -58,6 +58,8 @@ static func make(which: String, at: Vector3, b: Battle, holds := "") -> Thing:
 
 ## Stations and lamps look away from the wall behind them, crates stand nearly straight, the rest as it happens.
 func _turned(at: Vector3) -> float:
+	if def.has("sells"):  # it faces who comes from the start
+		return atan2(_b.level.start.x - at.x, _b.level.start.z - at.z)
 	var chance := fmod(absf(at.x * 7.3 + at.z * 3.1), 1.0)
 	if not (def.has("gives") or def.has("wall") or id == "post"):
 		return (chance - 0.5) * 0.5 if id == "box" else chance * TAU

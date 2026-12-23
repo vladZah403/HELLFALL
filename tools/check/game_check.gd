@@ -34,7 +34,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales, _shop],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -1286,6 +1286,68 @@ func _arena() -> void:
 	check(g.battle.waves.no == 0 and g.battle.player.alive, "and it starts anew")
 	g.to_menu()
 	check(not g.arena and g.battle.waves == null, "the menu leads back to the levels")
+	g.menu.close()
+
+
+## The two other arenas hold some waves, and what one earns there can be spent.
+func _shop() -> void:
+	for map in [1, 2]:
+		g.menu.map = map
+		g.menu.chosen.emit("arena")
+		g.playing = false
+		b = g.battle
+		p = b.player
+		check(g.arena_no == map and b.waves.gates.size() == 8, "the arena %s has its gates" % g.ARENA)
+		for wave in 4:
+			for i in 60 * 60:
+				p.hp = 100.0
+				if i % 30 == 0:
+					for e: Enemy in b.enemies.duplicate():
+						if e.alive():
+							e.hit(9999.0)
+							break
+				g.tick(DT, Vector2.ZERO, 0.0, false)
+				p.vel = Vector2.ZERO
+				if b.waves.no > wave and b.waves.rest > 0.0:
+					break
+			check(b.waves.no == wave + 1 and b.waves.rest > 0.0, "wave %d is held there" % b.waves.no)
+			if wave < 3:
+				run(Waves.BREATH + 0.3)
+		check(b.money > 100 and b.points == b.money, "that has earned %d" % b.money)
+	var stand: Array = b.canisters.filter(func(c: Canister) -> bool: return c is Thing and (c as Thing).id == "shop")
+	check(stand.size() == 1, "there is one shop")
+	p.pos = stand[0].position + Vector3(0, 0, 1.0)
+	p.angle = -PI / 2
+	b.use()
+	check(g.shop.visible, "between the waves it is open")
+	b.money = 100
+	check(not g.shop.buy("part") and b.money == 100, "what is too dear is not sold")
+	p.hp = 100.0
+	check(not g.shop.buy("medkit") and b.money == 100, "nor what nobody needs")
+	p.hp = 40.0
+	check(g.shop.buy("medkit") and b.money == 70, "a medkit costs 30")
+	run(0.2)
+	check(p.hp >= 75.0, "and heals at once: %.0f" % p.hp)
+	b.money = 400
+	var parts: int = b.arsenal.parts
+	g.shop.buy("part")
+	g.shop.buy("gun_rifle")
+	run(0.2)
+	check(b.arsenal.parts == parts + 1 and b.arsenal.has("rifle") and b.money == 140, "a part and a rifle")
+	check(not g.shop.rows().any(func(r: Array) -> bool: return r[0] == "gun_rifle"), "what one has is not offered again")
+	g.shop.buy("next")
+	run(0.8)
+	check(not g.shop.visible and b.waves.no == 5, "the next wave begins when one wants")
+	b.use()
+	check(not g.shop.visible, "and then it is closed")
+	var points := b.points
+	p.hp = 1.0
+	p.powers.clear()
+	p.damage(9999.0)
+	run(0.2)
+	check(g.scores[2][b.skill] >= points and g.bests[2][b.skill] == 5 and g.bests[1][b.skill] == 0, "each arena has its own record: %s, %s" % [g.bests, g.scores])
+	g.menu.map = 0
+	g.to_menu()
 	g.menu.close()
 
 

@@ -6,6 +6,7 @@ extends RefCounted
 signal geared  # there is a new weapon or a part
 signal improved  # a part went on the weapon in hand
 signal said(text: String, seconds: float)
+signal trading  # the player stands at the shop
 signal opened(page: String)  # of a terminal, see Story
 signal shook(power: float)
 signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
@@ -53,6 +54,9 @@ var _gust_in := 0.0
 var streak := 0  # killed one right after the other
 var streak_for := 0.0  # seconds until that is over
 var best_streak := 0
+var money := 0  # in the arena
+var kept: Array[Texture2D] = []  # sheets of monsters that have not come yet
+var points := 0  # all that was earned there
 var pages: Array[String] = []  # of the terminals, read in this level
 var secrets := 0
 var all_secrets := 0
@@ -171,6 +175,11 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 func _put(id: String, at: Vector3) -> void:
 	pickups.append(Pickup.make(id, at))
 	_world.add_child(pickups[-1])
+
+
+## Bought: it lies at the feet of the player, who takes it at once.
+func hand(id: String) -> void:
+	_put(id, Vector3(player.pos.x, level.floor_h[level.cell(player.pos.x, player.pos.z)], player.pos.z))
 
 
 func free_nodes() -> void:
@@ -529,6 +538,14 @@ func use() -> void:
 	if not player.alive:
 		return
 	var post := _station()
+	if post and post.def.has("sells"):
+		if waves and waves.rest > 0.0:
+			sounds.play("switch")
+			trading.emit()
+		else:
+			sounds.play("denied")
+			said.emit("МАГАЗИН ОТКРОЕТСЯ ПОСЛЕ ВОЛНЫ", 1.8)
+		return
 	if post and post.def.has("reads"):
 		if not post.inside in pages:
 			pages.append(post.inside)
@@ -562,7 +579,7 @@ func use() -> void:
 ## The station in front of the player that still has something, or null.
 func _station() -> Thing:
 	for c in canisters:
-		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("reads")) and not (c as Thing).spent and absf(c.position.y - player.pos.y) < 1.0:
+		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("reads")) and not (c as Thing).spent and absf(c.position.y - player.pos.y) < 1.0:
 			var d := Vector2(c.position.x - player.pos.x, c.position.z - player.pos.z)
 			if d.length() < Thing.REACH and d.normalized().dot(player.forward()) > 0.5:
 				return c
@@ -1204,6 +1221,9 @@ func _count_streak() -> void:
 func enemy_died(e: Enemy) -> void:
 	kills += 1
 	_count_streak()
+	if waves:
+		money += waves.worth(e)
+		points += waves.worth(e)
 	if e is Caller:  # those it called fall with it
 		for o in enemies:
 			if o.master == e and o.alive():

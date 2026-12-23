@@ -6,7 +6,10 @@ extends Control
 
 const LEVELS: Array[String] = ["dock", "lab", "plateau", "forge", "cathedral", "mine"]
 const OLD: Array[String] = ["dock", "lab", "forge"]  # what the numbers in the first saves meant
-const ARENA := "arena"
+const ARENAS := ["arena", "arena_ice", "arena_flesh"]
+var ARENA: String:
+	get:
+		return ARENAS[arena_no]
 const CURTAIN := 1.3  # seconds of dark at the start of a level, with its name
 const CURTAIN_AGAIN := 0.5
 const RISE := 0.45  # of them: how long it takes to rise
@@ -18,14 +21,22 @@ var camera := Camera3D.new()
 var hud := Hud.new()
 var map := Automap.new()
 var story := Story.new()
+var shop := Shop.new()
 var touch := TouchPad.new()
 var menu := GameMenu.new()
 var music := Music.new()
 var playing := false
 var level_no := 0
+var arena_no := 0
 var arena := false  # waves without an end instead of the levels
 var records := {}  # level and skill, "dock1" -> seconds
-var best := [0, 0, 0]  # the last wave reached there, for each skill
+var bests := [[0, 0, 0], [0, 0, 0], [0, 0, 0]]  # the last wave reached in each arena, for each skill
+var scores := [[0, 0, 0], [0, 0, 0], [0, 0, 0]]  # and what was earned there
+var best: Array:  # those of the arena now chosen
+	get:
+		return bests[arena_no]
+	set(v):
+		bests[arena_no] = v
 var carry := {}  # what the player had at the start of this level
 var files := "user://"  # settings.cfg and save.cfg; the checks use their own
 
@@ -77,9 +88,11 @@ func _ready() -> void:
 	_curtain.visible = false
 	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
 	_curtain.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	for c: Node in [_curtain, hud, touch, map, story, menu, sounds, music, air]:
+	for c: Node in [_curtain, hud, touch, map, story, shop, menu, sounds, music, air]:
 		add_child(c)
 	story.closed.connect(_told)
+	shop.closed.connect(func() -> void: sounds.play("click"))
+	shop.bought.connect(func(_t: String) -> void: sounds.play("pickup"))
 	menu.chosen.connect(_chosen)
 	menu.changed.connect(func(_id: String, _v: float) -> void:
 		_apply()
@@ -103,6 +116,9 @@ func _ready() -> void:
 	to_menu()
 	if args.has("--touch"):
 		touch.visible = true
+	for a in args:
+		if a.begins_with("--map="):  # which arena
+			arena_no = clampi(int(a.trim_prefix("--map=")) - 1, 0, ARENAS.size() - 1)
 	if args.has("--arena"):
 		arena = true
 		begin()
@@ -142,6 +158,9 @@ func begin() -> void:
 		sounds.play(air.step(p.pos))
 		battle.stepped())
 	battle.said.connect(hud.say)
+	battle.trading.connect(func() -> void:
+		touch.release_all()
+		shop.open(battle))
 	battle.opened.connect(func(page: String) -> void:
 		touch.release_all()
 		story.open_log(page))
@@ -158,6 +177,7 @@ func begin() -> void:
 	hud.level_no = level_no
 	hud.levels = LEVELS.size()
 	hud.best = best[battle.skill]
+	hud.best_points = scores[arena_no][battle.skill]
 	hud.say(battle.level.title, 3.5)
 	_over_for = 0.0
 	_done = false
@@ -198,6 +218,7 @@ func _behind() -> bool:
 
 func to_menu() -> void:
 	story.visible = false
+	shop.visible = false
 	_riding = false
 	_note_wave()
 	arena = false
@@ -209,7 +230,7 @@ func to_menu() -> void:
 	touch.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu.saved = int(_saved().get("level", -1)) + 1
-	menu.best = best
+	menu.bests = bests
 	menu.keyboard = not touch.visible and not DisplayServer.is_touchscreen_available()
 	menu.open("main")
 
@@ -219,6 +240,7 @@ func _chosen(action: String) -> void:
 	match action:
 		"play", "arena":
 			arena = action == "arena"
+			arena_no = menu.map if arena else 0
 			level_no = 0
 			carry = {}
 			if not arena and _tell(LEVELS[0]):
@@ -317,6 +339,10 @@ func _input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
 			if menu.back():
 				get_viewport().set_input_as_handled()
+		return
+	if shop.visible:
+		if e.device != InputEvent.DEVICE_ID_EMULATION:
+			shop.handle(e)
 		return
 	if story.visible:
 		if e.is_pressed() and not e.is_echo() and not (e is InputEventMouseButton and e.device == InputEvent.DEVICE_ID_EMULATION):
@@ -421,7 +447,7 @@ func _process(dt: float) -> void:
 	if _warm or _down > 0.0:
 		_lift(dt)
 	touch.modulate.a = 0.0 if menu.visible else 1.0
-	battle.view.set_process(playing or menu.page in ["main", "skill", "options", "screen"])
+	battle.view.set_process(playing or menu.page in ["main", "maps", "skill", "options", "screen"])
 	music.follow(playing and not story.visible and battle.in_danger(), dt)
 	air.follow(playing and not map.visible, battle.player.pos, music.fight(), dt)
 	if not playing:
@@ -431,7 +457,7 @@ func _process(dt: float) -> void:
 			camera.position = Vector3(20.6, 3.4, 29.6)
 			camera.rotation = Vector3(-0.12, -0.75 + 0.35 * sin(_idle * 0.12), 0)
 		return
-	if story.visible or map.visible or _behind():
+	if shop.visible or story.visible or map.visible or _behind():
 		_mouse_turn = 0.0
 		_mouse_tilt = 0.0
 		return
@@ -518,9 +544,11 @@ func _load() -> void:
 		var times: Variant = f.get_value("levels", "records", {})
 		if times is Dictionary:
 			records = times
-		var had: Variant = f.get_value("arena", "best", best)
-		if had is Array and had.size() == 3:
-			best = had.map(func(n: Variant) -> int: return clampi(int(n), 0, 9999))
+		for i in ARENAS.size():
+			for one: Array in [[bests, "best"], [scores, "points"]]:
+				var had: Variant = f.get_value(ARENAS[i], one[1], one[0][i])
+				if had is Array and had.size() == 3:
+					one[0][i] = had.map(func(n: Variant) -> int: return clampi(int(n), 0, 9999999))
 	_apply()
 
 
@@ -539,16 +567,20 @@ func _save() -> void:
 	var f := ConfigFile.new()
 	for id: String in menu.values:
 		f.set_value("game", id, menu.values[id])
-	f.set_value("arena", "best", best)
+	for i in ARENAS.size():
+		f.set_value(ARENAS[i], "best", bests[i])
+		f.set_value(ARENAS[i], "points", scores[i])
 	f.set_value("levels", "records", records)
 	f.save(files + "settings.cfg")
 
 
 ## The arena has no end: what counts is how far one got.
 func _note_wave() -> void:
-	if arena and battle and battle.waves and battle.waves.no > int(best[battle.skill]):
-		best[battle.skill] = battle.waves.no
-		_save()
+	if not (arena and battle and battle.waves):
+		return
+	best[battle.skill] = maxi(best[battle.skill], battle.waves.no)
+	scores[arena_no][battle.skill] = maxi(scores[arena_no][battle.skill], battle.points)
+	_save()
 
 
 ## The run as it was at the start of its level or at a checkpoint: {level, skill, carry} or {}.

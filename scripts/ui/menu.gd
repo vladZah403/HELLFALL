@@ -21,8 +21,10 @@ var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.
 var page := ""
 var keyboard := true  # tell which keys there are
 var saved := 0  # the level of the saved run, 0 if there is none
-var best := [0, 0, 0]  # waves held in the arena, for each skill
+var bests := [[0, 0, 0], [0, 0, 0], [0, 0, 0]]  # waves held in each arena, for each skill
+var map := 0  # the arena chosen
 
+const MAPS := ["ЯМА", "МЁРТВОЕ ОЗЕРО", "АЛТАРЬ"]
 var _mode := "play"  # what the choice of skill begins
 
 var _shade := ColorRect.new()
@@ -118,8 +120,10 @@ func close() -> void:
 ## Escape: one page back; false on a page that has none.
 func back() -> bool:
 	match page:
-		"skill":
+		"maps":
 			open("main")
+		"skill":
+			open("maps" if _mode == "arena" else "main")
 		"options":
 			open("main")
 		"pause_options":
@@ -142,8 +146,8 @@ func open(which: String) -> void:
 		_box.remove_child(c)
 		c.queue_free()
 	_sized.clear()
-	_splash.visible = which in ["main", "skill", "options"]  # the brightness is set by the look of the game itself
-	_shade.color = Color(0.01, 0.01, 0.02, 0.0 if which == "main" else (0.35 if which in ["skill", "options", "screen", "pause_screen"] else 0.72))
+	_splash.visible = which in ["main", "maps", "skill", "options"]  # the brightness is set by the look of the game itself
+	_shade.color = Color(0.01, 0.01, 0.02, 0.0 if which == "main" else (0.35 if which in ["maps", "skill", "options", "screen", "pause_screen"] else 0.72))
 	match which:
 		"main":
 			var logo := TextureRect.new()
@@ -156,14 +160,22 @@ func open(which: String) -> void:
 			if saved > 0:
 				_button("ПРОДОЛЖИТЬ: УРОВЕНЬ %d" % saved, func() -> void: chosen.emit("continue"))
 			_button("НОВАЯ ИГРА" if saved > 0 else "ИГРАТЬ", func() -> void: _choose("play"))
-			_button("АРЕНА", func() -> void: _choose("arena"))
+			_button("АРЕНА", func() -> void: open("maps"))
 			_button("ПАРАМЕТРЫ", func() -> void: open("options"))
 			if not OS.has_feature("web") and not OS.has_feature("mobile"):
 				_button("ВЫХОД", func() -> void: chosen.emit("quit"))
+		"maps":
+			_label("АРЕНА", RED, "head")
+			for i in MAPS.size():
+				var top: int = bests[i].max()
+				_button(MAPS[i] + ("   ВОЛНА %d" % top if top > 0 else ""), func() -> void:
+					map = i
+					_choose("arena"))
+			_button("НАЗАД", back)
 		"skill":
-			_label("СЛОЖНОСТЬ" if _mode == "play" else "АРЕНА", RED, "head")
+			_label("СЛОЖНОСТЬ" if _mode == "play" else MAPS[map], RED, "head")
 			for i in Battle.SKILLS.size():
-				var held := "   ВОЛНА %d" % best[i] if _mode == "arena" and int(best[i]) > 0 else ""
+				var held := "   ВОЛНА %d" % bests[map][i] if _mode == "arena" and int(bests[map][i]) > 0 else ""
 				_button(Battle.SKILLS[i] + held, func() -> void:
 					_store("skill", i)
 					chosen.emit(_mode))
@@ -193,7 +205,7 @@ func open(which: String) -> void:
 			_button("ЭКРАН", func() -> void: open("pause_screen" if which == "pause_options" else "screen"))
 			_button("НАЗАД", back)
 	_fit()
-	var at := 1 if which == "skill" else 0
+	var at := 1 if which in ["skill", "maps"] else 0
 	var buttons := _box.get_children().filter(func(c: Node) -> bool: return c is Button)
 	_first = buttons[at]
 	_focus.call_deferred()

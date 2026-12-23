@@ -22,6 +22,13 @@ static func of(battle: Battle) -> Warm:
 		for pair: Array in e._hurt:
 			for t: Texture2D in pair:
 				w._want(t)
+	if battle.waves:  # there they come one kind after the other: all of them are fetched now and kept
+		for id: String in Waves.PRICE.keys() + ["warden", "bishop"]:
+			for end: String in ["", "_n", "_hurt", "_hurt_n", "_cut", "_cut_n"]:
+				var path := "res://assets/sprites/%s%s.png" % [id, end]
+				if ResourceLoader.exists(path):
+					battle.kept.append(load(path))
+					w._want(battle.kept[-1])
 	for id: String in EFFECTS + Battle.FRAMES.keys():
 		w._want(load("res://assets/sprites/%s.png" % id))
 	return w

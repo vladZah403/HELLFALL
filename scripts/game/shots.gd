@@ -74,6 +74,12 @@ func take(game: Variant, to: String) -> void:
 					await _blow(name, _option("--blow=", ""), float(_option("--far=", "3")))
 				elif OS.get_cmdline_user_args().has("--blood"):
 					await _bloody(name)
+				elif OS.get_cmdline_user_args().has("--shop"):
+					g.battle.money = 185
+					g.shop.open(g.battle)
+					g.shop._at = 3
+					await _shot(name + "_shop")
+					g.shop.visible = false
 				elif _option("--scenes=", "") != "":
 					for tale in _option("--scenes=", "").split(","):  # rides and pages of the story
 						if Story.has_scene(tale):

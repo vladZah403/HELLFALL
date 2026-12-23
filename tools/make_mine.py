@@ -191,4 +191,5 @@ props = [
     {"what": "steam", "at": [40.4, 0.1, 47.5], "way": [0.4, 1.0, 0.1], "on": 1.6, "off": 3.0, "power": 3.2}, {"what": "steam", "at": [49.6, 0.1, 43.0], "way": [-0.4, 1.0, 0.1], "on": 1.4, "off": 3.6, "power": 3.2},
 ]
 
-m.save("mine", "Ледяная шахта", "ice", [4.6, 32.0, 0], legend, things, lights=lights, props=props, par=420, air="snow")
+if __name__ == "__main__":
+    m.save("mine", "Ледяная шахта", "ice", [4.6, 32.0, 0], legend, things, lights=lights, props=props, par=420, air="snow")

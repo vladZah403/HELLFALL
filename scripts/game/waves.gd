@@ -7,7 +7,7 @@ const PRICE := {"crawler": 1.0, "shooter": 2.0, "hunter": 2.5, "burster": 2.0, "
 const FROM := {"crawler": 1, "shooter": 2, "hunter": 3, "burster": 3, "moth": 4, "brute": 5, "warder": 6, "caller": 7, "sniper": 5, "stalker": 6}  # the wave it first comes in
 const GUNS := {1: "gun_shotgun", 3: "gun_rifle", 5: "gun_lance", 7: "gun_launcher", 9: "gun_burner"}
 const MOST := 14  # at once in the arena; the rest wait behind the gates
-const BREATH := 6.0
+const BREATH := 14.0  # time enough to go to the shop
 const WARDEN := 8  # it comes in every eighth wave
 const BODIES := 24  # the oldest ones are cleared away
 
@@ -69,6 +69,12 @@ func plan(wave: int) -> Array[String]:
 			out.append("crawler")
 			money -= 1.0
 	return out
+
+
+## What a dead monster pays.
+func worth(e: Enemy) -> int:
+	var pay := 100.0 if e is Boss else float(PRICE.get(e.id, 1.0)) * 10.0
+	return int(pay * (2.0 if e.elite != "" else 1.0)) + 5 * maxi(0, mini(_b.streak, 8) - 2)
 
 
 func _begin() -> void:

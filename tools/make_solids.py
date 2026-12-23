@@ -15,7 +15,7 @@ import make_things as things
 from clay import BAYER, Clay, turn
 
 OUT = things.OUT.parent.parent / "data/solids"
-FINE = {"tank": 48, "hung": 56, "post": 64, "barrel": 64, "box": 56, "canister": 72, "brazier": 64, "med": 72, "ammo": 72, "console": 64, "terminal": 64, "bottle": 64, "statue": 52, "crystal": 52}  # cubes to the metre, 88 for the rest
+FINE = {"tank": 48, "hung": 56, "post": 64, "barrel": 64, "box": 56, "canister": 72, "brazier": 64, "med": 72, "ammo": 72, "console": 64, "terminal": 64, "shop": 64, "bottle": 64, "statue": 52, "crystal": 52}  # cubes to the metre, 88 for the rest
 KEY = np.array((-0.45, 0.8, 0.4)) / np.linalg.norm((-0.45, 0.8, 0.4))
 SIDES = [((1, 0, 0), ((1, 0, 0), (1, 0, 1), (1, 1, 1), (1, 1, 0))), ((-1, 0, 0), ((0, 0, 1), (0, 0, 0), (0, 1, 0), (0, 1, 1))),
          ((0, 1, 0), ((0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1))), ((0, -1, 0), ((0, 0, 1), (1, 0, 1), (1, 0, 0), (0, 0, 0))),

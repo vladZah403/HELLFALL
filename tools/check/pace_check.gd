@@ -22,6 +22,8 @@ func _initialize() -> void:
 	g.playing = false
 	g.menu.values["skill"] = 1.0
 	g.level_no = no
+	g.arena = _arg("arena", 0) > 0
+	g.arena_no = maxi(0, _arg("arena", 1) - 1)
 	g.carry = GEAR3
 	g.curtained = true
 	g.begin()
@@ -32,8 +34,10 @@ func _initialize() -> void:
 	g.hud.visible = true
 	g.sounds.volume = 0.0
 	beat = 1.0 / 60.0
+	if g.arena:
+		b.waves.no = 6  # one with many monsters
 	for i in _arg("from", 0) * 60:
-		_on()
+		_beat_on()
 	await process_frame
 	await process_frame
 	var ready := Time.get_ticks_usec()
@@ -48,7 +52,7 @@ func _initialize() -> void:
 	var played := 0.0
 	var busy := 0.0
 	while played < _arg("seconds", 40):
-		_on()
+		_beat_on()
 		b.view._process(beat)
 		busy += (Time.get_ticks_usec() - was) / 1000.0
 		await process_frame
@@ -68,8 +72,8 @@ func _initialize() -> void:
 	var slow := 0.0
 	for t in last:
 		slow += t
-	print("level %d with the %s: %d pictures, %.0f a second, the slowest hundredth %.0f a second, the game itself %.1f ms, the longest %.0f ms" % [
-			no + 1, gun, times.size(), 1000.0 * times.size() / sum, 1000.0 * last.size() / slow, busy / times.size(), times[-1]])
+	print("%s %d with the %s: %d pictures, %.0f a second, the slowest hundredth %.0f a second, the game itself %.1f ms, the longest %.0f ms" % [
+			"arena" if g.arena else "level", g.arena_no + 1 if g.arena else no + 1, gun, times.size(), 1000.0 * times.size() / sum, 1000.0 * last.size() / slow, busy / times.size(), times[-1]])
 	print("  longer than %d ms: %d%s" % [LONG, long.size(), "" if long.is_empty() else "\n    " + "\n    ".join(long.slice(0, 14))])
 	quit()
 
@@ -77,3 +81,13 @@ func _initialize() -> void:
 func _busy_with() -> String:
 	return "%d bolts, %d effects, %d marks, %d bits, %d awake" % [b._bolts.size(), b._effects.size(), b.litter.marks(), b.litter.bits(),
 			b.enemies.filter(func(e: Enemy) -> bool: return e.awake()).size()]
+
+
+## In the arena nobody has a way to go: it turns round in the middle and shoots.
+func _beat_on() -> void:
+	if not g.arena:
+		_on()
+		return
+	p.hp = 100.0
+	b.arsenal.ammo["bullets"] = 200
+	g.tick(beat, Vector2(0.3, 0.2), beat * 0.9, true)

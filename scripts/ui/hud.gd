@@ -32,6 +32,7 @@ var level_no := 0
 var levels := 1
 var record := 0  # the best time in this level before, in seconds
 var best := 0  # the record of the arena
+var best_points := 0
 
 var _cross := Config.of("crosshair")
 var _points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))  # weapon -> {muzzle, and in the moment of the shot: flash, window}
@@ -171,7 +172,10 @@ func _draw() -> void:
 	if _boss_shown():
 		_draw_boss()
 	if battle.waves and battle.waves.no > 0 and not _boss_shown():
-		_text("ВОЛНА %d   ОСТАЛОСЬ %d" % [battle.waves.no, battle.waves.left()], Vector2(size.x / 2, 6 * k), 1, INK, 0)
+		var open := battle.waves.rest > 0.0
+		_text("МАГАЗИН ОТКРЫТ: %d" % ceili(battle.waves.rest) if open else "ВОЛНА %d   ОСТАЛОСЬ %d" % [battle.waves.no, battle.waves.left()], Vector2(size.x / 2, 6 * k), 1, AMBER if open else INK, 0)
+	if battle.waves and player.alive:
+		_text("КРЕДИТЫ %d" % battle.money, Vector2(8, 6) * k, 1, AMBER, 1)
 	if _message_for > 0.0:
 		_text(_message, Vector2(size.x / 2, (34 if _boss_shown() else 16) * k), 1, Color(1, 0.86, 0.55, minf(1.0, _message_for * 2.0)), 0)
 	if not player.alive:
@@ -180,6 +184,7 @@ func _draw() -> void:
 		if battle.waves:
 			var n := battle.waves.no
 			_text("ВОЛНА %d, %s" % [n, "ЭТО РЕКОРД!" if n > best else "РЕКОРД %d" % best], Vector2(size.x / 2, size.y * 0.36 + 44 * k), 1, Color("f0b64a"), 0)
+			_text("ОЧКИ %d, %s" % [battle.points, "ЭТО РЕКОРД!" if battle.points > best_points else "РЕКОРД %d" % best_points], Vector2(size.x / 2, size.y * 0.36 + 58 * k), 1, Color("f0b64a"), 0)
 		_text("нажми, чтобы начать заново" if battle.reached.is_empty() else "нажми, чтобы вернуться к бою", Vector2(size.x / 2, size.y * 0.36 + 26 * k), 1, INK, 0)
 
 
