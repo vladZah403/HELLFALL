@@ -297,7 +297,6 @@ func _looks(v: Array) -> void:
 
 func _calm() -> void:
 	g.hud.pain(-99)
-	g.hud._make_face(Hud.AHEAD, 1.0)
 	g.hud.queue_redraw()
 
 
@@ -360,31 +359,17 @@ func _mess() -> void:
 	g.battle.player.hp = 12.0
 	g.tick(0.016, Vector2.ZERO, 0.0, false)
 	await _shot("wounded")
-	for i in 6:  # the face in the panel at every state
-		g.battle.player.hp = [100.0, 75.0, 55.0, 35.0, 12.0, 0.0][i]
-		g.battle.player.alive = i < 5
-		for look: int in [Hud.AHEAD, Hud.PAIN, Hud.GRIN] if i < 5 else [Hud.AHEAD]:
-			g.hud.pain(0)
-			g.hud.tick(1.0)
-			g.hud._make_face(look, 9.0)
-			g.hud.tick(0.0)
-			await _shot("face%d%d" % [i, look])
 	g.battle.player.alive = true
-	g.battle.player.hp = 72.0  # the plate with everything on it, then the classic panel
+	g.battle.player.hp = 72.0  # the plates with everything on them
 	g.battle.player.armor = 45.0
 	g.battle.arsenal.keys.assign(["red", "blue"])
 	for slot in range(1, 6):
 		g.battle.arsenal.select_slot(slot)
 		_run(40)
 		await _shot("plate%d" % slot)
-	g.hud.classic = true
-	g.hud.tick(0.0)
-	await _shot("classic")
-	g.hud.classic = false
 	g.battle.arsenal.keys.clear()
 	g.battle.player.armor = 0.0
 	g.battle.player.hp = 100.0
-	g.hud._make_face(Hud.AHEAD, 0.0)
 	g.battle.free_aim = false
 	g.battle.player.pitch = 0.0
 
