@@ -20,6 +20,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hands  # noqa: E402
+import clay  # noqa: E402
 import heavy  # noqa: E402
 import make_guns as guns  # noqa: E402
 from clay import Clay, turn  # noqa: E402
@@ -41,6 +42,7 @@ STUFF = {
     "scarlet": ("8c140c", 0.45, 0, "grain", 0.4), "hot": ("ff8a2a", 0.5, 0, "", 0), "tooth": ("a9b0b4", 0.18, 1, "", 0),
     "slide": ("0d0f12", 0.46, 1, "steel", 0.5), "plasma": ("147c9a", 0.4, 0, "", 0), "volt": ("65e8fe", 0.4, 0, "", 0), "spent": ("04181e", 0.25, 0, "", 0), "drab": ("1b2013", 0.5, 0, "steel", 0.8), "yellow": ("8a5a08", 0.5, 0, "grain", 0.4),
 }
+STUFF["orange"] = ("c4500c", 0.3, 0, "steel", 0.3)  # the paint of the cutter
 STUFF |= {  # the hands of tools/hands.py: the first three have their colours in the model
     "flesh": ("7a5540", 0.5, 0, "", 0), "leather": ("17181b", 0.6, 0, "", 0), "sleeve": ("1a1f18", 0.92, 0, "", 0),
     "shell_pad": ("15171a", 0.34, 0, "grain", 0.35), "strap": ("0e0f11", 0.8, 0, "weave", 0.5),
@@ -108,7 +110,7 @@ BUMP = {  # how high a surface is, -1 .. 1; metres of its deepest part
 
 def cutter(c, phase):
     """A hand saw for metal: a toothed disc in a half guard on a short arm, an engine with a grip like the pistol's,
-    a red stripe. `phase`: how far the disc has turned, in teeth."""
+    painted orange. `phase`: how far the disc has turned, in teeth."""
     mid, r, n = np.array((-0.012, 0.03, -0.335)), 0.128, 18
     c.tube(mid - (0.0022, 0, 0), mid + (0.0022, 0, 0), r - 0.012, "gun")
     c.tube(mid - (0.0026, 0, 0), mid + (0.0026, 0, 0), r - 0.012, "steel", inner=r - 0.026)
@@ -125,9 +127,9 @@ def cutter(c, phase):
     for a, b in zip(ring, ring[1:]):  # the guard behind and over the disc
         c.limb(a + (-0.012, 0, 0), b + (-0.012, 0, 0), 0.0075, 0.0075, "gun", "hard")
         c.limb(a + (0.012, 0, 0), b + (0.012, 0, 0), 0.0075, 0.0075, "gun", "hard")
-        c.limb(a + (0, 0.004, 0), b + (0, 0.004, 0), 0.011, 0.011, "gun", "hard")
-    c.box((0.006, 0.03, -0.215), (0.0125, 0.024, 0.06), "gun", edge=0.006)
-    c.box((-0.0065, 0.03, -0.215), (0.003, 0.0085, 0.05), "scarlet", edge=0.001)
+        c.limb(a + (0, 0.004, 0), b + (0, 0.004, 0), 0.011, 0.011, "orange", "hard")
+    c.box((0.006, 0.03, -0.215), (0.0125, 0.024, 0.06), "orange", edge=0.006)
+    c.box((-0.0065, 0.03, -0.215), (0.003, 0.0085, 0.05), "gilt", edge=0.001)
 
     # behind the bend of the arm
     def limb(a, b, *own):
@@ -137,7 +139,7 @@ def cutter(c, phase):
         c.box(leaned(at), half, paint, edge=edge, rot=LEAN)
 
     # the engine: a drum with ribs
-    box((0.0, 0.028, -0.147), (0.031, 0.038, 0.034), "dark", 0.012)
+    box((0.0, 0.028, -0.147), (0.031, 0.038, 0.034), "orange", 0.012)
     for i in range(4):
         box((0.0, 0.028, -0.172 + i * 0.0165), (0.0345, 0.0405, 0.0042), "gun", 0.006)
     c.tube(leaned((-0.034, 0.034, -0.147)), leaned((-0.042, 0.034, -0.147)), 0.02, "steel")
@@ -652,6 +654,33 @@ def icons():
     row.save(ROOT / "assets/ui/weapons.png")
 
 
+def blaze(size, seed):
+    """The flash of a shot: burning gas, white in the middle, long thin tongues and torn edges, sparks that fly ahead."""
+    y, x = (np.mgrid[0:size, 0:size] - size / 2 + 0.5) / (size / 2)
+    r = np.random.default_rng(seed)
+    a, d = np.arctan2(y, x), np.hypot(x, y)
+    wave = sum(np.sin(a * k + r.uniform(0, 7) + d * r.uniform(2, 6)) / k for k in (5, 9, 14, 23)) * 0.32
+    heat = 1.05 - d / (0.36 + 0.07 * wave)
+    count = 5 + seed % 3
+    for k in range(count):
+        at, far, thin = (k + r.uniform(-0.3, 0.3)) / count * 2 * np.pi + seed, r.uniform(0.55, 0.96), r.uniform(0.05, 0.1)
+        along, off = x * np.cos(at) + y * np.sin(at), -x * np.sin(at) + y * np.cos(at)
+        off = off + 0.035 * np.sin(along * 14 + k)
+        k0 = np.clip(along / far, 0, 1)
+        heat = np.maximum(heat, np.where(along > 0, 0.95 * (1 - k0) ** 0.8 - np.abs(off) / (thin * (1.15 - k0)) * 0.55, -1))
+    heat += (np.tile(clay.BAYER, (size // 4 + 1, size // 4 + 1))[:size, :size] - 0.5) * 0.12
+    tones = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in ("8c2a0a", "d4500e", "f98a1c", "ffbc42", "ffe48c", "fff8dc", "ffffff")])
+    out = np.zeros((size, size, 4), "uint8")
+    out[..., :3] = tones[np.clip((heat * 1.25 * len(tones)).astype(int), 0, len(tones) - 1)]
+    out[..., 3] = np.where(heat > 0.03, 255, 0)
+    for _ in range(16):
+        q, w, n = r.uniform(0, 2 * np.pi), r.uniform(0.5, 0.95) * size / 2, r.integers(1, 4)
+        for i in range(n):  # a short streak
+            cx, cy = int(size / 2 + np.cos(q) * (w - i)), int(size / 2 + np.sin(q) * (w - i))
+            out[cy:cy + 2, cx:cx + 2] = (*tones[r.integers(2, 6)], 255)
+    return Image.fromarray(out)
+
+
 def main(names):
     if names == ["icons"]:
         return icons()
@@ -664,8 +693,7 @@ def main(names):
     OUT.mkdir(exist_ok=True)
     if names == ["fire"]:
         for name, size in CONF["flash"]["size"].items():
-            draw = guns.volts if name == "lance" else guns.burst
-            guns.sheet([draw(size, size * 0.42, seed) for seed in (4, 11, 21, 30)]).save(OUT / f"flash_{name}.png")
+            guns.sheet([guns.volts(size, size * 0.42, seed) if name == "lance" else blaze(size * 2, seed) for seed in (4, 11, 21, 30)]).save(OUT / f"flash_{name}.png")
         n = CONF["case"]["frames"]
         done = pictures([(name, k) for name in CONF["case"]["size"] for k in range(n)], SCALE)
         for name in CONF["case"]["size"]:

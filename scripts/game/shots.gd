@@ -7,6 +7,7 @@ extends RefCounted
 ## --view=hall,gallery: only these places (or any other: x;z;degrees, and a fourth number: so many degrees down),
 ## with the milliseconds that a picture takes; with --fight in a fight,
 ## with --blow=hunter [--far=3] a blow in four pictures and a hit,
+## with --saw=hunter the cutter goes through one that is nearly dead,
 ## with --line=warden,hunter:wind [--far=6] these monsters stand there side by side; one rests, or does what is
 ## told after its name: wind, strike, pain, dead, dead2, hurt, cut.
 
@@ -68,6 +69,8 @@ func take(game: Variant, to: String) -> void:
 				var line := _option("--line=", "")
 				if _option("--blow=", "") != "":
 					await _blow(name, _option("--blow=", ""), float(_option("--far=", "3")))
+				elif _option("--saw=", "") != "":
+					await _cut(name, _option("--saw=", ""))
 				elif line != "":
 					await _line(name, line.split(","), float(_option("--far=", "6")))
 				elif OS.get_cmdline_user_args().has("--fight"):
@@ -161,6 +164,22 @@ func _blow(name: String, id: String, far: float) -> void:
 	e.flash_white()
 	e._show()
 	await _shot("%s_%s_5_hit" % [name, id])
+
+
+## The cutter at work, five pictures.
+func _cut(name: String, id: String) -> void:
+	_clear()
+	var b: Battle = g.battle
+	var e := _add(id, b.player.pos.x + b.player.forward().x * 1.3, b.player.pos.z + b.player.forward().y * 1.3, rad_to_deg(b.player.angle) + 180.0)
+	e.hp = e.def["hp"] * 0.1
+	e.wake()
+	_run(1)
+	b.bash()
+	for i in 5:
+		_run(roundi(float(Config.of("saw")["seconds"]) * 11.0))
+		await _shot("%s_saw_%s_%d" % [name, id, i])
+	_run(70)
+	await _shot("%s_saw_%s_after" % [name, id])
 
 
 ## The same place in the middle of a fight.
