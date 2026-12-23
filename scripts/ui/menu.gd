@@ -14,7 +14,7 @@ const GLOW := preload("res://assets/ui/splash_glow.png")
 const LOGO := preload("res://assets/ui/logo.png")
 const PLATE := preload("res://assets/ui/button.png")
 const PLATE_LIT := preload("res://assets/ui/button_lit.png")
-const RED := Color("ff4a2a")
+const RED := Color("f6b64a")
 const INK := Color("aab4b6")
 
 var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0}
@@ -242,7 +242,7 @@ func _button(text: String, action: Callable) -> void:
 	for state: String in ["normal", "hover", "pressed", "focus"]:
 		var s := StyleBoxTexture.new()
 		s.texture = PLATE if state == "normal" else PLATE_LIT
-		s.set_texture_margin_all(5)
+		s.set_texture_margin_all(7)
 		b.add_theme_stylebox_override(state, s)
 	b.size_flags_horizontal = SIZE_SHRINK_CENTER
 	b.mouse_entered.connect(b.grab_focus)
@@ -261,8 +261,8 @@ func _slider(text: String, id: String, least: float, most: float) -> void:
 	s.value_changed.connect(func(v: float) -> void: _store(id, v))
 	for part: String in ["slider", "grabber_area", "grabber_area_highlight"]:
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color("1b2024") if part == "slider" else Color("8a3018")
-		box.border_color = Color("59646b")
+		box.bg_color = Color("1b2024") if part == "slider" else Color("b4742a")
+		box.border_color = Color("7a561e")
 		box.set_border_width_all(2)
 		s.add_theme_stylebox_override(part, box)
 	_box.add_child(s)
@@ -293,7 +293,7 @@ func _fit() -> void:
 					box.content_margin_top = 4 * k
 					box.content_margin_bottom = 4 * k
 				var knob := Image.create(5 * k, 12 * k, false, Image.FORMAT_RGBA8)
-				knob.fill(Color("f0b64a"))
+				knob.fill(Color("ffe08a"))
 				for icon: String in ["grabber", "grabber_highlight"]:
 					c.add_theme_icon_override(icon, ImageTexture.create_from_image(knob))
 		if c is Label:

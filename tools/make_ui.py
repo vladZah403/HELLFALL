@@ -163,17 +163,26 @@ def panel():
     digits()
     signs()
     drops()
-    v = steel(96, 28, 12)  # a button: drawn in nine parts
-    v[4:24, 4:92] -= 0.16
-    v[4:5, 4:92] -= 0.12
-    v[23:24, 4:92] += 0.14
-    for x in (1, 93):
-        v[12:14, x:x + 2] += 0.3
-    for name, tone in (("button", ["060708", "15191c", "262d32", "3d474d", "68757b", "a4b0b3"]), ("button_lit", ["0c0403", "2c0d07", "561a0c", "8a3214", "d4641e", "ffc05a"])):
-        Image.fromarray(crunch(ramp(tone, v), 7).astype("uint8"), "RGB").save(ROOT / f"ui/{name}.png")
+    for name, rim_tones, fill, glow in (("button", ("2a1c0a", "7a561e", "b98a38"), (15, 18, 21), 0), ("button_lit", ("5a2c08", "e0982c", "ffe08a"), (58, 24, 9), 46)):
+        img = Image.new("RGBA", (96, 28), (0, 0, 0, 0))  # dark steel in a gilt rim with cut corners, like the plates; drawn in nine parts
+        px, r = img.load(), np.random.default_rng(3)
+        for y in range(28):
+            for x in range(96):
+                to = min(x, y, 95 - x, 27 - y)
+                corner = min(min(x, 95 - x) + min(y, 27 - y) - 4, to)
+                if corner < 0:
+                    continue
+                if corner == 0 or corner == 3:
+                    c = (4, 5, 6)
+                elif corner < 3:
+                    h = rim_tones[2 if (corner == 1) == (y < 14) else 1]
+                    c = [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+                else:
+                    k = 1.25 - y / 28 * 0.6 + r.uniform(-0.05, 0.05) - 0.12 * (y % 2)
+                    c = tuple(int(min(255, q * k + glow * max(0, 1 - abs(y - 14) / 14) * (0.8, 0.35, 0.08)[n])) for n, q in enumerate(fill))
+                px[x, y] = (*(int(q) for q in c), 255)
+        img.save(ROOT / f"ui/{name}.png")
 
-
-# ---------- the name ----------
 
 def logo():
     font = ImageFont.truetype(str(ROOT / "fonts/pressstart2p.ttf"), 8)
