@@ -34,7 +34,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -351,6 +351,38 @@ func _streaks() -> void:
 	check(b.streak == 3 and p.hp > 50.0, "three in a row count, the third gives health: %.0f" % p.hp)
 	run(Battle.STREAK + 0.2)
 	check(b.streak == 0 and b.best_streak == 3, "after a while the streak is over")
+
+
+func _elites() -> void:
+	fresh(20.0, 28.0, 0)
+	var plain := add("hunter", 26.0, 28.0, 180)
+	var steel := b.add_enemy("hunter", Vector3(26.0, 0, 30.0), 180, "steel")
+	check(steel.full > plain.full * 2.0 and plain.def["hp"] != steel.def["hp"], "an elite one has %.0f health, a plain one %.0f" % [steel.full, plain.full])
+	var hurt := false
+	for i in 12:
+		steel.hit(4.0)
+		hurt = hurt or steel.state == Enemy.PAIN
+	check(not hurt, "in armour it does not flinch")
+	fresh(20.0, 28.0, 0)
+	var fiery := b.add_enemy("shooter", Vector3(26.0, 0, 28.0), 180, "fiery")
+	fiery.kindle(3.0)
+	check(fiery.burning <= 0.0, "the fiery one does not burn")
+	var lie := b.pickups.size()
+	var fires := b._fires.size()
+	fiery.hit(fiery.hp + 1.0)
+	check(b.pickups.size() >= lie + 2 and b._fires.size() == fires + 3, "dead it leaves things and fire")
+	var had: Array = []
+	for i in 2:
+		fresh(20.0, 28.0, 0)
+		had.append(b.enemies.map(func(e: Enemy) -> String: return e.elite))
+	check(had[0] == had[1], "the same ones are elite in every try")
+	check(not Enemy.can_be_elite("warden") and not Enemy.can_be_elite("burster"), "no elite bosses or bursters")
+	var all := 0
+	var many := 0
+	for i in 3000:
+		many += 1 if b._elite("hunter", i) != "" else 0
+		all += 1
+	check(absf(float(many) / all - float(Config.of("elite")["odds"][b.skill])) < 0.03, "so many are elite: %d of %d" % [many, all])
 
 
 func _dazes() -> void:

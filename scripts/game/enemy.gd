@@ -50,6 +50,7 @@ var _leans := false
 var blade := Vector3.ZERO  # the next hit cuts, this way
 var cut := false  # it was cut in two: `half` is its upper part
 var half: Billboard = null
+var elite := ""  # "steel", "swift" or "fiery": see config.json
 var dazed := 0.0  # seconds it still reels and can do nothing: the moment for the cutter
 var _reeled := false  # only once
 var held := false  # the cutter is in it: it does nothing
@@ -82,11 +83,22 @@ static func knows(which: String) -> bool:
 	return _all.has(which)
 
 
-static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> Enemy:
+## Whether there are elite ones of this sort: not of bosses, of those that go off and of those one does not see.
+static func can_be_elite(which: String) -> bool:
+	return knows(which) and not (_all[which].has("attacks") or _all[which].has("power") or _all[which].has("shows"))
+
+
+static func make(which: String, at: Vector3, degrees: float, battle: Battle, elite := "") -> Enemy:
 	assert(knows(which), "no such monster: " + which)
 	var e: Enemy = Boss.new() if _all[which].has("attacks") else Caller.new() if _all[which].has("calls") else Sniper.new() if _all[which].has("lock") else Stalker.new() if _all[which].has("shows") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
 	e.id = which
 	e.def = _all[which]
+	if elite != "":
+		e.elite = elite
+		var more: Dictionary = Config.of("elite")[elite]
+		e.def = e.def.duplicate()
+		for key: String in ["hp", "speed", "wind", "rest", "pain"]:
+			e.def[key] = float(e.def[key]) * float(more.get(key, 1.0))
 	var many: bool = e.def.has("stride")
 	e._moves = MANY if many else FEW
 	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", 30 if many else 16)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 9 if many else 8).glowing(0.75)
@@ -94,6 +106,9 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle) -> 
 		for what: String in ["hurt", "cut"]:
 			e._hurt.append([load("res://assets/sprites/%s_%s.png" % [which, what]), load("res://assets/sprites/%s_%s_n.png" % [which, what])])
 	e.mat.set_shader_parameter("orbs", float(e.def.has("power")))
+	if elite != "":
+		var c: Array = Config.of("elite")[elite]["aura"]
+		e.tell("aura", Vector3(c[0], c[1], c[2]))
 	e.hp = float(e.def["hp"])
 	e.full = e.hp
 	e.radius = float(e.def["radius"])
@@ -149,6 +164,8 @@ func wake() -> void:
 	if state == SLEEP:
 		_set_state(ALERT)
 		_rest = randf_range(0.1, 0.6)
+		if elite != "":
+			_battle.said.emit(Config.of("elite")[elite]["say"], 1.6)
 		_battle.voice(self, "wake")
 
 
@@ -330,6 +347,7 @@ func _die(hard: bool) -> void:
 func lie_dead(at: Vector3) -> void:
 	position = at
 	hp = 0.0
+	tell("aura", Vector3.ZERO)
 	_set_state(DEAD)
 	_show_wounds()
 	_die(false)
@@ -393,7 +411,7 @@ func wound() -> float:
 
 ## Fire takes hold of it. The lighter ones lose their heads and run, the heavy ones and the bosses only burn.
 func kindle(seconds: float) -> void:
-	if not alive():
+	if not alive() or elite == "fiery":
 		return
 	if burning <= 0.0:
 		_scorch = 0.4

@@ -154,7 +154,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 			else:
 				canisters.append(one)
 		elif Enemy.knows(t[0]):
-			enemies.append(Enemy.make(t[0], at, float(t[3]), self))
+			enemies.append(Enemy.make(t[0], at, float(t[3]), self, _elite(t[0], enemies.size())))
 			enemies[-1].waits = mark.ends_with("a")
 			world.add_child(enemies[-1])
 			if enemies[-1] is Boss:
@@ -1199,10 +1199,33 @@ func enemy_died(e: Enemy) -> void:
 			if o.master == e and o.alive():
 				o.master = null
 				o.hit(o.hp + 1.0)
+	if e.elite != "":
+		_elite_died(e)
 	if e.burst:
 		fell_down(e)
 	if e.def["drop"] != "" and not e.risen and randf() < 0.6:
 		_put(e.def["drop"], e.position)
+
+
+## Which are elite is the same in every try at a level: whoever learns it can use it.
+func _elite(id: String, no: int) -> String:
+	if not Enemy.can_be_elite(id):
+		return ""
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("%s %d %d" % [level.title, skill, no])
+	return ["steel", "swift", "fiery"][dice.randi() % 3] if dice.randf() < float(Config.of("elite")["odds"][skill]) else ""
+
+
+## An elite one is dead: it leaves more, the fiery one also its fire.
+func _elite_died(e: Enemy) -> void:
+	e.tell("aura", Vector3.ZERO)
+	if e.risen:
+		return
+	_pay(e)
+	_put("medkit_small", e.position)
+	var burns := float(Config.of("elite")[e.elite].get("burns", 0.0))
+	if burns > 0.0:
+		_burn(e.position, burns)
 
 
 ## A burster dies: a moment later it takes along who stands near.
@@ -1210,8 +1233,8 @@ func go_off(e: Enemy) -> void:
 	_pops.append([0.07, e.position + Vector3(0, e.height * 0.5, 0), float(e.def["power"]), float(e.def["blast_reach"])])
 
 
-func add_enemy(id: String, at: Vector3, degrees: float) -> Enemy:
-	enemies.append(Enemy.make(id, at, degrees, self))
+func add_enemy(id: String, at: Vector3, degrees: float, elite := "") -> Enemy:
+	enemies.append(Enemy.make(id, at, degrees, self, elite))
 	_world.add_child(enemies[-1])
 	return enemies[-1]
 
@@ -1560,7 +1583,7 @@ func _tick_fires(dt: float) -> void:
 			if player.alive and far(f[0]) < 0.75:
 				player.damage(5.0, f[0])
 			for e in enemies:
-				if e.alive() and not e is Boss and e.position.distance_to(f[0]) < 0.8 + e.radius * 0.5:
+				if e.alive() and not e is Boss and e.elite != "fiery" and e.position.distance_to(f[0]) < 0.8 + e.radius * 0.5:
 					e.hit(5.0)
 					e.kindle(2.0)
 

@@ -9,7 +9,7 @@ extends RefCounted
 ## with --blow=hunter [--far=3] a blow in four pictures and a hit,
 ## with --things=medkit,barrel they lie before the player, with --saw=hunter the cutter goes through one that is nearly dead,
 ## with --improved every weapon has its part on it, with --line=warden,hunter:wind [--far=6] these monsters stand there side by side; one rests, or does what is
-## told after its name: wind, strike, pain, dead, dead2, hurt, cut, side, back, hid, dazed.
+## told after its name: wind, strike, pain, dead, dead2, hurt, cut, side, back, hid, dazed; hunter+steel is an elite one.
 
 const VIEWS := {
 	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
@@ -123,7 +123,7 @@ func _line(name: String, ids: PackedStringArray, far: float) -> void:
 	var wide := 0.0
 	var line: Array = []
 	for id in ids:
-		var e := Enemy.make(id.get_slice(":", 0), Vector3.ZERO, rad_to_deg(p.angle) + 180.0, g.battle)
+		var e := Enemy.make(id.get_slice(":", 0).get_slice("+", 0), Vector3.ZERO, rad_to_deg(p.angle) + 180.0, g.battle, id.get_slice(":", 0).get_slice("+", 1) if "+" in id else "")
 		var room := maxf(0.75, e.radius * 1.9)
 		line.append([e, wide + room, id.get_slice(":", 1) if ":" in id else "rest"])
 		wide += room * 2.0

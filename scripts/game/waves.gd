@@ -94,7 +94,11 @@ func _let_in(id: String) -> void:
 		return
 	var at: Vector3 = free[randi() % free.size()]
 	var to := _b.player.pos - at
-	var e := _b.add_enemy(id, at, rad_to_deg(Vector2(to.x, to.z).angle()))
+	var kind := ""
+	var odds := float(Config.of("elite")["odds"][_b.skill])
+	if no >= int(Config.of("elite")["wave"]) and Enemy.can_be_elite(id) and randf() < odds:
+		kind = ["steel", "swift", "fiery"].pick_random()
+	var e := _b.add_enemy(id, at, rad_to_deg(Vector2(to.x, to.z).angle()), kind)
 	if e is Boss:
 		_b.boss = e
 	e.wake()

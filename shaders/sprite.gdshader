@@ -20,6 +20,7 @@ uniform float mirror = 0.0; // 1: the left side is seen on the right
 uniform vec3 shift = vec3(0.0); // it is seen beside its place
 uniform float tall = 1.0; // drawn up, and slimmer by as much
 uniform float slim = 1.0; // a flat thing seen from its side is only so wide
+uniform vec3 aura = vec3(0.0); // an elite one: its outline shines in the colour of its kind
 uniform float dazed = 0.0; // it reels: its outline glows
 uniform float char = 0.0; // so far has fire blackened it
 uniform float sunk = 0.0; // so much of it has gone down into the blood it lies in
@@ -112,6 +113,10 @@ void fragment() {
 	ALBEDO = mix(c.rgb, vec3(0.5), edge) * (1.0 - w) * (1.0 - 0.6 * orbs * bright);
 	EMISSION = c.rgb * (faint + bright * fire) * (1.0 - w);
 	EMISSION += mix(vec3(1.0), c.rgb / max(0.04, max(c.r, max(c.g, c.b))), 0.35) * (OUTPUT_IS_SRGB ? w : pow(w, 2.2)) * 0.8;
+	float special = step(0.01, aura.r + aura.g + aura.b) * (1.0 - dazed);
+	ALBEDO *= 1.0 - edge * special; // no lamp may wash its colour out
+	EMISSION *= 1.0 - edge * special;
+	EMISSION += aura * special * (edge * (0.8 + 0.2 * sin(TIME * 4.0)) + 0.035 * (1.0 - bright));
 	EMISSION += (edge * vec3(2.4, 1.0, 0.12) + vec3(0.10, 0.04, 0.0)) * dazed;
 }
 
