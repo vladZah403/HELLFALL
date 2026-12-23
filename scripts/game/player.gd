@@ -1,10 +1,12 @@
 class_name Player
 extends RefCounted
-## The player's body and eyes. Fast, no jump, steps up stairs by itself.
+## The player's body and eyes. Fast, jumps, steps up stairs by itself.
 
 signal hurt(amount: int, from: Vector3)
 signal landed(speed: float)
 signal stepped
+signal thrown
+signal jumped
 
 const RADIUS := 0.35
 const TALL := 1.7
@@ -13,6 +15,9 @@ const STEP := 0.56  # the highest step taken without a lift
 const SPEED := 7.6
 const SLOW := 4.0
 const GRAVITY := 22.0
+const JUMP := 5.9  # metres a second upwards: 0.79 m high
+const EARLY := 0.12  # seconds a jump is remembered before the floor is reached
+const LATE := 0.09  # and is still allowed after an edge
 const LOOK := 1.25  # how far up or down the mouse can look
 
 var level: Level
@@ -35,6 +40,8 @@ var _dip := 0.0  # the knees bend after a fall
 var _bob := 0.0
 var _stride := 0.0
 var _burn := 0.0
+var _wants := 0.0  # to jump, for so long
+var _off := 0.0  # seconds since the floor was left
 
 
 func spawn(l: Level) -> void:
@@ -49,6 +56,12 @@ func spawn(l: Level) -> void:
 	alive = true
 	_lag = 0.0
 	_dip = 0.0
+	_wants = 0.0
+	on_floor = true
+
+
+func jump() -> void:
+	_wants = EARLY
 
 
 func forward() -> Vector2:
@@ -81,6 +94,8 @@ func tick(dt: float, go: Vector2, slow: bool, solids: Array) -> void:
 		vel = real  # a wall took the rest
 	recoil *= exp(-13.0 * dt)
 	lean = lerpf(lean, go.x * 0.022, 1.0 - exp(-8.0 * dt))
+	_leap(dt)
+	_thrown()
 	_gravity(dt)
 	_walk(dt, real.length())
 	_floor_hurts(dt)
@@ -90,8 +105,29 @@ func jolt(power: float) -> void:
 	recoil = minf(recoil + power, 0.09)
 
 
+func _leap(dt: float) -> void:
+	_off = 0.0 if on_floor else _off + dt
+	_wants -= dt
+	if _wants <= 0.0 or _off > LATE or fall < 0.0 or not alive:
+		return
+	_wants = 0.0
+	on_floor = false
+	fall = -JUMP
+	jumped.emit()
+
+
+## A plate in the floor throws whoever steps on it.
+func _thrown() -> void:
+	var power: float = level.def_at(pos).get("throw", 0.0)
+	if power > 0.0 and on_floor and alive and pos.y < level.floor_h[level.cell(pos.x, pos.z)] + 0.05:
+		on_floor = false
+		_off = LATE + 1.0
+		fall = -power
+		thrown.emit()
+
+
 func _gravity(dt: float) -> void:
-	var g := level.ground(pos, RADIUS, TALL, STEP)
+	var g := level.ground(pos, RADIUS, TALL, STEP if on_floor else 0.12)
 	if on_floor and pos.y - g <= STEP + 0.001:
 		_lag += pos.y - g
 		_lag = clampf(_lag, -STEP * 1.5, STEP * 1.5)
@@ -101,6 +137,12 @@ func _gravity(dt: float) -> void:
 	on_floor = false
 	fall += GRAVITY * dt
 	pos.y -= fall * dt
+	if fall < 0.0:  # upwards, until the head meets the ceiling
+		var top := level.roof(pos, RADIUS) - TALL
+		if pos.y > top:
+			pos.y = maxf(top, g)
+			fall = 0.0
+		return
 	if pos.y <= g:
 		pos.y = g
 		on_floor = true

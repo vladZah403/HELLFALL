@@ -37,6 +37,12 @@ legend = {
     "g": {"floor": 0, "ceil": 8, "light": [0.86, 0.86, 0.6], **{**SAND, "riser": "wall_hazard", "floor_tex": "floor_grate"}},
     "s": {"stairs": {"dir": "z-", "from": -1.4, "to": 0}, "ceil": 8, "light": [0.66, 0.9, 0.46], **SAND},
     "j": {"stairs": {"dir": "z+", "from": -1.4, "to": 0}, "ceil": 8, "light": [0.66, 0.9, 0.46], **SAND},
+    # the ravine: rocks in the acid, the plate on the far side throws one onto the ledge
+    "i": {"floor": -1.4, "ceil": 7, "light": [0.62, 1.0, 0.42], "hurt": 12, **{**SAND, "floor_tex": "acid", "fx": "pulse"}},
+    "I": {"floor": 0.0, "ceil": 7, "light": [0.86, 0.76, 0.6], **SAND},
+    "J": {"stairs": {"dir": "z-", "from": -1.4, "to": 0}, "ceil": 7, "light": [0.66, 0.9, 0.46], **SAND},
+    "*": {"floor": 0.0, "ceil": 7, "light": [1.2, 0.9, 0.5], "throw": 10.5, **{**SAND, "floor_tex": "floor_pad"}},
+    "W": {"floor": 2.0, "ceil": 7, "light": [1.0, 0.8, 0.7], **{**SAND, "riser": "wall_girder", "floor_tex": "floor_iron"}},
     # the ridge over the landing place
     "S": {"stairs": {"dir": "z-", "from": 0, "to": 3}, "ceil": 7.5, "light": [1.05, 0.85, 0.74], **{**SAND, "riser": "riser"}},
     "R": {"floor": 3, "ceil": 7.5, "light": [1.08, 0.86, 0.74], **SAND},
@@ -120,6 +126,17 @@ rect("2", 50, 17, 51, 18)
 rect("3", 52, 17, 53, 18)
 rect("3", 49, 22, 52, 23)
 rect("2", 48, 22, 48, 23)
+# the ravine south of the pass
+rect("f", 51, 39, 54, 41)
+rect("i", 47, 42, 61, 48)
+rect("f", 47, 41, 61, 41)
+rect("J", 48, 42, 49, 44)
+rect("I", 53, 43, 54, 44)
+rect("I", 57, 45, 58, 46)
+rect("I", 52, 46, 53, 47)
+rect("I", 47, 49, 61, 51)
+rect("W", 47, 49, 50, 51)
+rect("*", 54, 50, 55, 51)
 # through the gate: the pass
 rect("G", 46, 31, 46, 34)
 rect("f", 47, 27, 58, 38)
@@ -161,6 +178,15 @@ rect("!", 66, 45, 67, 45)
 rect("o", 65, 46, 69, 49)
 
 things = [
+    ["med", 3.8, 29.0], ["bones", 7.6, 27.2], ["barrel", 14.6, 30.4],
+    ["barrel", 20.0, 24.4], ["barrel", 36.0, 22.2], ["barrel", 25.4, 34.6], ["barrel", 38.8, 24.0], ["box", 27.6, 24.6, "shells"], ["box", 36.4, 32.4, "bullets"], ["brazier", 26.8, 28.4], ["brazier", 37.4, 28.4], ["post", 24.0, 17.0], ["bones", 30.4, 36.0], ["bones", 42.6, 32.4], ["ammo", 44.6, 39.2],
+    ["box", 11.4, 9.6, "medkit_small"], ["barrel", 27.0, 8.4], ["bones", 38.0, 6.0],
+    ["med", 24.8, 42.8], ["box", 38.0, 49.6, "shells"], ["hung", 34.0, 44.2], ["hung", 28.6, 48.6], ["barrel", 36.6, 49.4],
+    ["box", 56.0, 14.8, "cells"], ["box", 48.0, 18.2], ["barrel", 55.4, 18.0], ["hung", 54.8, 19.4],
+    ["barrel", 49.0, 28.4], ["barrel", 52.0, 37.0], ["bones", 56.4, 36.4], ["post", 48.0, 30.4],
+    ["brazier", 50.4, 41.4], ["brazier", 55.4, 41.4], ["bones", 59.6, 50.4], ["bones", 48.6, 41.6], ["barrel", 60.6, 49.8], ["barrel", 56.6, 50.4], ["moth", 56.0, 44.0, -90], ["moth", 50.6, 47.0, -90, "23"], ["shooter", 58.6, 50.4, -90], ["crawler", 52.4, 50.4, -90, "23"],
+    ["shells", 57.9, 46.0], ["armor", 48.4, 50.4], ["gun_launcher", 49.6, 50.4], ["grenades", 48.0, 51.4], ["medkit", 50.2, 51.4], ["cells", 60.8, 51.4],
+    ["med", 65.0, 43.6], ["ammo", 79.8, 21.0], ["barrel", 74.8, 30.4], ["barrel", 67.4, 33.0], ["box", 80.0, 40.6, "shells"], ["box", 65.4, 26.4], ["brazier", 73.6, 26.6], ["brazier", 73.6, 38.6], ["bones", 77.0, 32.0], ["bones", 67.0, 41.6], ["hung", 85.4, 30.8],
     ["canister", 16.4, 27.0], ["canister", 25.0, 21.6], ["canister", 34.6, 20.6], ["canister", 38.6, 34.6], ["canister", 39.4, 35.2], ["canister", 23.6, 30.4],
     ["canister", 29.0, 12.6], ["canister", 25.0, 43.4], ["canister", 37.6, 43.4], ["canister", 55.4, 15.4], ["canister", 48.0, 36.6],
     ["canister", 57.0, 31.4], ["canister", 57.6, 32.4], ["canister", 65.4, 21.4], ["canister", 74.4, 42.6], ["canister", 75.2, 43.0], ["canister", 79.0, 36.0], ["canister", 68.6, 24.6],

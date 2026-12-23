@@ -9,6 +9,7 @@ m = Map(72, 62)
 rect = m.rect
 
 COLD = [0.82, 0.94, 1.0]
+COLD_LAMP = "8fc8ff"
 legend = {
     "#": {"solid": True},
     "C": {"solid": True, "wall": "wall_cryo"},
@@ -73,6 +74,12 @@ legend = {
     "]": {"floor": 0, "door": {"to": 2.6, "speed": 3.2, "wait": 1e9, "trap": "lift"}, "light": 0.6, "wall": "wall_metal",
           "header": "wall_lab_dark", "floor_tex": "floor_grate"},
     "m": {"floor": 0, "ceil": 2.8, "light": [0.7, 0.3, 0.26], "wall": "wall_pipes", "floor_tex": "floor_grate"},
+    # the gallery of specimens
+    "d": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
+    "J": {"floor": 0, "ceil": 5, "light": [0.4, 0.8, 0.55], "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
+    "6": {"floor": 0.75, "ceil": 5, "light": [0.6, 1.0, 0.75], "riser": "wall_lab_dark", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab"},
+    "7": {"floor": 1.5, "ceil": 5, "light": [0.6, 1.0, 0.75], "wall": "wall_tech", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
     # secrets
     "!": {"floor": 0, "door": {"to": 2.5, "speed": 2.5, "wait": 1e9, "secret": True}, "light": 0.8, "wall": "wall_metal",
           "header": "wall_lab", "floor_tex": "floor_slab"},
@@ -94,9 +101,9 @@ rect("w", 17, 30, 17, 30)
 rect("h", 18, 20, 45, 41)
 for x, z in ((21, 28), (41, 28), (31, 21), (31, 39)):
     rect("l", x, z, x + 1, z + 1)
-rect("p", 25, 25, 38, 36)
+rect("p", 25, 24, 38, 37)  # wider than one can jump
 rect("i", 30, 29, 33, 32)
-rect("=", 31, 33, 32, 36)
+rect("=", 31, 33, 32, 37)
 rect("s", 25, 25, 28, 25)
 rect("t", 35, 36, 38, 36)
 for x, z in ((21, 23), (21, 37), (41, 23), (41, 37)):
@@ -172,6 +179,11 @@ rect("]", 66, 40, 66, 41)
 rect("m", 67, 39, 69, 42)
 rect("]", 51, 39, 51, 40)
 rect("m", 48, 38, 50, 41)
+# the gallery of specimens
+rect("d", 13, 51, 13, 52)
+rect("J", 1, 47, 12, 60)
+rect("6", 8, 56, 9, 57)
+rect("7", 1, 58, 6, 60)
 # secrets: by the corridor, behind the machines, under the cryo store, by the last switch
 rect("!", 11, 26, 12, 26)
 rect("o", 9, 24, 14, 25)
@@ -184,6 +196,15 @@ rect("O", 47, 14, 50, 17)
 
 # a monster has a direction; "23" at the end: only on the second and third skill; "a": an ambush, noise does not wake it
 things = [
+    ["med", 2.8, 28.4], ["box", 6.4, 31.4, "shells"], ["bones", 3.6, 30.0],
+    ["tank", 19.0, 25.0], ["tank", 19.0, 36.4], ["tank", 45.0, 28.0], ["tank", 45.0, 34.4], ["barrel", 24.0, 22.4], ["barrel", 39.6, 38.8], ["box", 44.8, 40.6, "cells"], ["ammo", 19.0, 38.6],
+    ["box", 5.0, 9.4, "bullets"], ["barrel", 10.8, 18.2], ["hung", 10.6, 13.6], ["tank", 23.0, 14.8], ["tank", 40.8, 17.4],
+    ["med", 49.4, 44.4], ["box", 14.8, 45.4, "shells"], ["tank", 16.0, 47.8], ["bones", 19.6, 54.4], ["hung", 45.0, 48.4], ["tank", 39.8, 50.0], ["tank", 49.2, 50.0],
+    ["tank", 3.2, 48.4], ["tank", 6.0, 48.4], ["tank", 8.8, 48.4], ["tank", 3.2, 54.6], ["tank", 6.0, 54.6], ["tank", 8.8, 54.6],
+    ["tank", 2.0, 51.4], ["post", 11.8, 47.8], ["ammo", 11.9, 54.4], ["bones", 7.6, 52.4], ["bones", 4.4, 57.0], ["hung", 6.6, 50.8], ["barrel", 11.8, 59.6],
+    ["burster", 4.4, 51.6, 0, "a"], ["crawler", 10.6, 58.6, -90, "a"], ["crawler", 2.4, 56.4, 0, "23a"], ["shooter", 4.4, 59.2, -45], ["hunter", 11.0, 48.6, 90, "3a"],
+    ["armor", 1.8, 59.6], ["medkit", 3.0, 59.8], ["grenades", 5.6, 59.6], ["cells", 8.9, 56.9], ["shells", 1.8, 47.8],
+    ["box", 60.6, 51.4], ["tank", 52.8, 45.8], ["tank", 65.2, 31.4], ["barrel", 57.0, 34.0], ["barrel", 61.6, 28.2], ["ammo", 52.8, 41.6], ["med", 65.4, 40.0], ["hung", 56.0, 28.4], ["hung", 61.6, 43.6],
     ["canister", 16.3, 27.6], ["canister", 19.0, 21.0], ["canister", 44.6, 21.0], ["canister", 44.6, 22.0], ["canister", 23.6, 40.6],
     ["canister", 5.0, 8.0], ["canister", 14.4, 12.6], ["canister", 33.0, 18.4], ["canister", 34.0, 18.6], ["canister", 48.6, 43.6],
     ["canister", 15.0, 47.8], ["canister", 35.6, 55.6], ["canister", 36.0, 47.8], ["canister", 48.6, 55.4],
@@ -228,12 +249,18 @@ things = [
 warning, beacon = alarm([50.0, 2.35, 43.5], [-1, 0, 0])
 lights = [
     warning,
+    # the gallery of specimens: the glass lights it, one lamp is failing
+    {"at": [10.6, 4.4, 51.6], "color": COLD_LAMP, "power": 7, "reach": 9, "fx": "flicker", "halo": 1.8},
+    {"at": [3.4, 4.2, 57.6], "color": "30ff70", "power": 6, "reach": 9, "fx": "pulse", "halo": 1.6},
+    {"at": [6.0, 3.6, 51.4], "color": "30ff70", "power": 6, "reach": 9, "fx": "pulse"},
     # over the red card: warm, the only place in the hall that is
     {"at": [32.0, 5.6, 31.0], "to": [32.0, 0, 31.1], "cone": 40, "color": AMBER, "power": 26, "reach": 9, "shadow": True, "halo": 2.2,
      "beam": [0.35, 2.4, 0.16, 5.4, 0.0], "extra": True},
 ]
 props = [
     beacon,
+    stain(POOL, 7.4, 0, 52.2, 1.7), *trail((8.0, 52.0), (12.6, 51.8)), stain(SPLAT2, 5.4, 0, 51.0, 1.1), stain(HAND, 13.0, 1.35, 49.6, 0.62, out=[-1, 0, 0], turn=0),
+    *torn([8.6, 4.95, 50.6], [8.8, 2.6, 50.8]), cable([1.1, 4.4, 50.0], [8.0, 4.9, 55.0], 1.0),
     {"what": "shade", "at": [32.0, 5.8, 31.0], "rod": 0.9, "color": AMBER},
     # the way in: somebody got out here and did not get far
     stain(POOL, 4.4, 0, 27.2, 1.6), *trail((4.6, 27.4), (6.8, 28.8)), stain(SPLAT2, 5.2, 0, 29.6, 0.9),

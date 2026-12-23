@@ -45,6 +45,14 @@ legend = {
     "Q": {"floor": -2.5, "ceil": 0.3, "lift": {"to": -6.5, "speed": 2.6, "wait": 2.5}, "light": 1.0, "wall": "wall_furnace",
           "riser": "lift_side", "floor_tex": "floor_lift"},
     "u": {"floor": -6.5, "ceil": -3.9, "light": [1.0, 0.6, 0.4], "wall": "wall_basalt", "floor_tex": "floor_grate"},
+    # the shambles: islands in the slag, what hangs there was brought down for the warden
+    "z": {"floor": -2.5, "door": {"to": 0.1, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
+    "J": {"floor": -2.5, "ceil": 3.5, "light": [0.8, 0.42, 0.3], "wall": "wall_basalt", "riser": "wall_girder", "floor_tex": "floor_iron"},
+    "i": {"floor": -3.0, "ceil": 3.5, "light": [1.5, 0.85, 0.4], "fx": "pulse", "wall": "wall_basalt", "riser": "wall_basalt", "floor_tex": "slag", "hurt": 18},
+    "6": {"floor": -1.8, "ceil": 3.5, "light": [1.0, 0.6, 0.4], "wall": "wall_basalt", "riser": "wall_hazard", "floor_tex": "floor_grate"},
+    "*": {"floor": -2.5, "ceil": 3.5, "light": [1.2, 0.9, 0.5], "throw": 9.5, "riser": "wall_hazard", "floor_tex": "floor_pad"},
+    "W": {"floor": -0.8, "ceil": 3.5, "light": [1.0, 0.7, 0.5], "wall": "wall_furnace", "riser": "wall_hazard", "floor_tex": "floor_grate"},
     # the warden's hall
     "y": {"floor": -6.5, "ceil": 2, "light": [0.95, 0.6, 0.44], "wall": "wall_basalt", "floor_tex": "floor_iron", "header": "wall_basalt"},
     "Y": {"floor": -6.5, "ceil": 2, "light": [1.3, 0.95, 0.7], "wall": "wall_basalt", "floor_tex": "floor_iron", "ceil_tex": "ceil_lamp"},
@@ -118,6 +126,16 @@ rect("V", 32, 34, 33, 35)
 rect("V", 40, 34, 41, 35)
 rect("Q", 36, 38, 37, 39)
 rect("u", 36, 40, 37, 40)
+# the shambles
+rect("z", 44, 34, 44, 35)
+rect("J", 45, 32, 65, 39)
+rect("i", 49, 32, 61, 39)
+rect("6", 51, 34, 52, 35)
+rect("6", 55, 36, 56, 37)
+rect("6", 54, 32, 55, 33)
+rect("6", 59, 34, 60, 35)
+rect("*", 63, 38, 64, 39)
+rect("W", 62, 32, 65, 34)
 # the warden's hall
 rect("y", 21, 41, 52, 62)
 for x, z in ((24, 43), (48, 43), (24, 59), (48, 59), (36, 46), (36, 57)):
@@ -155,6 +173,15 @@ rect("%", 29, 34, 29, 35)
 rect("0", 25, 33, 28, 36)
 
 things = [
+    ["med", 3.8, 13.6], ["box", 7.8, 11.8, "shells"], ["bones", 6.4, 15.4],
+    ["barrel", 17.8, 4.8], ["barrel", 12.8, 17.4], ["barrel", 28.4, 24.4], ["barrel", 36.8, 16.0], ["barrel", 41.2, 17.6], ["box", 19.8, 4.8, "bullets"], ["box", 28.2, 16.6], ["box", 41.2, 13.0, "shells"], ["brazier", 29.6, 4.8], ["brazier", 40.8, 24.8], ["hung", 24.8, 13.6], ["hung", 31.4, 16.4], ["hung", 38.2, 19.6], ["ammo", 12.8, 11.4], ["bones", 26.0, 20.4], ["bones", 39.4, 10.0],
+    ["barrel", 45.0, 9.6], ["barrel", 56.6, 12.0], ["box", 43.8, 17.4, "cells"], ["hung", 47.2, 15.4], ["hung", 56.6, 17.6], ["brazier", 57.0, 24.6], ["med", 43.8, 12.4], ["bones", 49.0, 22.6],
+    ["med", 30.6, 34.6], ["ammo", 43.0, 37.4], ["hung", 33.6, 33.2], ["bones", 39.4, 33.0],
+    ["hung", 47.4, 33.2], ["hung", 50.4, 37.4], ["hung", 53.8, 35.2], ["hung", 57.6, 33.4], ["hung", 58.0, 38.0], ["hung", 62.4, 36.6],
+    ["brazier", 45.8, 32.8], ["brazier", 45.8, 38.8], ["brazier", 64.8, 36.4], ["bones", 47.6, 36.0], ["bones", 63.0, 35.8], ["barrel", 46.0, 37.4], ["barrel", 63.4, 37.0], ["box", 48.2, 38.8, "shells"],
+    ["burster", 63.4, 36.4, 180], ["crawler", 47.6, 38.0, 180, "a"], ["shooter", 64.4, 33.4, 180], ["moth", 56.0, 35.0, 180, "23"], ["crawler", 64.6, 37.6, 180, "3"],
+    ["armor_big", 64.6, 32.8], ["medkit", 63.0, 32.8], ["grenades", 64.6, 34.4], ["cells", 60.0, 35.0], ["bullets", 56.0, 37.0], ["shells", 55.0, 33.0],
+    ["barrel", 22.0, 46.0], ["barrel", 51.6, 45.0], ["barrel", 22.0, 58.6], ["barrel", 51.6, 58.0], ["brazier", 32.6, 48.6], ["brazier", 41.4, 48.6], ["brazier", 32.6, 55.4], ["brazier", 41.4, 55.4], ["ammo", 21.8, 52.0], ["ammo", 52.2, 52.0], ["bones", 30.0, 52.4], ["bones", 43.4, 52.0], ["bones", 36.4, 60.4],
     ["canister", 13.0, 24.4], ["canister", 14.0, 24.8], ["canister", 27.6, 11.6], ["canister", 27.8, 12.6], ["canister", 22.0, 24.6],
     ["canister", 31.6, 5.0], ["canister", 40.6, 8.0], ["canister", 41.2, 9.0], ["canister", 37.0, 24.4],
     ["canister", 46.6, 7.8], ["canister", 43.8, 22.6], ["canister", 56.6, 24.4], ["canister", 57.2, 23.4], ["canister", 59.4, 20.0],
@@ -193,6 +220,10 @@ things = [
 
 # The slag, the furnaces and the lamps under the ceilings are found by Lamps.
 lights = [
+    # the shambles
+    {"at": [55.0, -2.0, 35.6], "color": "ff4a0a", "power": 12, "reach": 13, "fx": "fire", "shadow": True},
+    {"at": [47.0, 2.6, 35.0], "color": AMBER, "power": 7, "reach": 9, "fx": "flicker", "halo": 1.8},
+    {"at": [63.6, 2.6, 35.6], "color": "ff3a18", "power": 8, "reach": 9, "fx": "pulse", "halo": 1.8},
     {"at": [5.4, 5.6, 13.9], "color": COLD, "power": 9, "reach": 10, "fx": "flicker", "halo": 2.0},
     # the casting hall: lamps over the platform and the south, where no fire reaches
     *[{"at": [x, y, z], "to": [x, y - 5, z + 0.1], "color": AMBER, "power": 20, "reach": 10, "beam": [0.35, 2.9, 0.14, 4.4, 0.0], "extra": True, **DOWN} for x, y, z in ((20.4, 6.2, 14.6), (27.6, 6.2, 14.0), (18.6, 6.6, 22.6))],
@@ -209,6 +240,9 @@ lights = [
     {"at": [37.0, 1.4, 58.0], "color": COLD, "power": 11, "reach": 13, "halo": 2.6, "shadow": True},
 ]
 props = [
+    # the shambles
+    stain(POOL, 47.4, -2.5, 33.4, 2.0), *trail((45.4, 35.0), (47.2, 33.8), y=-2.5), stain(POOL, 62.6, -2.5, 36.8, 1.8), stain(HAND, 45.0, -1.1, 36.6, 0.62, out=[1, 0, 0], turn=0),
+    {"what": "steam", "at": [49.2, -2.6, 38.6], "way": [0.6, 1.0, -0.2], "on": 1.5, "off": 3.0, "power": 3.4}, cable([45.1, 2.9, 37.0], [55.0, 3.4, 34.0], 1.0), cable([55.4, 3.4, 34.0], [65.9, 2.8, 37.0], 1.1),
     # the way in
     stain(POOL, 5.0, 3, 12.6, 1.6), *trail((5.4, 12.8), (8.6, 13.9), y=3), stain(HAND, 9.0, 4.35, 12.4, 0.62, out=[-1, 0, 0], turn=0),
     # the casting hall

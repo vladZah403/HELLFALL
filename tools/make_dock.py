@@ -3,7 +3,7 @@
 The map is painted with rectangles, a letter per cell of 1 m. The result is a
 plain text map: after this it can also be edited by hand.
 """
-from level_kit import ACID, ALARM, AMBER, BLUE, COLD, DOWN, FIRE, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, trail
+from level_kit import ACID, ALARM, AMBER, BLUE, COLD, DOWN, FIRE, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
 
 m = Map(62, 52)
 rect = m.rect
@@ -84,6 +84,17 @@ legend = {
     # the last hall: ledges for shooters, a raised middle
     "Z": {"floor": -0.6, "ceil": 5, "light": [0.95, 0.65, 0.52], "wall": "wall_tech", "riser": "wall_hazard", "floor_tex": "floor_grate"},
     "u": {"floor": -1.5, "ceil": 5, "light": [1.2, 1.15, 0.95], "riser": "wall_hazard", "floor_tex": "floor_lift", "ceil_tex": "ceil_lamp"},
+    # the yard of containers: one jumps from lid to lid, the lever for the locked one is on the highest
+    "d": {"floor": -2.0, "door": {"to": 0.6, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
+    "J": {"floor": -2.0, "ceil": 5.5, "light": [0.6, 0.56, 0.7], "wall": "wall_block", "riser": "riser"},
+    "6": {"floor": -1.3, "ceil": 5.5, "light": [0.9, 0.7, 0.5], "riser": "crate", "floor_tex": "crate"},
+    "7": {"floor": -0.6, "ceil": 5.5, "light": [0.9, 0.7, 0.5], "riser": "wall_hazard", "floor_tex": "floor_lift"},
+    "8": {"floor": 0.1, "ceil": 5.5, "light": [0.9, 0.7, 0.5], "riser": "wall_metal", "floor_tex": "floor_grate"},
+    "i": {"floor": -2.4, "ceil": 5.5, "light": [0.62, 1.1, 0.45], "fx": "pulse", "wall": "wall_pipes", "riser": "wall_pipes", "floor_tex": "acid", "hurt": 12},
+    "@": {"solid": True, "wall": "wall_switch", "switch": {"id": "crane", "say": "КОНТЕЙНЕР ОТКРЫТ"}},
+    "$": {"floor": -2.0, "door": {"to": 0.6, "speed": 1.6, "wait": 1e9, "trap": "crane", "shown": True}, "light": 0.8, "wall": "wall_metal",
+          "header": "wall_hazard", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
     "o": {"floor": 0, "ceil": 2.6, "light": [0.75, 1.15, 0.9], "wall": "wall_tech", "floor_tex": "floor_grate"},
 }
 
@@ -157,6 +168,20 @@ rect("]", 14, 38, 14, 39)
 rect("Q", 10, 37, 13, 40)
 rect("]", 36, 38, 36, 39)
 rect("Q", 37, 37, 40, 40)
+# the yard of containers
+rect("y", 32, 47, 35, 48)
+rect("d", 36, 47, 36, 48)
+rect("J", 37, 42, 56, 50)
+rect("i", 44, 42, 47, 50)
+rect("6", 41, 43, 42, 44)
+rect("7", 44, 43, 45, 45)
+rect("8", 48, 42, 50, 44)
+rect("7", 49, 47, 51, 48)
+rect("6", 53, 46, 54, 47)
+rect("6", 45, 48, 46, 49)
+rect("@", 49, 41, 49, 41)
+rect("$", 57, 44, 57, 45)
+rect("Q", 58, 43, 60, 47)
 # the trap round the red card, the secret behind the screens of the gallery
 rect("[", 9, 10, 9, 11)
 rect("q", 5, 9, 8, 12)
@@ -169,6 +194,14 @@ rect("e", 24, 48, 26, 49)
 
 # monsters have a direction; "23" at the end: only on the second and third skill
 things = [
+    ["med", 2.6, 23.0], ["box", 8.7, 24.2, "shells"], ["bones", 3.4, 27.6],
+    ["barrel", 20.6, 15.0], ["barrel", 34.4, 27.4], ["barrel", 35.2, 26.8], ["box", 18.8, 24.2, "bullets"], ["box", 18.7, 25.1], ["hung", 25.4, 24.8], ["post", 19.0, 18.6],
+    ["ammo", 11.0, 8.6], ["box", 16.4, 13.4, "shells"], ["bones", 7.4, 9.6],
+    ["barrel", 45.6, 20.6], ["barrel", 57.6, 21.4], ["barrel", 47.0, 32.4], ["box", 43.8, 17.0, "medkit_small"], ["box", 57.6, 29.4, "bullets"], ["box", 56.8, 29.6], ["hung", 45.6, 30.4], ["med", 58.4, 32.4],
+    ["barrel", 20.4, 38.0], ["barrel", 30.6, 38.0], ["brazier", 21.6, 46.2], ["brazier", 29.4, 46.2], ["hung", 18.6, 42.6], ["hung", 32.6, 42.6], ["ammo", 15.6, 37.6],
+    ["med", 38.0, 42.6], ["barrel", 40.4, 47.6], ["barrel", 41.0, 48.4], ["box", 38.0, 49.8, "cells"], ["box", 39.0, 50.2], ["post", 38.0, 45.6], ["barrel", 52.4, 49.6], ["barrel", 55.6, 43.0], ["hung", 45.9, 46.6], ["hung", 53.6, 44.4], ["bones", 43.0, 50.0], ["bones", 55.0, 50.0],
+    ["shooter", 50.0, 47.6, 180], ["crawler", 42.4, 47.0, 180], ["hunter", 52.6, 43.6, 180], ["crawler", 55.4, 48.6, 180, "23"], ["brute", 55.0, 45.0, 180, "3"], ["shells", 49.4, 43.4], ["bullets", 50.4, 47.4], ["medkit", 53.9, 46.9],
+    ["armor_big", 59.4, 44.4], ["gun_launcher", 59.4, 45.8], ["grenades", 60.4, 44.0], ["medkit", 60.4, 46.6],
     ["canister", 8.5, 23.0], ["canister", 28.0, 29.6], ["canister", 28.8, 30.2], ["canister", 29.4, 29.4],
     ["canister", 33.5, 10.0], ["canister", 34.3, 10.4], ["canister", 26.5, 20.2],
     ["canister", 15.8, 13.2], ["canister", 25.0, 17.2], ["canister", 21.4, 30.6],
@@ -204,6 +237,11 @@ things = [
 
 # A room without a lamp here is lit by those that Lamps finds on the map.
 lights = [
+    # the yard of containers: one good lamp, one that is dying, the acid between them
+    {"at": [41.5, 4.6, 46.6], "to": [41.5, -2.0, 46.7], "color": AMBER, "power": 24, "reach": 11, "beam": [0.35, 2.9, 0.16, 6.0, 0.0], "shadow": True, **DOWN},
+    {"at": [52.0, 4.6, 46.0], "to": [52.0, -2.0, 46.1], "color": COLD, "power": 22, "reach": 11, "fx": "flicker", "beam": [0.35, 2.9, 0.14, 6.0, 0.0], **DOWN},
+    {"at": [45.9, -1.2, 46.6], "color": ACID, "power": 3.4, "reach": 7.5, "fx": "pulse"},
+    {"at": [56.3, 1.2, 44.9], "color": ALARM, "power": 5, "reach": 7, "fx": "blink", "halo": 1.6},
     # the start: one lamp still works, more or less; the alarm over the door goes on and on
     {"at": [6.0, 3.0, 24.6], "color": COLD, "power": 3.6, "reach": 8, "fx": "flicker", "halo": 2.0},
     {"at": [6.0, 3.0, 28.2], "color": COLD, "power": 1.7, "reach": 6.5},
@@ -255,6 +293,11 @@ lights = [
 
 # for the eye only: they hang too high to be walked into
 props = [
+    # the yard of containers
+    {"what": "shade", "at": [41.5, 4.8, 46.6], "rod": 0.6, "color": AMBER}, {"what": "shade", "at": [52.0, 4.8, 46.0], "rod": 0.6, "color": COLD + "~flicker"},
+    cable([37.1, 4.8, 43.0], [45.0, 5.4, 46.0], 1.0), cable([46.0, 5.4, 46.4], [56.9, 4.4, 49.0], 1.2), *torn([47.6, 5.45, 48.4], [47.7, 2.4, 48.6]),
+    {"what": "steam", "at": [44.1, -1.6, 50.4], "way": [0.4, 1.0, -0.3], "on": 1.6, "off": 3.4, "power": 3.2},
+    stain(POOL, 39.4, -2, 47.8, 1.8), *trail((39.6, 47.6), (42.8, 46.4), y=-2), stain(HAND, 37.0, -0.6, 45.6, 0.62, out=[1, 0, 0], turn=0), stain(POOL, 54.4, -2, 49.2, 1.6),
     {"what": "fan", "at": [38, 5.5, 25], "side": 1, "r": 1.6},
     {"what": "truss", "from": [30.0, 6.75, 14], "to": [30.0, 6.75, 32], "wide": 1.5, "high": 0.85},
     {"what": "bulb", "at": [21.0, 2.75, 25.5], "out": [1, 0, 0], "color": FIRE, "in": [21.5, 25.5]},

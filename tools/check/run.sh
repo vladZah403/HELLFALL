@@ -41,8 +41,8 @@ import)
 	"$GODOT" --headless --path . --import 2>&1 | grep -i "error" | head -20
 	;;
 checks)
-	timeout 100 "$GODOT" --headless --path . -s res://tools/check/level_check.gd > "$LOGS/level.txt" 2>&1 &
-	for i in 1 2 3 4; do timeout 100 "$GODOT" --headless --path . -s res://tools/check/game_check.gd -- --part=$i > "$LOGS/part$i.txt" 2>&1 & done
+	timeout ${LONG:-100} "$GODOT" --headless --path . -s res://tools/check/level_check.gd > "$LOGS/level.txt" 2>&1 &
+	for i in 1 2 3 4; do timeout ${LONG:-100} "$GODOT" --headless --path . -s res://tools/check/game_check.gd -- --part=$i > "$LOGS/part$i.txt" 2>&1 & done
 	wait
 	for f in level part1 part2 part3 part4; do echo "== $f"; grep -E 'FAIL|ERROR|error|_check:|at: ' "$LOGS/$f.txt" | head -12; done
 	;;
@@ -81,7 +81,7 @@ exe)
 	timeout 300 "$GODOT" --headless --path . --export-release Windows 2>&1 | grep -i "error\|warn" | head -5
 	cd export/windows || exit 1
 	printf '[display]\n\nwindow/size/no_focus=true\n' > override.cfg
-	nice -n 10 timeout 100 ./HELLFALL.exe --resolution 640x360 --position 4000,0 -- --shots="$(cygpath -m "$shots")" --level=1 --gun=pistol --size=1280x720 > "$shots/log.txt" 2>&1
+	nice -n 10 timeout ${LONG:-100} ./HELLFALL.exe --resolution 640x360 --position 4000,0 -- --shots="$(cygpath -m "$shots")" --level=1 --gun=pistol --size=1280x720 > "$shots/log.txt" 2>&1
 	echo "it ended with $?, pictures: $(ls "$shots" | grep -c png), errors: $(grep -ci error "$shots/log.txt")"
 	cp HELLFALL.exe "$here/export/windows/$name.exe" || { echo "it is running: the new one is beside it"; cp HELLFALL.exe "$here/export/windows/$name.new"; }
 	ls -la "$here/export/windows"

@@ -10,7 +10,9 @@ the frames of the animation. The songs are cut at whole bars, what is quiet for
 long goes out; data/config.json, "music", says where a song loops and which level
 plays it.
 """
+import io
 import wave
+import zipfile
 from pathlib import Path
 
 import av
@@ -32,9 +34,40 @@ SEAM = 0.012
 LEVEL = -11.7  # of a song, the same as the game's own fights
 
 
+# voices, cut out of two archives in Downloads: archive, folder in it, how much slower it plays, {sound: takes}
+YELLS, BEASTS = ("yelling sounds.zip", "yelling sounds/"), ("monster_sfx_pack_2.zip", "monster_sfx_pack_2/")
+VOICES = [
+    (*YELLS, 1.0, {"hurt": ["3grunt1", "3grunt2", "3grunt3", "3grunt5"], "leap": ["3grunt4"], "fallen": ["3yell2", "2yell8"],
+                   "static_pain": ["1yell13", "1yell15", "yell12"], "static_death": ["2yell4", "yell1", "3yell8"]}),
+    (*BEASTS, 1.0, {"shriek_wake": ["monster-12"], "shriek_attack": ["monster-9", "monster-17"], "shriek_pain": ["monster-10"], "shriek_death": ["monster-16"],
+                    "gurgle_wake": ["monster-2"], "gurgle_attack": ["monster-3"], "gurgle_pain": ["monster-15"]}),
+    (*BEASTS, 1.3, {"roar_wake": ["monster-1"], "roar_attack": ["monster-13", "monster-11"], "roar_pain": ["monster-5", "monster-8"], "roar_death": ["monster-4"]}),
+    (*BEASTS, 2.0, {"warden_wake": ["monster-1"], "warden_attack": ["monster-14", "monster-11"], "warden_pain": ["monster-7"], "warden_death": ["monster-4"]}),
+]
+QUIET = {"leap": -20.0, "fallen": -9.0}  # those the game has no sound of its own for
+
+
+def voices():
+    for archive, folder, slower, them in VOICES:
+        path = Path.home() / "Downloads" / archive
+        if not path.exists():
+            continue
+        with zipfile.ZipFile(path) as z:
+            for name, takes in them.items():
+                old = ROOT / f"assets/sounds/{name}.wav"
+                target = QUIET[name] if name in QUIET else loudness(load(old), 0.1) + 1.0
+                for i, take in enumerate(takes):
+                    x = load(io.BytesIO(z.read(f"{folder}{take}.wav")))
+                    loud = np.flatnonzero(np.abs(x).max(0) > np.abs(x).max() * 0.05)
+                    y = cut(x, max(0.002, loud[0] / SR - 0.01), min(x.shape[1], loud[-1] + SR // 12) / SR, 0.08)
+                    at = np.arange(0, y.shape[1] - 1, 1 / slower)
+                    y = np.stack([np.interp(at, np.arange(y.shape[1]), c) for c in y])
+                    save(f"{name}_{i + 1}", drive(y, target))
+
+
 def load(name):
     out = []
-    with av.open(str(ROOT / name)) as f:
+    with av.open(str(ROOT / name) if isinstance(name, str) else name if isinstance(name, io.BytesIO) else str(name)) as f:
         to = av.AudioResampler(format="fltp", layout="stereo", rate=SR)
         for frame in f.decode(f.streams.audio[0]):
             out += [p.to_ndarray() for p in to.resample(frame)]
@@ -127,6 +160,7 @@ def main():
                 if a <= back < b:
                     print(f"  a bar {bar:.5f} s, it goes back to {(done + back - a) * bar:.5f} s")
                 done += b - a
+    voices()
 
 
 if __name__ == "__main__":

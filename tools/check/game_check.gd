@@ -820,10 +820,6 @@ func _menu() -> void:
 	g.hud.tick(0.3)
 	check(still and g.hud._slots_for <= 0.0, "a change of weapon shows them for 2 seconds")
 	_check_hands()
-	g.menu._store("classic", 1.0)
-	var old: bool = g.hud.classic
-	g.menu._store("classic", 0.0)
-	check(old and not g.hud.classic, "the classic panel can be chosen")
 	g.stop()
 	check(not g.playing and g.menu.page == "pause", "escape pauses")
 	g.menu.back()
@@ -1253,6 +1249,8 @@ func _check_arms() -> void:
 		var part: Array = spot["canvas"]
 		var wanted: Array = own["own"].get(id, own)["muzzle"]
 		var place := Vector2((float(wanted[0]) - 0.5) * rows * 16.0 / 9.0, (float(wanted[1]) - 0.5) * rows)
+		var moved: Array = own["own"].get(id, {}).get("shift", [0, 0])
+		place += Vector2(moved[0], moved[1])
 		check(Vector2(spot["muzzle"][0], spot["muzzle"][1]).distance_to(place) < 0.2, "%s in the room: its muzzle is where the config wants it" % id)
 		var img: Image = load("res://assets/arms/%s.png" % id).get_image()
 		var w := Weapon.make(id)

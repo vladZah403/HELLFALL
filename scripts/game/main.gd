@@ -119,7 +119,11 @@ func begin() -> void:
 		hud.pain(n, from)
 		sounds.play("hurt"))
 	p.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))
-	p.stepped.connect(func() -> void: sounds.play(air.step(p.pos)))
+	p.thrown.connect(func() -> void: sounds.play("launcher", 3.0, 0.7))
+	p.jumped.connect(func() -> void: sounds.play("leap", 6.0))
+	p.stepped.connect(func() -> void:
+		sounds.play(air.step(p.pos))
+		battle.stepped())
 	battle.said.connect(hud.say)
 	battle.struck.connect(hud.struck)
 	battle.remembered.connect(func() -> void:
@@ -254,7 +258,9 @@ func _input(e: InputEvent) -> void:
 		match e.physical_keycode:
 			KEY_ESCAPE, KEY_P:
 				stop()
-			KEY_E, KEY_SPACE:
+			KEY_SPACE:
+				battle.player.jump()
+			KEY_E:
 				battle.use()
 			KEY_F:
 				battle.bash()
@@ -373,6 +379,7 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 		_write_down()
 	if not battle.player.alive and not _done:
 		_done = true
+		sounds.play("fallen")
 		_note_wave()
 	_shake = maxf(0.0, _shake - dt * 2.2)
 	_place_camera()
@@ -413,7 +420,6 @@ func _load() -> void:
 
 func _apply() -> void:
 	menu.values["skill"] = clampf(menu.values["skill"], 0, 2)
-	hud.classic = menu.values["classic"] > 0.5
 	hud.queue_redraw()
 	sounds.volume = minf(menu.values["sound"], 1.0)
 	music.loudness = minf(menu.values["music"], 1.0)

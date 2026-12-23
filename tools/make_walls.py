@@ -597,6 +597,20 @@ def exit_pad():
     return s
 
 
+def floor_pad():
+    """It throws whoever steps on it: rings and arrows of amber light."""
+    s = Sheet(2, 2, "2c2f36", 0.45, 0.6, 133)
+    s.up(s.box(0.03, 0.03, 1.97, 1.97, 6), 1.4, 1.2)
+    s.up(s.disc(1, 1, 90), 1.2, -1.6)
+    s.weather(wear=0.8, rusty=0.25, dirt=0.4, runs=0.0)
+    for r in (34, 88):
+        s.shine(step(0.5, -0.8, np.abs(s.disc(1, 1, r)) - 2.2), "ffb030")
+    for r in (52, 70):
+        ring = step(0.5, -0.8, np.abs(s.disc(1, 1, r)) - 3.0)
+        s.shine(ring * step(-0.1, 0.1, np.sin(np.arctan2(*(np.mgrid[0:ring.shape[0], 0:ring.shape[1]] - np.array(ring.shape)[:, None, None] / 2)) * 6 + r)), "ff7a18")
+    return s
+
+
 def from_picture(name):
     """An old 64 pixel texture: what is bright stands out."""
     a = np.array(Image.open(ROOT / f"assets/textures/{name}.png").convert("RGB")).astype(float) / 255
@@ -614,7 +628,7 @@ GLOWS = {"wall_lab_dark": 0.7, "wall_cryo": 0.5, "wall_rack": 0.7, "wall_switch"
 
 
 SURFACES = [trim, pipe, cable, wall_metal, wall_pipes, wall_hazard, wall_block, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, crate, riser, lift_side,
-            wall_door, wall_door_red, wall_door_blue, wall_tech, acid, exit_pad]
+            wall_door, wall_door_red, wall_door_blue, wall_tech, acid, exit_pad, floor_pad]
 
 
 def main(names):

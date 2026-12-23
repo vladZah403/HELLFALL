@@ -32,7 +32,8 @@ var lost := false  # there is one of these now
 var player := Player.new()
 var arsenal := Arsenal.new()
 var sounds: Sounds
-var canisters: Array[Canister] = []
+var canisters: Array[Canister] = []  # and other things that can be shot, see Thing
+var scenery: Array[Thing] = []  # and those that cannot
 var enemies: Array[Enemy] = []
 var pickups: Array[Pickup] = []
 var kills := 0
@@ -62,11 +63,14 @@ var _saw := Config.of("saw")
 var _saw_t := -1.0  # seconds since the cutter was drawn, less than 0: it is not in hand
 var _sawn: Enemy = null  # whom it cuts
 var _spray := 0.0
+var _wet := 0.0  # blood on the glass before the eyes, see Hud
+var _soles := 0.0  # steps that still leave blood
 var _muzzles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))
 var _wisp := 0.0  # seconds until the next bit of smoke out of the barrel
 var _fight := Config.of("fight")
 var _turns_in := 0.0  # until it is settled again whose turn it is
 var _thud := false  # this shot has been heard to hit
+var _fires: Array = []  # what still burns: [where, seconds left, its picture, until it bites again]
 var _torn: Array = []  # cables that throw sparks: [where, seconds until the next]
 
 
@@ -116,6 +120,14 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 		elif t[0] == "canister":
 			canisters.append(Canister.new().place(at))
 			world.add_child(canisters[-1])
+		elif Thing.knows(t[0]):
+			var one := Thing.make(t[0], at, self, t[3] if t.size() > 3 and t[3] is String else "")
+			world.add_child(one)
+			if one.def.has("scenery"):
+				scenery.append(one)
+				one.tick(0.0, view)
+			else:
+				canisters.append(one)
 		elif Enemy.knows(t[0]):
 			enemies.append(Enemy.make(t[0], at, float(t[3]), self))
 			enemies[-1].waits = mark.ends_with("a")
@@ -138,7 +150,10 @@ func free_nodes() -> void:
 	litter.queue_free()
 	if smoke:
 		smoke.queue_free()
-	for list: Array in [canisters, enemies, pickups]:
+	for f: Array in _fires:
+		f[2].queue_free()
+	_fires.clear()
+	for list: Array in [canisters, enemies, pickups, scenery]:
 		for n: Node in list:
 			n.queue_free()
 		list.clear()
@@ -276,6 +291,8 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		if o[0] <= 0.0:
 			_pops.erase(o)
 			_blast(o[1], o[2], o[3])
+	_tick_fires(dt)
+	_greet()
 	if waves:
 		waves.tick(dt)
 	_tick_pickups(dt)
@@ -287,6 +304,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		smoke.tick(dt)
 	_shade()
 	_light_up()
+	_wet = move_toward(_wet, 0.0, dt * 0.22)
 	_thunder(dt)
 	for m: Array in _marks.duplicate():
 		if player.alive and player.on_floor and absf(player.pos.y - m[0].y) < 0.3 and far(m[0]) < 3.0:
@@ -322,6 +340,8 @@ func _light_up() -> void:
 			var c: Array = e.def["glare"]
 			var k := e.wound()
 			view.steady.append([e.chest(), 1.5 + 2.5 * k, Color(c[0], c[1], c[2]) * (0.3 + k), 1.0, 1.0])
+	for i in range(0, _fires.size(), 3):
+		view.steady.append([_fires[i][0] + Vector3.UP * 0.6, 5.0, Color(1.0, 0.45, 0.12) * randf_range(0.8, 1.15), 1.0, 1.0])
 	view.steady.sort_custom(func(a: Array, b: Array) -> bool: return far(a[0]) < far(b[0]))
 
 
@@ -390,6 +410,10 @@ func _middle(m: Level.Mover) -> Vector3:
 func use() -> void:
 	if not player.alive:
 		return
+	var post := _station()
+	if post:
+		_draw_from(post)
+		return
 	var m := level.facing(player.pos, player.angle)
 	var lever := {} if m else level.switch_ahead(player.pos, player.angle)
 	if not lever.is_empty() and not lever["id"] in level.pressed:
@@ -409,6 +433,41 @@ func use() -> void:
 		secrets += 1
 		sounds.play("secret")
 		said.emit("СЕКРЕТ НАЙДЕН!", 2.5)
+
+
+## The station in front of the player that still has something, or null.
+func _station() -> Thing:
+	for c in canisters:
+		if c is Thing and (c as Thing).def.has("gives") and not (c as Thing).spent and absf(c.position.y - player.pos.y) < 1.0:
+			var d := Vector2(c.position.x - player.pos.x, c.position.z - player.pos.z)
+			if d.length() < Thing.REACH and d.normalized().dot(player.forward()) > 0.5:
+				return c
+	return null
+
+
+func _greet() -> void:
+	var post := _station()
+	if post and not post.greeted:
+		post.greeted = true
+		said.emit("%s  -  E" % post.def["name"], 2.5)
+
+
+func _draw_from(post: Thing) -> void:
+	var some := false
+	for what: String in post.def["gives"]:
+		var n: float = post.def["gives"][what]
+		if what == "hp":
+			some = player.hp < 100.0
+			player.hp = minf(100.0, player.hp + n)
+		elif arsenal.take_ammo(what, int(n)):
+			some = true
+	if not some:
+		sounds.play("denied")
+		said.emit(post.def["full"], 2.0)
+		return
+	post.put_down(view)
+	sounds.play("key")
+	said.emit(post.def["name"] + ": ПУСТО", 2.0)
 
 
 func _tick_pickups(dt: float) -> void:
@@ -473,15 +532,21 @@ func saw_time() -> float:
 ## A wounded monster right before the player, one that has pictures of its halves.
 func _for_saw() -> Enemy:
 	var best: Enemy = null
-	var least := float(_saw["reach"])
+	var least := INF
 	var f := player.forward()
 	for e in enemies:
 		var d := Vector2(e.position.x - player.pos.x, e.position.z - player.pos.z)
-		if e.alive() and e.can_be_sawn() and d.length() < least and d.normalized().dot(f) > 0.8 and absf(e.position.y - player.pos.y) < 0.8 \
+		if e.alive() and e.can_be_sawn() and d.length() < minf(least, float(_saw["reach"]) + _wide(e)) and d.normalized().dot(f) > 0.8 \
+				and absf(e.position.y - player.pos.y) < (2.4 if e is Flyer else 0.8) \
 				and level.sees(player.eye(), e.chest()):
 			best = e
 			least = d.length()
 	return best
+
+
+## How much farther away one so stout is held.
+func _wide(e: Enemy) -> float:
+	return maxf(0.0, e.radius - 0.4)
 
 
 ## The cutter goes in, through and out again; the view stays as the player holds it. In the middle the body parts.
@@ -491,7 +556,7 @@ func _cut_on(dt: float) -> void:
 	var before := _saw_t
 	_saw_t += dt
 	var e := _sawn
-	if e and (not is_instance_valid(e) or not e.alive() or not player.alive or far(e.position) > float(_saw["reach"]) + 1.2):
+	if e and (not is_instance_valid(e) or not e.alive() or not player.alive or far(e.position) > float(_saw["reach"]) + 1.2 + _wide(e) + (1.4 if e is Flyer else 0.0)):
 		if is_instance_valid(e):
 			e.held = false
 		_sawn = null
@@ -502,22 +567,30 @@ func _cut_on(dt: float) -> void:
 		var right := Vector3(-f.y, 0, f.x)
 		var share := clampf((_saw_t - float(_saw["bites"])) / (float(_saw["parts"]) - float(_saw["bites"])), 0.0, 1.0)
 		var to := Vector3(f.x, 0, f.y)
-		var at := e.position + Vector3(0, e.height * 0.62, 0) - to * 0.3 + right * lerpf(0.3, -0.25, share)
-		e.keep_at(Vector2(player.pos.x, player.pos.z) + f * float(_saw["hold"]), dt)
+		var at := e.position + Vector3(0, minf(e.height * 0.62, 1.35), 0) - to * (0.3 + _wide(e)) + right * lerpf(0.3, -0.25, share)
+		e.keep_at(Vector2(player.pos.x, player.pos.z) + f * (float(_saw["hold"]) + _wide(e)), dt)
 		if share > 0.0:
 			_spray -= dt
 			e.shudder()
 			if _spray <= 0.0:
 				_spray = 0.05
 				_effect("blood", at, 0.5 + share * 0.4, 0.04, 0.0)
-				for i in 2:
+				_wet = minf(1.0, _wet + 0.05)
+				if randf() < 0.45:
+					litter.splash(at, right + Vector3(0, randf_range(-0.2, 0.5), 0), 4.5)
+				if randf() < 0.3:
+					litter.stain(Litter.SPLAT + randi() % 3, at + right * randf_range(-0.3, 0.9), randf_range(0.4, 0.9))
+				for i in 6:
 					litter.toss(Litter.DROP, at, right * randf_range(1.0, 3.5) + Vector3(0, randf_range(1.0, 3.5), 0) - to * randf_range(-0.5, 1.2), 1.5)
 				litter.toss(Litter.EMBER, at, right * randf_range(1.5, 4.0) + Vector3(0, randf_range(0.5, 3.0), 0), 0.8, 1.0, 0.3)
 				view.flash(at - to * 0.3, 3.2, Color(1.0, 0.45, 0.15) * randf_range(0.3, 0.8), 0.07)
 		if before < float(_saw["parts"]) and _saw_t >= float(_saw["parts"]):
 			e.held = false
 			e.blade = to * 0.7 - right
-			_bleed(at, to, 6)
+			e.sawn = true
+			_wet = 1.0
+			_bleed(at, to, 14)
+			litter.above(at)
 			e.hit(e.hp + 1.0)
 			struck.emit("kill")
 			_sawn = null
@@ -552,8 +625,8 @@ func _bash() -> void:
 
 
 func _bleed(at: Vector3, dir: Vector3, drops: int) -> void:
-	litter.splash(at, dir)
-	for i in drops:
+	litter.splash(at, dir, 4.2)
+	for i in drops * 2:
 		litter.toss(Litter.DROP, at, dir * randf_range(0.5, 3.5) + Vector3(randf_range(-1.5, 1.5), randf_range(0.5, 3.0), randf_range(-1.5, 1.5)), 1.5)
 
 
@@ -633,8 +706,10 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 				_thud = true
 				noise((t as Enemy).def.get("skin", "thud"), at, 0.5, randf_range(0.88, 1.14))
 			_effect("blood", at, 0.95, 0.05, 0.0)
-			if w.pellets == 1 or randf() < 0.4:
-				_bleed(at, dir, 1)
+			if w.pellets == 1 or randf() < 0.6:
+				_bleed(at, dir, 2)
+			if float(m[0]) < 2.2:
+				_wet = minf(1.0, _wet + 0.35 / w.pellets)
 			struck.emit("kill" if not (t as Enemy).alive() else ("head" if head else "hit"))
 			if head:
 				noise("crack", at, 0.4)
@@ -786,9 +861,13 @@ func add_enemy(id: String, at: Vector3, degrees: float) -> Enemy:
 ## One is cut in two: blood where it was cut.
 func cut_down(e: Enemy, at: Vector3, dir: Vector3) -> void:
 	noise("gib", at, 0.6)
-	_effect("blood", at, 1.6, 0.06, 0.0)
-	litter.burst([Litter.MEAT, Litter.MEAT2], 4, at, 3.0, 14.0)
+	_effect("blood", at, 1.9, 0.06, 0.0)
+	litter.burst([Litter.MEAT, Litter.MEAT2, Litter.BONE], 9, at, 3.4, 30.0)
+	litter.burst([Litter.DROP], 26, at, 4.2, 2.0)
 	_bleed(at, dir, 9)
+	litter.above(at)
+	for i in 3:
+		litter.splash(at, Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)), 4.0)
 	_bleed(at, dir.rotated(Vector3.UP, 0.5), 0)
 
 
@@ -796,17 +875,45 @@ func cut_down(e: Enemy, at: Vector3, dir: Vector3) -> void:
 func fell_down(e: Enemy) -> void:
 	if e is Boss:
 		litter.stain(Litter.SOOT, e.position, 3.4)
+		litter.pool(e.position, 4.2, 6.0)
 		return
-	litter.stain(Litter.POOL, e.position, clampf(e.radius * 3.2, 0.9, 1.7))
+	litter.pool(e.position, clampf(e.radius * 4.4, 1.2, 2.5), 0.4 if e.burst else 3.0)
 	if not e.burst:
 		return
 	var mid := e.position + Vector3(0, e.height * 0.55, 0)
 	noise("gib", mid, 0.6)
 	_effect("blood", mid, 2.1, 0.06, 0.0)
-	litter.burst([Litter.MEAT, Litter.MEAT2, Litter.BONE], 7 + int(e.radius * 10), mid, 4.0, 14.0)
-	litter.burst([Litter.DROP], 12, mid, 4.5, 2.0)
-	for i in 5:
-		litter.splash(mid, Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5 + randf()))
+	litter.burst([Litter.MEAT, Litter.MEAT2, Litter.BONE], 14 + int(e.radius * 16), mid, 4.6, 30.0)
+	litter.burst([Litter.DROP], 34, mid, 5.2, 2.0)
+	litter.above(mid)
+	for i in 9:
+		litter.splash(mid, Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 9 + randf()), 4.5)
+	if far(e.position) < 3.0:
+		_wet = minf(1.0, _wet + 0.7)
+
+
+## A body sinks: the pool it lies in spreads once more.
+func drowns(e: Enemy) -> void:
+	litter.pool(e.position, clampf(e.radius * 5.0, 1.4, 2.8), float(_fight["sinks"]))
+	if e.half:
+		litter.pool(e.half.position, 1.3, float(_fight["sinks"]))
+
+
+## Who walks through fresh blood leaves prints, right and left.
+func stepped() -> void:
+	for e in enemies:
+		if not e.alive() and e.visible and Vector2(e.position.x - player.pos.x, e.position.z - player.pos.z).length() < 0.9 and absf(e.position.y - player.pos.y) < 0.5:
+			_soles = 9.0
+	if _soles <= 0.0:
+		return
+	_soles -= 1.0
+	var c := level.cell(player.pos.x, player.pos.z)
+	if c >= 0 and not level.legend[level.kind[c]].has("hurt"):
+		litter.mark(Litter.STEPS, Vector3(player.pos.x, level.floor_h[c], player.pos.z), Vector3.UP, 0.75, clampf(_soles / 6.0, 0.25, 0.9), -player.angle - PI / 2)
+
+
+func wet() -> float:
+	return _wet
 
 
 func enemy_fires(e: Enemy) -> void:
@@ -919,10 +1026,88 @@ func boss_died(b: Boss) -> void:
 # ---------- blasts and other pictures ----------
 
 func _blow_up(c: Canister) -> void:
+	var t := c as Thing
+	if t and t.def.has("dies"):
+		_break(t)
+		return
+	if t and t.def.has("breaks"):
+		canisters.erase(t)
+		_break(t)
+		if t.inside != "":
+			_put(t.inside, Vector3(t.position.x, t.position.y, t.position.z))
+		t.queue_free()
+		return
 	canisters.erase(c)
 	c.put_out(view)
 	c.queue_free()
+	if t:
+		_blast(c.position + Vector3(0, 0.6, 0), t.def["power"], t.def["blast"])
+		_burn(c.position, t.def["burns"])
+		return
 	_blast(c.position + Vector3(0, 0.6, 0), Canister.POWER, Canister.BLAST)
+
+
+## Glass, a lamp or a crate gives way.
+func _break(t: Thing) -> void:
+	var mid := t.position + Vector3(0, minf(t.height * 0.7, 1.7), 0)
+	match t.def.get("dies", "wood"):
+		"glass":
+			noise("crack", mid, 0.7, 1.2)
+			noise("splat", mid)
+			for i in 26:
+				litter.toss(Litter.BONE, t.position + Vector3(randf_range(-0.3, 0.3), randf_range(0.4, 1.8), randf_range(-0.3, 0.3)), Vector3(randf_range(-2.5, 2.5), randf_range(0.0, 2.5), randf_range(-2.5, 2.5)), 5.0, 0.7, 0.25)
+			litter.pool(t.position, 1.9)
+			view.flash(mid, 5.0, Color(0.3, 1.4, 0.5), 0.35)
+		"sparks":
+			noise("crack", mid, 0.8, 1.4)
+			litter.burst([Litter.EMBER], 14, mid, 3.0, 0.8, 0.5, 1.0)
+			view.flash(mid, 6.0, Color(1.3, 0.9, 0.5), 0.15)
+		_:
+			noise("crack", mid, 0.7, 0.7)
+			litter.burst([Litter.SCRAP], 16, mid, 3.4, 6.0, 1.4)
+			if smoke:
+				smoke.puff(mid, Vector3(0, 0.4, 0), 0.9, 0.3, 0.9, 0.35)
+	if t.def.has("dies"):
+		t.put_down(view)
+
+
+func _burn(at: Vector3, seconds: float) -> void:
+	for i in 3:
+		var flame := Billboard.new().setup("res://assets/sprites/flame.png", 8).as_wide(randf_range(0.8, 1.3)).glowing(1.0)
+		flame.position = at + Vector3(randf_range(-0.7, 0.7), 0.0, randf_range(-0.7, 0.7)) * minf(i, 1)
+		if not level.is_open(flame.position + Vector3(0, 0.1, 0)):
+			flame.position = at
+		_world.add_child(flame)
+		_fires.append([flame.position, seconds * randf_range(0.7, 1.0), flame, 0.3])
+
+
+func _tick_fires(dt: float) -> void:
+	for f: Array in _fires.duplicate():
+		f[1] -= dt
+		f[3] -= dt
+		var flame: Billboard = f[2]
+		if f[1] <= 0.0:
+			_fires.erase(f)
+			flame.queue_free()
+			continue
+		flame.show_frame(int(time * 11.0 + flame.position.x * 5.0) % 8)
+		flame.scale = Vector3.ONE * minf(1.0, float(f[1]) * 0.7)
+		view.shine_on(flame, flame.position)
+		if f[3] <= 0.0:
+			f[3] = 0.5
+			if player.alive and far(f[0]) < 0.75:
+				player.damage(5.0, f[0])
+			for e in enemies:
+				if e.alive() and e.position.distance_to(f[0]) < 0.8 + e.radius * 0.5:
+					e.hit(5.0)
+
+
+## Blood out of something that is not alive any more.
+func gore(at: Vector3, dir: Vector3, drops: int) -> void:
+	_effect("blood", at, 0.8, 0.05, 0.0)
+	_bleed(at, dir, drops)
+
+
 
 
 func _blast(mid: Vector3, power: float, reach: float) -> void:

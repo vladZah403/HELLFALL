@@ -304,6 +304,17 @@ func ground(p: Vector3, radius: float, tall: float, step: float) -> float:
 	return best
 
 
+## The lowest ceiling over a body.
+func roof(p: Vector3, radius: float) -> float:
+	var low := INF
+	for iz in range(floori(p.z - radius * 0.95), floori(p.z + radius * 0.95) + 1):
+		for ix in range(floori(p.x - radius * 0.95), floori(p.x + radius * 0.95) + 1):
+			var c := cell(ix, iz)
+			if c >= 0 and region[c] >= 0 and floor_h[c] < p.y + 0.5:
+				low = minf(low, ceil_h[c])
+	return low
+
+
 # ---------- shots and sight ----------
 
 ## The first thing of the level a ray meets: {t, pos, normal, what} or {}.

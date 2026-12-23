@@ -16,6 +16,7 @@ func _init() -> void:
 	_order_plateau()
 	_order_arena()
 	_order_forge()
+	_jump()
 	_stairs()
 	_pit()
 	_lift()
@@ -93,7 +94,81 @@ func _reach(l: Level, keys: Array, secrets: bool, c0 := -1, sprung: Variant = nu
 			if to <= from + Player.STEP:
 				seen[n] = true
 				todo.append(n)
+		for n in _leaps(l, a):
+			if seen.has(n):
+				continue
+			var m := l.regions[l.region[n]].mover
+			if m and (m.trap != "" and sprung != null and not m.trap in sprung):
+				continue
+			seen[n] = true
+			todo.append(n)
 	return seen
+
+
+## Cells one can jump to from the edge of cell a, at full speed.
+var _known := {}  # level -> cell -> where one can jump from it
+
+
+func _leaps(l: Level, a: int) -> Array:
+	if not _known.has(l):
+		_known[l] = {}
+	if not _known[l].has(a):
+		_known[l][a] = _look_for_leaps(l, a)
+	return _known[l][a]
+
+
+func _look_for_leaps(l: Level, a: int) -> Array:
+	var out := []
+	var y0 := l.floor_h[a]
+	var x := a % l.w
+	var z := a / l.w
+	var power: float = l.legend[l.kind[a]].get("throw", 0.0)
+	var edge := power > 0.0
+	var push := maxf(Player.JUMP, power)
+	for n: int in [a - 1, a + 1, a - l.w, a + l.w]:
+		edge = edge or (l.region[n] >= 0 and absf(l.floor_h[n] - y0) > Player.STEP)
+	if not edge:
+		return out
+	for dz in range(-7, 8):
+		for dx in range(-7, 8):
+			var n := (z + dz) * l.w + x + dx
+			if x + dx < 0 or z + dz < 0 or x + dx >= l.w or z + dz >= l.h or l.region[n] < 0:
+				continue
+			var far := maxf(0.0, Vector2(dx, dz).length() - 1.0 - Player.RADIUS * 1.9)  # from edge to edge
+			var up := l.floor_h[n] - y0
+			var under := push * push - 2.0 * Player.GRAVITY * (up - 0.1)
+			if up <= Player.STEP - 8.0 or under < 0.0 or far > Player.SPEED * (push + sqrt(under)) / Player.GRAVITY:
+				continue
+			var free := true
+			var steps := int(Vector2(dx, dz).length() * 3.0)
+			for i in range(1, steps + 1):
+				var c := l.cell(x + 0.5 + dx * float(i) / steps, z + 0.5 + dz * float(i) / steps)
+				var top := y0 + 0.1 + push * push / 2.0 / Player.GRAVITY
+				if l.region[c] < 0 or l.floor_h[c] > top or l.ceil_h[c] < maxf(l.floor_h[c], minf(y0, l.floor_h[n])) + Player.TALL:
+					free = false
+					break
+			if free:
+				out.append(n)
+	return out
+
+
+func _jump() -> void:
+	var p := fresh(20.5, 27.0, 0)
+	var high := 0.0
+	p.jump()
+	for i in 60:
+		p.tick(DT, Vector2.ZERO, false, [])
+		high = maxf(high, p.pos.y)
+	check(high > 0.7 and high < 0.85 and p.on_floor and absf(p.pos.y) < 0.01, "a jump goes up and comes down again: %.2f" % high)
+	p.fall = 0.0
+	var ups := [0]
+	p.jumped.connect(func() -> void: ups[0] += 1)
+	p.jump()
+	for i in 20:
+		p.tick(DT, Vector2.ZERO, false, [])
+		if i == 8:
+			p.jump()
+	check(ups[0] == 1, "there is no second jump in the air")
 
 
 ## The level can be finished, and only in the right order.
@@ -120,7 +195,7 @@ func _order() -> void:
 	var all := _reach(l, ["red", "blue"], true)
 	_nobody_stuck(l, at["gun_shotgun"])
 	for t: Array in l.things:
-		check(Enemy.knows(t[0]) or t[0] == "canister" or all.has(l.cell(t[1], t[2])), "%s at %s, %s can be taken" % t.slice(0, 3))
+		check(Enemy.knows(t[0]) or t[0] == "canister" or Thing.knows(t[0]) or all.has(l.cell(t[1], t[2])), "%s at %s, %s can be taken" % t.slice(0, 3))
 
 
 ## From every place one can get to there is a way on to `goal`.
@@ -147,7 +222,7 @@ func _spots(l: Level) -> Dictionary:
 func _everything(l: Level) -> void:
 	var all := _reach(l, ["red", "blue"], true)
 	for t: Array in l.things:
-		check(Enemy.knows(t[0]) or t[0] == "canister" or all.has(l.cell(t[1], t[2])), "%s at %s, %s can be taken" % t.slice(0, 3))
+		check(Enemy.knows(t[0]) or t[0] == "canister" or Thing.knows(t[0]) or all.has(l.cell(t[1], t[2])), "%s at %s, %s can be taken" % t.slice(0, 3))
 
 
 ## Blue card, the switch on the balcony, the bridge, red card, the second switch, the lift.

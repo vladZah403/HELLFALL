@@ -28,6 +28,9 @@ PAINT = {
     "gold": "1c0c06 4a2410 8a4a18 c07a24 e8a83c ffdc80", "rubber": "070809 101214 1b1f22 292e32 3b4247",
     "cyan": ("glow", "0f6f80 2fc0cc 9af6f6 f0ffff"), "amber": ("glow", "a05010 ffb02e ffe9a0"), "green": ("glow", "147a44 2fc878 a8ffca"),
     "ruby": ("glow", "a01810 ff4a2a ffb090"), "sapphire": ("glow", "1848c0 4a90ff b8dcff"),
+    "flesh": "1c0c0a 40201a 6c3c30 966050 bc8874 d8ac98", "meat": "1a0403 3e0a08 6c1410 96241c c04436", "cloth": "0a0c0e 171b1f 272d32 3a4248 525c62",
+    "rust": "160a06 2e160c 4c2614 6c3a1e 8c5430 a87048", "bone": "2a241a 5a5040 8c8068 bcb094 e4dcc4",
+    "brine": ("glow", "0a3a1c 125c2a 1c8a3c 34b858 6ae08a"), "coal": ("glow", "3a0a04 7c1c08 d04a10 ff9a30 ffe08a"),
     "plasma": ("glow", "0b5468 0b5468 0b5468 0b5468 1888a2 36c2d0 86eeee f0ffff"), "hot": ("glow", "7ceef2 c8ffff ffffff"),
 }
 
@@ -164,11 +167,183 @@ def canister(c, bright):
     c.ball((0, 0.88, 0.266), 0.009, "dark", "paint")
 
 
+def barrel(c, hot):
+    """Fuel: a red drum with a yellow band and the sign of fire."""
+    c.tube((0, 0.03, 0), (0, 0.9, 0), 0.285, "red")
+    for y in (0.045, 0.31, 0.6, 0.875):
+        c.tube((0, y - 0.018, 0), (0, y + 0.018, 0), 0.305, "gun")
+    c.tube((0, 0.36, 0), (0, 0.55, 0), 0.289, "yellow")
+    for i in range(9):
+        a = np.radians(-10 + i * 25)
+        c.box((np.cos(a) * 0.287, 0.455, np.sin(a) * 0.287), (0.024, 0.13, 0.02), "dark", "paint", edge=0, rot=turn("y", 90 - np.degrees(a)) @ turn("z", 34))
+    c.tube((0, 0.885, 0), (0, 0.9, 0), 0.27, "rust")
+    c.tube((0.12, 0.9, 0.06), (0.12, 0.94, 0.06), 0.05, "coal" if hot else "steel")
+    if hot:
+        for a in (35, 80, 130):
+            c.limb((np.cos(np.radians(a)) * 0.288, 0.7, np.sin(np.radians(a)) * 0.288), (np.cos(np.radians(a + 12)) * 0.288, 0.85, np.sin(np.radians(a + 12)) * 0.288), 0.016, 0.026, "coal", "paint")
+    c.ball((0.06, 0.74, 0.26), (0.07, 0.05, 0.04), "rust", "paint")
+
+
+def box(c):
+    """A crate of supplies: olive steel, wooden ribs, a lock."""
+    c.box((0, 0.35, 0), (0.33, 0.33, 0.33), "olive", edge=0.02)
+    for x in (-1, 1):
+        for z in (-1, 1):
+            c.box((x * 0.31, 0.35, z * 0.31), (0.045, 0.35, 0.045), "gun", edge=0.01)
+    for y in (0.045, 0.655):
+        for z in (-1, 1):
+            c.box((0, y, z * 0.32), (0.33, 0.04, 0.035), "gun", edge=0.008)
+            c.box((z * 0.32, y, 0), (0.035, 0.04, 0.33), "gun", edge=0.008)
+    for s in (-1, 1):
+        c.limb((-0.24, 0.12, s * 0.335), (0.24, 0.58, s * 0.335), 0.026, 0.026, "wood", "hard")
+        c.limb((s * 0.335, 0.12, 0.24), (s * 0.335, 0.58, -0.24), 0.026, 0.026, "wood", "hard")
+    c.box((0, 0.36, 0.345), (0.075, 0.075, 0.02), "yellow", edge=0.006)
+    c.box((0, 0.36, 0.362), (0.04, 0.012, 0.01), "dark", "paint", edge=0)
+    c.box((0, 0.36, 0.362), (0.012, 0.04, 0.01), "dark", "paint", edge=0)
+
+
+def tank(c, whole):
+    """Somebody in a glass cylinder."""
+    c.tube((0, 0, 0), (0, 0.1, 0), 0.42, "gun")
+    c.tube((0, 0.1, 0), (0, 0.26, 0), 0.37, "steel")
+    c.tube((0, 1.86, 0), (0, 1.98, 0), 0.38, "steel")
+    c.tube((0, 1.98, 0), (0, 2.08, 0), 0.31, "gun")
+    c.limb((0.12, 2.08, 0), (0.12, 2.2, 0), 0.05, 0.05, "rubber", "hard")
+    for a in (20, 160, 270):
+        x, z = np.cos(np.radians(a)) * 0.35, np.sin(np.radians(a)) * 0.35
+        c.limb((x, 0.24, z), (x, 1.88, z), 0.022, 0.022, "gun", "hard")
+    c.box((0, 0.18, 0.37), (0.1, 0.045, 0.02), "green" if whole else "red", edge=0.004)
+    if whole:
+        c.tube((0, 0.26, 0), (0, 1.86, 0), 0.32, "brine")
+        f = 0.32  # painted on the glass: what floats in it
+        c.ball((0.02, 1.52, f), (0.085, 0.14, 0.05), "teal", "paint")
+        c.limb((0.05, 1.45, f), (0.1, 1.36, f), 0.045, 0.02, "teal", "paint")  # a long jaw
+        for x in (-0.02, 0.05):
+            c.ball((x, 1.53, f + 0.02), (0.022, 0.014, 0.03), "ruby", "paint")
+        for i in range(6):
+            c.limb((-0.05 - 0.01 * i, 1.4 - i * 0.09, f), (-0.13 - 0.01 * (i % 3), 1.45 - i * 0.09, f), 0.018, 0.005, "teal", "paint")  # spines
+        c.limb((0, 1.4, f), (-0.03, 0.95, f), 0.085, 0.06, "teal", "paint")
+        c.limb((-0.03, 0.95, f), (0.06, 0.66, f), 0.055, 0.03, "teal", "paint")  # a tail in place of legs
+        c.limb((0.06, 0.66, f), (-0.05, 0.42, f), 0.03, 0.01, "teal", "paint")
+        for s, far in ((-1, 0.16), (1, 0.2)):
+            c.limb((s * 0.07, 1.34, f), (s * far, 1.12, f), 0.03, 0.024, "teal", "paint")
+            c.limb((s * far, 1.12, f), (s * (far - 0.06), 0.84, f), 0.024, 0.014, "teal", "paint")
+            for i in (-1, 0, 1):
+                c.limb((s * (far - 0.06), 0.84, f), (s * (far - 0.06) + i * 0.035, 0.76, f), 0.01, 0.004, "bone", "paint")
+        for x, y in ((-0.2, 1.7), (0.17, 1.62), (-0.18, 0.7), (0.2, 0.5), (-0.1, 0.36)):
+            c.ball((x, y, 0.26), 0.02, "hot", "paint")
+    else:
+        for i in range(11):  # what is left of the glass
+            a, h = i * 0.571, 0.12 + 0.16 * abs(np.sin(i * 2.3))
+            c.limb((np.cos(a) * 0.31, 0.25, np.sin(a) * 0.31), (np.cos(a) * 0.31, 0.26 + h, np.sin(a) * 0.31), 0.04, 0.006, "teal", "hard")
+        c.tube((0, 0.25, 0), (0, 0.29, 0), 0.29, "brine")
+        c.ball((0.05, 0.33, 0.02), (0.17, 0.08, 0.13), "teal")
+        c.limb((0.1, 0.35, 0.1), (0.3, 0.26, 0.24), 0.04, 0.026, "teal")
+
+
+def brazier(c):
+    c.ball((0, 0.62, 0), (0.29, 0.16, 0.29), "rust", "hard")
+    c.tube((0, 0.68, 0), (0, 0.76, 0), 0.31, "gun")
+    c.tube((0, 0.74, 0), (0, 0.775, 0), 0.27, "coal")
+    for a in range(3):
+        x, z = np.cos(a * 2.094 + 0.5), np.sin(a * 2.094 + 0.5)
+        c.limb((x * 0.2, 0.6, z * 0.2), (x * 0.3, 0.02, z * 0.3), 0.028, 0.022, "gun", "hard")
+    c.limb((-0.18, 0.28, 0.02), (0.18, 0.28, 0.02), 0.014, 0.014, "gun", "hard")
+    for x, z in ((0.1, 0.1), (-0.12, 0.05), (0.02, -0.1), (0.16, -0.05), (-0.04, 0.16)):
+        c.ball((x, 0.8, z), 0.06, "coal", "hard")
+
+
+def post(c, lit):
+    """A work lamp on three legs."""
+    for a in range(3):
+        x, z = np.cos(a * 2.094 + 0.5), np.sin(a * 2.094 + 0.5)
+        c.limb((0, 0.5, 0), (x * 0.3, 0.02, z * 0.3), 0.022, 0.022, "yellow", "hard")
+    c.tube((0, 0.35, 0), (0, 1.7, 0), 0.028, "steel")
+    c.tube((0, 0.95, 0), (0, 1.03, 0), 0.045, "gun")
+    c.box((0, 1.72, 0), (0.3, 0.025, 0.03), "gun", edge=0.006)
+    for x in (-0.17, 0.17):
+        c.box((x, 1.87, 0), (0.135, 0.12, 0.07), "yellow", edge=0.02)
+        c.box((x, 1.87, 0.066), (0.112, 0.097, 0.012), "hot" if lit and x > 0 else "amber" if lit else "dark", edge=0.004)
+        for y in (1.83, 1.91):
+            c.limb((x - 0.12, y, 0.085), (x + 0.12, y, 0.085), 0.008, 0.008, "gun", "hard")
+    c.limb((0.03, 1.6, 0), (0.09, 0.9, 0.05), 0.012, 0.012, "rubber", "hard")
+
+
+def hung(c):
+    """One of ours, by the feet, from the ceiling. The chain goes on above the picture."""
+    for i in range(12):
+        y = 2.98 - i * 0.085
+        if i % 2:
+            c.box((0, y, 0), (0.012, 0.05, 0.03), "steel", edge=0.01)
+        else:
+            c.box((0, y, 0), (0.03, 0.05, 0.012), "steel", edge=0.01)
+    c.limb((0, 2.02, 0), (0.05, 1.93, 0.02), 0.022, 0.022, "gun", "hard")
+    for s in (-1, 1):
+        c.limb((s * 0.035, 1.96, 0), (s * 0.05, 1.82, 0.01), 0.05, 0.05, "dark")  # boots, tied together
+        c.limb((s * 0.05, 1.82, 0), (s * 0.075, 1.5, 0.03), 0.055, 0.075, "cloth")
+        c.limb((s * 0.075, 1.5, 0.03), (s * 0.085, 1.18, 0), 0.075, 0.1, "cloth")
+    c.limb((0, 1.16, 0), (0, 0.92, 0.01), 0.15, 0.14, "cloth")
+    c.ball((0, 0.98, 0.1), (0.1, 0.13, 0.07), "meat")  # opened
+    for y in (0.9, 0.95, 1.0):
+        c.limb((-0.08, y, 0.14), (0.08, y + 0.01, 0.14), 0.012, 0.012, "bone", "hard")
+    c.limb((0, 0.92, 0), (0, 0.72, 0), 0.145, 0.17, "olive")
+    c.box((0, 0.8, 0.13), (0.11, 0.07, 0.03), "gun", edge=0.02)
+    c.limb((0, 0.7, 0), (0, 0.6, 0.02), 0.06, 0.05, "flesh")
+    c.ball((0, 0.5, 0.03), (0.088, 0.115, 0.1), "flesh")
+    c.ball((0, 0.43, 0.02), (0.09, 0.06, 0.1), "dark")
+    c.ball((0.03, 0.49, 0.11), (0.05, 0.05, 0.03), "meat", "paint")
+    c.limb((-0.17, 0.72, 0), (-0.2, 0.46, 0.04), 0.055, 0.045, "cloth")
+    c.limb((-0.2, 0.46, 0.04), (-0.16, 0.2, 0.08), 0.042, 0.034, "flesh")
+    c.ball((-0.155, 0.14, 0.09), (0.036, 0.06, 0.03), "flesh")
+    c.limb((0.17, 0.72, 0), (0.21, 0.5, 0.02), 0.055, 0.045, "cloth")
+    c.ball((0.212, 0.47, 0.02), (0.045, 0.04, 0.045), "meat")  # this one ends here
+    c.limb((0.212, 0.47, 0.02), (0.216, 0.41, 0.02), 0.014, 0.012, "bone", "hard")
+    for x, y in ((-0.04, 0.36), (0.02, 0.33), (0.215, 0.36)):
+        c.limb((x, y + 0.05, 0.08), (x, y - 0.02, 0.08), 0.008, 0.013, "meat", "hard")
+
+
+def station(c, light, full):
+    """A post on the wall side: hold out a hand and take what it has, once."""
+    c.box((0, 0.05, 0), (0.24, 0.05, 0.18), "gun", edge=0.02)
+    c.box((0, 0.5, -0.02), (0.15, 0.45, 0.1), "dark", edge=0.03)
+    c.box((0, 1.0, 0.0), (0.23, 0.24, 0.13), "white" if light == "green" else "olive", edge=0.04)
+    c.box((0, 1.05, 0.125), (0.165, 0.13, 0.015), light if full else "dark", edge=0.008)
+    if light == "green":
+        for half in ((0.09, 0.028, 0.01), (0.028, 0.09, 0.01)):
+            c.box((0, 1.05, 0.142), half, "hot" if full else "gun", "paint", edge=0)
+    else:
+        for x in (-0.08, 0, 0.08):
+            c.limb((x, 0.99, 0.142), (x, 1.09, 0.142), 0.024, 0.014, "hot" if full else "gun", "paint")
+    c.box((0, 0.83, 0.13), (0.12, 0.03, 0.05), "steel", edge=0.01)
+    for s in (-1, 1):
+        c.limb((s * 0.2, 0.8, 0), (s * 0.17, 0.1, 0.05), 0.02, 0.02, "rubber", "hard")
+        c.box((s * 0.215, 1.0, 0.03), (0.022, 0.2, 0.11), "steel", edge=0.01)
+    c.ball((0, 1.27, 0), (0.05, 0.045, 0.05), light if full else "dark", "hard")
+
+
+def bones(c):
+    for i in range(9):
+        a, r = i * 2.4, 0.08 + 0.03 * i
+        x, z = np.cos(a) * r, np.sin(a) * r * 0.6
+        b = a * 1.7
+        c.limb((x - np.cos(b) * 0.11, 0.035 + 0.02 * (i % 3), z - np.sin(b) * 0.07), (x + np.cos(b) * 0.11, 0.05, z + np.sin(b) * 0.07), 0.022, 0.018, "bone")
+    for i in range(4):
+        c.limb((-0.12 + i * 0.05, 0.05, -0.05), (-0.1 + i * 0.055, 0.17 - 0.02 * i, 0.06), 0.013, 0.01, "bone")
+    c.ball((0.13, 0.11, 0.08), (0.075, 0.085, 0.085), "bone")
+    c.box((0.135, 0.055, 0.13), (0.04, 0.03, 0.035), "bone", edge=0.015)
+    for x in (0.105, 0.16):
+        c.ball((x, 0.115, 0.155), (0.018, 0.02, 0.02), "dark", "paint")
+    c.ball((-0.05, 0.04, 0.03), (0.17, 0.035, 0.1), "meat")
+
+
 THINGS = {  # the canvas in pixels, then the frames: what to build with which word
     "medkit_small": ((48, 36), [(medkit, False)]), "medkit": ((54, 42), [(medkit, True)]), "armor": ((60, 51), [(armor, "teal")]),
     "armor_big": ((60, 51), [(armor, "gold")]), "shells": ((48, 36), [(shells,)]), "bullets": ((44, 38), [(bullets,)]), "cells": ((30, 42), [(cells,)]),
     "grenades": ((48, 36), [(grenades,)]), "key_red": ((36, 45), [(key, "ruby")]), "key_blue": ((36, 45), [(key, "sapphire")]),
     "charge": ((24, 28), [(charge, True), (charge, False)]), "canister": ((50, 86), [(canister, False), (canister, True)]),
+    "barrel": ((52, 80), [(barrel, False), (barrel, True)]), "box": ((78, 74), [(box,)]), "tank": ((68, 172), [(tank, True), (tank, False)]),
+    "brazier": ((54, 72), [(brazier,)]), "post": ((56, 156), [(post, True), (post, False)]), "hung": ((48, 222), [(hung,)]),
+    "med": ((44, 104), [(station, "green", True), (station, "green", False)]), "ammo": ((44, 104), [(station, "amber", True), (station, "amber", False)]), "bones": ((60, 32), [(bones,)]),
 }
 
 
@@ -178,8 +353,8 @@ def thing(name):
     for f, *word in frames:
         c = Clay(PAINT)
         f(c, *word)
-        up = name in ("charge", "canister")
-        img = c.stand(w, h, PPM, 25.0 if name == "charge" else 0.0 if up else 18.0, foot=3, pitch=8 if name == "canister" else 16, grain=0.03, lit=True)
+        up = name in ("charge", "canister", "barrel", "tank", "post", "hung", "med", "ammo")
+        img = c.stand(w, h, PPM, 25.0 if name == "charge" else 33.0 if name == "box" else 0.0 if up else 18.0, foot=9 if name == "box" else 3, pitch=8 if up else 16, grain=0.03, lit=True)
         done.append((outline(img), rim(c.relief, img)))
     return name, sheet([d[0] for d in done]), sheet([d[1].convert("RGBA") for d in done]).convert("RGB")
 
@@ -227,6 +402,19 @@ def explosion():
                 back = 7 if t < 3 else 3
                 d.line([x, y, x - np.cos(a) * back, y - np.sin(a) * back], fill=tuple(int(v) for v in HEAT[1 + t // 2]) + (255,), width=2 if t < 4 else 1)
         frames.append(img)
+    return sheet(frames)
+
+
+def flame():
+    """A fire that burns on, eight pictures round and round."""
+    frames = []
+    for t in range(8):
+        balls = []
+        for i in range(14):
+            k = (i / 14 + t / 8) % 1.0  # every ball rises and starts again below
+            balls.append((np.sin(i * 2.4 + k * 3) * (13 - 9 * k), 24 - 46 * k, 11 * (1 - 0.72 * k), -0.05 + 0.5 * k, max(0.0, k * 0.9 - 0.25)))
+        balls.sort(key=lambda b: -b[3])
+        frames.append(boil(64, balls, 340))
     return sheet(frames)
 
 
@@ -446,7 +634,7 @@ def litter():
     return out
 
 
-EFFECTS = {"litter": litter, "explosion": explosion, "fireball": fireball, "puff": puff, "spark": spark, "bolt": bolt, "blood": blood}
+EFFECTS = {"flame": flame, "litter": litter, "explosion": explosion, "fireball": fireball, "puff": puff, "spark": spark, "bolt": bolt, "blood": blood}
 
 
 def look(path):
