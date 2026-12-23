@@ -10,8 +10,8 @@ signal fell(kind: int, at: Vector3)
 enum { HOLE, HOLE2, SPLAT, SPLAT2, SPLAT3, POOL, SOOT, SHADOW, CASE, SHELL, MEAT, MEAT2, BONE, EMBER, SCRAP, DROP,
 		DRAG, HAND, STEPS }
 
-const MARKS := 180
-const BITS := 150
+const MARKS := 460
+const BITS := 320
 const SHADOWS := 96
 const NEAR := 24.0  # shadows farther away are not drawn
 const PULL := 17.0
@@ -21,6 +21,8 @@ var level: Level
 var _view: LevelView
 var _marks: Array[MeshInstance3D] = []
 var _next_mark := 0
+var _grows: Array = []  # pools that spread: [mark, its whole basis, seconds, of how many]
+var _drips: Array = []  # [where on the ceiling, seconds until the next drop, drops left]
 var _marked := 0
 var _shadows: MultiMesh
 var _pieces: MultiMesh
@@ -100,6 +102,7 @@ func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0, 
 			node.visible = false  # an old mark goes to another room: see Billboard.lit()
 			node.layers = _view.layer_of(c)
 			node.visible = true
+			_grows = _grows.filter(func(g: Array) -> bool: return g[0] != node)
 			_next_mark = (_next_mark + 1) % MARKS
 			_marked = mini(_marked + 1, MARKS)
 			return true
@@ -116,6 +119,39 @@ func _fits(at: Vector3, normal: Vector3, side: Vector3, up: Vector3) -> bool:
 			if r and (r.mover or level.legend[r.kind].has("hurt")):
 				return false
 	return true
+
+
+## A pool that spreads slowly.
+func pool(at: Vector3, size: float, seconds := 2.6) -> void:
+	var before := _next_mark
+	stain(POOL, at, size)
+	if _next_mark != before:
+		var node := _marks[before]
+		_grows.append([node, node.basis, 0.0, seconds])
+		node.basis = node.basis.scaled_local(Vector3(0.25, 0.25, 1.0))
+
+
+func _spread(dt: float) -> void:
+	for g: Array in _grows:
+		g[2] += dt
+		var k: float = lerpf(0.25, 1.0, sqrt(clampf(float(g[2]) / float(g[3]), 0.0, 1.0)))
+		(g[0] as Node3D).basis = (g[1] as Basis).scaled_local(Vector3(k, k, 1.0))
+	_grows = _grows.filter(func(g: Array) -> bool: return g[2] < g[3])
+	for d: Array in _drips:
+		d[1] -= dt
+		if d[1] <= 0.0:
+			d[1] = randf_range(0.25, 1.1)
+			d[2] -= 1
+			toss(DROP, d[0], Vector3.ZERO, 2.5, 0.8)
+	_drips = _drips.filter(func(d: Array) -> bool: return d[2] > 0)
+
+
+## Blood on the ceiling over `at`, if that is near enough; it drips.
+func above(at: Vector3) -> void:
+	var wall := level.ray(at, Vector3(randf_range(-0.3, 0.3), 1.0, randf_range(-0.3, 0.3)).normalized(), 3.4)
+	if not wall.is_empty() and wall["what"] == "ceil" and not level.is_sky(wall):
+		if mark(SPLAT + randi() % 3, wall["pos"], wall["normal"], randf_range(0.7, 1.3)):
+			_drips.append([wall["pos"] + Vector3(0, -0.06, 0), 0.6, randi_range(5, 12)])
 
 
 ## Blood that flies on past what was hit.
@@ -151,6 +187,7 @@ func burst(frames: Array, count: int, at: Vector3, speed: float, seconds: float,
 
 
 func tick(dt: float) -> void:
+	_spread(dt)
 	for b: Array in _bits:
 		b[2] -= dt
 		b[8] -= dt

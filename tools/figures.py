@@ -870,9 +870,37 @@ GORE = "420609 7a0d10 b01c1a e0483a f6806a"  # the torn edge, bright: a body may
 HOLE = "0a0102 1e0305 3c070a 640d10"  # its inside, dark
 # where (the chest, or a side's thigh from hip to knee), from its middle, how large
 WOUNDS = {"hunter": [("chest", (0.1, 0.02, 0.12), 0.085), ("chest", (-0.2, 0.14, 0.06), 0.06), ("chest", (-0.13, -0.02, -0.06), 0.07),
-                     (0, (-0.07, 0.0, 0.05), 0.06), (1, (0.07, -0.05, 0.05), 0.055)]}
-CUTS = {"hunter": ((0.0, -0.03, 0.0), (0.85, 1.0, 0.0), (0.0, -0.02, -0.075))}  # a point of the plane, to where the upper part is, the spine; from the chest
-BODIES = {"hunter": HORNED}
+                     (0, (-0.07, 0.0, 0.05), 0.06), (1, (0.07, -0.05, 0.05), 0.055)],
+          "brute": [("chest", (0.27, 0.1, 0.2), 0.11), ("chest", (-0.3, -0.12, 0.14), 0.095), ("chest", (0.12, -0.28, 0.12), 0.085), ("chest", (-0.24, 0.16, -0.24), 0.1),
+                    (0, (-0.1, 0.0, 0.1), 0.085), (1, (0.1, -0.05, 0.08), 0.075)],
+          "shooter": [("chest", (0.1, 0.03, 0.15), 0.07), ("chest", (-0.12, -0.08, 0.14), 0.062), ("chest", (0.17, -0.14, 0.03), 0.055),
+                      (0, (-0.03, 0.0, 0.11), 0.055), (1, (0.04, -0.05, 0.1), 0.055)],
+          "crawler": [("chest", (0.09, 0.11, 0.08), 0.06), ("chest", (-0.12, 0.08, -0.03), 0.055), ("chest", (0.02, 0.12, -0.14), 0.05)]}
+CUTS = {"hunter": ((0.0, -0.03, 0.0), (0.85, 1.0, 0.0), (0.0, -0.02, -0.075)), "brute": ((0.0, -0.16, 0.0), (0.4, 1.0, 0.0), (0.0, -0.16, -0.14)),
+        "shooter": ((0.0, -0.05, 0.0), (0.8, 1.0, 0.0), (0.0, -0.04, -0.06)), "crawler": ((0.0, 0.0, 0.0), (1.0, 0.2, 0.0), (0.0, 0.03, 0.0))}  # a point of the plane, to where the upper part is, the spine; from the chest
+
+
+class Spider:
+    """The forepart of the eight-legged one, asked for as if it were a chest."""
+    chest0 = THORAX
+
+    @staticmethod
+    def trunk(p):
+        return crawler_frames(p)[0]
+
+
+BODIES = {"hunter": HORNED, "brute": TANK, "shooter": SEALED, "crawler": Spider}
+
+
+def limbs(b, name, p):
+    """The arms, or all legs of a spider: joint after joint."""
+    if name == "crawler":
+        return [list(q) for q in p["legs"]]
+    out = []
+    for j in (0, 1):
+        a, e, w = b.arm(p, j)[1]
+        out.append([a, e, w, w + unit(p["reach"][j] if "reach" in p else w - e) * 0.35])
+    return out
 
 
 def carve(c, away, spare=()):
@@ -914,23 +942,23 @@ def hurt(c, name, p, what):
     if what != "wound":
         point, way, spine = CUTS[name]
         n, o, up = chest[0] @ unit(V(way)), at(chest, b.chest0 + point), chest[0][:, 1]
-        skull = b.skull(p)[1]
+        skull = b.skull(p)[1] if name != "crawler" else V((9.0, 9.0, 9.0))  # a spider's head is cut along with the rest
         head = {k for k, home in enumerate(c.homes) if home and np.allclose(home[1], skull)}  # it hangs or turns past the plane, and still belongs to the upper part
         gone, whole = (set(), head) if what == "upper" else (head, set())
-        for j in (0, 1):  # an arm goes with its shoulder, or its hand would hang in the air
-            a, e, w = b.arm(p, j)[1]
-            arm = along(c, [a, e, w, w + unit(p["reach"][j]) * 0.35])
+        for line in limbs(b, name, p):  # an arm goes with its shoulder, or its hand would hang in the air
+            a = line[0]
+            arm = along(c, line, {"brute": 0.2, "crawler": 0.07}.get(name, 0.13))
             if ((a - o) @ n > 0) == (what == "upper"):
                 whole |= arm
             else:
                 gone |= arm
         if what == "lower":
-            carve(c, lambda x: np.maximum(-((x - o) @ n), -0.3 - (x - o) @ up), whole)  # below the hips nothing: a knee may be raised that far
+            carve(c, lambda x: np.maximum(-((x - o) @ n), -0.3 - (x - o) @ up) if name != "crawler" else -((x - o) @ n), whole)  # below the hips nothing: a knee may be raised that far
         else:
             carve(c, lambda x: (x - o) @ n, whole)
         drop(c, gone - whole)
         side = unit(np.cross(n, (0, 0, 1.0)))
-        c.box(o, (0.3, 0.012, 0.3), "gore", "paint", 0.001, rot=np.stack([side, n, np.cross(side, n)], 1))
+        c.box(o, (0.6, 0.012, 0.6), "gore", "paint", 0.001, rot=np.stack([side, n, np.cross(side, n)], 1))
         c.ball(at(chest, b.chest0 + spine), 0.034, "open bone", "paint")
     for q, r in spots:
         c.ball(q, r * 1.3, "gore", "paint")

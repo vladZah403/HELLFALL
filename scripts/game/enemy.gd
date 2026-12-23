@@ -55,6 +55,9 @@ var _wounded := false
 var _half_v := Vector3.ZERO
 var _half_t := 0.0
 var _half_lies := false
+var sawn := false  # the cutter does it: not even a burster goes off
+var _drowns := false
+var _gone := false  # sunk into its blood
 
 
 static func knows(which: String) -> bool:
@@ -144,10 +147,10 @@ func hit(damage: float, delay := 0.0) -> void:
 		_show_wounds()
 	if hp <= 0.0:
 		_set_state(DYING)
-		if def.has("power"):  # goes off, whoever did it
+		var clean := edge != Vector3.ZERO and not _hurt.is_empty() and delay == 0.0 and (sawn or not def.has("power"))  # a blade cuts however strong it is, a blast tears to pieces
+		if def.has("power") and not clean:  # goes off, whoever did it
 			_battle.go_off(self)
-		var clean := edge != Vector3.ZERO and not _hurt.is_empty() and delay == 0.0  # a blade cuts however strong it is, a blast tears to pieces
-		if def.has("power") or (not clean and hp < -full * float(def.get("tough", 0.4))):
+		if (def.has("power") and not clean) or (not clean and hp < -full * float(def.get("tough", 0.4))):
 			_set_state(DEAD)
 			burst = true
 			visible = false
@@ -170,7 +173,7 @@ func _flinch() -> void:
 
 
 func can_be_sawn() -> bool:
-	return not _hurt.is_empty() and hp <= full * float(_fight["wounded"])
+	return not _hurt.is_empty() and hp <= full * float(def.get("sawn_at", _fight["wounded"]))
 
 
 ## Drawn to a place before the player, so the cutter meets it.
@@ -189,12 +192,13 @@ func _show_wounds() -> void:
 	if _wounded or _hurt.is_empty():
 		return
 	_wounded = true
-	wear(_hurt[0][0], _hurt[0][1], frames, 9)
+	wear(_hurt[0][0], _hurt[0][1], frames, 9 if _moves == MANY else 8)
 
 
 ## Cut in two: what stands falls, the rest flies along `dir`.
 func _fall_apart(dir: Vector3) -> void:
 	cut = true
+	_moves = MANY  # as many pictures of the fall for all
 	_way = 0
 	var pixel := (mesh as QuadMesh).size.x / (float((mat.get_shader_parameter("tex") as Texture2D).get_width()) / frames)
 	wear(_hurt[1][0], _hurt[1][1], 8, 2)
@@ -335,6 +339,8 @@ func _lies() -> bool:
 
 func tick(dt: float) -> void:
 	_t += dt
+	if _sink():
+		return
 	_rest -= dt
 	_eyes -= dt
 	_stood += dt
@@ -608,6 +614,30 @@ func _strike(to: Vector2, far: float) -> void:
 			foe.hit(d * 1.5)
 		else:
 			_battle.player.damage(d, position)
+
+
+## Some time after its death it goes down into its blood; that stays. The warden stays, too.
+func _sink() -> bool:
+	if _gone:
+		return true
+	if state != DEAD or def.has("attacks"):
+		return false
+	var since := _t - float(_fight["lies"])
+	if since <= 0.0:
+		return false
+	if not _drowns:
+		_drowns = true
+		_battle.drowns(self)
+	var left := 1.0 - since / float(_fight["sinks"])
+	for one: Billboard in [self, half]:
+		if one:
+			one.mat.set_shader_parameter("sunk", 1.0 - left)
+	if left <= 0.0:
+		_gone = true
+		visible = false
+		if half:
+			half.visible = false
+	return _gone
 
 
 func _show() -> void:

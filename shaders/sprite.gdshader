@@ -19,6 +19,7 @@ uniform float white = 0.0; // a hit: so far on the way to white, as the eye sees
 uniform float mirror = 0.0; // 1: the left side is seen on the right
 uniform vec3 shift = vec3(0.0); // it is seen beside its place
 uniform float tall = 1.0; // drawn up, and slimmer by as much
+uniform float sunk = 0.0; // so much of it has gone down into the blood it lies in
 uniform float body = 0.0; // it lies on the floor, so far around its place, and leans away from who looks down on it
 
 varying float edge; // this pixel belongs to the outline
@@ -40,8 +41,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = texture(tex, UV);
-	if (c.a < 0.4) {
+	vec2 at = UV - vec2(0.0, sunk / rows); // it goes down where it lies: its lowest pixels first
+	vec4 c = texture(tex, at);
+	if (c.a < 0.4 || at.y * rows < floor(UV.y * rows)) {
 		discard;
 	}
 	vec3 right = normalize(mat3(VIEW_MATRIX) * vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z));
@@ -50,12 +52,14 @@ void fragment() {
 	float bright = smoothstep(0.1, 0.6, max(c.r, max(c.g, c.b)));
 	edge = 0.0;
 	if (solid > 0.5) {
-		vec3 m = texture(relief, UV).rgb;
+		vec3 m = texture(relief, at).rgb;
 		n.xy = (m.xy * 2.0 - 1.0) * vec2(1.0 - 2.0 * mirror, 1.0);
 		n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
 		bright = step(0.75, m.b);
 		edge = step(0.25, m.b) - bright;
 	}
+	float wet = sunk > 0.0 ? smoothstep(0.35, 0.0, 1.0 - fract(UV.y * rows)) * min(sunk * 6.0, 1.0) : 0.0;
+	c.rgb = mix(c.rgb, vec3(0.24, 0.012, 0.012), wet * 0.8);
 	NORMAL = normalize(right * n.x + up * n.y + cross(right, up) * n.z);
 	float w = white * (1.0 - edge);
 	vec3 fire = glow * 1.9 * mix(vec3(1.0), c.rgb * c.rgb, 0.9);

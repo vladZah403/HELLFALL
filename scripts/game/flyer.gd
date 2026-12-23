@@ -94,7 +94,7 @@ func _rest_on_floor(dt: float) -> void:
 	if not alive():
 		super(dt)
 		return
-	if state == STRIKE:
+	if state == STRIKE and not held:
 		return
 	var level := _battle.level
 	var c := level.cell(position.x, position.z)
@@ -109,6 +109,8 @@ func _rest_on_floor(dt: float) -> void:
 			if level.ceil_h[next] > level.floor_h[next] + height:
 				high = minf(high, level.ceil_h[next])
 			aim = low + 1.2
+	if held:  # drawn down to the cutter
+		aim = prey().y + 0.55
 	aim = maxf(minf(aim + sin(_beat * 0.35) * 0.14, high - height - 0.12), low + 0.2)
 	position.y = maxf(move_toward(position.y, aim, dt * 4.0) if _placed else aim, level.floor_h[c] + 0.02)  # a step came up under it
 	_placed = true

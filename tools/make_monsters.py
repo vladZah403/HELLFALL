@@ -19,8 +19,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from clay import Clay, turn  # noqa: E402
-from figures import CUTS, FIGURES, FLIES, FRAMES, ROOM, WOUNDS, picture, smooth  # noqa: E402
+from clay import Clay, hexes, turn  # noqa: E402
+from figures import CUTS, FIGURES, FLIES, FRAMES, GORE, HOLE, ROOM, WOUNDS, carve, drop, picture, smooth  # noqa: E402
 from make_art import outline, rim  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "assets/sprites"
@@ -213,17 +213,84 @@ def dying(name, n):
     return turn("x", -over), np.array([0, thick * sin(np.radians(over)), 0.1 * sin(np.radians(over))])
 
 
+# wounds: where and how large; the cut: a point of the plane, to where the part that flies is, the spine
+PLAIN = {
+    "burster": ([((0.2, 0.95, 0.36), 0.12), ((-0.26, 0.72, 0.3), 0.1), ((0.1, 1.2, -0.25), 0.11)], ((0, 0.92, 0), (0.45, 1.0, 0.0), (0, 0.92, -0.2))),
+    "moth": ([((0.08, 0.66, 0.17), 0.055), ((-0.1, 0.56, 0.1), 0.05), ((0.0, 0.42, -0.2), 0.05)], ((0, 0.62, 0), (1.0, 0.25, 0.0), (0, 0.62, 0))),
+    "warden": ([((0.3, 2.3, 0.28), 0.16), ((-0.34, 2.16, 0.22), 0.14), ((0.1, 1.6, 0.14), 0.13), ((-0.4, 1.1, 0.2), 0.1), ((0.62, 2.55, 0.2), 0.12)],
+               ((0, 1.72, 0), (0.4, 1.0, 0.0), (0, 1.72, -0.06))),
+}
+
+
+def torn(c, name, what):
+    """The same as hurt() of figures.py, for those without bones."""
+    for title, shades in (("gore", GORE), ("hole", HOLE), ("open bone", BONE)):
+        c.names.append(title)
+        c.ramps.append(hexes(shades))
+        c.glows.append(False)
+    spots, (o, way, spine) = PLAIN[name]
+    if what == "wound":
+        for q, r in spots:
+            carve(c, lambda x, q=q, r=r: np.linalg.norm(x - q, axis=1) - r)
+    else:
+        o, n = np.array(o, float), np.array(way, float) / np.linalg.norm(way)
+        flies = what == "upper"
+        loose = {k for k, (m, r) in enumerate(c.balls) if (((np.asarray(m) - o) @ n > 0) != flies) and abs((np.asarray(m) - o) @ n) > np.max(r)}
+        if not flies and name != "moth":  # no hand hangs in the air
+            loose |= {k for k, (m, _r) in enumerate(c.balls) if abs(np.asarray(m)[0]) > {"warden": 0.6, "burster": 0.42}[name]}
+        carve(c, (lambda x: (x - o) @ n) if flies else (lambda x: -((x - o) @ n)))
+        drop(c, loose)
+        side = np.cross(n, (0, 0, 1.0))
+        side /= np.linalg.norm(side)
+        c.box(o, (0.9, 0.018, 0.9), "gore", "paint", 0.001, rot=np.stack([side, n, np.cross(side, n)], 1))
+        c.ball(spine, 0.1 if name == "warden" else 0.05, "open bone", "paint")
+    if what == "wound":
+        for q, r in spots:
+            c.ball(q, r * 1.3, "gore", "paint")
+            c.ball(q, r * 1.05, "hole", "paint")
+    return c
+
+
+def halves(job):
+    """Picture `col` of one cut in two: what stands falls (row 0), the rest turns over in the air and lies (row 1)."""
+    name, row, col = job
+    f, _size, way = MONSTERS[name]
+    k = SCALE.get(name, 2)
+    w, h, foot = room(name)
+    t = col / FLIES
+    if row == 0:
+        c = torn(f(PAIN, 0), name, "lower")
+        over = 88 * smooth(t * 1.1)
+        if way == "over":
+            pose = turn("z", over), np.array([0, 0.5 * (1 - smooth(t * 1.4)) + 0.06, 0])
+        else:
+            pose = turn("x", -over), np.array([0, {"warden": 0.4, "burster": 0.36}[name] * sin(np.radians(over)), 0])
+    else:
+        c = torn(f(PAIN, 0), name, "upper")
+        r = turn("z", 118 if col == FLIES else -360 / FLIES * col)
+        mid = np.array(PLAIN[name][1][0], float) + (0, {"warden": 0.75, "burster": 0.25, "moth": 0.05}[name], 0)
+        pose = r, np.array((0, h / 64, 0)) - r @ mid
+    img = c.stand(w * k, h * k, 32.0 * k, 0, pose, foot=foot * k, lit=name != "warden")
+    return (row, col), outline(img), rim(c.relief, img)
+
+
+def room(name):
+    return (300, 220, 40) if name == "warden" else ROOM
+
+
 SCALE = {"warden": 1}  # pixels: 32 to the metre, all others twice as many
 
 
 def draw(job):
-    name, row, col = job
+    name, row, col, what = job
     f, (w, h), _ = MONSTERS[name]
     k = SCALE.get(name, 2)
     if col < DEATH or col >= OPEN:
         figure, pose = f(col, col if col < STEPS else 0), None
     else:
         figure, pose = f(PAIN, 0), dying(name, col - DEATH)
+    if what == "hurt":
+        torn(figure, name, "wound")
     img = figure.stand(w * k, h * k, 32.0 * k, row * 45.0, pose, foot=2 * k, lit=name != "warden")
     return job, outline(img), rim(figure.relief, img)
 
@@ -245,9 +312,10 @@ def draw_cut(job):
 
 def in_two(name, pool):
     """The sheet of a body cut in two. It falls as fit() lets one fall; the part that flies is in the middle of its picture."""
-    done = {at: (img, relief) for at, img, relief in pool.map(draw_cut, [(name, r, c) for r in range(2) for c in range(FLIES + 1)])}
-    fine = done[0, 0][0].width // ROOM[0]
-    w, low = ROOM[0] * fine, (ROOM[1] - ROOM[2]) * fine + fine
+    done = {at: (img, relief) for at, img, relief in pool.map(draw_cut if name in FIGURES else halves, [(name, r, c) for r in range(2) for c in range(FLIES + 1)])}
+    size = room(name)
+    fine = done[0, 0][0].width // size[0]
+    w, low = size[0] * fine, (size[1] - size[2]) * fine + fine
     box = {at: img.getbbox() for at, (img, _relief) in done.items()}
     end = box[0, FLIES]
     moved = {c: round((w - end[0] - end[2]) / 2 * smooth(c / FLIES)) for c in range(FLIES + 1)}
@@ -297,11 +365,15 @@ def main(names):
     full = [(n, what) for n, what in full if what == "whole" or n in {"hurt": WOUNDS, "cut": CUTS}[what]]
     wide = {n: COLUMNS + 2 if n == "warden" else COLUMNS for n in plain}
     size = {n: (MONSTERS[n][1][0] * SCALE.get(n, 2), MONSTERS[n][1][1] * SCALE.get(n, 2)) for n in plain}
-    sheets = {n: sheet(size[n], wide[n], 8) for n in plain}
+    kinds = [(n, what) for n in plain for what in ("whole", "hurt")]
+    sheets = {n if what == "whole" else n + "_hurt": sheet(size[n], wide[n], 8) for n, what in kinds}
     with ProcessPoolExecutor(8) as pool:
-        for (n, r, c), img, relief in pool.map(draw, [(n, r, c) for n in plain for r in range(8) for c in range(wide[n]) if c < DEATH or c >= OPEN or r == 0], chunksize=4):
-            sheets[n][0].paste(img, (c * size[n][0], r * size[n][1]))
-            sheets[n][1].paste(relief, (c * size[n][0], r * size[n][1]))
+        for (n, r, c, what), img, relief in pool.map(draw, [(n, r, c, what) for n, what in kinds for r in range(8) for c in range(wide[n]) if c < DEATH or c >= OPEN or r == 0], chunksize=4):
+            to = n if what == "whole" else n + "_hurt"
+            sheets[to][0].paste(img, (c * size[n][0], r * size[n][1]))
+            sheets[to][1].paste(relief, (c * size[n][0], r * size[n][1]))
+        for n in plain:
+            sheets[n + "_cut"] = in_two(n, pool)
         for n, what in full:
             if what == "cut":
                 sheets[n + "_cut"] = in_two(n, pool)
