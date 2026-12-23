@@ -159,6 +159,8 @@ func _draw() -> void:
 		_draw_met(c)
 		_draw_edge(top)
 		_draw_streak()
+		if battle.ripe():
+			_text("F  -  ДОБИТЬ", Vector2(size.x / 2, size.y * 0.58), 1, Color("ffb84a"), 0)
 	if _pain > 0.0:
 		draw_rect(Rect2(0, 0, size.x, top), Color(0.75, 0.05, 0.02, _pain * 0.42))
 	if player.alive:

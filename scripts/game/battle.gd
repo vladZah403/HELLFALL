@@ -78,6 +78,7 @@ var _look := Config.of("look")
 var _saw := Config.of("saw")
 var _saw_t := -1.0  # seconds since the cutter was drawn, less than 0: it is not in hand
 var _sawn: Enemy = null  # whom it cuts
+var _rich := false  # it reeled: this pays more
 var _spray := 0.0
 var _wet := 0.0  # blood on the glass before the eyes, see Hud
 var _soles := 0.0  # steps that still leave blood
@@ -644,6 +645,7 @@ func bash() -> void:
 		return
 	var e := _for_saw()
 	if e:
+		_rich = e.dazed > 0.0
 		_sawn = e
 		_saw_t = 0.0
 		_spray = 0.0
@@ -669,7 +671,7 @@ func _for_saw() -> Enemy:
 	var f := player.forward()
 	for e in enemies:
 		var d := Vector2(e.position.x - player.pos.x, e.position.z - player.pos.z)
-		if e.alive() and (e.can_be_sawn() or (player.has_power("rage") and not e is Boss)) and d.length() < minf(least, float(_saw["reach"]) + _wide(e)) and d.normalized().dot(f) > 0.8 \
+		if e.alive() and (e.can_be_sawn() or (player.has_power("rage") and not e is Boss)) and d.length() < minf(least, float(_saw["far" if e.dazed > 0.0 else "reach"]) + _wide(e)) and d.normalized().dot(f) > 0.8 \
 				and absf(e.position.y - player.pos.y) < (2.4 if e is Flyer else 0.8) \
 				and level.sees(player.eye(), e.chest()):
 			best = e
@@ -689,7 +691,7 @@ func _cut_on(dt: float) -> void:
 	var before := _saw_t
 	_saw_t += dt
 	var e := _sawn
-	if e and (not is_instance_valid(e) or not e.alive() or not player.alive or far(e.position) > float(_saw["reach"]) + 1.2 + _wide(e) + (1.4 if e is Flyer else 0.0)):
+	if e and (not is_instance_valid(e) or not e.alive() or not player.alive or far(e.position) > float(_saw["far"]) + 0.3 + _wide(e) + (1.4 if e is Flyer else 0.0)):
 		if is_instance_valid(e):
 			e.held = false
 		_sawn = null
@@ -726,12 +728,35 @@ func _cut_on(dt: float) -> void:
 			litter.above(at)
 			e.hit(e.hp + 1.0)
 			_feast(e)
+			if _rich:
+				_pay(e)
 			struck.emit("kill")
 			_sawn = null
 	if _saw_t >= float(_saw["seconds"]) - 0.1:
 		arsenal.away = false
 	if _saw_t >= float(_saw["seconds"]):
 		_saw_t = -1.0
+
+
+## Somebody reels within reach of the cutter.
+func ripe() -> bool:
+	if sawing() or not player.alive or not living.any(func(e: Enemy) -> bool: return e.dazed > 0.0):
+		return false
+	var e := _for_saw()
+	return e != null and e.dazed > 0.0
+
+
+## One that reeled drops ammunition for the two weapons that need it most.
+func _pay(e: Enemy) -> void:
+	var kinds: Array = []
+	for w: Weapon in arsenal.weapons:
+		var kind := w.ammo
+		if kind != "" and not kind in kinds:
+			kinds.append(kind)
+	kinds.sort_custom(func(a: String, c: String) -> bool: return float(arsenal.ammo[a]) / Arsenal.MOST[a] < float(arsenal.ammo[c]) / Arsenal.MOST[c])
+	for i in mini(2, kinds.size()):
+		var at := e.position + Vector3(0.45 - 0.9 * i, 0, 0.3)
+		_put(kinds[i], at if level.region_at(at) and absf(level.floor_h[level.cell(at.x, at.z)] - e.position.y) < 0.4 else e.position)
 
 
 ## Who cuts one in two gets some of his health back.

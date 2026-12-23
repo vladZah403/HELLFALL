@@ -34,7 +34,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -351,6 +351,30 @@ func _streaks() -> void:
 	check(b.streak == 3 and p.hp > 50.0, "three in a row count, the third gives health: %.0f" % p.hp)
 	run(Battle.STREAK + 0.2)
 	check(b.streak == 0 and b.best_streak == 3, "after a while the streak is over")
+
+
+func _dazes() -> void:
+	fresh(20.0, 28.0, 0)
+	b.arsenal.take_weapon("rifle", 0)
+	b.arsenal.ammo["bullets"] = 0
+	b._fight["dazed_odds"] = 1.0
+	var e := add("hunter", 22.8, 28.0, 180)
+	e.wake()
+	e.hit(e.hp - e.full * 0.2)
+	p.hp = 50.0
+	run(1.0)
+	check(e.dazed > 0.0 and p.hp == 50.0 and e.state == Enemy.PAIN, "nearly dead it reels and does nothing")
+	check(b.ripe(), "the cutter reaches it at %.1f m" % b.far(e.position))
+	var lie := b.pickups.size()
+	b.bash()
+	run(1.2)
+	check(not e.alive() and p.hp > 50.0 and b.pickups.size() + (1 if b.arsenal.ammo["bullets"] > 0 else 0) > lie, "that gives health and ammunition")
+	e = add("hunter", 24.0, 28.0, 180)
+	e.wake()
+	e.hit(e.hp - e.full * 0.2)
+	run(3.3)
+	check(e.dazed <= 0.0 and e.alive() and e.state != Enemy.SLEEP, "left alone it comes to itself")
+	b._fight["dazed_odds"] = 0.5
 
 
 func _thin_ice() -> void:

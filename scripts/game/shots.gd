@@ -9,7 +9,7 @@ extends RefCounted
 ## with --blow=hunter [--far=3] a blow in four pictures and a hit,
 ## with --things=medkit,barrel they lie before the player, with --saw=hunter the cutter goes through one that is nearly dead,
 ## with --improved every weapon has its part on it, with --line=warden,hunter:wind [--far=6] these monsters stand there side by side; one rests, or does what is
-## told after its name: wind, strike, pain, dead, dead2, hurt, cut, side, back, hid.
+## told after its name: wind, strike, pain, dead, dead2, hurt, cut, side, back, hid, dazed.
 
 const VIEWS := {
 	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
@@ -132,7 +132,7 @@ func _line(name: String, ids: PackedStringArray, far: float) -> void:
 		var at := Vector2(p.pos.x, p.pos.z) + f * far + side * (float(l[1]) - wide / 2.0)
 		e.position = Vector3(at.x, p.pos.y, at.y)
 		g._world.add_child(e)
-		var does: Array = {"rest": [Enemy.SLEEP, 0.0], "wind": [Enemy.WIND, 0.97], "strike": [Enemy.STRIKE, 0.35], "pain": [Enemy.PAIN, 0.0], "dead": [Enemy.DEAD, 9.0], "dead2": [Enemy.DEAD, 9.0], "hurt": [Enemy.SLEEP, 0.0], "cut": [Enemy.DEAD, 9.0], "side": [Enemy.SLEEP, 0.0], "hid": [Enemy.SLEEP, 0.0], "back": [Enemy.SLEEP, 0.0]}[l[2]]
+		var does: Array = {"rest": [Enemy.SLEEP, 0.0], "wind": [Enemy.WIND, 0.97], "strike": [Enemy.STRIKE, 0.35], "pain": [Enemy.PAIN, 0.0], "dead": [Enemy.DEAD, 9.0], "dead2": [Enemy.DEAD, 9.0], "hurt": [Enemy.SLEEP, 0.0], "cut": [Enemy.DEAD, 9.0], "side": [Enemy.SLEEP, 0.0], "dazed": [Enemy.PAIN, 0.0], "hid": [Enemy.SLEEP, 0.0], "back": [Enemy.SLEEP, 0.0]}[l[2]]
 		e.state = does[0]
 		e._way = int(l[2] == "dead2")
 		if l[2] in ["hurt", "dead", "dead2"]:
@@ -145,6 +145,9 @@ func _line(name: String, ids: PackedStringArray, far: float) -> void:
 		if l[2] in ["side", "back"]:
 			e.angle += PI if l[2] == "back" else PI / 2
 		e._show()
+		if l[2] == "dazed":
+			e._show_wounds()
+			e.tell("dazed", 1.0)
 		if e is Stalker and l[2] == "hid":
 			(e as Stalker)._dress()
 		if e is Sniper and e.state == Enemy.WIND:

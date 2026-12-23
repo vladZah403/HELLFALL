@@ -73,6 +73,7 @@
 },
 "saw": {
 	"reach": 2.1,
+	"far": 3.2,
 	"lower": 0.08,
 	"seconds": 0.85,
 	"bites": 0.16,
@@ -106,6 +107,9 @@
 	"shove": 0.05,
 	"shove_most": 4.5,
 	"wounded": 0.5,
+	"dazed_at": 0.28,
+	"dazed_odds": 0.5,
+	"dazed": 3.0,
 	"lies": 30,
 	"sinks": 4,
 	"melts": 2.5,

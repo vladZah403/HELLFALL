@@ -50,6 +50,8 @@ var _leans := false
 var blade := Vector3.ZERO  # the next hit cuts, this way
 var cut := false  # it was cut in two: `half` is its upper part
 var half: Billboard = null
+var dazed := 0.0  # seconds it still reels and can do nothing: the moment for the cutter
+var _reeled := false  # only once
 var held := false  # the cutter is in it: it does nothing
 var _hurt: Array = []  # with wounds, cut in two: [picture, relief] of each, or nothing
 var _wounded := false
@@ -176,7 +178,22 @@ func hit(damage: float, delay := 0.0) -> void:
 		return
 	if state == SLEEP:
 		wake()
+	_reel()
+	if dazed > 0.0:
+		return
 	if state != STRIKE and not (_panic > 0.0 and burning > 0.0) and randf() < float(def["pain"]):  # in flames it runs, whatever hits it
+		_flinch()
+		_battle.voice(self, "pain")
+
+
+## Nearly dead some begin to reel.
+func _reel() -> void:
+	if _reeled or hp > full * float(_fight["dazed_at"]) or _hurt.is_empty() or self is Boss or burning > 0.0 or held:
+		return
+	_reeled = true
+	if randf() < float(_fight["dazed_odds"]):
+		dazed = float(_fight["dazed"])
+		foe = null
 		_flinch()
 		_battle.voice(self, "pain")
 
@@ -226,7 +243,7 @@ func can_rise() -> bool:
 
 
 func can_be_sawn() -> bool:
-	return not _hurt.is_empty() and hp <= full * float(def.get("sawn_at", _fight["wounded"]))
+	return dazed > 0.0 or not _hurt.is_empty() and hp <= full * float(def.get("sawn_at", _fight["wounded"]))
 
 
 ## Drawn to a place before the player, so the cutter meets it.
@@ -470,6 +487,15 @@ func tick(dt: float) -> void:
 	var at := prey()
 	var to := Vector2(at.x - position.x, at.z - position.z)
 	var far := to.length()
+	if dazed > 0.0:
+		dazed = dazed - dt if alive() else 0.0
+		tell("dazed", 0.0 if dazed <= 0.0 else 0.6 + 0.4 * sin(_breath * 9.0))
+		if alive() and not held:
+			_t = 0.0
+			_way = int(_breath * 1.6) % 2
+			if state != PAIN:
+				_flinch()
+			_sway = Vector2(sin(_breath * 3.1), cos(_breath * 2.3)) * 0.07
 	if held and alive():
 		if state != PAIN:
 			_flinch()
