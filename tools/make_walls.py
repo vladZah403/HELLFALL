@@ -588,6 +588,101 @@ def acid():
     return s
 
 
+def wall_nave():
+    """The cathedral: tall niches with pointed tops between ribs of black stone, bones laid into them."""
+    s = Sheet(4, 4, "4b4348", 0.82, 0.0, 141)
+    r = np.random.default_rng(14)
+    for row in range(8):
+        for k in range(8):
+            d = s.box(k * 0.5 + (0.25 if row % 2 else 0) + 0.008, row * 0.5 + 0.008, k * 0.5 + (0.25 if row % 2 else 0) + 0.492, row * 0.5 + 0.492, 2)
+            s.up(d, 1.0 + r.uniform(-0.3, 0.3), 1.2)
+            s.tone(step(0.5, -0.5, d) * r.uniform(-0.14, 0.12))
+    for k in range(4):
+        side = np.maximum(s.disc(k + 0.5 - 0.3, 1.1, 62), s.disc(k + 0.5 + 0.3, 1.1, 62))  # two arcs meet in a point
+        low = np.maximum(s.box(k + 0.18, 1.1, k + 0.82, 3.5, 0), -1e9)
+        niche = np.minimum(np.where(s._dy(1.1) < 0, side, 1e9), low)
+        inside = step(0.6, -0.6, niche)
+        s.h = s.h * (1 - inside) - 5.0 * inside
+        s.tone(-inside * 0.45)
+        s.up(np.abs(niche) - 2.6, 2.4, 2.0)
+        for n in range(15):  # skulls and long bones behind one another
+            x, y = k + 0.5 + r.uniform(-0.22, 0.22), 1.35 + (n % 8) * 0.27 + r.uniform(-0.05, 0.05)
+            if n % 3 == 0:
+                d = s.disc(x, y, 0)
+                s.h += 4.5 * np.sqrt(np.clip(1 - (d / 7.5) ** 2, 0, 1))
+                s.paint(step(7.6, 6.6, d), "9a8c70", 0.7)
+                for e in (-0.026, 0.026):
+                    eye = step(2.1, 1.3, s.disc(x + e, y + 0.01, 0))
+                    s.h -= eye * 2.2
+                    s.paint(eye, "0c0808", 0.9)
+            else:
+                a = r.uniform(-0.5, 0.5)
+                d = s.line(x - 0.14, y - a * 0.12, x + 0.14, y + a * 0.12, 1.9)
+                bone = step(0.3, -0.6, d) * inside
+                s.h += bone * 2.0
+                s.paint(bone, "83775e", 0.75)
+    for x in range(4):
+        s.up(s.box(x - 0.09, -0.1, x + 0.09, 4.1, 3), 3.2, 3.0)
+        s.up(s.line(x, 0, x, 4, 2.2), 1.6, 2.0)
+    s.up(s.box(-0.1, 3.72, 4.1, 3.9, 2), 2.6, 1.6)
+    return concrete(s, wet=0.9)
+
+
+def wall_flesh():
+    """What has grown over the stone: sinews, folds, veins with a dull light in them."""
+    s = Sheet(4, 4, "4a332f", 0.42, 0.0, 142)
+    d1, d2, who = s.cells(1.5, 2, 16)
+    s.h += 5.5 * np.sqrt(np.clip((d2 - d1) / 34, 0, 1)) + (s.noise(3, 4, 3, stretch=2.5) - 0.5) * 3.0
+    s.tone((who - 0.5) * 0.35)
+    fibre = np.sin((s.x / PX * 2 + s.noise(1.5, 3, 5, stretch=2.0) * 2.2) * 2 * np.pi * 7)
+    s.h += fibre * 0.28
+    s.tone(fibre * 0.07)
+    hollow = step(9, 0, d2 - d1)
+    s.paint(hollow * 0.75, "140a0a", 0.25)
+    s.paint(step(0.6, 0.8, s.noise(2.2, 4, 8)) * 0.6, "86695a", 0.35)
+    v1, v2, _ = s.cells(1.1, 21, 22)
+    vein = step(2.6, 0.6, v2 - v1)
+    s.h += vein * 1.3
+    s.paint(vein * 0.8, "241420", 0.3)
+    s.shine(step(1.2, 0.2, v2 - v1) * step(0.45, 0.7, s.noise(1.2, 2, 12)) * 0.45, "ff5a28")
+    for x, y, k in np.random.default_rng(9).random((9, 3)):  # blisters
+        d = s.disc(x * 4, y * 4, 0)
+        w = 4 + 5 * k
+        s.h += w * 0.55 * np.sqrt(np.clip(1 - (d / w) ** 2, 0, 1))
+        s.paint(step(w, w * 0.5, d) * 0.8, "b07a50", 0.2)
+    return s
+
+
+def floor_nave():
+    """Black and dark red marble in slabs of half a metre, gilt lines, much worn."""
+    s = Sheet(4, 4, "2a262b", 0.28, 0.0, 143)
+    r = np.random.default_rng(16)
+    vein = step(0.06, 0.0, np.abs(s.noise(1.6, 5, 4) - 0.5))
+    for z in range(4):
+        for x in range(4):
+            d = s.box(x + 0.006, z + 0.006, x + 0.994, z + 0.994, 1)
+            s.up(d, 0.6 + r.uniform(-0.12, 0.12), 0.6)
+            if (x + z) % 2:
+                s.paint(step(0.3, -0.3, d), "451a1c", 0.28)
+            s.tone(step(0.5, -0.5, d) * r.uniform(-0.2, 0.2))
+            star = np.abs(s._dx(x + 0.5)) * CM + np.abs(s._dy(z + 0.5)) * CM - 20
+            s.paint(step(0.4, -0.4, np.abs(star) - 0.9), "8a6a34", 0.4, 0.7)
+    s.paint(vein * 0.35, "8c7c78")
+    return concrete(s, wet=0.8)
+
+
+def ichor():
+    """Blood, deep and warm; what floats on it shines a little."""
+    s = Sheet(4, 4, "3a0406", 0.08, 0.0, 144)
+    d1, d2, _ = s.cells(1.7, 1, 12)
+    warp = s.noise(2.5, 4, 2)
+    web = step(7, 0.5, d2 - d1 + (warp - 0.5) * 12)
+    s.h += web * 0.5 + (s.noise(3, 3, 3) - 0.5) * 0.9
+    s.paint(web * 0.8, "7a1410", 0.3)
+    s.shine(web * 0.35 + step(0.55, 0.95, warp) * 0.3, "c01c0c")
+    return s
+
+
 def exit_pad():
     s = Sheet(2, 2, "2f3a38", 0.45, 0.5, 131)
     s.up(s.box(0.03, 0.03, 1.97, 1.97, 6), 1.4, 1.2)
@@ -628,7 +723,7 @@ GLOWS = {"wall_lab_dark": 0.7, "wall_cryo": 0.5, "wall_rack": 0.7, "wall_switch"
 
 
 SURFACES = [trim, pipe, cable, wall_metal, wall_pipes, wall_hazard, wall_block, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, crate, riser, lift_side,
-            wall_door, wall_door_red, wall_door_blue, wall_tech, acid, exit_pad, floor_pad]
+            wall_door, wall_door_red, wall_door_blue, wall_tech, wall_nave, wall_flesh, floor_nave, ichor, acid, exit_pad, floor_pad]
 
 
 def main(names):
