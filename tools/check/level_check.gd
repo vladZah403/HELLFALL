@@ -9,13 +9,14 @@ var bad := 0
 
 
 func _init() -> void:
-	for id: String in ["dock", "lab", "plateau", "forge", "arena"]:
+	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "arena"]:
 		_map(id)
 	_order()
 	_order_lab()
 	_order_plateau()
 	_order_arena()
 	_order_forge()
+	_order_cathedral()
 	_jump()
 	_stairs()
 	_pit()
@@ -258,6 +259,22 @@ func _order_forge() -> void:
 	r = _reach(l, ["red"], false, -1, ["key_red", "boss_dead"])
 	check(r.has(at["exit"]), "forge: the way out opens when it is dead")
 	check(not l.sees(Vector3(36.9, -1.0, 37.5), Vector3(36.5, -4.5, 58.6)), "forge: the warden is not seen from the armoury")
+	_nobody_stuck(l, at["exit"])
+	_everything(l)
+
+
+## Both cards in any order, then the bishop, then the way out.
+func _order_cathedral() -> void:
+	var l := Level.load_file("res://data/levels/cathedral.json")
+	var at := _spots(l)
+	var hall := l.cell(70.0, 28.0)
+	var r := _reach(l, [], false, -1, [])
+	check(r.has(at["key_red"]) and r.has(at["key_blue"]) and not r.has(hall), "cathedral: both cards lie before the doors")
+	check(not _reach(l, ["blue"], false, -1, []).has(hall) and not _reach(l, ["red"], false, -1, []).has(hall), "cathedral: one card is not enough")
+	r = _reach(l, ["red", "blue"], false, -1, ["key_red", "key_blue"])
+	check(r.has(hall) and not r.has(at["exit"]), "cathedral: then the bishop's hall")
+	r = _reach(l, ["red", "blue"], false, -1, ["key_red", "key_blue", "boss_dead"])
+	check(r.has(at["exit"]), "cathedral: the way out opens when it is dead")
 	_nobody_stuck(l, at["exit"])
 	_everything(l)
 

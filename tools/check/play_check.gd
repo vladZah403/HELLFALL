@@ -2,10 +2,10 @@ extends SceneTree
 ## A bot plays the whole level by the same rules as the player: finds the cards,
 ## opens the doors, fights, heals and leaves. Shows that the level can be
 ## finished and where it hurts most.
-## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1..4] [--seed=1]
+## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1..5] [--seed=1]
 
 var beat := 1.0 / 40.0  # seconds of a step
-const LIMIT := 420.0  # seconds of the game
+const LIMIT := 700.0  # seconds of the game
 const LIVES := 8
 
 ## The bot's plan for each level: what to walk to, in this order.
@@ -14,6 +14,7 @@ const PLANS := [
 	["key_blue", "bridge", "key_red", "lift", "exit"],
 	["gun_rifle", "key_blue", "gate", "shaft", "exit"],
 	["key_red", "boss", "exit"],
+	["key_red", "key_blue", "boss", "exit"],
 ]
 const SWITCHES := {"bridge": Vector3(31.5, 3, 14.2), "lift": Vector3(58.5, 1.5, 14.2), "gate": Vector3(31.5, 0, 50.7), "shaft": Vector3(78.5, 0, 20.3)}
 const LOOKS := {"gate": PI / 2}  # the others are to the north
@@ -22,6 +23,7 @@ const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
 	[["last hall", 51, 0, 99, 99], ["labs", 0, 42, 51, 99], ["cryo hall", 17, 20, 47, 42], ["balcony", 16, 0, 47, 20], ["machines", 0, 0, 17, 23], ["start", 0, 0, 99, 99]],
 	[["last field", 63.5, 0, 99, 99], ["pass", 46.5, 25, 63.5, 40], ["store", 46.5, 13, 63, 25], ["bunker", 18, 41, 46, 99], ["ridge", 0, 0, 46.5, 15.5], ["landing place", 17.5, 15, 46.5, 41], ["start", 0, 0, 99, 99]],
 	[["warden", 0, 38, 99, 99], ["armoury", 20, 26, 44, 38], ["cooling", 42, 0, 99, 38], ["casting", 12, 0, 42, 26], ["start", 0, 0, 99, 99]],
+	[["bishop", 57, 0, 99, 99], ["sacristy", 48, 20, 57, 40], ["tower", 14, 0, 48, 19], ["crypt", 10, 46, 57, 99], ["nave", 13, 19, 48, 46], ["start", 0, 0, 99, 99]],
 ]
 ## What one usually has by then.
 const GEAR := {"hp": 85.0, "armor": 30.0, "weapons": ["shotgun", "rifle", "lance"], "ammo": {"shells": 24, "bullets": 100, "cells": 30}, "current": "shotgun"}
@@ -93,7 +95,7 @@ func _initialize() -> void:
 	g.playing = false
 	g.menu.values["skill"] = float(skill)
 	g.level_no = no
-	g.carry = [{}, GEAR, GEAR3, GEAR3][no]
+	g.carry = [{}, GEAR, GEAR3, GEAR3, GEAR3][no]
 	g.begin()
 	_take_over()
 	if _arg("duels", 0) > 0:
@@ -118,7 +120,7 @@ func _initialize() -> void:
 	var ok := b.finished
 	print("play_check %d %s: %s in %d:%02d, killed %d of %d, deaths %d %s, health lost %d, by place %s%s" % [no + 1, Battle.SKILLS[skill],
 			"OK" if ok else "FAILED at " + str(plan[mini(step, plan.size() - 1)]), int(b.time) / 60, int(b.time) % 60,
-			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms, ", warden in %d s" % int(boss_to - boss_from) if no == 3 else ""])
+			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms, ", warden in %d s" % int(boss_to - boss_from) if b.boss else ""])
 	if ok and OS.get_cmdline_user_args().has("--gear"):
 		print("  takes along %s" % [b.pack()])
 	if not ok:
@@ -153,10 +155,11 @@ func _goal(what: String) -> Vector3:
 func _medkit() -> Vector3:
 	var best := Vector3.INF
 	var near := 24.0
+	for i in b.pickups:  # it does not change its mind: between two of them it would go to and fro for ever
+		if i.position == _kit and i.data.has("hp") and not _above.has(b.level.cell(_kit.x, _kit.z)):
+			return _kit
 	for i in b.pickups:
 		if i.data.has("hp") and not _above.has(b.level.cell(i.position.x, i.position.z)) and flow.steps_from(i.position) < Flow.FAR and i.position.distance_to(p.pos) < near:
-			if i.position == _kit:  # it does not change its mind: between two of them it would go to and fro for ever
-				return _kit
 			near = i.position.distance_to(p.pos)
 			best = i.position
 	_kit = best

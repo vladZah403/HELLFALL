@@ -10,7 +10,7 @@ func _initialize() -> void:
 	await process_frame
 	g.files = "user://perf_"
 	g.playing = false
-	for no in 4:
+	for no: int in g.LEVELS.size():
 		g.level_no = no
 		g.carry = {}
 		g.begin()

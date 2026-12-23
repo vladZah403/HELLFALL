@@ -33,7 +33,7 @@ func _initialize() -> void:
 		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
-		[_things, _halves, _bodies, _ambush, _moths, _boss, _bursters, _plateau, _arena, _records],
+		[_things, _halves, _bodies, _ambush, _moths, _boss, _bursters, _plateau, _arena, _records, _second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -119,6 +119,139 @@ func _weapons() -> void:
 	check(near.hp < 55.0 and back.hp < 55.0, "the lance goes through two")
 	run(1.5, true)
 	check(b.arsenal.current.id == "pistol", "out of ammunition: the next weapon comes up")
+
+
+## The right button: every weapon has another way to fire, and goes back to the first.
+func _second_ways() -> void:
+	for id: String in ["pistol", "shotgun", "rifle", "lance", "launcher"]:
+		fresh(20.0, 28.0, 0)
+		b.arsenal.take_weapon(id)
+		b.arsenal.hold(id)
+		var w := b.arsenal.current
+		for k: String in b.arsenal.ammo:
+			b.arsenal.ammo[k] = Arsenal.MOST[k]
+		var plain := [w.damage, w.pellets, w.cost, w.pause, w.spread, w.kick, w.jolt, w.light, w.cuts, w.burst, w.chain, w.splits]
+		var had := b.arsenal.left(w)
+		b.second = true
+		run(0.4)
+		b.second = false
+		var spent := had - b.arsenal.left(w)
+		run(2.0)
+		check(w.ammo == "" or spent == int(w.alt["cost"]), "%s, the second way: costs %d" % [id, spent])
+		check(plain == [w.damage, w.pellets, w.cost, w.pause, w.spread, w.kick, w.jolt, w.light, w.cuts, w.burst, w.chain, w.splits], "%s is as before after it" % id)
+	fresh(20.0, 28.0, 0)
+	b.arsenal.take_weapon("lance")
+	b.arsenal.hold("lance")
+	b.arsenal.ammo["cells"] = 40
+	var near := add("brute", 25.0, 28.0, 180)
+	var beside := add("brute", 26.5, 30.4, 180)
+	for e: Enemy in [near, beside]:
+		e.speed = 0.0
+	b.second = true
+	run(0.1)
+	b.second = false
+	check(near.hp < near.full and beside.hp < beside.full, "the lightning goes on to the next: %.0f, %.0f" % [near.hp, beside.hp])
+
+
+func _dashes() -> void:
+	fresh(20.0, 28.0, 0)
+	p.dash(Vector2(0, 1))
+	p.damage(50.0)
+	check(p.hp == 100.0, "nothing hurts in the middle of a dash")
+	run(0.3)
+	var far := p.pos.x - 20.0
+	check(far > 2.5 and far < 6.0, "a dash goes %.1f m" % far)
+	p.dash(Vector2(0, 1))
+	check(not p.dashing(), "the next one takes a moment")
+
+
+func _powers() -> void:
+	fresh(20.0, 28.0, 0)
+	p.powers["shield"] = 1.0
+	p.damage(50.0)
+	check(p.hp == 100.0, "behind the shield nothing hurts")
+	run(1.2)
+	p.damage(10.0)
+	check(p.hp < 100.0, "it does not last")
+	p.powers["double"] = 5.0
+	check(b._might() == 2.0, "twice the damage")
+	fresh(20.0, 28.0, 0)
+	p.hp = 40.0
+	p.powers["rage"] = 9.0
+	var e := add("hunter", 21.4, 28.0, 180)
+	b.bash()
+	check(b.sawing(), "in a rage the cutter takes one that is not wounded")
+	run(2.5)
+	check(not e.alive() and p.hp > 50.0, "and gives health back: %.0f" % p.hp)
+
+
+func _shields() -> void:
+	fresh(20.0, 28.0, 0)
+	b.free_aim = true
+	var e := add("warder", 26.0, 28.0, 180)
+	e.wake()
+	e.speed = 0.0
+	e._rest = 99.0
+	run(0.6)
+	check(e.shielded(Vector3(1, 0, 0)) and not e.shielded(Vector3(-1, 0, 0)) and not e.shielded(Vector3(0, 0, 1)), "the shield covers the front, not the side and the back")
+	b.arsenal.take_weapon("shotgun")
+	b.arsenal.hold("shotgun")
+	var hp := e.hp
+	b._shoot(b.arsenal.current)
+	check(e.hp == hp, "a shot from the front does nothing")
+	e.ward(200.0)
+	check(not e.shielded(Vector3(1, 0, 0)), "too much at once throws it aside")
+	b.free_aim = false
+
+
+func _callers() -> void:
+	fresh(20.0, 28.0, 0)
+	p.powers["shield"] = 99.0
+	var c := add("caller", 30.0, 28.0, 180)
+	var dead := add("crawler", 28.0, 28.0, 180)
+	dead.hit(dead.hp + 1.0)
+	var kills := b.kills
+	c.wake()
+	var up := false
+	for i in 12:
+		run(0.5)
+		up = up or dead.alive()
+	check(up and dead.risen, "it calls the dead back")
+	c.hit(c.hp + 1.0)
+	run(0.2)
+	check(not dead.alive() and b.kills == kills + 1, "they fall with it, and count once: %d" % b.kills)
+
+
+func _bishop() -> void:
+	g.level_no = 4
+	fresh(60.0, 33.0, 0)
+	var e := b.add_enemy("bishop", Vector3(78.0, 0.0, 33.0), 180)
+	b.boss = e
+	e.wake()
+	p.powers["shield"] = 999.0
+	var used := {}
+	for i in 80:
+		run(0.5)
+		used[(e as Boss)._attack] = true
+	check(used.size() == 3, "the bishop uses all of its attacks: %s" % [used.keys()])
+	var at := e.position
+	e.hit(e.hp - e.full * 0.5)
+	check((e as Boss).stage == 1 and e.position.distance_to(at) > 1.0, "hurt enough it is somewhere else at once")
+	check(b.level.region_at(e.position) != null, "and still in its hall")
+	e.hit(99999.0)
+	run(3.0)
+	check(b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "boss_dead").all(func(m: Level.Mover) -> bool: return m.state != Level.Mover.REST), "it falls, the way out opens")
+	g.level_no = 0
+
+
+## What is done with the weapon between shots never keeps it from firing.
+func _handled() -> void:
+	fresh(20.0, 28.0, 0)
+	g.arms.inspect(b)
+	run(0.5)
+	check(not g.arms._act.is_empty(), "it is looked at")
+	run(0.05, true)
+	check(b.arsenal.current.since() < 0.1 and g.arms._act.is_empty(), "and fires at once all the same")
 
 
 func _blows() -> void:
@@ -244,7 +377,7 @@ func _things() -> void:
 	b.use()
 	run(2.5)
 	check(trap.size() == 1 and trap[0].pos > 0.0, "the lever on the containers opens the locked one")
-	for no in 4:
+	for no: int in g.LEVELS.size():
 		visit(no, 0.0, 0.0, 0)
 		for c in b.level.kind.size():
 			if b.level.region[c] < 0 or not b.level.def_at(Vector3(c % b.level.w + 0.5, 0, c / b.level.w + 0.5)).has("throw"):
@@ -345,7 +478,8 @@ func _sheets() -> void:
 		var empty := []
 		for move: String in e._moves:
 			var from: int = e._moves[move][0]
-			var n: int = e._moves[move][1] * (2 if rows == 9 and move == "death" else 1)
+			var few: bool = move == "walk" and e._moves == Enemy.FEW  # its last four stand at the end of the sheet
+			var n: int = 4 if few else e._moves[move][1] * (2 if rows == 9 and move == "death" else 1)
 			for i in n:
 				for row: int in ([rows - 1 if rows == 9 else 0] if move == "death" else range(8)):
 					if sheet.get_region(Rect2i(Vector2i(from + i, row) * cell, cell)).get_used_rect().get_area() < 200:
@@ -994,6 +1128,7 @@ func _checkpoint() -> void:
 	p.pos = Vector3(37.0, -6.5, 40.6)
 	run(0.1)
 	check(not b.reached.is_empty(), "the hall of the warden is a checkpoint")
+	var fallen := b.kills  # a burster among them may take a neighbour along
 	var left := b.pickups.size()
 	var known: int = b.reached["seen"].count(1)
 	b.arsenal.ammo["bullets"] = 1
@@ -1005,14 +1140,14 @@ func _checkpoint() -> void:
 	p = b.player
 	check(p.pos.distance_to(Vector3(37.0, -6.5, 42.4)) < 0.2 and p.hp >= 50.0 and p.armor > 0.0 and b.arsenal.ammo["bullets"] == 55, "after death it goes on there: health %.0f, armour %.0f" % [p.hp, p.armor])
 	check(known > 20 and b.level.seen.count(1) >= known, "the map is remembered: %d cells" % known)
-	check(b.boss.hp == b.boss.full and b.kills == 5 and b.enemies.size() == all and b.enemies.filter(func(e: Enemy) -> bool: return e.alive()).size() == all - 5, "the warden is whole again, the dead stay dead")
+	check(b.boss.hp == b.boss.full and b.kills == fallen and fallen >= 5 and b.enemies.size() == all and b.enemies.filter(func(e: Enemy) -> bool: return e.alive()).size() == all - fallen, "the warden is whole again, the dead stay dead: %d" % b.kills)
 	check("red" in b.arsenal.keys and b.pickups.size() == left and b.pickups.all(func(i: Pickup) -> bool: return i.id != "key_red"), "the card and the rest as they were")
 	run(0.5)
 	g.to_menu()
 	check(g.menu.saved == 4, "the menu offers level 4")
 	g.menu.chosen.emit("continue")
 	g.playing = false
-	check(g.battle.player.pos.z > 40.0 and g.battle.kills == 5, "and goes on at the checkpoint from the file")
+	check(g.battle.player.pos.z > 40.0 and g.battle.kills == fallen, "and goes on at the checkpoint from the file")
 	g.menu.chosen.emit("restart")
 	g.playing = false
 	check(g.battle.player.pos.z < 20.0 and g.battle.kills == 0 and g.battle.arsenal.keys.is_empty() and g.battle.arsenal.ammo["bullets"] == 77, "starting over means the whole level")
@@ -1050,7 +1185,7 @@ func _launcher() -> void:
 	p.pos.x = 19.4
 	run(0.04, true)
 	run(0.2)
-	check(b._charges.size() == 1 and p.hp == 100.0, "a wall throws it back")
+	check(b._charges.size() == 1 and p.hp == 100.0, "a wall throws it back: %d, %.0f" % [b._charges.size(), p.hp])
 	run(2.0)
 	check(b._charges.is_empty(), "and a moment later it blows up by itself")
 	fresh(20.0, 28.0, 0)
@@ -1192,6 +1327,10 @@ func _campaign() -> void:
 	g._go_on()
 	check(g.level_no == 3 and g.battle.boss != null, "then the fourth")
 	_checkpoint()
+	g.battle.finished = true
+	run(0.1)
+	g._go_on()
+	check(g.level_no == 4 and g.battle.boss != null and g.battle.boss.id == "bishop", "then the fifth")
 	g.battle.finished = true
 	run(0.1)
 	g._go_on()

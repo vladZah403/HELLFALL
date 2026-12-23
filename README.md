@@ -3,11 +3,13 @@
 A fast first-person shooter in the spirit of the nineties, made with Godot 4.6.
 All levels, art and sounds are original.
 
-**Status:** prototype, stage 6: a short campaign for the PC. Four levels (the
-loading dock, the laboratories, the plateau under a storm sky, the foundry) with
-their own look and music, a boss with three attacks, six monsters that also fight
-each other (one flies, one blows up), five weapons and a blow with the gun, head
-shots, key cards, switches, traps, 16 secrets, three skills, a mark and a best
+**Status:** prototype, stage 6: a short campaign for the PC. Five levels (the
+loading dock, the laboratories, the plateau under a storm sky, the foundry, the
+cathedral of flesh) with their own look, two bosses with three attacks each, eight
+monsters that also fight each other (one flies, one blows up, one hides behind a
+shield, one calls the dead back), five weapons that fire in two ways each, a dash,
+a cutter that gives health back, rage, shield and double damage for a while, head
+shots, key cards, switches, traps, 20 secrets, three skills, a mark and a best
 time for every level and a map of what you have seen. The arena sends wave after
 wave and remembers how far you got. Weapons carry over, and progress is saved between
 levels and at checkpoints.
@@ -19,12 +21,15 @@ levels and at checkpoints.
 | Walk | WASD | left half of the screen |
 | Look and aim | mouse (also up and down), left and right arrows | right half of the screen |
 | Fire | left button, Ctrl | red button (drag it to turn while firing) |
-| Hit with the gun; a cutter for whoever is nearly dead | right button, F | |
+| Second way to fire: burst, both barrels, sniper shot, chain lightning, cluster | right button | |
+| Hit with the gun; a cutter for whoever is nearly dead (gives health back) | F | |
 | Jump | Space | |
+| Dash | Shift | |
 | Choose a weapon | 1 to 5, wheel, Q | button with two arrows |
 | Open a door, call a lift, pull a switch, use a station | E | door button |
 | Map | Tab, M | button with a folded sheet |
-| Walk slowly | Shift | a light push of the stick |
+| Walk slowly | C | a light push of the stick |
+| Look at the weapon | R | |
 | Pause | Esc, P | top right corner |
 | Full screen | F11 | |
 
@@ -35,7 +40,7 @@ target by itself.
 ## Development
 
 - Levels: `python tools/make_dock.py`, `make_lab.py`, `make_plateau.py`,
-  `make_forge.py`, `make_arena.py` write
+  `make_forge.py`, `make_cathedral.py`, `make_arena.py` write
   `data/levels/*.json`; their order is `LEVELS` in `scripts/game/main.gd`
 - Walls, floors and pipes are height maps turned into colour, relief, roughness
   and glow: `python tools/make_walls.py` (`look FILE.png name ...` for a preview);
@@ -43,7 +48,7 @@ target by itself.
 - Monsters, items and effects are sculpted in code and rendered to pixel sheets:
   `python tools/make_monsters.py`, `python tools/make_things.py`; `NAME_n.png`
   beside a sheet tells the lamps which way every pixel faces
-- Four monsters have bones (`tools/bones.py`): a pose says where hips, feet, hands and
+- Seven monsters have bones (`tools/bones.py`): a pose says where hips, feet, hands and
   head are, the joints between them follow; shapes and movements are in `tools/figures.py`.
   To look at a movement: `python tools/figures.py FILE.png hunter --only=walk,death
   --yaw=0,45,90` (`--fine=2 --sharp=2` as in the game); how long the steps are and how
@@ -71,12 +76,17 @@ target by itself.
   `python tools/make_solids.py [name ...]` writes `data/solids`; further than 13 m their pictures are shown
 - Weapons in the light of the room: `python tools/make_arms.py pistol` bakes one from
   `tools/heavy.py` with the hands of `tools/hands.py`; metal, wear and glints: `shaders/arms.gdshader`
-- The panel and the buttons of the menu: `python tools/make_ui.py panel`
+- The panel and the buttons of the menu: `python tools/make_ui.py panel`; the picture behind it: `splash`
+- The second way of a weapon: `alt` in `data/weapons.json`; how it is handled between shots, looked at (R) and
+  hangs behind the player: "handling" in `data/config.json`
+- A new monster: a figure and its moves in `tools/figures.py`, numbers in `data/enemies.json`: `shield` takes shots
+  from the front, `calls` raises the dead (`scripts/game/caller.gd`), `attacks` and `odds` make a boss
+- Chains (`chain`) and lamps on rods (`shade`) swing, `swing` moves the light of a lamp, too
 - Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`; sizes
   and times of the screen: `data/config.json`
 - Checks, all by `bash tools/check/run.sh` (Git Bash; without a word it lists them):
   `checks` the levels and the rules; `bots 111 432` a bot plays from start to exit and
-  dies like a player does (level, skill, seed; `all` makes 60 runs); `pace 1 --gun=rifle`
+  dies like a player does (level, skill, seed; `all` makes 75 runs); `pace 1 --gun=rifle`
   how evenly the pictures of a real fight come at 1080p; `light 2` how bright the rooms of
   a level are; `shots`, `film` pictures and films as below; `exe NAME` a build from a
   clean copy of the last commit

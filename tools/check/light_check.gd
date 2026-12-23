@@ -24,7 +24,7 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--level="):
 			only = int(a.trim_prefix("--level="))
-	for no in 4:
+	for no: int in g.LEVELS.size():
 		if only == 0 or only == no + 1:
 			await _level(no)
 	quit()
