@@ -274,6 +274,15 @@ func _bishop() -> void:
 		run(0.5)
 		if (e.def["attacks"] as Dictionary).has((e as Boss)._attack):
 			used[(e as Boss)._attack] = true
+	for c in b.level.region.size():
+		if b.level.region[c] >= 0 and b.level.legend[b.level.kind[c]].has("exit"):
+			p.pos = Vector3(c % b.level.w + 0.5, b.level.floor_h[c], c / b.level.w + 0.5)
+			break
+	run(0.5)
+	check(not b.finished, "the level is not won while its boss lives")
+	e.hit(99999.0)
+	run(0.5)
+	check(b.finished, "but once it is dead")
 	check(used.size() == 3, "the bishop uses all of its attacks: %s" % [used.keys()])
 	var at := e.position
 	e.hit(e.hp - e.full * 0.5)
