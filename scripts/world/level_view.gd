@@ -199,10 +199,15 @@ func environment() -> Environment:
 	return e
 
 
+var _even := false
+
+
 func _update_lights() -> void:
-	for i in level.regions.size():
-		_faint_image.set_pixel(i, 0, lamps.faint(level.regions[i], time))
-	_faint.update(_faint_image)
+	_even = not _even
+	if _even:  # every other picture is enough for what is so faint
+		for i in level.regions.size():
+			_faint_image.set_pixel(i, 0, lamps.faint(level.regions[i], time))
+		_faint.update(_faint_image)
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var eye := cam.position if cam else level.start
 	var all := _flashes + steady

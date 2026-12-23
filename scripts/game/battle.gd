@@ -21,6 +21,7 @@ const FALL := 14.0
 const FUSE := 1.7  # seconds until it blows up by itself
 const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
 
+var _beat := 0
 var level: Level
 var view := LevelView.new()
 var litter := Litter.new()
@@ -97,7 +98,10 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 			noise("splat", at, 2.0))
 	for p: Dictionary in level.props:
 		if p["what"] == "sparks":
-			_torn.append([Vector3(p["at"][0], p["at"][1], p["at"][2]), randf_range(0.5, 3.0)])
+			_torn.append([Vector3(p["at"][0], p["at"][1], p["at"][2]), randf_range(0.5, 3.0), 1.0])
+	for lamp in view.lamps.all:  # one that is failing drops sparks now and then
+		if lamp.fx == "flicker" and lamp.halo > 1.0:
+			_torn.append([lamp.at - Vector3(0, 0.25, 0), randf_range(1.0, 7.0), 3.0])
 	player.spawn(level)
 	player.toughness = HURTS[skill]
 	if not carry.is_empty():
@@ -278,8 +282,14 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		_bash()
 	_cut_on(dt)
 	_give_turns(dt)
-	for e in enemies:
-		e.tick(dt)
+	_beat += 1
+	for i in enemies.size():
+		var e := enemies[i]
+		if e.state == Enemy.CHASE and e.foe == null and far(e.position) > 18.0:  # those far away walk in turns, two steps at once
+			if (i + _beat) % 2 == 0:
+				e.tick(dt * 2.0)
+		else:
+			e.tick(dt)
 	_tick_bolts(dt)
 	_tick_charges(dt)
 	_tick_waves(dt)
@@ -367,7 +377,9 @@ func _tick_torn(dt: float) -> void:
 	for t: Array in _torn:
 		t[1] -= dt
 		if t[1] <= 0.0:
-			t[1] = randf_range(0.08, 0.3) if randf() < 0.55 else randf_range(1.5, 5.0)
+			t[1] = randf_range(0.08, 0.3) if randf() < 0.55 else randf_range(1.5, 5.0) * float(t[2])
+			if far(t[0]) > 32.0:
+				continue
 			litter.burst([Litter.EMBER], 6, t[0], 2.0, 0.7, 0.3, 1.0)
 			view.flash(t[0], 4.5, Color(0.55, 0.7, 1.2), 0.12)
 
@@ -472,8 +484,12 @@ func _draw_from(post: Thing) -> void:
 
 func _tick_pickups(dt: float) -> void:
 	for p: Pickup in pickups.duplicate():
-		p.tick(dt, view)
 		var d := p.position - player.pos
+		if p.placed and absf(d.x) + absf(d.z) > 34.0:
+			continue  # too far to be seen or taken
+		p.tick(dt, view)
+		p.placed = true
+		d = p.position - player.pos
 		if player.alive and Vector2(d.x, d.z).length() < 0.85 and absf(d.y) < 1.2 and p.give(player, arsenal):
 			sounds.play("key" if p.data.has("key") or p.data.has("weapon") else "pickup")
 			said.emit(p.data["say"], 1.8)

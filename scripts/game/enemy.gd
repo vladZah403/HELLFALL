@@ -253,7 +253,7 @@ func _fly(dt: float) -> void:
 func _die(hard: bool) -> void:
 	_way = 0 if hard else randi() % 2
 	if _moves == MANY and not def.has("one_sided"):
-		mat.set_shader_parameter("mirror", float(randi() % 2))
+		tell("mirror", float(randi() % 2))
 
 
 ## Killed before the checkpoint.
@@ -647,9 +647,9 @@ func _show() -> void:
 	view.shine_on(self, position + Vector3.UP)
 	show_frame(_frame())
 	var row := posmod(roundi((to.angle() - angle) / (PI / 4)), 8) if alive() else (8 if _moves == MANY and not cut else 0)
-	mat.set_shader_parameter("row", float(row))
+	tell("row", float(row))
 	if state == DEAD:  # it lies in its blood, and who walks over it looks down on it: it does not fill the view
-		mat.set_shader_parameter("body", minf(radius, 0.55) * minf(_t * 2.0, 1.0))
+		tell("body", minf(radius, 0.55) * minf(_t * 2.0, 1.0))
 	_lean(to)
 
 
@@ -677,7 +677,7 @@ func _lean(to: Vector2) -> void:
 		heat += float(_fight["heat"]) * k
 	tall -= _sway.length() * 0.3
 	moved(Vector3(by.x, 0.0, by.y))
-	mat.set_shader_parameter("tall", tall)
+	tell("tall", tall)
 	glowing(heat)
 
 

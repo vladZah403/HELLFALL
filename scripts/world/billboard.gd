@@ -6,6 +6,7 @@ const PX_PER_M := 32.0
 
 var mat := ShaderMaterial.new()
 var frames := 1
+var _told := {}  # what the shader knows already: telling it again costs as much as the news
 
 
 func setup(path: String, frame_count := 1, zoom := 1.0, centred := false, rows := 1) -> Billboard:
@@ -55,16 +56,22 @@ func as_wide(metres: float) -> Billboard:
 
 ## It is seen beside the place where it is.
 func moved(by: Vector3) -> void:
-	mat.set_shader_parameter("shift", by)
+	tell("shift", by)
 
 
 func show_frame(i: int) -> void:
-	mat.set_shader_parameter("frame", float(clampi(i, 0, frames - 1)))
+	tell("frame", float(clampi(i, 0, frames - 1)))
+
+
+func tell(what: StringName, value: Variant) -> void:
+	if _told.get(what) != value:
+		_told[what] = value
+		mat.set_shader_parameter(what, value)
 
 
 ## The light that is everywhere around it, and the layer of the lamps that reach it.
 func lit(faint: Color, layer := 1) -> void:
-	mat.set_shader_parameter("faint", Vector3(faint.r, faint.g, faint.b))
+	tell("faint", Vector3(faint.r, faint.g, faint.b).snappedf(0.004))
 	if layers != layer:  # out of sight for the change: else the engine keeps it tied to the lamps of its last room
 		var seen := visible
 		visible = false

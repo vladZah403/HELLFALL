@@ -296,9 +296,14 @@ func faint(r: Level.Region, time: float) -> Color:
 func tick(time: float, eye: Vector3, flashes: Array) -> void:
 	_next -= 1.0
 	_near.position = eye
+	var k := float(_own["lamps"][level.music])
 	for lamp in all:
-		lamp.node.visible = eye.distance_to(lamp.at) < FAR
-		lamp.node.light_energy = lamp.power * Level.beat(lamp.fx, lamp.phase, time) * float(_own["lamps"][level.music])
+		var near := eye.distance_to(lamp.at) < FAR
+		if lamp.node.visible != near:
+			lamp.node.visible = near
+		var now := lamp.power * Level.beat(lamp.fx, lamp.phase, time) * k
+		if lamp.fx != "" or absf(lamp.node.light_energy - now) > 0.001:
+			lamp.node.light_energy = now
 	if _bolt:
 		_bolt.light_energy = Level.lightning(time) * float(_own["storm"])
 		_bolt.visible = _bolt.light_energy > 0.01

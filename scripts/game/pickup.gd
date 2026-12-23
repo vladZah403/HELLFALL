@@ -8,6 +8,7 @@ static var _all := {}
 
 var id := ""
 var data := {}
+var placed := false
 var _time := randf() * 6.0
 
 
