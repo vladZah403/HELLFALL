@@ -7,6 +7,7 @@ const PX_PER_M := 32.0
 var mat := ShaderMaterial.new()
 var frames := 1
 var solid: Solid  # its body, for who is near; not all have one
+var beast: Beast  # a monster's body: then the picture is not seen at all
 var _told := {}  # what the shader knows already: telling it again costs as much as the news
 
 
@@ -82,6 +83,8 @@ func tell(what: StringName, value: Variant) -> void:
 		mat.set_shader_parameter(what, value)
 		if solid and what in [&"faint", &"glow", &"white"]:
 			solid.mat.set_shader_parameter(what, value)
+		if beast:
+			beast.tell(what, value)
 
 
 ## The light that is everywhere around it, and the layer of the lamps that reach it.
@@ -93,6 +96,8 @@ func lit(faint: Color, layer := 1) -> void:
 		layers = layer
 		if solid:
 			solid.layers = layer
+		if beast:
+			beast.on_layer(layer)
 		visible = seen
 
 

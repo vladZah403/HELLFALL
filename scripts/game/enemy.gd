@@ -77,6 +77,8 @@ var _calm := 0.0  # until fire can drive it mad again
 var _scorch := 0.0  # until the fire bites again
 var _lick := 0.0
 var _wild := Vector2.RIGHT
+var _age := 0.0  # seconds it was there, and when its body was last moved
+var _moved_at := 0.0
 
 
 static func knows(which: String) -> bool:
@@ -107,6 +109,10 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle, eli
 	if e.def.has("gore"):  # kept from now on: nothing is loaded in the middle of a fight
 		for what: String in ["hurt", "cut"]:
 			e._hurt.append([load("res://assets/sprites/%s_%s.png" % [which, what]), load("res://assets/sprites/%s_%s_n.png" % [which, what])])
+	if Beast.knows(which):
+		e.beast = Beast.make(which, e)
+		e.add_child(e.beast)
+		e.visibility_range_begin = Beast.AWAY
 	e.mat.set_shader_parameter("orbs", float(e.def.has("power")))
 	if elite != "":
 		var c: Array = Config.of("elite")[elite]["aura"]
@@ -287,6 +293,9 @@ func _show_wounds() -> void:
 ## Cut in two: what stands falls, the rest flies along `dir`.
 func _fall_apart(dir: Vector3) -> void:
 	cut = true
+	if beast:  # the halves are still pictures
+		beast.visible = false
+		visibility_range_begin = 0.0
 	_moves = HALVES  # as many pictures of the fall for all
 	_way = 0
 	var pixel := (mesh as QuadMesh).size.x / (float((mat.get_shader_parameter("tex") as Texture2D).get_width()) / frames)
@@ -482,6 +491,7 @@ func _lies() -> bool:
 
 func tick(dt: float) -> void:
 	_t += dt
+	_age += dt
 	if _sink(dt):
 		return
 	_burn_on(dt)
@@ -820,7 +830,7 @@ func _sink(dt: float) -> bool:
 	var left := 1.0 - since / float(_fight["melts" if melts else "sinks"])
 	for one: Billboard in [self, half]:
 		if one and (one == self or _half_melts == 0.0):
-			one.mat.set_shader_parameter("sunk", 1.0 - left)
+			one.tell("sunk", 1.0 - left)
 	if left <= 0.0:
 		_gone = true
 		visible = false
@@ -834,12 +844,46 @@ func _show() -> void:
 	var eye := _battle.player.pos  # the picture is turned to the viewer, whoever it fights
 	var to := Vector2(eye.x - position.x, eye.z - position.z)
 	view.shine_on(self, position + Vector3.UP)
+	if beast and beast.visible:
+		_move_body()
 	show_frame(_frame())
 	var row := posmod(roundi((to.angle() - angle) / (PI / 4)), 8) if alive() else (8 if _moves == MANY else 0)
 	tell("row", float(row))
 	if state == DEAD:  # it lies in its blood, and who walks over it looks down on it: it does not fill the view
 		tell("body", minf(radius, 0.55) * minf(_t * 2.0, 1.0))
 	_lean(to)
+
+
+## The body goes on by itself between two pictures: each movement as long as its pictures take.
+func _move_body() -> void:
+	var p := _battle.player
+	var to := Vector2(position.x - p.pos.x, position.z - p.pos.z)
+	var far := to.length()
+	if far > 4.0 and p.forward().dot(to) < far * 0.4 or far > 14.0 and _turn_no % 2 == 0:
+		return  # out of sight it stands still, far away every other step is enough
+	var dt := clampf(_age - _moved_at, 0.0, 0.1)
+	_moved_at = _age
+	beast.turn_to(angle)
+	match state:
+		CHASE, ALERT:
+			if _stood < 0.12:
+				beast.act("walk", 0.0, dt, fposmod(_walk / float(_moves["walk"][1]), 1.0))
+				return
+		WIND:
+			beast.act("wind", 0.0, dt, minf(1.0, wound() * 1.3))
+			return
+		STRIKE:
+			beast.act("strike", 0.0, dt, _t / _part("strike"))
+			return
+		PAIN:
+			beast.act("pain_%d" % (_way + 1), 0.0, dt, _t / 0.3)
+			return
+		DYING, DEAD:
+			var k := 1.0 if state == DEAD else minf(1.0, _t / float(def.get("fall", 0.1)) * 0.67 / 11.0)
+			beast.act("death_%d" % (_way + 1), 0.0, dt, k)
+			beast.fire(1.0 - k)
+			return
+	beast.act("idle", 1.0, dt)
 
 
 ## Before a blow it draws back and up and its fire burns brighter, in the blow it comes forward; a hit makes it sway.
