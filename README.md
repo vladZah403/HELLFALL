@@ -1,11 +1,12 @@
 # HELLFALL
 
 A fast first-person shooter in the spirit of the nineties, made with Godot 4.6.
-All levels, art and sounds are original.
+The levels, the monsters and the sounds in this repository are made for the game;
+what comes from others (the hands, the font) is named in [CREDITS.md](CREDITS.md).
 
-**Status:** prototype, stage 6: a short campaign for the PC. Five levels (the
+**Status:** prototype, a short campaign for the PC. Seven levels (the
 loading dock, the laboratories, the plateau under a storm sky, the foundry, the
-cathedral of flesh) with their own look, two bosses with three attacks each, eight
+cathedral of flesh, the ice mine, Hell) with their own look, three bosses with several attacks each, ten
 monsters that also fight each other (one flies, one blows up, one hides behind a
 shield, one calls the dead back), five weapons that fire in two ways each, a dash,
 a cutter that gives health back, rage, shield and double damage for a while, head
