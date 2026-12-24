@@ -318,3 +318,13 @@ for what, k, a, b in WHAT:
     deep = sum(voice(n, f * a, f * 0.72 * b, 1.7, 0.4, [(150, 60), (410, 110), (980, 200)], 0.16, r) for f, r in ((44, 9), (47.5, 11)))
     grind = low(noise(n), 300) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 17 * q))) * 1.6
     save(f"depth_{what}", np.tanh((deep + grind * np.exp(-q * 1.5 / n)) * 1.3), 0.8)
+
+# lurker: a wet throat with two jaws, they clap together when it bites
+R = np.random.default_rng(35)
+for what, k, a, b in WHAT:
+    n = 0.95 * k
+    q = t(n)
+    throat = voice(n, 82 * a, 58 * b, 2.0, 0.55, [(300, 80), (720, 130), (1650, 240)], 0.3, 21)
+    wet = low(noise(n), 1500) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(26, 11, len(q))) / SR))) * 1.1
+    clap = sum(low(noise(n), 3200) * np.exp(-np.abs(q - at) * 85) for at in ((0.05, n * 0.45) if what in ("wake", "attack") else (0.03,)))
+    save(f"maw_{what}", np.tanh((throat * 1.3 + wet * np.minimum(1, (n - q) * 9) * 0.7 + clap * 1.8) * 1.4), 0.6)

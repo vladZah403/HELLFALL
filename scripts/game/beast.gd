@@ -56,7 +56,7 @@ func _meat() -> ShaderMaterial:
 
 
 static func knows(which: String) -> bool:
-	return ResourceLoader.exists("res://assets/bodies/%s.glb" % which) and not "--flat" in OS.get_cmdline_user_args()
+	return ResourceLoader.exists("res://assets/bodies/%s.glb" % which) and not ("--flat" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://assets/sprites/%s.png" % which))
 
 
 static func make(which: String, zoom := 1.0) -> Beast:

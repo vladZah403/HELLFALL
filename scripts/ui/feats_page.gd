@@ -74,4 +74,6 @@ func _draw() -> void:
 			_say(a[2], at + Vector2(7, 11.4) * k, 5 * k, Color("d8b48a") if has else Color("5e686c"))
 			if not has and int(a[4]) > 1:
 				_say("%d/%d" % [feats.count(a[3]), a[4]], at + Vector2(218, 11.4) * k, 5 * k, Color("7f8b8e"), -1)
+	if _numbers:  # their licence asks for it (CC BY 4.0, see CREDITS.md)
+		_say("МОДЕЛИ: ЛЮРКЕР - VASIAN-DIGITAL3D, РУКИ - DJMAESEN (SKETCHFAB.COM, CC BY 4.0)", box.position + Vector2(226, 253) * k, 5 * k, Color("7f8b8e"), 0)
 	_say("ESC НАЗАД   ЛЮБАЯ КЛАВИША: " + ("ДОСТИЖЕНИЯ" if _numbers else "СТАТИСТИКА"), box.position + Vector2(226, 239) * k, 8 * k, Color("7f8b8e"), 0)

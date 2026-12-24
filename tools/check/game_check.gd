@@ -374,7 +374,7 @@ func _blood() -> void:
 
 
 func _torn() -> void:
-	for id: String in ["crawler", "shooter", "hunter", "brute", "moth", "burster", "sniper", "stalker", "warder", "caller", "warden", "bishop", "lord"]:
+	for id: String in ["crawler", "shooter", "hunter", "brute", "moth", "burster", "sniper", "stalker", "warder", "caller", "lurker", "warden", "bishop", "lord"]:
 		var what := Beast.remains(id)
 		check(what != null and what.pieces.size() >= 5 and what.upper.get_surface_count() == 1 and what.lower.get_surface_count() == 1, "%s has insides and pieces" % id)
 	fresh(20.0, 28.0, 0)
@@ -938,6 +938,8 @@ func _sheets() -> void:
 	Enemy.knows("")
 	for id: String in Enemy._all:
 		var e := add(id, 30.0, 28.0, 180)
+		if not ResourceLoader.exists("res://assets/sprites/%s.png" % id):
+			continue  # it has only its body
 		var sheet: Image = (load("res://assets/sprites/%s.png" % id) as Texture2D).get_image()
 		var rows := 9 if e._moves == Enemy.MANY else 8
 		var cell := Vector2i(sheet.get_width() / e.frames, sheet.get_height() / rows)

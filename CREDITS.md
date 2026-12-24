@@ -18,6 +18,15 @@
 - **Changes:** only the pose of the hands is used, carried over to the arms above (`tools/models/pistol_grip.json`).
   The pistol of the game is our own model (`tools/blender/pistol.py`).
 
+## The lurker
+
+- **Title:** Lurker
+- **Author:** Vasian-Digital3D, https://sketchfab.com/Vasian-Digital3D
+- **Source:** https://sketchfab.com/3d-models/lurker-7d03c2ed322c4f8293ec820aa33d2e77
+- **License:** Creative Commons Attribution 4.0 (CC BY 4.0), http://creativecommons.org/licenses/by/4.0/
+- **Changes:** fewer faces and bones, the skin redrawn in few shades, its movements cut and joined anew, a walk, wounds and
+  insides added (`tools/bodies/lurker.py`). Unlike the arms it is part of the built game (`assets/bodies/lurker.glb`).
+
 ## Font
 
 - Press Start 2P, SIL Open Font License, see `assets/fonts`

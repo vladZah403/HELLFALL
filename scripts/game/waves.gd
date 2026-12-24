@@ -3,8 +3,8 @@ extends RefCounted
 ## The arena: wave after wave comes out of the gates, each dearer than the last.
 ## Between two of them there is a breath and something to take.
 
-const PRICE := {"crawler": 1.0, "shooter": 2.0, "hunter": 2.5, "burster": 2.0, "moth": 2.0, "brute": 5.0, "warder": 3.5, "caller": 4.5, "sniper": 3.0, "stalker": 3.5}
-const FROM := {"crawler": 1, "shooter": 2, "hunter": 3, "burster": 3, "moth": 4, "brute": 5, "warder": 6, "caller": 7, "sniper": 5, "stalker": 6}  # the wave it first comes in
+const PRICE := {"crawler": 1.0, "shooter": 2.0, "hunter": 2.5, "burster": 2.0, "moth": 2.0, "brute": 5.0, "warder": 3.5, "caller": 4.5, "sniper": 3.0, "stalker": 3.5, "lurker": 4.0}
+const FROM := {"crawler": 1, "shooter": 2, "hunter": 3, "burster": 3, "moth": 4, "brute": 5, "warder": 6, "caller": 7, "sniper": 5, "stalker": 6, "lurker": 6}  # the wave it first comes in
 const GUNS := {1: "gun_shotgun", 3: "gun_rifle", 5: "gun_lance", 7: "gun_launcher", 9: "gun_burner"}
 const MOST := 14  # at once in the arena; the rest wait behind the gates
 const BREATH := 14.0  # time enough to go to the shop

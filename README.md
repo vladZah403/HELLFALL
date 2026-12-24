@@ -2,15 +2,15 @@
 
 A fast first-person shooter in the spirit of the nineties, made with Godot 4.6.
 The levels, the monsters and the sounds in this repository are made for the game;
-what comes from others (the hands, the font) is named in [CREDITS.md](CREDITS.md).
+what comes from others (the hands, the lurker, the font) is named in [CREDITS.md](CREDITS.md).
 
 **Status:** prototype, a short campaign for the PC. Seven levels (the
 loading dock, the laboratories, the plateau under a storm sky, the foundry, the
-cathedral of flesh, the ice mine, Hell) with their own look, three bosses with several attacks each, ten
+cathedral of flesh, the ice mine, Hell) with their own look, three bosses with several attacks each, eleven
 monsters that also fight each other (one flies, one blows up, one hides behind a
 shield, one calls the dead back), five weapons that fire in two ways each, a dash,
 a cutter that gives health back, rage, shield and double damage for a while, head
-shots, key cards, switches, traps, 20 secrets, three skills, a mark and a best
+shots, key cards, switches, traps, 35 secrets, three skills, a mark and a best
 time for every level and a map of what you have seen. The arena sends wave after
 wave and remembers how far you got. Weapons carry over, and progress is saved between
 levels and at checkpoints.
@@ -86,6 +86,8 @@ target by itself.
   hangs behind the player: "handling" in `data/config.json`
 - A new monster: a figure and its moves in `tools/figures.py`, numbers in `data/enemies.json`: `shield` takes shots
   from the front, `calls` raises the dead (`scripts/game/caller.gd`), `attacks` and `odds` make a boss
+- What is inside the monsters and the pieces they fly into: `tools/bodies/gore.gd` (Godot, see its head) after a new body
+- The workshop between the levels: prices, steps and what brings scrap in `data/workshop.json`
 - Chains (`chain`) and lamps on rods (`shade`) swing, `swing` moves the light of a lamp, too
 - Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`; sizes
   and times of the screen: `data/config.json`
