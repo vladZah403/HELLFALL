@@ -318,7 +318,7 @@ E, W, S, N = 90, -90, 0, 180  # where the dead look
 
 things = [
     # the cage and the gully: the first burster comes alone and from afar
-    ["terminal", 7.5, 57.5, "plateau1"], ["med", 3.8, 52.0], ["locker", 3.5, 56.4, "shells"], ["locker", 3.5, 55.4], ["bones", 8.6, 51.0], ["shells", 3.8, 50.8], ["bullets", 6.0, 50.8], ["medkit_small", 9.2, 56.8],
+    ["bench", 7.8, 50.5, 0], ["terminal", 7.5, 57.5, "plateau1"], ["med", 3.8, 52.0], ["locker", 3.5, 56.4, "shells"], ["locker", 3.5, 55.4], ["bones", 8.6, 51.0], ["shells", 3.8, 50.8], ["bullets", 6.0, 50.8], ["medkit_small", 9.2, 56.8],
     ["soldier_dying", 3.32, 53.6, "last_plateau", E], ["burster", 27.0, 55.0, 180], ["crawler", 23.0, 51.0, 180], ["barrel", 19.0, 50.4], ["canister", 21.0, 55.8],
     ["soldier_back", 16.6, 54.4, "bullets", 80], ["soldier_sits", 12.2, 58.7, "note:note_squall", N], ["overturned", 22.0, 53.4, W], ["extinguisher", 11.3, 56.4, E],
     ["armor", 11.8, 61.0], ["grenades", 13.4, 63.4], ["shells", 15.4, 62.0], ["medkit", 11.8, 63.4], ["part", 15.4, 63.4],

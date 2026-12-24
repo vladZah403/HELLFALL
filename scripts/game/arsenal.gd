@@ -10,6 +10,7 @@ var weapons: Array[Weapon] = [Weapon.make("pistol")]
 var ammo := {"shells": 0, "bullets": 0, "cells": 0, "grenades": 0, "fuel": 0}
 var keys: Array[String] = []
 var parts := 0  # found, not yet screwed on
+var mods := {}  # {weapon: [numbers of the parts one has for it]}; one of them is on it, see Weapon.parts
 var scrap := 0  # for the workshop
 var tuned := {}  # what was built there: weapon -> {kind: steps}
 var current: Weapon = weapons[0]
@@ -87,21 +88,41 @@ func has(id: String) -> bool:
 func take_weapon(id: String, with_parts := 0) -> void:
 	if not has(id):
 		weapons.append(Weapon.make(id, with_parts, tuned.get(id, {})))
+		own(id, with_parts)
 		weapons.sort_custom(func(a: Weapon, b: Weapon) -> bool: return a.slot < b.slot)
 		select(id)
+
+
+func owns(id: String, part: int) -> bool:
+	return part in mods.get(id, [])
+
+
+func own(id: String, part: int) -> void:
+	if part > 0 and not owns(id, part):
+		mods[id] = mods.get(id, []) + [part]
+
+
+## The first part one has not got for this weapon, 0: one has them all.
+func lacks(w: Weapon) -> int:
+	for n in w.up.size():
+		if not owns(w.id, n + 1):
+			return n + 1
+	return 0
 
 
 ## Screws a part on what is in hand; its name, or "" if there is none left or nothing more fits.
 func improve() -> String:
 	var w := current
-	if parts <= 0 or _next or w.parts >= w.up.size():
+	var part := lacks(w)
+	if parts <= 0 or _next or part == 0:
 		return ""
 	parts -= 1
-	var better := rebuild(w.id, w.parts + 1)
+	own(w.id, part)
+	var better := rebuild(w.id, part)
 	return better.up[better.parts - 1]["name"]
 
 
-## The weapon with so many parts and all that was built into it takes the place of the old one.
+## The weapon with that part and all that was built into it takes the place of the old one.
 func rebuild(id: String, with_parts: int) -> Weapon:
 	for i in weapons.size():
 		if weapons[i].id == id:

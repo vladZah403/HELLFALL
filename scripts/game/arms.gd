@@ -204,8 +204,8 @@ func get_ready(b: Battle) -> void:
 		for what: String in ["", "_n", "_m"]:
 			var path := WAY % [sheet(w), what]
 			now[path] = _known[path] if _known.has(path) else load(path)
-			if a.parts > 0 and w.parts < w.up.size():
-				ResourceLoader.load_threaded_request(WAY % [w.id + str(w.parts + 1), what])
+			if a.parts > 0 and a.lacks(w) > 0:
+				ResourceLoader.load_threaded_request(WAY % [w.id + str(a.lacks(w)), what])
 	_known = now
 
 

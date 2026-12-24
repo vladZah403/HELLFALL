@@ -263,7 +263,7 @@ E, W, S, N = 90, -90, 0, 180  # where the dead look
 
 things = [
     # the start
-    ["terminal", 7.5, 39.5, "forge1"], ["med", 3.8, 34.0], ["box", 10.6, 31.0, "shells"], ["bones", 8.6, 37.0], ["locker", 3.5, 31.4, "bullets"], ["locker", 3.5, 32.3], ["medkit_small", 3.8, 38.8], ["shells", 10.6, 38.6], ["bullets", 4.6, 30.8],
+    ["bench", 8.0, 30.5, 0], ["terminal", 7.5, 39.5, "forge1"], ["med", 3.8, 34.0], ["box", 10.6, 31.0, "shells"], ["bones", 8.6, 37.0], ["locker", 3.5, 31.4, "bullets"], ["locker", 3.5, 32.3], ["medkit_small", 3.8, 38.8], ["shells", 10.6, 38.6], ["bullets", 4.6, 30.8],
     ["soldier_dying", 11.68, 37.4, "last_forge", W], ["soldier_back", 6.4, 33.6, "shells", 110], ["armor", 4.4, 25.2], ["medkit", 7.0, 25.0], ["cells", 10.2, 25.4], ["bones", 9.4, 27.4], ["extinguisher", 11.7, 32.0, W],
     # the casting hall: they stand on every step
     ["hunter", 26.0, 18.0, 90], ["crawler", 21.0, 44.0, -90], ["crawler", 27.0, 46.0, -110, "23"], ["shooter", 42.0, 22.0, 180], ["crawler", 34.0, 27.0, 180], ["shooter", 35.0, 45.6, -150, "23"], ["crawler", 21.0, 29.6, 180], ["lurker", 40.6, 38.4, 180],

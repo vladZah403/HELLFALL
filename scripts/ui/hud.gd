@@ -471,7 +471,7 @@ const POWERS := {"rage": ["ЯРОСТЬ", Color("ff4a2a")], "shield": ["ЩИТ",
 func _draw_powers() -> void:
 	var n := 0
 	if battle.arsenal.parts > 0 and player.alive:
-		var more := battle.arsenal.current.parts < battle.arsenal.current.up.size()
+		var more := battle.arsenal.lacks(battle.arsenal.current) > 0
 		var gap := roundf(size.y * float(_own["margin"]))
 		_line("T: ДЕТАЛЬ %d" % battle.arsenal.parts, Vector2(size.x - gap - PLATE.x * _z, size.y - gap - (PLATE.y + 12) * _z), int(8 * _z), AMBER if more else DIM)
 		n = 1

@@ -12,14 +12,12 @@ from mathutils import Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
 import things  # noqa: E402
+from bakery import bake, export, materials, settle, unwrap  # noqa: E402
 
 name, size, out, view = sys.argv[sys.argv.index("--") + 1:]
 size, out, view = int(size), Path(out), json.loads(view)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-s = bpy.context.scene
-s.render.engine, s.cycles.samples, s.cycles.use_denoising = "CYCLES", 24, False
-s.render.threads_mode, s.render.threads = "FIXED", 4
-s.view_settings.view_transform = "Standard"
+s = settle()
 
 frames = []
 for i, (build, *words) in enumerate(things.THINGS[name]):
@@ -27,38 +25,8 @@ for i, (build, *words) in enumerate(things.THINGS[name]):
     build(k, *words)
     frames.append(k.joined(f"f{i}"))
     frames[-1].location.x = i * 10.0
-bpy.ops.object.select_all(action="DESELECT")
-for o in frames:
-    o.select_set(True)
-    if not o.data.uv_layers:
-        o.data.uv_layers.new()
-bpy.context.view_layer.objects.active = frames[0]
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=2.0 / size, scale_to_bounds=False)
-bpy.ops.object.mode_set(mode="OBJECT")
-
-
-def baked(which, how):
-    img = bpy.data.images.new(which, size, size, alpha=False, float_buffer=True)
-    img.colorspace_settings.name = "Non-Color"
-    for m in {q for o in frames for q in o.data.materials}:
-        t = m.node_tree
-        ends = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL")
-        t.links.new(t.nodes[which].outputs[0], ends.inputs[0])
-        n = t.nodes.new("ShaderNodeTexImage")
-        n.image = img
-        t.nodes.active = n
-    bpy.ops.object.bake(type=how, margin=6, use_clear=True)
-    a = np.empty(size * size * 4, "float32")
-    img.pixels.foreach_get(a)
-    return a.reshape(size, size, 4)[::-1, :, :3], img
-
-
-colour, paint = baked("paint", "EMIT")
-shine, _ = baked("shine", "EMIT")
-faces, _ = baked("plain", "NORMAL")
-np.savez(out / "baked.npz", colour=colour, shine=shine[..., 0], faces=faces)
+unwrap(frames, size)
+paint = bake(frames, size, out)
 
 # far away: the picture
 scale, per = 6, view["per"]
@@ -67,7 +35,7 @@ s.render.film_transparent, s.cycles.samples, s.cycles.pixel_filter_type, s.cycle
 s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = w * scale, h * scale, 100
 layer = s.view_layers[0]
 layer.use_pass_normal = layer.use_pass_emit = True
-for m in {q for o in frames for q in o.data.materials}:
+for m in materials(frames):
     t = m.node_tree
     n = t.nodes.new("ShaderNodeTexImage")
     n.image, n.interpolation = paint, "Closest"
@@ -109,9 +77,5 @@ for i in range(len(frames)):
         got[f"{slot}{i}"] = a.reshape(h * scale, w * scale, 4)[::-1]
 np.savez(out / "seen.npz", rot=np.array(rot.to_3x3()), **got)
 
-for o in frames:
-    o.location.x, o.hide_render = 0.0, False
-    o.data.materials.clear()
-    o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out / "model.glb"), export_format="GLB", use_selection=True, export_yup=False, export_tangents=True, export_materials="NONE", export_animations=False)
+export(frames, out / "model.glb")
 print("thing:", name, [len(o.data.polygons) for o in frames], "faces", [tuple(round(q, 2) for q in o.dimensions) for o in frames])

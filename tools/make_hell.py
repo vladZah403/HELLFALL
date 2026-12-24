@@ -145,7 +145,7 @@ rect("%", 52, 26, 53, 26)
 rect("q", 50, 22, 55, 25)
 
 things = [
-    ["terminal", 4.5, 37.5, "hell1"], ["terminal", 49.5, 35.5, "hell2"],
+    ["bench", 6.9, 37.4, 180], ["terminal", 4.5, 37.5, "hell1"], ["terminal", 49.5, 35.5, "hell2"],
     # what breaks
     ["statue", 4.5, 28.5], ["statue", 13.5, 28.5], ["statue", 13.5, 37.5], ["statue", 46.5, 27.5], ["statue", 46.5, 38.5], ["statue", 18.5, 4.5], ["statue", 43.5, 4.5], ["statue", 14.5, 53.5], ["statue", 45.5, 64.5], ["statue", 58.5, 30.5], ["statue", 58.5, 35.5], ["statue", 49.5, 38.5], ["crystal", 30.5, 44.5], ["crystal", 26.5, 20.5], ["crystal", 42.5, 22.5],
     ["part", 9.4, 43.4], ["part", 9.2, 63.2],

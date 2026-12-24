@@ -289,7 +289,7 @@ rect("o", 107, 94, 110, 99)
 things = [
     # the way in
     ["med", 2.6, 43.0], ["box", 9.4, 47.4, "shells"], ["bones", 4.0, 45.6], ["locker", 3.5, 40.5, "bullets"], ["console", 2.5, 46.4], ["shells", 2.8, 41.6], ["bullets", 5.0, 41.0],
-    ["terminal", 11.5, 41.0, "lab1"], ["bottle", 23.5, 36.6], ["canister", 23.4, 50.8], ["tank", 11.6, 36.6], ["tank", 11.6, 51.4], ["bed", 12.6, 50.0, 90], ["cart", 22.4, 37.6], ["med", 18.5, 51.4], ["bones", 20.6, 41.4],
+    ["bench", 7.4, 40.5, 0], ["terminal", 11.5, 41.0, "lab1"], ["bottle", 23.5, 36.6], ["canister", 23.4, 50.8], ["tank", 11.6, 36.6], ["tank", 11.6, 51.4], ["bed", 12.6, 50.0, 90], ["cart", 22.4, 37.6], ["med", 18.5, 51.4], ["bones", 20.6, 41.4],
     ["crawler", 22.0, 44.0, 180], ["crawler", 21.6, 48.8, 180, "23"],
     ["armor", 11.0, 32.0], ["cells", 13.0, 31.8], ["medkit", 15.4, 32.0], ["part", 11.0, 33.4],
     # the cryo hall: the one with the card is seen first

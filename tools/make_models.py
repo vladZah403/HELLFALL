@@ -1,4 +1,5 @@
 """The things of the game as real models, built and baked in Blender: python tools/make_models.py [NAME ...]
+The weapons (pistol, shotgun ...) are those of tools/blender, for the workshop: assets/things/gun_NAME_3d.*
 
 tools/things/things.py says what they are made of. From each come assets/things/NAME.glb (a mesh for every frame), NAME.png
 (its paint), NAME_n.png (red, green: where a texel faces, blue: it glows) and the flat pictures assets/sprites/NAME(_n).png
@@ -22,10 +23,12 @@ from make_steel import BLENDER  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT, FLAT = ROOT / "assets/things", ROOT / "assets/sprites"
 PER = 72  # pixels to the metre in the flat pictures
-SIZE = {"medkit_small": 512, "gurney": 1024, "barrel": 1024}  # of the paint; 512 for the rest
+SIZE = {"medkit_small": 512, "gurney": 1024, "barrel": 1024, "bench": 1024}  # of the paint; 512 for the rest
 FLOOR = ("medkit", "medkit_small", "shells", "bullets")  # seen more from above
 SIDEWAYS = {"box": 33.0}
-CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bullets": (44, 38), "barrel": (52, 80), "gurney": (152, 84)}
+CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bullets": (44, 38), "barrel": (52, 80), "gurney": (152, 84), "bench": (124, 140)}
+
+GUNS = {n: 2 for n in ("pistol", "shotgun", "rifle", "lance", "launcher", "burner")}  # plain and modified
 
 
 def srgb(a):
@@ -50,28 +53,42 @@ def flat(got, i, w, h):
     return outline(img), rim(face, img)
 
 
+def blender(script, *words):
+    run = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(ROOT / f"tools/things/{script}.py"), "--", *words],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if run.returncode:
+        raise RuntimeError((run.stdout + run.stderr)[-1800:])
+    return re.search(r"thing: .*", run.stdout).group(0)
+
+
+def keep(folder, title):
+    a = dict(np.load(f"{folder}/baked.npz"))
+    Image.fromarray((srgb(a["colour"]) * 255 + 0.5).astype("uint8")).save(OUT / f"{title}.png")
+    Image.fromarray((np.clip(np.dstack([a["faces"][..., :2], a["shine"]]), 0, 1) * 255 + 0.5).astype("uint8")).save(OUT / f"{title}_n.png")
+    shutil.copy(f"{folder}/model.glb", OUT / f"{title}.glb")
+
+
 def make(name):
+    if name in GUNS:
+        with tempfile.TemporaryDirectory() as folder:
+            said = blender("gunbake", name, "1024", folder, str(GUNS[name]))
+            keep(folder, f"gun_{name}_3d")
+            return said
     size, (w, h) = SIZE.get(name, 512), CANVAS[name]
     low = name in FLOOR
     view = {"per": PER, "w": w, "h": h, "foot": 3, "turned": SIDEWAYS.get(name, 18.0 if low else 0.0), "pitch": 16 if low else 8}
     with tempfile.TemporaryDirectory() as folder:
-        run = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(ROOT / "tools/things/bake.py"), "--", name, str(size), folder, json.dumps(view)],
-                             capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if run.returncode:
-            return f"{name} FAILED\n" + (run.stdout + run.stderr)[-1800:]
-        a = dict(np.load(f"{folder}/baked.npz"))
-        Image.fromarray((srgb(a["colour"]) * 255 + 0.5).astype("uint8")).save(OUT / f"{name}.png")
-        Image.fromarray((np.clip(np.dstack([a["faces"][..., :2], a["shine"]]), 0, 1) * 255 + 0.5).astype("uint8")).save(OUT / f"{name}_n.png")
+        said = blender("bake", name, str(size), folder, json.dumps(view))
+        keep(folder, name)
         got = dict(np.load(f"{folder}/seen.npz"))
         both = [flat(got, i, w, h) for i in range(sum(q.startswith("C") for q in got))]
         sheet([b[0] for b in both]).save(FLAT / f"{name}.png")
         sheet([b[1].convert("RGBA") for b in both]).convert("RGB").save(FLAT / f"{name}_n.png")
-        shutil.copy(f"{folder}/model.glb", OUT / f"{name}.glb")
-        return re.search(r"thing: .*", run.stdout).group(0)
+        return said
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(3) as pool:
-        for said in pool.map(make, sys.argv[1:] or list(CANVAS)):
+        for said in pool.map(make, sys.argv[1:] or list(CANVAS) + list(GUNS)):
             print(said, flush=True)

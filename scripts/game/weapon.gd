@@ -40,7 +40,7 @@ var heats := 0.0  # so much warmer with every shot; at 1 it must cool down
 var cools := 0.0  # and so much cooler in a second of rest
 var burns := 0.0  # blows burning oil; a charge of it leaves a fire for so many seconds
 var up: Array = []  # the parts that can be screwed on: what each of them changes
-var parts := 0  # how many of them are
+var parts := 0  # which of them is on it: 0 none, 1 the first; only one at a time
 var alt := {}  # its second way to fire: what is different then
 var second := false  # it is set to that
 
@@ -66,17 +66,17 @@ static func make(which: String, with_parts := 0, tuned := {}) -> Weapon:
 	return w
 
 
-## What data/weapons.json says about a weapon with so many parts on it.
+## What data/weapons.json says about a weapon with that part on it.
 static func numbers(which: String, with_parts: int) -> Dictionary:
 	var d: Dictionary = (_all[which] as Dictionary).duplicate(true)
-	for i in with_parts:
-		var more: Dictionary = d["up"][i]
+	if with_parts > 0:
+		var more: Dictionary = d["up"][with_parts - 1]
 		for k: String in more:
 			if k == "alt":
 				(d["alt"] as Dictionary).merge(more["alt"], true)
 			elif k == "hurry":
 				_hurry(d, float(more[k]))
-			elif k != "name":
+			elif not k in ["name", "title", "says"]:
 				d[k] = more[k]
 	return d
 

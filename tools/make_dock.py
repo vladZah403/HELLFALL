@@ -295,7 +295,7 @@ E, W, S, N = 90, -90, 0, 180  # where the dead look
 # monsters have a direction; "23" at the end: only on the second and third skill
 things = [
     # the start: nobody alive in the first room but one
-    ["terminal", 7.5, 54.5, "dock1"], ["console", 2.6, 46.6], ["med", 2.6, 49.0], ["locker", 9.4, 45.5, "bullets"], ["locker", 10.3, 45.5], ["box", 11.2, 52.6, "shells"], ["bed", 3.4, 53.6, 90], ["bottle", 10.6, 54.3],
+    ["bench", 6.4, 45.5, 0], ["terminal", 7.5, 54.5, "dock1"], ["console", 2.6, 46.6], ["med", 2.6, 49.0], ["locker", 9.4, 45.5, "bullets"], ["locker", 10.3, 45.5], ["box", 11.2, 52.6, "shells"], ["bed", 3.4, 53.6, 90], ["bottle", 10.6, 54.3],
     ["medkit_small", 2.7, 51.4], ["shells", 9.4, 54.0], ["soldier_dying", 11.7, 47.4, "last_dock", W], ["soldier_face", 9.6, 50.6, "bullets", 100],
     ["armor", 4.2, 40.4], ["shells", 7.4, 40.2], ["bullets", 7.8, 42.2], ["part", 5.6, 39.8], ["console", 3.5, 39.6], ["doctor_sits", 3.3, 42.2, "note:note_keys", E],
     ["crawler", 16.6, 49.6, 180], ["extinguisher", 13.3, 51.6, E],

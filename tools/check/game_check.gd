@@ -425,12 +425,16 @@ func _bench() -> void:
 			check(not w.build(kind), "%s, %s: nothing for nothing" % [id, kind])
 			b.arsenal.scrap = 470
 			b.arsenal.parts = 1
-			if kind == "part":
-				check(w.build(kind) and w.gun().parts == 1 and b.arsenal.parts == 0 and b.arsenal.scrap == 470 and not w.build(kind), "%s: the part goes on" % id)
+			if kind == "part1":
+				check(w.build(kind) and w.gun().parts == 1 and b.arsenal.parts == 0 and b.arsenal.scrap == 470, "%s: the part goes on" % id)
+				check(w.build(kind) and w.gun().parts == 0 and w.build(kind) and w.gun().parts == 1 and b.arsenal.scrap == 470, "%s: it comes off and goes on again for nothing" % id)
+				b.arsenal.mods.erase(id)
 				b.arsenal.rebuild(id, 0)
-				check(w.price(kind) == 320 and w.build(kind) and w.gun().parts == 1 and b.arsenal.scrap == 150 and not w.build(kind), "%s: or it is paid with scrap" % id)
+				check(w.price(kind) == 320 and w.build(kind) and w.gun().parts == 1 and b.arsenal.scrap == 150, "%s: or it is paid with scrap" % id)
+				b.arsenal.mods.erase(id)
 				b.arsenal.rebuild(id, 0)
 				check(not w.build(kind) and b.arsenal.scrap == 150, "%s: not for less" % id)
+				b.arsenal.own(id, 1)
 				b.arsenal.rebuild(id, 1)
 				continue
 			var was := [w.gun()._own.duplicate(true), b.arsenal.most(w.gun().ammo) if w.gun().ammo != "" else 0]
@@ -442,14 +446,27 @@ func _bench() -> void:
 	b.arsenal = Arsenal.new()
 	b.unpack(kept)
 	gun = b.arsenal.weapons[1]
-	check(absf(gun.damage - 9.0 * 1.36) < 0.01 and gun.parts == 1 and b.arsenal.level_of("rifle", "cools") == 3, "all of it goes along to the next level")
+	check(absf(gun.damage - 9.0 * 1.36) < 0.01 and gun.parts == 1 and b.arsenal.owns("rifle", 1) and b.arsenal.level_of("rifle", "cools") == 3, "all of it goes along to the next level")
 	b.unpack({"weapons": ["pistol", "shotgun"], "tuned": {"shotgun": {"damage": 99, "nonsense": 2}}, "current": "pistol"})
 	check(b.arsenal.level_of("shotgun", "damage") == 3 and not b.arsenal.tuned["shotgun"].has("nonsense"), "a broken save gives nothing more")
 	w.close()
-	check(not w.visible and g._saved().get("carry", {}).get("tuned", {}).get("shotgun", {}).get("damage", 0) == 3 or g.level_no == 0, "it is written down")
+	check(not w.visible, "it closes")
+	var before: Dictionary = g.carry
+	var gained: int = b.gained
+	g.carry = b.pack()
+	g.carry["tuned"] = {}
+	b.gained = 0
+	g._left_bench()
+	check(g.carry["tuned"].get("shotgun", {}).get("damage", 0) == 3 and (g.level_no == 0 or g._saved().get("carry", {}).get("tuned", {}).get("shotgun", {}).get("damage", 0) == 3), "what was built from what one brought is written down")
+	g.carry["tuned"] = {}
+	b.gained = 30
+	g._left_bench()
+	check(g.carry["tuned"].is_empty(), "what was found here since is not")
+	b.gained = gained
+	g.carry = before
 	b.arsenal.scrap = 100
-	g._open_bench()
-	check(w.visible, "with scrap it opens")
+	b.tinkering.emit()
+	check(w.visible, "the workbench opens it")
 	w._t = 1.0
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_E

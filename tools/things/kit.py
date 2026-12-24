@@ -73,18 +73,18 @@ def material(name, colour, bare, worn, dirty, kind=""):
     where = n.new("TexCoord", out=3)
     glow = kind == "glow"
     c = rgb(colour)
-    soft = n.new("Bevel", own={"samples": 8}, Radius=0.009)
+    soft = n.new("Bevel", own={"samples": 8}, Radius=0.009 * FINE)
     if not glow:
         grain = where
         if name == "wood":
             grain = n.new("Mapping", Vector=where, Scale=(0.12, 1.0, 1.0))
-        fine, broad = n.noise(grain, 60.0), n.noise(where, 7.0)
+        fine, broad = n.noise(grain, 60.0 / FINE), n.noise(where, 7.0 / FINE)
         c = n.mix(1.0, c, n.new("CombineColor", **{k: n.step(fine, 0.25, 0.75, 0.72 if name == "wood" else 0.86, 1.14) for k in ("Red", "Green", "Blue")}), "MULTIPLY")
         edge = n.do("SUBTRACT", 1.0, n.new("VectorMath", out=1, own={"operation": "DOT_PRODUCT"}, _0=soft, _1=n.new("NewGeometry", out=3)))
-        scratched = n.do("MULTIPLY", n.step(edge, 0.004, 0.06), n.step(n.noise(where, 26.0), 0.34, 0.56))
-        flakes = n.do("MULTIPLY", n.step(n.noise(where, 19.0, 6.0, 0.7), 0.64, 0.67), 0.7)
+        scratched = n.do("MULTIPLY", n.step(edge, 0.004, 0.06), n.step(n.noise(where, 26.0 / FINE), 0.34, 0.56))
+        flakes = n.do("MULTIPLY", n.step(n.noise(where, 19.0 / FINE, 6.0, 0.7), 0.64, 0.67), 0.7)
         c = n.mix(n.do("MULTIPLY", n.do("MAXIMUM", scratched, flakes), worn), c, rgb(bare))
-        shut = n.do("SUBTRACT", 1.0, n.new("AmbientOcclusion", out=1, own={"samples": 12}, Distance=0.09))
+        shut = n.do("SUBTRACT", 1.0, n.new("AmbientOcclusion", out=1, own={"samples": 12}, Distance=0.09 * FINE))
         dirt = n.do("MULTIPLY", n.do("ADD", n.do("MULTIPLY", shut, 1.1), n.step(broad, 0.52, 0.72, 0.0, 0.5)), dirty)
         c = n.mix(n.do("MINIMUM", dirt, 0.85), c, rgb("1c140d"))
         for at, r in STAINS.get(name, ()):
@@ -103,6 +103,7 @@ def material(name, colour, bare, worn, dirty, kind=""):
     return m
 
 
+FINE = 1.0  # how large the scratches and the dirt are: smaller on a weapon that is seen from close by
 STAINS = {}  # material -> [(place, radius)]: blood
 shapes.material = material
 

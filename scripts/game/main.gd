@@ -23,7 +23,7 @@ var map := Automap.new()
 var story := Story.new()
 var shop := Shop.new()
 var bench := Workshop.new()
-var _to_bench := false  # it opens as soon as the level is there
+var _to_bench := false  # the player is told of it as soon as the level is there
 var feats := Feats.new()
 var feats_page := FeatsPage.new()
 var _hurt_at_all := false  # in this level
@@ -177,6 +177,7 @@ func begin() -> void:
 	battle.trading.connect(func() -> void:
 		touch.release_all()
 		shop.open(battle))
+	battle.tinkering.connect(_open_bench)
 	battle.opened.connect(func(page: String) -> void:
 		touch.release_all()
 		if page in battle.pages:  # of a terminal; what the dead wrote does not count
@@ -325,19 +326,24 @@ func _go_down() -> void:
 
 
 func _open_bench() -> void:
-	_to_bench = false
-	if not Workshop.worth_a_look(battle):
-		return
 	touch.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	bench.open(battle)
 
 
-## What was built there belongs to the start of this level.
+## What was built there belongs to the start of this level, if it was paid with what the player brought along. Else it goes
+## the way of all that was found here: the checkpoint keeps it, a death before that takes it back together with the scrap.
 func _left_bench() -> void:
 	sounds.play("click")
-	carry = battle.pack()
-	_write_run(level_no)
+	if not carry.is_empty() and not carry.has("at") and battle.gained == 0 and battle.arsenal.parts <= int(carry.get("parts", 0)):
+		var now := battle.pack()
+		for what: String in ["scrap", "parts", "tuned", "mods"]:
+			carry[what] = now[what]
+		var on := []
+		for id: String in carry.get("weapons", []):
+			on.append(now["improved"][(now["weapons"] as Array).find(id)])
+		carry["improved"] = on
+		_write_run(level_no)
 	arms.get_ready(battle)
 	if playing and not touch.visible:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -513,7 +519,9 @@ func _process(dt: float) -> void:
 			camera.rotation = Vector3(-0.12, -0.75 + 0.35 * sin(_idle * 0.12), 0)
 		return
 	if _to_bench and not story.visible:
-		_open_bench()
+		_to_bench = false
+		if Workshop.worth_a_look(battle):
+			hud.say("ЕСТЬ ЛОМ: ЗАГЛЯНИ В МАСТЕРСКУЮ", 4.0)
 	if bench.visible or shop.visible or story.visible or map.visible or _behind():
 		_mouse_turn = 0.0
 		_mouse_tilt = 0.0

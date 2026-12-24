@@ -8,6 +8,7 @@ signal improved  # a part went on the weapon in hand
 signal said(text: String, seconds: float)
 signal noted(what: String, n: int)  # something that is counted, see Feats
 signal trading  # the player stands at the shop
+signal tinkering  # the player stands at the workbench
 signal opened(page: String)  # of a terminal, see Story
 signal shook(power: float)
 signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
@@ -227,7 +228,7 @@ func pack() -> Dictionary:
 	return {"hp": maxf(player.hp, 50.0), "armor": player.armor, "ammo": arsenal.ammo.duplicate(),
 			"weapons": arsenal.weapons.map(func(w: Weapon) -> String: return w.id), "current": arsenal.current.id,
 			"parts": arsenal.parts, "improved": arsenal.weapons.map(func(w: Weapon) -> int: return w.parts),
-			"scrap": arsenal.scrap, "tuned": arsenal.tuned.duplicate(true)}
+			"scrap": arsenal.scrap, "tuned": arsenal.tuned.duplicate(true), "mods": arsenal.mods.duplicate(true)}
 
 
 func unpack(d: Dictionary) -> void:
@@ -242,6 +243,12 @@ func unpack(d: Dictionary) -> void:
 			if n > 0:
 				arsenal.tuned[id] = arsenal.tuned.get(id, {})
 				arsenal.tuned[id][kind] = n
+	arsenal.mods = {}
+	var has: Variant = d.get("mods", {})
+	for id: String in Config.shop()["weapons"]:
+		for part: Variant in (has.get(id, []) if has is Dictionary else []):
+			if int(part) >= 1 and int(part) <= (Weapon.numbers(id, 0).get("up", []) as Array).size():
+				arsenal.own(id, int(part))
 	var better: Array = d.get("improved", [])
 	var ids: Array = d.get("weapons", [])
 	for i in ids.size():
@@ -249,6 +256,7 @@ func unpack(d: Dictionary) -> void:
 		if ids[i] == "pistol" and (n > 0 or arsenal.tuned.has("pistol")):
 			arsenal.weapons[0] = Weapon.make("pistol", n, arsenal.tuned.get("pistol", {}))
 			arsenal.current = arsenal.weapons[0]
+			arsenal.own("pistol", arsenal.current.parts)
 		else:
 			arsenal.take_weapon(ids[i], n)
 	arsenal.parts = clampi(int(d.get("parts", 0)), 0, 99)
@@ -666,6 +674,10 @@ func use() -> void:
 			sounds.play("denied")
 			said.emit("МАГАЗИН ОТКРОЕТСЯ ПОСЛЕ ВОЛНЫ", 1.8)
 		return
+	if post and post.def.has("mends"):
+		sounds.play("switch")
+		tinkering.emit()
+		return
 	if post and post.def.has("reads"):
 		if not post.inside in pages:
 			pages.append(post.inside)
@@ -714,7 +726,7 @@ func use() -> void:
 ## The station in front of the player that still has something, or null.
 func _station() -> Thing:
 	for c in canisters:
-		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("reads") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
+		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("mends") or (c as Thing).def.has("reads") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
 			var d := Vector2(c.position.x - player.pos.x, c.position.z - player.pos.z)
 			if d.length() < Thing.REACH and d.normalized().dot(player.forward()) > 0.5:
 				return c

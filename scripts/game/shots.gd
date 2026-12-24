@@ -82,11 +82,12 @@ func take(game: Variant, to: String) -> void:
 					g.battle.arsenal.scrap = 640
 					g.battle.arsenal.parts = 1
 					g.bench.open(g.battle)
-					g.bench._gun = 1
+					g.bench._gun = int(_option("--of=", "1"))
 					g.bench.build("damage")
 					g.bench.build("damage")
 					g.bench.build("spread")
 					g.bench._at = 1
+					g.bench._spin = float(_option("--spin=", "0.5"))
 					await _shot(name + "_bench")
 					g.battle.arsenal.parts = 0
 					g.battle.arsenal.scrap = 345

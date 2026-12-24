@@ -22,7 +22,7 @@ static func _modelled(which: String) -> bool:
 static func make(which: String) -> Solid:
 	var s := Solid.new()
 	if not which in _made:
-		_made[which] = _model(which) if _modelled(which) else _load(which)
+		_made[which] = meshes(which) if _modelled(which) else _load(which)
 	s._frames = _made[which]
 	s.mesh = s._frames[0]
 	if _modelled(which):
@@ -43,8 +43,15 @@ func show_frame(i: int) -> void:
 		mesh = one
 
 
+## The same, loaded only once.
+static func kept(which: String) -> Array:
+	if not which in _made:
+		_made[which] = meshes(which)
+	return _made[which]
+
+
 ## The meshes f0, f1 ... of its scene.
-static func _model(which: String) -> Array:
+static func meshes(which: String) -> Array:
 	var scene: Node = (load("res://assets/things/%s.glb" % which) as PackedScene).instantiate()
 	var done := []
 	while scene.find_child("f%d" % done.size(), true, false):
