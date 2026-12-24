@@ -16,6 +16,7 @@ import sculpt  # noqa: E402
 V = np.array
 ROOT, HERE = sculpt.ROOT, sculpt.HERE
 SKIN, FACES, WAIST = 512, 9500, 1.2
+SIZE = 0.78  # in the game, of what it was made in; all other lengths here are in the old size
 BAYER = sculpt.BAYER
 
 
@@ -255,7 +256,7 @@ def make(glb):
         import os
         import subprocess
         exe = os.environ.get("BLENDER") or next((Path(os.environ["LOCALAPPDATA"]) / "Programs/blender-portable").glob("*/blender.exe"))
-        subprocess.run([str(exe), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(HERE / "lurker_mesh.py"), "--", str(Path(glb).resolve()), str(work), str(FACES)], check=True)
+        subprocess.run([str(exe), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(HERE / "lurker_mesh.py"), "--", str(Path(glb).resolve()), str(work), str(FACES), str(SIZE)], check=True)
         mesh, d = dict(np.load(work / "mesh.npz")), dict(np.load(work / "film.npz"))
         film, w, co = Film(d), d["weights"], mesh["co"]
         few = np.arange(0, len(co), 3)
@@ -266,7 +267,7 @@ def make(glb):
         all_moves = moves(film, lowest)
         toe = film.find("_L_Foot")
         steps = V([q[0][toe] for q in all_moves["walk"]])
-        print("stride %.2f m" % (2 * np.ptp(steps[:, 2])))
+        print("stride %.2f m" % (SIZE * 2 * np.ptp(steps[:, 2])))
         skin, relief = skins(glb, mesh, film, w)
         skin.save(out / "lurker.png")
         relief.save(out / "lurker_n.png")
@@ -280,18 +281,18 @@ def make(glb):
         leg = V([any(q in n for q in ("Thigh", "Calf", "Foot", "Toe")) for n in main])
         side = np.where(arm, np.maximum(side, 0.2), np.where(leg, np.minimum(side, -0.05), side))
         names = [f"bone_{i:02}" for i in range(len(film.names))]
-        data = {"weights": w, "ends": V([[q, q + (0, 0.06, 0)] for q in film.heads]), "names": V(names), "up": V([""] * len(names)), "side": side}
+        data = {"weights": w, "ends": V([[q, q + (0, 0.06, 0)] for q in film.heads]) * SIZE, "names": V(names), "up": V([""] * len(names)), "side": side * SIZE}
         for title, poses in all_moves.items():
             m = np.zeros((len(poses), len(names), 4, 4))
             m[..., 3, 3] = 1
             for i, (at, r) in enumerate(poses):
                 m[i, :, :3, :3] = r
-                m[i, :, :3, 3] = at - np.einsum("bij,bj->bi", r, film.heads)
+                m[i, :, :3, 3] = (at - np.einsum("bij,bj->bi", r, film.heads)) * SIZE
             data["move_" + title], data["time_" + title] = m, np.linspace(0, sculpt.LONG.get(title, 1.0), len(poses))
         np.savez(work / "rig.npz", **data)
         sculpt.blender("rig", work, out / "lurker.glb", HERE / "lurker.blend", out / "lurker.png")
-    upper = co[side > 0]
-    core = upper[np.abs(upper[:, 0]) < 0.35]
+    upper = co[side > 0] * SIZE
+    core = upper[np.abs(upper[:, 0]) < 0.35 * SIZE]
     facts = ROOT / "data/bodies.json"
     known = json.loads(facts.read_text("utf-8"))
     known["lurker"] = {"middle": [0.0, round(float((upper[:, 1].min() + upper[:, 1].max()) / 2), 3), 0.0], "behind": round(float(-np.percentile(core[:, 2], 4)), 3), "size": 1.0}

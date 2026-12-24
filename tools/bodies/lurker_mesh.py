@@ -5,8 +5,9 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
-src, work, faces = sys.argv[sys.argv.index("--") + 1:]
+src, work, faces, size = sys.argv[sys.argv.index("--") + 1:]
 TURN = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)
 BIG = np.eye(4)
 BIG[:3, :3] = TURN
@@ -133,5 +134,6 @@ tris = np.array([t.vertices for t in m.loop_triangles])
 layer = m.uv_layers.active.data
 np.savez(work + "/mesh.npz", co=co, tri=tris, uv=np.array([[tuple(layer[k].uv) for k in t.loops] for t in m.loop_triangles]))
 np.savez(work + "/film.npz", frames=np.array(frames), names=np.array(kept), heads=heads, weights=weights)
+m.transform(Matrix.Scale(float(size), 4))  # the files above keep the size it was made in
 bpy.ops.wm.save_as_mainfile(filepath=work + "/mesh.blend")
 print("body: faces", len(tris), "corners", len(co), "bones", len(kept), "height", co[:, 1].min(), co[:, 1].max())
