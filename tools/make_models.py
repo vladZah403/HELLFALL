@@ -26,7 +26,8 @@ PER = 72  # pixels to the metre in the flat pictures
 SIZE = {"medkit_small": 512, "gurney": 1024, "barrel": 1024, "bench": 1024}  # of the paint; 512 for the rest
 FLOOR = ("medkit", "medkit_small", "shells", "bullets")  # seen more from above
 SIDEWAYS = {"box": 33.0}
-CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bullets": (44, 38), "barrel": (52, 80), "gurney": (152, 84), "bench": (124, 140)}
+CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bullets": (44, 38), "barrel": (52, 80), "gurney": (152, 84), "bench": (124, 140), "soldier_back": (120, 60), "doctor_back": (120, 60), "soldier_face": (120, 60), "doctor_face": (120, 60),
+          "soldier_sits": (90, 84), "doctor_sits": (90, 84), "soldier_half": (110, 50), "doctor_nailed": (128, 160), "body_bag": (130, 44), "doctor_dying": (90, 84), "soldier_dying": (90, 84)}
 
 GUNS = {n: g["levels"] + 1 for n, g in json.loads((ROOT / "tools/blender/guns.json").read_text(encoding="utf-8")).items()}  # plain and with every part
 
@@ -74,7 +75,7 @@ def make(name):
             said = blender("gunbake", name, "1024", folder, str(GUNS[name]))
             keep(folder, f"gun_{name}_3d")
             return said
-    size, (w, h) = SIZE.get(name, 512), CANVAS[name]
+    size, (w, h) = SIZE.get(name, 1024 if name.startswith(("soldier_", "doctor_", "body_")) else 512), CANVAS[name]
     low = name in FLOOR
     view = {"per": PER, "w": w, "h": h, "foot": 3, "turned": SIDEWAYS.get(name, 18.0 if low else 0.0), "pitch": 16 if low else 8}
     with tempfile.TemporaryDirectory() as folder:

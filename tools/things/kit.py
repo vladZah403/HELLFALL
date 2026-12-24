@@ -24,6 +24,7 @@ STUFF = {
     "wood": ("6b4526", "a5784a", 0.6, 0.7), "rubber": ("1d2023", "34393e", 0.4, 0.6), "teal": ("2f5a5e", "47787c", 0.3, 0.8),
     "shell": ("9c2418", "c0503c", 0.4, 0.3), "rust": ("4c2614", "8c5430", 0.7, 0.8), "copper": ("9a5630", "e09a68", 0.7, 0.4),
     "sheet": ("b9b5a6", "d6d3c6", 0.0, 0.5), "skin": ("a5826c", "b4917a", 0.0, 0.5), "meat": ("5a100c", "96241c", 0.3, 0.6), "stencil": ("d8d2b8", "77736a", 0.6, 0.6),
+    "cloth": ("39434b", "56626b", 0.15, 0.6), "coat": ("bdb9aa", "d6d3c6", 0.0, 0.6), "hair": ("2c1c12", "4a3322", 0.5, 0.4), "bone": ("c9bd9c", "e4dcc4", 0.4, 0.8),
     "green": ("2fc878", "2fc878", 0, 0, "glow"), "coal": ("ff8a24", "ff8a24", 0, 0, "glow"), "amber": ("ffb02e", "ffb02e", 0, 0, "glow"),
 }
 BLOOD = rgb("4a0806")
@@ -172,8 +173,8 @@ class Kit(shapes.Gun):
         self.parts.append(o)
         return o
 
-    def grown(self, limbs, mat, voxel=0.012, faces=1500, soft=4):
-        """Bars and balls (a, b, radius at a, radius at b) grown into one body."""
+    def grown(self, limbs, mat, voxel=0.012, faces=1500, soft=4, ripple=0.0):
+        """Bars and balls (a, b, radius at a, radius at b) grown into one body; `ripple`: folds of cloth so high."""
         bm = bmesh.new()
         for a, b, r, q in limbs:
             a, b = Vector(a), Vector(b)
@@ -190,6 +191,12 @@ class Kit(shapes.Gun):
         r.mode, r.voxel_size, r.use_smooth_shade = "VOXEL", voxel, True
         s = o.modifiers.new("soft", "SMOOTH")
         s.factor, s.iterations = 0.5, soft
+        if ripple:
+            for size, much in ((0.075, 1.0), (0.03, 0.45)):
+                t = bpy.data.textures.new("folds", "CLOUDS")
+                t.noise_scale, t.noise_depth = size, 1
+                d = o.modifiers.new("folds", "DISPLACE")
+                d.texture, d.strength, d.mid_level, d.texture_coords = t, ripple * much * 2, 0.5, "LOCAL"
         self.fewer(o, faces)
         return o
 
@@ -236,6 +243,12 @@ class Kit(shapes.Gun):
         t.thickness = 0.006
         self.fewer(o, faces)
         return o
+
+    def put(self, first, frame, at=(0, 0, 0)):
+        """The parts from number `first` on were built round 0: now they stand at `at`, their x, y, z along `frame`."""
+        m = Matrix.Translation(at) @ Matrix(frame).transposed().to_4x4()
+        for o in self.parts[first:]:
+            o.data.transform(m)
 
     def joined(self, name):
         """All parts as one mesh."""
