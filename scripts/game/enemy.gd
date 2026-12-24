@@ -79,6 +79,7 @@ var _lick := 0.0
 var _wild := Vector2.RIGHT
 var _age := 0.0  # seconds it was there, and when its body was last moved
 var _moved_at := 0.0
+var _laid := false  # it lies as it will lie
 
 
 static func knows(which: String) -> bool:
@@ -105,15 +106,17 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle, eli
 			e.def[key] = float(e.def[key]) * float(more.get(key, 1.0))
 	var many: bool = e.def.has("stride")
 	e._moves = MANY if many else FEW
-	e.setup("res://assets/sprites/%s.png" % which, int(e.def.get("columns", 30 if many else 16)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 9 if many else 8).glowing(0.75)
+	var solid := Beast.knows(which)
+	e.setup("res://assets/sprites/%s.png" % ("spark" if solid else which), int(e.def.get("columns", 30 if many else 16)), Billboard.PX_PER_M / float(e.def.get("pixels", 64)), false, 9 if many else 8).glowing(0.75)
 	if e.def.has("gore"):  # kept from now on: nothing is loaded in the middle of a fight
 		for what: String in ["hurt", "cut"]:
-			e._hurt.append([load("res://assets/sprites/%s_%s.png" % [which, what]), load("res://assets/sprites/%s_%s_n.png" % [which, what])])
-	if Beast.knows(which):
-		e.beast = Beast.make(which, e)
+			e._hurt.append([] if solid else [load("res://assets/sprites/%s_%s.png" % [which, what]), load("res://assets/sprites/%s_%s_n.png" % [which, what])])
+	if solid:
+		load("res://assets/bodies/%s_w.png" % which)
+		e.beast = Beast.make(which, float(e.def.get("bulk", 64.0 / float(e.def.get("pixels", 64)))))
 		e.add_child(e.beast)
 		e.visibility_range_begin = Beast.AWAY
-	e.mat.set_shader_parameter("orbs", float(e.def.has("power")))
+	e.tell("orbs", float(e.def.has("power")))
 	if elite != "":
 		var c: Array = Config.of("elite")[elite]["aura"]
 		e.tell("aura", Vector3(c[0], c[1], c[2]))
@@ -250,6 +253,9 @@ func ward(damage: float) -> void:
 ## Called back by another: it gets up where it fell.
 func rise() -> void:
 	risen = true
+	_laid = false
+	if beast:
+		beast.fire(1.0)
 	hp = full * 0.5
 	_drowns = false
 	_way = 0
@@ -287,25 +293,37 @@ func _show_wounds() -> void:
 	if _wounded or _hurt.is_empty():
 		return
 	_wounded = true
+	if beast:
+		beast.hurt()
+		return
 	wear(_hurt[0][0], _hurt[0][1], frames, 9 if _moves == MANY else 8)
 
 
 ## Cut in two: what stands falls, the rest flies along `dir`.
 func _fall_apart(dir: Vector3) -> void:
 	cut = true
-	if beast:  # the halves are still pictures
-		beast.visible = false
-		visibility_range_begin = 0.0
-	_moves = HALVES  # as many pictures of the fall for all
 	_way = 0
+	if beast:
+		beast.halve()
+		half = Billboard.new().setup("res://assets/sprites/spark.png")
+		half.beast = beast.upper(beast.rotation.y)
+		half.add_child(half.beast)
+		half.visibility_range_begin = Beast.AWAY
+		_send_off(position + beast.middle(), dir)
+		return
+	_moves = HALVES  # as many pictures of the fall for all
 	var pixel := (mesh as QuadMesh).size.x / (float((mat.get_shader_parameter("tex") as Texture2D).get_width()) / frames)
 	wear(_hurt[1][0], _hurt[1][1], 8, 2)
 	half = Billboard.new().setup("res://assets/sprites/%s_cut.png" % id, 8, pixel * PX_PER_M, true, 2)
-	half.top_level = true
 	half.mat.set_shader_parameter("row", 1.0)
 	half.mat.set_shader_parameter("mirror", mat.get_shader_parameter("mirror"))
+	_send_off(position + Vector3(0, height * 0.75, 0), dir)
+
+
+func _send_off(from: Vector3, dir: Vector3) -> void:
+	half.top_level = true
 	add_child(half)
-	half.position = position + Vector3(0, height * 0.75, 0)
+	half.position = from
 	var speed: Array = _fight["cut_throw"]
 	var flat := Vector3(dir.x, 0.0, dir.z).normalized().rotated(Vector3.UP, randf_range(-0.5, 0.5))
 	_half_v = flat * float(speed[0]) * randf_range(0.8, 1.2) + Vector3.UP * float(speed[1]) * randf_range(0.85, 1.15)
@@ -318,7 +336,8 @@ func _fly(dt: float) -> void:
 	_half_t += dt
 	var level := _battle.level
 	if _half_lies:
-		half.mat.set_shader_parameter("body", 0.4 * minf((_half_t) * 4.0, 1.0))
+		if not half.beast:
+			half.mat.set_shader_parameter("body", 0.4 * minf((_half_t) * 4.0, 1.0))
 		half.position.y = level.floor_h[level.cell(half.position.x, half.position.z)]  # it rides on lifts
 		_battle.view.shine_on(half, half.position + Vector3(0, 0.5, 0))
 		return
@@ -332,16 +351,22 @@ func _fly(dt: float) -> void:
 		_half_t = 0.0
 		var at: Vector3 = wall["pos"]
 		half.position = at
-		var q := half.mesh as QuadMesh
-		q.center_offset = Vector3(0, q.size.y / 2.0, 0)
-		half.show_frame(7)
+		if half.beast:
+			half.beast.lie(half.beast.rotation.y)
+		else:
+			var q := half.mesh as QuadMesh
+			q.center_offset = Vector3(0, q.size.y / 2.0, 0)
+			half.show_frame(7)
 		_battle.noise("splat", at, 0.6)
 		_battle.litter.stain(Litter.POOL, at, 0.9)
 		return
 	else:
 		var out: Vector3 = wall["normal"]
 		_half_v = _half_v.bounce(out) * 0.35
-	half.show_frame(int(_half_t * float(_fight["cut_spin"])) % 7)
+	if half.beast:
+		half.beast.tumble(PI / 2.0 - angle, -_half_t * float(_fight["cut_spin"]) * TAU / 7.0)
+	else:
+		half.show_frame(int(_half_t * float(_fight["cut_spin"])) % 7)
 	if _turn_no % 3 == 0:
 		_battle.litter.toss(Litter.DROP, half.position, _half_v * 0.4, 1.5)
 	_battle.view.shine_on(half, half.position)
@@ -819,7 +844,7 @@ func _sink(dt: float) -> bool:
 		return false
 	if half and _half_lies and _in_acid(half.position):
 		_half_melts += dt
-		half.mat.set_shader_parameter("sunk", minf(_half_melts / float(_fight["melts"]), 1.0))
+		half.tell("sunk", minf(_half_melts / float(_fight["melts"]), 1.0))
 	var melts := _in_acid(position)  # what falls into acid or slag is gone soon
 	var since := _t - (0.7 if melts else float(_fight["lies"]))
 	if since <= 0.0:
@@ -844,12 +869,14 @@ func _show() -> void:
 	var eye := _battle.player.pos  # the picture is turned to the viewer, whoever it fights
 	var to := Vector2(eye.x - position.x, eye.z - position.z)
 	view.shine_on(self, position + Vector3.UP)
-	if beast and beast.visible:
+	if beast:
 		_move_body()
+		_lean(to)
+		return
 	show_frame(_frame())
 	var row := posmod(roundi((to.angle() - angle) / (PI / 4)), 8) if alive() else (8 if _moves == MANY else 0)
 	tell("row", float(row))
-	if state == DEAD:  # it lies in its blood, and who walks over it looks down on it: it does not fill the view
+	if state == DEAD and not beast:  # it lies in its blood, and who walks over it looks down on it: it does not fill the view
 		tell("body", minf(radius, 0.55) * minf(_t * 2.0, 1.0))
 	_lean(to)
 
@@ -859,7 +886,9 @@ func _move_body() -> void:
 	var p := _battle.player
 	var to := Vector2(position.x - p.pos.x, position.z - p.pos.z)
 	var far := to.length()
-	if far > 4.0 and p.forward().dot(to) < far * 0.4 or far > 14.0 and _turn_no % 2 == 0:
+	if state == DEAD and _laid:
+		return
+	if alive() and far > 4.0 and p.forward().dot(to) < far * 0.4 or alive() and far > 14.0 and _turn_no % 2 == 0:
 		return  # out of sight it stands still, far away every other step is enough
 	var dt := clampf(_age - _moved_at, 0.0, 0.1)
 	_moved_at = _age
@@ -867,22 +896,38 @@ func _move_body() -> void:
 	match state:
 		CHASE, ALERT:
 			if _stood < 0.12:
-				beast.act("walk", 0.0, dt, fposmod(_walk / float(_moves["walk"][1]), 1.0))
+				beast.act("walk", 0.0, dt, _step())
 				return
 		WIND:
-			beast.act("wind", 0.0, dt, minf(1.0, wound() * 1.3))
+			beast.act(_blow("wind"), 0.0, dt, minf(1.0, wound() * 1.3))
 			return
 		STRIKE:
-			beast.act("strike", 0.0, dt, _t / _part("strike"))
+			beast.act(_blow("strike"), 0.0, dt, _t / _part("strike"))
 			return
 		PAIN:
 			beast.act("pain_%d" % (_way + 1), 0.0, dt, _t / 0.3)
 			return
 		DYING, DEAD:
-			var k := 1.0 if state == DEAD else minf(1.0, _t / float(def.get("fall", 0.1)) * 0.67 / 11.0)
+			var takes := float(def.get("fall", 0.1)) * (float(_moves["death"][1]) if _moves == FEW else 16.5)
+			var k := 1.0 if state == DEAD else minf(1.0, _t / takes)
 			beast.act("death_%d" % (_way + 1), 0.0, dt, k)
 			beast.fire(1.0 - k)
+			_laid = state == DEAD
 			return
+	_rest_body(dt)
+
+
+## The movement of its blow.
+func _blow(what: String) -> String:
+	return what
+
+
+## How far through its step it is, 0..1.
+func _step() -> float:
+	return fposmod(_walk / float(_moves["walk"][1]), 1.0)
+
+
+func _rest_body(dt: float) -> void:
 	beast.act("idle", 1.0, dt)
 
 
@@ -899,7 +944,7 @@ func _lean(to: Vector2) -> void:
 	if state == WIND:
 		var k := wound()
 		by -= ahead * float(_fight["draw_back"]) * sin(k * PI / 2.0)
-		if _moves == FEW:  # the others draw themselves up in their pictures
+		if _moves == FEW and not beast:  # the others draw themselves up in their pictures
 			tall += float(_fight["rise"]) * sin(k * PI / 2.0)
 		heat += float(_fight["heat"]) * k
 		if k > 0.55:  # it trembles

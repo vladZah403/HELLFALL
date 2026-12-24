@@ -5,33 +5,41 @@ extends Node3D
 const FADE := 0.12  # seconds from one movement into the next
 const AWAY := 100000.0
 
+const LOOKS := [preload("res://shaders/beast.gdshader"), preload("res://shaders/beast_cut.gdshader"), preload("res://shaders/beast_veil.gdshader")]
+
 static var _scenes := {}
+static var _facts := {}  # of each: the middle of what flies when it is cut in two, how far its back is behind that
 
 var _mat := ShaderMaterial.new()
 var _line := ShaderMaterial.new()  # the dark line round it
 var _skins: Array[MeshInstance3D] = []
 var _player: AnimationPlayer
-var _of: Enemy
+var _which := ""
 var _now := ""
-var _steps := 0.0
+var _zoom := 1.0
+var _inner: Node3D
+var _low := 0.0  # it lies so high above its place
 
 
 static func knows(which: String) -> bool:
 	return ResourceLoader.exists("res://assets/bodies/%s.glb" % which) and not "--flat" in OS.get_cmdline_user_args()
 
 
-static func make(which: String, of: Enemy) -> Beast:
+static func make(which: String, zoom := 1.0) -> Beast:
 	var b := Beast.new()
+	b._which = which
+	b._zoom = zoom
 	if not which in _scenes:
 		_scenes[which] = load("res://assets/bodies/%s.glb" % which)
 	var body: Node3D = (_scenes[which] as PackedScene).instantiate()
 	b.add_child(body)
-	b._of = of
+	b._inner = body
+	body.scale = Vector3.ONE * zoom
 	b._player = body.find_children("*", "AnimationPlayer", true, false)[0]
 	b._player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for title: String in ["idle", "walk"]:
 		b._player.get_animation(title).loop_mode = Animation.LOOP_LINEAR
-	b._mat.shader = preload("res://shaders/beast.gdshader")
+	b._mat.shader = LOOKS[0]
 	b._mat.set_shader_parameter("tex", load("res://assets/bodies/%s.png" % which))
 	b._mat.set_shader_parameter("relief", load("res://assets/bodies/%s_n.png" % which))
 	b._line.shader = preload("res://shaders/beast_line.gdshader")
@@ -46,15 +54,75 @@ static func make(which: String, of: Enemy) -> Beast:
 
 ## What the picture is told goes for the body, too.
 func tell(what: StringName, value: Variant) -> void:
-	if what in [&"faint", &"glow", &"white", &"aura", &"dazed", &"char"]:
+	if what in [&"faint", &"glow", &"white", &"aura", &"dazed", &"char", &"orbs"]:
 		_mat.set_shader_parameter(what, value)
 		_line.set_shader_parameter(what, value)
 	elif what == &"shift":
 		position = Vector3(value.x, position.y, value.z)
 	elif what == &"sunk":  # the floor hides what has gone down
-		position.y = -0.75 * float(value)
+		position.y = _low - 0.75 * float(value)
 	elif what == &"tall":
 		scale = Vector3(1.0 / value, value, 1.0 / value)
+
+
+## Its skin with holes in it.
+func hurt() -> void:
+	_mat.set_shader_parameter("tex", load("res://assets/bodies/%s_w.png" % _which))
+
+
+## Cut in two: only the lower part stays.
+func halve() -> void:
+	_part(-1.0)
+
+
+## The part that flies: it turns round its own middle.
+func upper(turned: float) -> Beast:
+	var b := Beast.make(_which, _zoom)
+	b._part(1.0)
+	b.hurt()
+	b.fire(0.0)
+	b.act("pain_1", 0.0, 0.0, 0.0)
+	b._inner.position = -b.middle()
+	b.rotation.y = turned
+	return b
+
+
+func _part(side: float) -> void:
+	_mat.shader = LOOKS[1]
+	_mat.set_shader_parameter("part", side)
+	_line.set_shader_parameter("part", side)
+
+
+func middle() -> Vector3:
+	var at: Array = _fact("middle")
+	return Vector3(at[0], at[1], at[2]) * _zoom
+
+
+func _fact(what: String) -> Variant:
+	if _facts.is_empty():
+		_facts = JSON.parse_string(FileAccess.get_file_as_string("res://data/bodies.json"))
+	return _facts[_which][what]
+
+
+## It turns over in the air, and at last lies on its back.
+func tumble(turned: float, over: float) -> void:
+	basis = Basis(Vector3.UP, turned) * Basis(Vector3.RIGHT, over)
+
+
+func lie(turned: float) -> void:
+	tumble(turned, -PI / 2.0)
+	_low = float(_fact("behind")) * _zoom
+	position.y = _low
+
+
+func veiled(k: float) -> void:
+	if _mat.shader == LOOKS[1]:
+		return
+	var look: Shader = LOOKS[2] if k > 0.01 else LOOKS[0]
+	if _mat.shader != look:
+		_mat.shader = look
+	_mat.set_shader_parameter("veil", k)
+	_line.set_shader_parameter("veil", k)
 
 
 func on_layer(layer: int) -> void:

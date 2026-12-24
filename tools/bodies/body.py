@@ -80,6 +80,10 @@ def rig():
         g = o.vertex_groups.new(name=n)
         for i in np.flatnonzero(d["weights"][:, k]):
             g.add([int(i)], float(d["weights"][i, k]), "REPLACE")
+    cut = o.data.uv_layers.new(name="cut")  # how far above the cut
+    side = d["side"]
+    for loop, q in zip(o.data.loops, cut.data):
+        q.uv = (float(side[loop.vertex_index]), 0.0)
     o.parent = a
     o.modifiers.new("rig", "ARMATURE").object = a
     mat = bpy.data.materials.new("skin")
@@ -104,13 +108,14 @@ def rig():
                 b = a.pose.bones[n]
                 b.rotation_mode = "QUATERNION"
                 own = rest[n].inverted() @ now[n] if not u else (rest[u].inverted() @ rest[n]).inverted() @ (now[u].inverted() @ now[n])
-                loc, turned, _size = own.decompose()
+                loc, turned, size = own.decompose()
                 if n in last and last[n].dot(turned) < 0:
                     turned.negate()
                 last[n] = turned
-                b.location, b.rotation_quaternion = loc, turned
+                b.location, b.rotation_quaternion, b.scale = loc, turned, size
                 b.keyframe_insert("location", frame=when * FPS)
                 b.keyframe_insert("rotation_quaternion", frame=when * FPS)
+                b.keyframe_insert("scale", frame=when * FPS)
         a.animation_data.action = None
         track = a.animation_data.nla_tracks.new()
         track.name = title

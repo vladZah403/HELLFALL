@@ -90,7 +90,8 @@ func _turn_ring(dt: float) -> void:
 	_halo.tell("slim", maxf(0.12, absf(faces)))
 	# the picture of the body is flat and its head leans out of it: the ring is behind that picture, or before it when one stands at its back
 	var ahead := (_halo.position - position).dot(Vector3(to.x, 0.0, to.y))
-	_halo.moved(Vector3(to.x, 0.0, to.y) * ((0.2 if faces < -0.2 else -0.2) - ahead))
+	if not beast:
+		_halo.moved(Vector3(to.x, 0.0, to.y) * ((0.2 if faces < -0.2 else -0.2) - ahead))
 	_halo.show_frame(int(_turned) % 12)
 	_halo.glowing(0.75 + 0.35 * stage + (0.8 if busy else 0.0))
 	_battle.view.shine_on(_halo, position + Vector3.UP)
@@ -247,6 +248,10 @@ func _fan(shift: float) -> void:
 		_battle.bolt(self, from + d * 0.9, d, float(own["speed"]), float(own["damage"]), "fireball", float(own["wide"]))
 	_battle.view.flash(from, 5.0, Color(0.9, 0.45, 0.16), 0.2)
 	_battle.noise("fire", position, 0.5)
+
+
+func _blow(what: String) -> String:
+	return ("open" if what == "wind" else "throw") if _attack == "fan" and _moves == FEW else what
 
 
 func _frame() -> int:

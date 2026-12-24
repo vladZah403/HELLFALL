@@ -29,6 +29,10 @@ func hit(damage: float, delay := 0.0) -> void:
 
 
 func _dress() -> void:
+	if beast:
+		if alive() or veil > 0.0:
+			beast.veiled(veil)
+		return
 	var look: Shader = BENT if veil > 0.01 else PLAIN
 	if mat.shader != look:
 		mat.shader = look

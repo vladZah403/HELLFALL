@@ -118,3 +118,11 @@ func _rest_on_floor(dt: float) -> void:
 
 func _frame() -> int:
 	return int(_beat) % 4 if state in [SLEEP, ALERT, CHASE] else super()
+
+
+func _step() -> float:
+	return fposmod(_beat / 4.0, 1.0)
+
+
+func _rest_body(dt: float) -> void:
+	beast.act("walk", 0.0, dt, _step())

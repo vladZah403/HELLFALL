@@ -491,7 +491,7 @@ func _stalkers() -> void:
 	fresh(20.0, 28.0, 0)
 	var e := add("stalker", 30.0, 28.0, 180) as Stalker
 	run(0.1)
-	check(e.veil == 1.0 and e.mat.shader == Stalker.BENT, "nobody sees it")
+	check(e.veil == 1.0 and (e.beast._mat.shader == Beast.LOOKS[2] if e.beast else e.mat.shader == Stalker.BENT), "nobody sees it")
 	var marks := b.litter.marks()
 	e.wake()
 	run(1.2)
@@ -577,12 +577,13 @@ func _blows() -> void:
 ## Wounds are seen from half its health down; a shotgun nearby cuts in two, from afar or a rifle does not.
 func _check_gore() -> void:
 	var one := add("hunter", 24.0, 28.0, 180)
-	var clean: Texture2D = one.mat.get_shader_parameter("tex")
+	var skin: ShaderMaterial = one.beast._mat if one.beast else one.mat
+	var clean: Texture2D = skin.get_shader_parameter("tex")
 	var size := (one.mesh as QuadMesh).size
 	one.hit(30.0)
-	check(one.mat.get_shader_parameter("tex") == clean, "a little hurt: no wounds yet")
+	check(skin.get_shader_parameter("tex") == clean, "a little hurt: no wounds yet")
 	one.hit(10.0)
-	check(one.mat.get_shader_parameter("tex") != clean and (one.mesh as QuadMesh).size == size, "less than half its health: wounds, as large as before")
+	check(skin.get_shader_parameter("tex") != clean and (one.mesh as QuadMesh).size == size, "less than half its health: wounds, as large as before")
 	one.hit(40.0)
 	run(1.5)
 	check(not one.cut and one.half == null and one.state == Enemy.DEAD, "without a blade it falls whole")

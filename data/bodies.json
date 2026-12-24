@@ -1,0 +1,15 @@
+{
+"bishop": {"middle": [0.0, 1.444, 0.075], "behind": 0.199, "size": 1.0},
+"brute": {"middle": [0.0, 1.388, 0.19], "behind": 0.516, "size": 1.0},
+"burster": {"middle": [0.0, 1.018, 0.0], "behind": 0.398, "size": 1.0},
+"caller": {"middle": [0.0, 1.366, 0.075], "behind": 0.126, "size": 1.0},
+"crawler": {"middle": [0.0, 0.419, 0.08], "behind": 0.64, "size": 1.0},
+"hunter": {"middle": [0.0, 1.339, 0.075], "behind": 0.252, "size": 1.0},
+"lord": {"middle": [0.0, 1.53, 0.19], "behind": 0.619, "size": 1.0},
+"moth": {"middle": [0.0, 0.567, 0.0], "behind": 0.304, "size": 1.0},
+"shooter": {"middle": [0.0, 1.33, 0.024], "behind": 0.339, "size": 1.0},
+"sniper": {"middle": [0.0, 1.307, 0.024], "behind": 0.336, "size": 1.0},
+"stalker": {"middle": [0.0, 1.341, 0.075], "behind": 0.279, "size": 1.0},
+"warden": {"middle": [0.0, 2.036, 0.0], "behind": 0.5, "size": 1.0},
+"warder": {"middle": [0.0, 1.326, 0.024], "behind": 0.343, "size": 1.0}
+}

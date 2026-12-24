@@ -7,7 +7,8 @@ const EFFECTS := ["flame", "charge", "bolt", "fireball", "smoke", "litter", "rat
 const AT_ONCE := 6  # new pictures in one frame
 
 var _todo: Array[Texture2D] = []
-var _specks: Array[Billboard] = []
+var _specks: Array[Node3D] = []
+var _bodies: Array[String] = []
 
 
 static func of(battle: Battle) -> Warm:
@@ -17,6 +18,9 @@ static func of(battle: Battle) -> Warm:
 		if known.has(e.id):
 			continue
 		known[e.id] = true
+		if e.beast:
+			w._bodies.append(e.id)
+			continue
 		w._want(e.mat.get_shader_parameter("tex"))
 		w._want(e.mat.get_shader_parameter("relief"))
 		for pair: Array in e._hurt:
@@ -24,6 +28,10 @@ static func of(battle: Battle) -> Warm:
 				w._want(t)
 	if battle.waves:  # there they come one kind after the other: all of them are fetched now and kept
 		for id: String in Waves.PRICE.keys() + ["warden", "bishop", "lord"]:
+			if Beast.knows(id):
+				if not id in w._bodies:
+					w._bodies.append(id)
+				continue
 			for end: String in ["", "_n", "_hurt", "_hurt_n", "_cut", "_cut_n"]:
 				var path := "res://assets/sprites/%s%s.png" % [id, end]
 				if ResourceLoader.exists(path):
@@ -40,7 +48,7 @@ func _want(t: Texture2D) -> void:
 
 
 func done() -> bool:
-	return _todo.is_empty() and _specks.is_empty()
+	return _todo.is_empty() and _bodies.is_empty() and _specks.is_empty()
 
 
 ## One picture of the screen further.
@@ -48,6 +56,15 @@ func step() -> void:
 	for s in _specks:
 		s.queue_free()
 	_specks.clear()
+	if not _bodies.is_empty():  # whole, and cut in two
+		var one := Beast.make(_bodies.pop_back(), 0.03)
+		one.act("idle", 1.0, 0.0)
+		var two := one.upper(0.0)
+		for b: Beast in [one, two]:
+			b.position = Vector3(-0.1 if b == one else 0.1, 0, -1.0)
+			add_child(b)
+			_specks.append(b)
+		return
 	for i in mini(AT_ONCE, _todo.size()):
 		var t: Texture2D = _todo.pop_back()
 		var s := Billboard.new().setup("res://assets/sprites/flame.png", 1, 1.0, true)
