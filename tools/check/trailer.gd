@@ -39,6 +39,12 @@ const SCENES := [
 	{"id": "orbit", "lv": "hell", "at": [66.0, 33.0, 0], "beats": 6, "orbit": 2.8, "low": -0.7, "tilt": 0.2, "fov": 78, "slow": 0.7, "foes": [["lord", 6.0, 0.0, 9]], "attack": "halo"},
 	{"id": "rage", "lv": "hell", "at": [64.0, 32.0, 6], "beats": 7, "gun": "rifle", "go": [-1.0, 0.25], "dash": 1.2, "foes": [["lord", 7.0, 0.0, 0.5], ["crawler", 4.0, 2.4, 0.4], ["hunter", 5.0, -2.6, 0.4]], "attack": "fan"},
 	{"id": "maw", "lv": "hell", "at": [66.0, 33.0, 0], "beats": 5, "low": -0.5, "tilt": 0.3, "fov": 74, "slow": 0.6, "fly": [69.0, 33.0, 0], "foes": [["lord", 6.4, 0.0, 9]], "attack": "claws"},
+	# the lurker by itself, not in the trailer: tools/trailer.py GODOT WORKDIR shoot lab:lurk_comes,lurk_duel ...
+	{"id": "lurk_comes", "lv": "lab", "at": [53.0, 31.0, 20], "beats": 10, "low": -0.3, "tilt": 0.1, "fov": 72, "foes": [["lurker", 10.0, 0.0, 9]]},
+	{"id": "lurk_duel", "lv": "lab", "at": [53.0, 31.0, 20], "beats": 14, "gun": "shotgun", "go": [0.7, -0.1], "dash": 2.2, "foes": [["lurker", 9.0, 0.6, 1.4]]},
+	{"id": "lurk_pack", "lv": "cathedral", "at": [15.6, 33.0, 0], "beats": 16, "gun": "rifle", "go": [-0.7, 0.1], "dash": 1.4, "foes": [["lurker", 8.0, -0.8, 1.0], ["hunter", 7.0, 1.8, 0.7], ["lurker", 12.0, 1.0, 1.0], ["crawler", 6.0, -2.0, 0.8]]},
+	{"id": "lurk_saw", "lv": "dock", "at": [33.0, 25.4, 4], "beats": 6, "gun": "shotgun", "saw": true, "slow": 0.5, "fov": 78, "foes": [["lurker", 1.6, 0.0, 0.08]]},
+	{"id": "lurk_boom", "lv": "hell", "at": [13.4, 33.0, 0], "beats": 9, "gun": "launcher", "go": [-0.6, 0.0], "foes": [["lurker", 8.0, 0.3, 0.5], ["lurker", 10.5, -1.8, 0.5], ["hunter", 9.4, 1.6, 0.4]]},
 ]
 
 var g: Variant
