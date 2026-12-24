@@ -50,6 +50,28 @@ for p, t in zip(o.data.polygons, thin):
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.delete(type="FACE")
 bpy.ops.object.mode_set(mode="OBJECT")
+
+# so do the hairs: loose bits of a few faces
+up = list(range(len(o.data.vertices)))
+
+
+def top(k):
+    while up[k] != k:
+        up[k] = up[up[k]]
+        k = up[k]
+    return k
+
+
+for e in o.data.edges:
+    up[top(e.vertices[0])] = top(e.vertices[1])
+isle = [top(p.vertices[0]) for p in o.data.polygons]
+count = {k: isle.count(k) for k in set(isle)}
+print("body: loose parts", sorted(count.values()))
+for p, k in zip(o.data.polygons, isle):
+    p.select = count[k] < 150
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.delete(type="FACE")
+bpy.ops.object.mode_set(mode="OBJECT")
 for m in list(o.modifiers):
     if m.type == "ARMATURE":
         m.show_viewport = m.show_render = False
@@ -69,6 +91,14 @@ weights = np.zeros((len(co), len(kept)))
 for v in o.data.vertices:
     for g in v.groups:
         weights[v.index, kept.index(names[g.group])] += g.weight
+# claws as thick as those of the others
+normal = np.array([v.normal for v in o.data.vertices]) @ world[:3, :3].T @ TURN
+normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-9)[:, None]
+claw = weights[:, ["Finger" in n for n in kept]].sum(1)
+co += normal * (0.013 * claw)[:, None]
+back = np.linalg.inv(world[:3, :3])
+for v, q in zip(o.data.vertices, (co @ TURN.T - world[:3, 3]) @ back.T):
+    v.co = q
 low = np.sort(weights, 1)[:, -4][:, None]
 weights[weights < low] = 0
 weights /= np.maximum(weights.sum(1), 1e-9)[:, None]

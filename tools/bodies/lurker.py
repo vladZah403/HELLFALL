@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
 import sculpt  # noqa: E402
@@ -177,15 +177,15 @@ def pictures(glb):
     return out[0].convert("RGB"), out[2].convert("RGB")
 
 
-def texels(mesh):
+def texels(mesh, size=SKIN):
     """Which places of the body the texels show: places, rows from below, columns."""
-    where, seen = np.zeros((SKIN, SKIN, 3)), np.zeros((SKIN, SKIN), bool)
+    where, seen = np.zeros((size, size, 3)), np.zeros((size, size), bool)
     for corners, uv in zip(mesh["co"][mesh["tri"]], mesh["uv"]):
-        q = uv % 1.0 * SKIN - 0.5
-        if np.ptp(q, 0).max() > SKIN / 2:
+        q = uv % 1.0 * size - 0.5
+        if np.ptp(q, 0).max() > size / 2:
             continue
         lo, hi = np.floor(q.min(0) - 1).astype(int), np.ceil(q.max(0) + 1).astype(int)
-        x, y = np.meshgrid(np.arange(max(0, lo[0]), min(SKIN, hi[0] + 1)), np.arange(max(0, lo[1]), min(SKIN, hi[1] + 1)))
+        x, y = np.meshgrid(np.arange(max(0, lo[0]), min(size, hi[0] + 1)), np.arange(max(0, lo[1]), min(size, hi[1] + 1)))
         m = np.column_stack([q[1] - q[0], q[2] - q[0]])
         if abs(np.linalg.det(m)) < 1e-9 or not x.size:
             continue
@@ -198,25 +198,54 @@ def texels(mesh):
     return where[y, x], y, x
 
 
-def skins(glb):
-    """In few shades, as if drawn; what burns in its jaws glows a little."""
+def skins(glb, mesh, film, w):
+    """Painted anew in the flat shades of the others: hide, bare meat, bone. Of its own skin only the large light and
+    dark and the red of its jaws are left. What burns deep in them glows."""
     colour, relief = pictures(glb)
-    c = np.asarray(colour.resize((SKIN, SKIN), Image.BOX), float) / 255
-    lum = c @ (0.3, 0.55, 0.15)
-    red = np.clip((c[..., 0] - np.maximum(c[..., 1], c[..., 2]) - 0.1) * 3.2, 0, 1)
-    lum = (lum - np.percentile(lum, 3)) / (np.percentile(lum, 97) - np.percentile(lum, 3))
-    lum = np.clip(lum, 0, 1) ** 1.25
-    dither = np.tile(BAYER, (SKIN // 4, SKIN // 4)) * 0.6
-    flesh = sculpt.hexes("0a0608 180d12 2c1b22 453036 604747 7d6156 9c8069 bda184")
-    raw = sculpt.hexes("100204 240407 420709 690e0d 921a13 bc3320 e2673a")
-    pick = lambda ramp, v: ramp[np.clip(np.floor(v * len(ramp) + dither), 0, len(ramp) - 1).astype(int)]  # noqa: E731
-    is_red = red > 0.35 + (dither - 0.3) * 0.3
-    out = np.where(is_red[..., None], pick(raw, np.clip(lum * 0.9 + red * 0.25, 0, 1)), pick(flesh, lum)).astype("uint8")
-    n = np.asarray(relief.resize((SKIN, SKIN), Image.BOX)).copy()
-    hot = is_red & (red > 0.8) & (lum > 0.62)
-    n[..., 2] = np.where(hot, 255, 0)
-    print("skin: red %d%%, glows %d%%" % (100 * is_red.mean(), 100 * hot.mean()))
-    return Image.fromarray(out), Image.fromarray(n)
+    n = SKIN // 2  # texels as large as those of the others
+    soft, sharp = (np.asarray(colour.filter(ImageFilter.GaussianBlur(r)).resize((n, n), Image.BOX), float) / 255 for r in (9, 3))
+    p, y, x = texels(mesh, n)
+    row = n - 1 - y
+    near = np.concatenate([((q[:, None] - mesh["co"][None]) ** 2).sum(-1).argmin(1) for q in np.array_split(p, len(p) // 400 + 1)])
+    kinds = (("Finger", "Toe"), ("Tentacle",), ("Neck", "Head", "Clavicle", "Spine2"), ("UpperArm", "Forearm", "Hand"), ("Thigh", "Calf", "Foot"))
+    of = V([next((i for i, words in enumerate(kinds) if any(q in b for q in words)), 5) for b in film.names])
+    part = of[w.argmax(1)][near]
+    s, c, grey = soft[row, x], sharp[row, x], V((0.3, 0.55, 0.15))
+    red = c[:, 0] - np.maximum(c[:, 1], c[:, 2])
+    lum = np.argsort(np.argsort(s @ grey)) / len(s)
+    light = np.clip(0.2 + 0.5 * lum + 2.2 * ((c - s) @ grey), 0, 0.999)
+    d = BAYER[row % 4, x % 4] * 0.35
+    ramp = {k: sculpt.hexes(v) for k, v in {
+        "hide": "110d13 221a25 362a38 4e3e4c 685660", "shell": "0b0810 181220 281e33 3c2f48", "meat": "2a0508 540c10 861a18 b03024",
+        "bone": "4a3a30 86725a b8a684 ddd0ac", "jaw": "3c060a 78100e b4231a e2502a"}.items()}
+    out = np.zeros((len(p), 3))
+
+    def paint(name, where):
+        r = ramp[name]
+        out[where] = r[np.clip(np.floor(light * len(r) + d), 0, len(r) - 1).astype(int)][where]
+    paint("hide", part >= 0)
+    aside, trunk = np.abs(p[:, 0]), (part == 5) | (part == 2)
+    front = trunk & (p[:, 2] > np.median(p[trunk, 2])) & (p[:, 1] > 1.2) & (p[:, 1] < 1.85) & (aside < 0.17)
+    paint("meat", front)
+    paint("bone", front & (np.sin((p[:, 1] - aside * 0.5) * 2 * np.pi / 0.105) > 0.15) & (aside > 0.02))
+    paint("meat", ((part == 3) | (part == 4)) & (np.sin(p[:, 2] * 34 + p[:, 1] * 3) > 0.72))
+    paint("bone", part == 0)
+    jaws = part == 1
+    paint("shell", jaws)
+    inside, rim = jaws & (red > 0.16), jaws & (red > 0.115) & (red <= 0.16)
+    paint("jaw", inside)
+    paint("bone", rim)
+    hot = inside & (light > np.percentile(light[inside], 88))
+    out[hot] = (255, 138, 36)
+    picture = np.zeros((n, n, 3))
+    picture[:] = ramp["hide"][1]
+    picture[row, x] = out
+    r = np.asarray(relief.filter(ImageFilter.GaussianBlur(5)).resize((n, n), Image.BOX), float)
+    r = 128 + (r - 128) * 0.7
+    r[..., 2] = 0
+    r[row[hot], x[hot], 2] = 255
+    print("skin: inside %d%%, rim %d%%, glows %d%%" % tuple(100 * q.mean() for q in (inside, rim, hot)))
+    return tuple(Image.fromarray(np.clip(q, 0, 255).astype("uint8")).resize((SKIN, SKIN), Image.NEAREST) for q in (picture, r))
 
 
 def make(glb):
@@ -226,7 +255,7 @@ def make(glb):
         import os
         import subprocess
         exe = os.environ.get("BLENDER") or next((Path(os.environ["LOCALAPPDATA"]) / "Programs/blender-portable").glob("*/blender.exe"))
-        subprocess.run([str(exe), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(HERE / "lurker_mesh.py"), "--", str(Path(glb).resolve()), str(work), str(FACES)], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([str(exe), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(HERE / "lurker_mesh.py"), "--", str(Path(glb).resolve()), str(work), str(FACES)], check=True)
         mesh, d = dict(np.load(work / "mesh.npz")), dict(np.load(work / "film.npz"))
         film, w, co = Film(d), d["weights"], mesh["co"]
         few = np.arange(0, len(co), 3)
@@ -238,7 +267,7 @@ def make(glb):
         toe = film.find("_L_Foot")
         steps = V([q[0][toe] for q in all_moves["walk"]])
         print("stride %.2f m" % (2 * np.ptp(steps[:, 2])))
-        skin, relief = skins(glb)
+        skin, relief = skins(glb, mesh, film, w)
         skin.save(out / "lurker.png")
         relief.save(out / "lurker_n.png")
         p, y, x = texels(mesh)
