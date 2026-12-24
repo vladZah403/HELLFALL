@@ -15,6 +15,10 @@ time for every level and a map of what you have seen. The arena sends wave after
 wave and remembers how far you got. Weapons carry over, and progress is saved between
 levels and at checkpoints.
 
+## Download
+
+[HELLFALL.exe for Windows](https://github.com/vladZah403/HELLFALL/releases/latest/download/HELLFALL.exe), nothing to install.
+
 ## Controls
 
 | | Keyboard and mouse | Phone |
