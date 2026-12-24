@@ -708,7 +708,8 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 ## It is in a pit below the player and there is a way out, or it is on the stairs.
 func _climbs(way: Dictionary) -> bool:
 	var higher := prey().y - position.y
-	return higher > 1.3 and (not def.has("bolt") or _in_pit()) or higher > 0.3 and _battle.level.floor_h[way["next"]] > position.y + 0.2
+	var level := _battle.level  # its cell, not its feet: they are on the next step already when it begins to go up
+	return higher > 1.3 and (not def.has("bolt") or _in_pit()) or higher > 0.3 and level.floor_h[way["next"]] > level.floor_h[level.cell(position.x, position.z)] + 0.2
 
 
 ## Those that shoot leave a pit, but do not run up to everybody who stands on a balcony.

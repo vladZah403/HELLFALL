@@ -9,6 +9,7 @@ const PIT := 45.0  # so many steps one walks to stand a metre higher, instead of
 var _at := Vector2.ZERO
 var _high := 0.0  # the floor under the player
 var _by_count: Array[Array] = []  # count -> the cells that may have it
+var _pools := PackedInt32Array()  # the cells that hurt
 var _row := 0
 var _out := false  # the second part of the work
 var _count := 0
@@ -24,6 +25,11 @@ func update(p: Vector3, dt: float) -> void:
 		_new_from = c
 		_at = Vector2(p.x, p.z)
 		_high = level.floor_h[c]
+		_look_at_ways()
+		if _pools.is_empty():
+			for a in _wet.size():
+				if _wet[a] == 1 and level.region[a] >= 0:
+					_pools.append(a)
 		_new.resize(level.w * level.h)
 		_new.fill(FAR)
 		_by_count = []
@@ -57,22 +63,24 @@ func _work(most: int) -> void:
 			if _new[a] < _count or (_new[a] == _count and not _out):
 				continue
 			_new[a] = _count
+			var ways := _ways[a]
+			var bit := 1
 			for b: int in [a - 1, a + 1, a - w, a + w]:
-				if b >= 0 and b < _new.size() and _new[b] > _count + 1 and level.region[b] >= 0 and _hurts(b) == _out and passes(b, a):
+				if ways & (bit * 17) and _new[b] > _count + 1 and (_wet[b] == 1) == _out and (ways & bit or passes(b, a)):
 					if _out:
 						_new[b] = _count + 1
 					_put(b, _count + 1)
+				bit *= 2
 		_count += 1
 		_i = 0
 	if not _out:  # who is in what hurts finds the way out of it: on from every shore
 		_out = true
 		_by_count = []
 		_count = 0
-		for a in _new.size():
-			if _wet[a] == 1 and level.region[a] >= 0:
-				for b: int in [a - 1, a + 1, a - w, a + w]:
-					if b >= 0 and b < _new.size() and _new[b] != FAR and _wet[b] == 0:
-						_put(b, _new[b])
+		for a in _pools:
+			for b: int in [a - 1, a + 1, a - w, a + w]:
+				if _new[b] != FAR and _wet[b] == 0:
+					_put(b, _new[b])
 		return
 	var old := steps
 	steps = _new

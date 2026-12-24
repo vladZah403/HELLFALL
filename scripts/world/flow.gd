@@ -12,6 +12,8 @@ var steps := PackedInt32Array()
 var _from := -1
 var _age := 0.0
 var _wet := PackedByteArray()  # cells that hurt
+var _ways := PackedByteArray()  # for each cell which of its four neighbours can walk into it: 1 2 4 8, and 16 32 64 128 where a door or a lift decides
+var _shore := PackedInt32Array()  # cells beside those that hurt, found on the way
 var _lifts := {}  # cell -> [lowest, highest]: where a lift takes who stands on it
 # the work that goes on: `steps` stays as it was until it is done
 var _new := PackedInt32Array()
@@ -43,8 +45,10 @@ func update(p: Vector3, dt: float) -> void:
 		_age = 0.0
 		_new_from = c
 		_wade = _hurts(c)  # the player stands in acid: then they follow there too
+		_look_at_ways()
 		_new.resize(level.w * level.h)
 		_new.fill(FAR)
+		_shore.clear()
 		_new[c] = 0
 		_todo = PackedInt32Array([c])
 		_i = 0
@@ -61,27 +65,45 @@ func _spread(most: int) -> void:
 			var a := _todo[_i]
 			_i += 1
 			var far := _new[a] + 1
+			var ways := _ways[a]
+			var bit := 1
 			for b: int in [a - 1, a + 1, a - w, a + w]:
-				if b < 0 or b >= _new.size() or _new[b] != FAR or level.region[b] < 0 or (not _wade and _hurts(b)) or not passes(b, a):
-					continue
-				_new[b] = far
-				_todo.append(b)
+				if ways & (bit * 17) and _new[b] == FAR:
+					if _wet[b] == 1 and not _wade:
+						_shore.append(a)
+					elif ways & bit or passes(b, a):
+						_new[b] = far
+						_todo.append(b)
+				bit *= 2
 		if _wade:
 			break
 		_wade = true  # whoever fell into the acid finds the way out
-		var shore := PackedInt32Array()
-		for a in _todo:
-			for b: int in [a - 1, a + 1, a - w, a + w]:
-				if b >= 0 and b < _new.size() and _new[b] == FAR and _hurts(b):
-					shore.append(a)
-					break
-		_todo = shore
+		_todo = _shore.duplicate()
 		_i = 0
 	var old := steps
 	steps = _new
 	_new = old
 	_from = _new_from
 	_new_from = -1
+
+
+## What never changes is asked once.
+func _look_at_ways() -> void:
+	if not _ways.is_empty():
+		return
+	var w := level.w
+	_ways.resize(w * level.h)
+	for a in _ways.size():
+		if level.region[a] < 0:
+			continue
+		var bit := 1
+		for b: int in [a - 1, a + 1, a - w, a + w]:
+			if b >= 0 and b < _ways.size() and level.region[b] >= 0:
+				if level.regions[level.region[a]].mover or level.regions[level.region[b]].mover:
+					_ways[a] |= bit * 16
+				elif passes(b, a):
+					_ways[a] |= bit
+			bit *= 2
 
 
 func _hurts(c: int) -> bool:

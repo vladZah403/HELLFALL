@@ -6,6 +6,11 @@ extends Flow
 const ROOM := 1.1
 
 
+func _init(l: Level) -> void:
+	super(l)
+	_wet.fill(0)
+
+
 func _hurts(_c: int) -> bool:
 	return false
 
