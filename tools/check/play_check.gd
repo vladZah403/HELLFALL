@@ -92,6 +92,20 @@ func _arg(key: String, or_else: int) -> int:
 	return or_else
 
 
+## What somebody has built in the workshop who found so much scrap: a step here, a step there.
+func _tuned(scrap: int) -> Dictionary:
+	var out := {}
+	var prices: Array = Config.shop()["prices"]
+	for n in prices.size():
+		for kind: String in ["damage", "hurry", "store", "cools", "blast", "reach", "spread", "crit"]:
+			for id: String in ["shotgun", "rifle", "lance", "pistol", "launcher", "burner"]:
+				if kind in Config.shop()["weapons"][id] and scrap >= int(prices[n]):
+					scrap -= int(prices[n])
+					out[id] = out.get(id, {})
+					out[id][kind] = n + 1
+	return out
+
+
 func _initialize() -> void:
 	var skill := _arg("skill", 1)
 	seed(_arg("seed", 1))
@@ -103,7 +117,9 @@ func _initialize() -> void:
 	g.playing = false
 	g.menu.values["skill"] = float(skill)
 	g.level_no = no
-	g.carry = [{}, GEAR, GEAR3, GEAR3, GEAR3, GEAR3, GEAR3][no]
+	g.carry = ([{}, GEAR, GEAR3, GEAR3, GEAR3, GEAR3, GEAR3][no] as Dictionary).duplicate(true)
+	if not OS.get_cmdline_user_args().has("--untuned"):
+		g.carry["tuned"] = _tuned(300 * no)
 	g.begin()
 	_take_over()
 	if _arg("duels", 0) > 0:
@@ -126,9 +142,9 @@ func _initialize() -> void:
 		if OS.get_cmdline_user_args().has("--trace") and int(b.time / 5.0) != int((b.time - beat) / 5.0):
 			print("%3d s, real %d ms: to %s at %s, hp %.0f, foe %s, way %s" % [b.time, Time.get_ticks_msec(), plan[step], p.pos, p.hp, _foe.id if _foe else "-", flow.way(p.pos)])
 	var ok := b.finished
-	print("play_check %d %s: %s in %d:%02d, killed %d of %d, deaths %d %s, health lost %d, by place %s%s" % [no + 1, Battle.SKILLS[skill],
+	print("play_check %d %s: %s in %d:%02d, killed %d of %d, scrap %d, deaths %d %s, health lost %d, by place %s%s" % [no + 1, Battle.SKILLS[skill],
 			"OK" if ok else "FAILED at " + str(plan[mini(step, plan.size() - 1)]), int(b.time) / 60, int(b.time) % 60,
-			b.kills, b.enemies.size(), deaths.size(), deaths, taken, rooms, ", boss in %d s, hurt by %s" % [int(boss_to - boss_from), causes] if b.boss else ""])
+			b.kills, b.enemies.size(), b.gained, deaths.size(), deaths, taken, rooms, ", boss in %d s, hurt by %s" % [int(boss_to - boss_from), causes] if b.boss else ""])
 	if ok and OS.get_cmdline_user_args().has("--gear"):
 		print("  takes along %s" % [b.pack()])
 	if not ok:
@@ -181,6 +197,9 @@ func _medkit() -> Vector3:
 	return best
 
 
+var _tried := {}  # seconds it went after each thing
+
+
 func _play(goal: Vector3, press := false) -> void:
 	flow.keys = b.arsenal.keys
 	if b.boss and b.boss.state == Enemy.SLEEP:
@@ -190,10 +209,11 @@ func _play(goal: Vector3, press := false) -> void:
 		goal = m if m != Vector3.INF else goal
 	elif not _foe:
 		for i in b.pickups:  # what lies near the way
-			if i.data.has("ammo") and i.position.distance_to(p.pos) < 7.0 and flow.steps_from(i.position) < Flow.FAR \
+			if i.data.has("ammo") and float(_tried.get(i.get_instance_id(), 0.0)) < 12.0 and i.position.distance_to(p.pos) < 7.0 and flow.steps_from(i.position) < Flow.FAR \
 					and int(b.arsenal.ammo[i.data["ammo"]]) < b.arsenal.most(i.data["ammo"]) and not _enough and b.level.sees(p.eye(), i.position + Vector3(0, 0.4, 0)):
 				goal = i.position
 				_detour += beat
+				_tried[i.get_instance_id()] = float(_tried.get(i.get_instance_id(), 0.0)) + beat  # not for ever
 				_enough = _detour > 4.0
 				break
 	_detour = maxf(0.0, _detour - beat * 0.3)
