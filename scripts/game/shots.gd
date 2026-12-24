@@ -574,6 +574,12 @@ func _plateau() -> void:
 	g.battle.view.time = 37.03
 	_run(1)
 	await _shot("lightning")
+	_stand(27.0, 48.4, 10)
+	g.battle.time = 23.0
+	g.battle.view.time = 23.0
+	_run(90)
+	_calm()
+	await _shot("squall")
 
 
 func _arena() -> void:
