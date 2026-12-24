@@ -12,9 +12,9 @@ extends RefCounted
 ## told after its name: wind, strike, pain, dead, dead2, hurt, cut, side, back, hid, dazed; hunter+steel is an elite one.
 
 const VIEWS := {
-	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
-		"red_door": [33.0, 24.6, 4.0], "storage": [44.2, 25.0, 0.0], "storage2": [57.0, 18.0, 140.0], "blue_door": [24.8, 28.6, 90.0],
-		"arena": [18.6, 39.2, 38.0], "secret": [5.0, 20.4, -90.0], "hall2": [35.6, 28.0, -150.0], "hall3": [19.0, 29.6, -40.0]},
+	"dock": {"start": [3.0, 49.4, 0.0], "quay": [19.0, 49.6, 0.0], "quay2": [20.0, 32.6, 40.0], "quay3": [58.6, 67.6, -140.0], "gallery": [20.0, 25.6, 4.0], "over": [40.0, 28.8, 80.0], "alarm": [15.6, 28.0, -140.0],
+		"red_door": [50.0, 49.6, 0.0], "store": [68.0, 49.0, 0.0], "store2": [97.6, 64.0, -140.0], "store3": [82.0, 45.0, 60.0], "cold_room": [91.4, 66.4, 90.0], "last": [26.0, 79.0, 40.0], "last2": [53.0, 93.6, -140.0],
+		"yard": [57.8, 93.6, 0.0], "yard2": [95.6, 85.6, 145.0], "workshop": [78.0, 27.0, -90.0], "workshop2": [67.0, 11.6, 30.0], "quarters": [97.0, 20.6, 0.0], "secret": [6.0, 43.4, -90.0]},
 	"lab": {"start": [3.0, 43.6, 0.0], "corridor": [12.0, 46.6, -8.0], "hub": [27.0, 43.6, 0.0], "hub2": [65.6, 61.0, -140.0], "balcony": [36.0, 25.6, 40.0],
 		"switch": [46.5, 17.2, -90.0], "servers": [24.0, 25.0, -135.0], "labs": [23.0, 67.6, 0.0], "room1": [21.4, 86.4, -45.0], "cryo": [42.0, 86.4, -60.0],
 		"incubator": [63.0, 86.0, -45.0], "red_hall": [77.4, 45.4, 0.0], "red_hall2": [98.0, 61.0, -120.0], "lift": [95.5, 58.0, 90.0],
@@ -447,18 +447,18 @@ func _add(id: String, x: float, z: float, degrees: float) -> Enemy:
 
 
 func _dock() -> void:
-	_stand(11.4, 10.6, 180)  # the trap round the red card
+	_stand(10.0, 24.6, 180)  # the trap round the red card
 	_run(1)
-	g.battle.player.pos.x = 14.8
+	g.battle.player.pos.x = 13.6
 	_run(54)
 	await _shot("trap")
 	for slot: int in [1, 2, 3, 4]:  # one of each monster against each weapon
 		_clear()
 		g.battle.arsenal.select_slot(slot)
-		_stand(43.8, 31.4, 0)
+		_stand(19.6, 46.0, 0)
 		for i in 4:
 			g.battle.arsenal.hold(["pistol", "shotgun", "rifle", "lance"][slot - 1])
-			_add(["crawler", "hunter", "shooter", "brute"][i], 48.6 + i % 2, 29.4 + i * 1.3, 180)
+			_add(["crawler", "hunter", "shooter", "brute"][i], 24.0 + i % 2, 44.0 + i * 1.3, 180)
 		_run(60, 46, func() -> bool: return g.battle.arsenal.current.frame() == 1)
 		await _shot("fight%d" % slot)
 	await _mess()
@@ -468,22 +468,22 @@ func _dock() -> void:
 func _mess() -> void:
 	_clear()
 	g.battle.arsenal.hold("rifle")
-	_stand(44.4, 30.6, 0)
+	_stand(19.6, 46.6, 0)
 	for i in 4:
-		_add(["crawler", "hunter", "shooter", "brute"][i], 48.6 + i % 2 * 1.2, 28.8 + i * 1.2, 180)
+		_add(["crawler", "hunter", "shooter", "brute"][i], 23.8 + i % 2 * 1.2, 44.8 + i * 1.2, 180)
 	g.battle.player.pitch = -0.2
 	_run(3)
 	await _shot("shadows")
 	for e: Enemy in g.battle.enemies:
 		e.hp = 60.0 if e.id != "shooter" else 5.0
-	g.battle._blast(Vector3(48.6, 0.5, 30.0), 95.0, 3.8)
+	g.battle._blast(Vector3(23.8, 0.5, 46.0), 95.0, 3.8)
 	_run(9)
 	await _shot("burst")
 	g.battle.free_aim = true
 	_run(130, 0)
 	_run(20)
 	await _shot("mess")
-	_add("hunter", 45.7, 30.7, 180)
+	_add("hunter", 20.9, 46.7, 180)
 	g.battle.bash()
 	_run(8)
 	await _shot("butt")

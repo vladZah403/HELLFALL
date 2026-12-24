@@ -34,6 +34,7 @@ var playing := false
 var level_no := 0
 var arena_no := 0
 var arena := false  # waves without an end instead of the levels
+var ground := ""  # of the checks: a map that is no level
 var records := {}  # level and skill, "dock1" -> seconds
 var bests := [[0, 0, 0], [0, 0, 0], [0, 0, 0]]  # the last wave reached in each arena, for each skill
 var scores := [[0, 0, 0], [0, 0, 0], [0, 0, 0]]  # and what was earned there
@@ -154,7 +155,7 @@ func begin() -> void:
 	map.visible = false
 	if battle:
 		battle.free_nodes()
-	battle = Battle.new("res://data/levels/%s.json" % (ARENA if arena else LEVELS[level_no]), _world, sounds, int(menu.values["skill"]), carry)
+	battle = Battle.new(ground if ground != "" else "res://data/levels/%s.json" % (ARENA if arena else LEVELS[level_no]), _world, sounds, int(menu.values["skill"]), carry)
 	camera.environment = battle.view.environment()
 	music.take(battle.level.music)
 	air.take(battle.level)

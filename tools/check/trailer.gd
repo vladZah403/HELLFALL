@@ -15,9 +15,9 @@ const SCENES := [
 	{"id": "horde", "lv": "cathedral", "at": [17.0, 33.0, 0], "beats": 6, "low": -0.75, "slow": 0.4, "tilt": 0.16, "fov": 62, "walkers": true,
 		"foes": [["hunter", 6.0, 0.0, 9], ["hunter", 7.4, -1.5, 9], ["shooter", 9.0, 1.7, 9], ["crawler", 5.6, 1.3, 9], ["crawler", 6.4, -2.4, 9], ["brute", 10.5, 0.2, 9]]},
 	# the fight
-	{"id": "pump", "lv": "dock", "at": [20.6, 23.8, 4], "beats": 5, "gun": "shotgun", "go": [0.25, 1.0],
+	{"id": "pump", "lv": "dock", "at": [20.0, 48.0, 4], "beats": 5, "gun": "shotgun", "go": [0.25, 1.0],
 		"foes": [["hunter", 4.2, -0.5, 0.35], ["hunter", 7.5, 1.6, 0.3], ["crawler", 6.0, -2.0, 0.5], ["shooter", 10.5, 0.3, 0.3]]},
-	{"id": "spin", "lv": "dock", "at": [20.6, 41.0, 38], "beats": 5, "gun": "shotgun", "go": [-0.8, 0.5], "dash": 0.75,
+	{"id": "spin", "lv": "dock", "at": [32.0, 83.0, 38], "beats": 5, "gun": "shotgun", "go": [-0.8, 0.5], "dash": 0.75,
 		"foes": [["hunter", 3.0, 0.4, 0.3], ["hunter", -3.6, 1.0, 0.3], ["shooter", -5.4, -2.0, 0.3], ["crawler", 3.4, 3.4, 0.4]]},
 	{"id": "barrels", "lv": "lab", "at": [78.0, 45.5, 8], "beats": 5, "gun": "rifle", "go": [0.6, 0.1], "blow": true, "things": [["barrel", 6.2, 0.2], ["barrel", 7.4, -1.6], ["barrel", 8.0, 1.6], ["box", 6.0, -2.4]],
 		"foes": [["shooter", 7.6, 0.4, 0.5], ["hunter", 8.4, -1.0, 0.5], ["shooter", 9.4, 1.2, 0.5], ["hunter", 9.8, -2.2, 0.5], ["crawler", 6.8, 1.2, 0.5]]},
@@ -32,7 +32,7 @@ const SCENES := [
 	{"id": "boom", "lv": "hell", "at": [13.4, 33.0, 0], "beats": 5, "gun": "launcher", "go": [-0.6, 0.4],
 		"foes": [["brute", 6.2, 0.3, 0.3], ["hunter", 6.0, -1.8, 0.4], ["shooter", 9.0, 1.6, 0.4], ["hunter", 9.4, -0.6, 0.4], ["crawler", 7.4, 1.6, 0.4]]},
 	# it holds its breath
-	{"id": "saw", "lv": "dock", "at": [33.0, 25.4, 4], "beats": 5, "gun": "shotgun", "saw": true, "slow": 0.42, "fov": 74, "foes": [["hunter", 1.35, 0.0, 0.1]]},
+	{"id": "saw", "lv": "dock", "at": [52.0, 49.6, 4], "beats": 5, "gun": "shotgun", "saw": true, "slow": 0.42, "fov": 74, "foes": [["hunter", 1.35, 0.0, 0.1]]},
 	# the one under the ice
 	{"id": "eye", "lv": "hell", "at": [66.0, 33.0, 0], "beats": 6, "low": -0.8, "tilt": 0.22, "fov": 58, "slow": 0.6, "fly": [68.4, 33.0, 0], "foes": [["lord", 7.6, 0.0, 9]], "attack": "stamp"},
 	{"id": "gaze", "lv": "hell", "at": [64.0, 35.0, -10], "beats": 7, "gun": "launcher", "go": [1.0, 0.1], "dash": 1.9, "foes": [["lord", 9.0, 0.0, 9]], "attack": "gaze"},
@@ -43,7 +43,7 @@ const SCENES := [
 	{"id": "lurk_comes", "lv": "lab", "at": [78.0, 45.5, 8], "beats": 10, "low": -0.3, "tilt": 0.1, "fov": 72, "foes": [["lurker", 10.0, 0.0, 9]]},
 	{"id": "lurk_duel", "lv": "lab", "at": [78.0, 45.5, 8], "beats": 14, "gun": "shotgun", "go": [0.7, -0.1], "dash": 2.2, "foes": [["lurker", 9.0, 0.6, 1.4]]},
 	{"id": "lurk_pack", "lv": "cathedral", "at": [15.6, 33.0, 0], "beats": 16, "gun": "rifle", "go": [-0.7, 0.1], "dash": 1.4, "foes": [["lurker", 8.0, -0.8, 1.0], ["hunter", 7.0, 1.8, 0.7], ["lurker", 12.0, 1.0, 1.0], ["crawler", 6.0, -2.0, 0.8]]},
-	{"id": "lurk_saw", "lv": "dock", "at": [33.0, 25.4, 4], "beats": 6, "gun": "shotgun", "saw": true, "slow": 0.5, "fov": 78, "foes": [["lurker", 1.6, 0.0, 0.08]]},
+	{"id": "lurk_saw", "lv": "dock", "at": [52.0, 49.6, 4], "beats": 6, "gun": "shotgun", "saw": true, "slow": 0.5, "fov": 78, "foes": [["lurker", 1.6, 0.0, 0.08]]},
 	{"id": "saw_brute", "lv": "lab", "at": [28.0, 43.0, 0], "beats": 6, "gun": "shotgun", "saw": true, "slow": 0.55, "foes": [["brute", 1.6, 0.0, 0.08]]},
 	{"id": "saw_suit", "lv": "lab", "at": [28.0, 43.0, 0], "beats": 5, "gun": "shotgun", "saw": true, "slow": 1.0, "foes": [["shooter", 1.4, 0.0, 0.08]]},
 	{"id": "saw_horned", "lv": "lab", "at": [28.0, 43.0, 0], "beats": 6, "gun": "shotgun", "saw": true, "slow": 0.5, "foes": [["hunter", 1.4, 0.0, 0.08]]},

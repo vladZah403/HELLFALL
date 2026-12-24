@@ -657,6 +657,28 @@ func _bar(t: Transform3D, a: Vector3, b: Vector3, r: float, own: Vector2i) -> vo
 	_box(t * Transform3D(Basis(way, side.cross(way) * -1.0, side), a), Vector3(0, -r, -r), Vector3(long, r, r), "trim", own, 1.0, true)
 
 
+## A container that hangs on a crane; "at": the middle of its lower side.
+func _cargo(p: Dictionary) -> void:
+	var own := _inside(p)
+	var t := Transform3D(Basis(Vector3.UP, deg_to_rad(float(p.get("turn", 0.0)))), _v(p["at"]))
+	var tex := "container_%s" % p["paint"]
+	var far := Vector3(3.0, 2.4, 1.2)
+	_box(t, Vector3(-far.x, 0.06, -far.z), Vector3(far.x, far.y - 0.06, far.z), tex, own, 1.0, true)
+	for y: float in [0.0, far.y - 0.16]:
+		for z: float in [-far.z, far.z]:
+			_box(t, Vector3(-far.x - 0.05, y, z - 0.07), Vector3(far.x + 0.05, y + 0.16, z + 0.07), "trim", own, 1.0, true)
+		for x: float in [-far.x, far.x]:
+			_box(t, Vector3(x - 0.07, y, -far.z - 0.05), Vector3(x + 0.07, y + 0.16, far.z + 0.05), "trim", own, 1.0, true)
+	var high: float = float(p["top"]) - t.origin.y
+	var knot := Vector3(0, minf(high - 0.3, far.y + 1.5), 0)
+	for x: float in [-far.x, far.x]:
+		for z: float in [-far.z, far.z]:
+			_box(t, Vector3(x - 0.08, 0.0, z - 0.08), Vector3(x + 0.08, far.y, z + 0.08), "trim", own, 1.0, true)
+			_bar(t, Vector3(x, far.y, z), knot, 0.025, own)
+	_box(t, knot - Vector3(0.22, 0.16, 0.22), knot + Vector3(0.22, 0.2, 0.22), "trim", own, 1.0, true)
+	_bar(t, knot, Vector3(0, high, 0), 0.05, own)
+
+
 func _pipe(p: Dictionary) -> void:
 	var path: Array[Vector3] = []
 	for a: Array in p["path"]:

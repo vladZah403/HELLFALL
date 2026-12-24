@@ -4,6 +4,7 @@ extends SceneTree
 ## godot --headless --path . -s res://tools/check/level_check.gd
 
 const DT := 1.0 / 60.0
+const GROUND := "res://tools/check/ground.json"  # the old, small dock: here it walks, rides and shoots
 
 var bad := 0
 
@@ -38,7 +39,7 @@ func check(ok: bool, what: String) -> void:
 
 func fresh(x: float, z: float, degrees: float) -> Player:
 	var p := Player.new()
-	p.spawn(Level.load_file("res://data/levels/dock.json"))
+	p.spawn(Level.load_file(GROUND))
 	p.pos = Vector3(x, p.level.floor_h[p.level.cell(x, z)], z)
 	p.angle = deg_to_rad(degrees)
 	return p
@@ -191,9 +192,11 @@ func _order() -> void:
 		check(none.has(at[id]), "%s can be reached without cards" % id)
 	check(not none.has(at["key_blue"]) and red.has(at["key_blue"]) and red.has(at["gun_lance"]), "the blue card and the lance are behind the red door")
 	check(not red.has(exit) and both.has(exit), "the way out is behind the blue door")
-	var foot := Vector3(25.0, -0.5, 37.4)
-	var bait := Vector3(25.5, -0.6, 43.4)
+	var foot := Vector3(38.5, -0.5, 77.4)
+	var bait := Vector3(38.5, -0.6, 87.4)
 	check(not l.sees(foot, bait), "the last hall is not seen from the steps")
+	_nobody_stuck(l, exit)
+	_everything(l)
 	var all := _reach(l, ["red", "blue"], true)
 	_nobody_stuck(l, at["gun_shotgun"])
 	for t: Array in l.things:
@@ -410,7 +413,7 @@ func _far_lift() -> void:
 
 
 func _rays() -> void:
-	var l := Level.load_file("res://data/levels/dock.json")
+	var l := Level.load_file(GROUND)
 	var eye := Vector3(20.5, 1.5, 22.5)
 	var r := l.ray(eye, Vector3(1, 0, 0), 60)
 	check(r["what"] == "wall" and absf(r["pos"].x - 38.0) < 0.01, "a level shot reaches the far wall: %.2f" % r["pos"].x)

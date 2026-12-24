@@ -49,7 +49,9 @@ func _initialize() -> void:
 
 ## A new game; without monsters unless asked.
 func fresh(x: float, z: float, degrees: float, monsters := false) -> void:
+	g.ground = "res://tools/check/ground.json" if g.level_no == 0 and not g.arena else ""  # the old, small dock
 	g.begin()
+	g.ground = ""
 	b = g.battle
 	p = b.player
 	if not monsters:
@@ -2029,7 +2031,7 @@ func _map() -> void:
 	check(l.seen.count(1) > first + 250, "one look round the hall adds it: %d cells" % l.seen.count(1))
 	var shut := 0
 	for m in l.movers:
-		if m.secret or m.trap != "":
+		if m.door and (m.secret or m.trap != ""):
 			for c in l.regions[m.region].cells:
 				l.seen[c] = 1
 				shut += 0 if Automap.hidden(l, c) else 1
@@ -2064,7 +2066,7 @@ func _campaign() -> void:
 	b.arsenal.keys.append("red")
 	p.hp = 30.0
 	p.armor = 42.0
-	p.pos = Vector3(25.5, -1.5, 48.6)
+	p.pos = Vector3(38.5, -1.5, 99.0)
 	run(0.1)
 	check(b.finished, "the first level is done")
 	g._go_on()

@@ -452,6 +452,30 @@ def crate():
     return s.weather(wear=0.6, rusty=0.5, dirt=0.6, runs=0.2)
 
 
+def container(color, seed):
+    """The side of a freight container: folded steel, painted once, long ago."""
+    s = Sheet(4, 4, color, 0.6, 0.15, seed)
+    t = (s.x / PX / 0.25) % 1  # a fold every quarter of a metre
+    fold = np.clip(np.minimum(t, 1 - t) * 6 - 0.6, 0, 1)
+    s.h += fold * 3.4
+    s.tone((fold - 0.6) * 0.16 + (s.noise(0.7, 4, seed + 1) - 0.5) * 0.35)
+    for x in (0.0, 2.0):  # where two sheets are welded
+        s.up(s.box(x - 0.05, -0.1, x + 0.05, 4.1, 1), 1.4, 1.2)
+    return s.weather(bare="7d8286", rust="6e3512", wear=0.75, rusty=0.75, dirt=0.65, runs=0.8, seed=seed)
+
+
+def container_red():
+    return container("7c2a1e", 131)
+
+
+def container_blue():
+    return container("24506e", 141)
+
+
+def container_green():
+    return container("3c5a34", 151)
+
+
 def riser():
     """The front of a step."""
     s = Sheet(2, 2, "454a50", 0.6, 0.35, 95)
@@ -815,7 +839,7 @@ def floor_hell():
     return s
 
 
-SURFACES = [trim, pipe, cable, wall_metal, wall_pipes, wall_hazard, wall_block, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, crate, riser, lift_side,
+SURFACES = [trim, pipe, cable, wall_metal, wall_pipes, wall_hazard, wall_block, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, crate, container_red, container_blue, container_green, riser, lift_side,
             wall_door, wall_door_red, wall_door_blue, wall_tech, wall_nave, wall_flesh, floor_nave, ichor, acid, exit_pad, floor_pad, wall_ice, floor_snow, floor_ice, floor_thin, wall_hell, floor_hell]
 
 
