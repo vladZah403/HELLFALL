@@ -18,6 +18,7 @@ var _which := ""
 var _now := ""
 var _zoom := 1.0
 var _inner: Node3D
+var _rate := -1.0
 var _low := 0.0  # it lies so high above its place
 
 
@@ -134,13 +135,17 @@ func on_layer(layer: int) -> void:
 func act(move: String, rate: float, dt: float, at := -1.0) -> void:
 	if move != _now:
 		_now = move
+		_rate = -1.0
 		_player.play(move, FADE if move != "strike" else 0.04)
 		if at < 0.0:
 			_player.seek(0.0)
 	if at >= 0.0:
 		_player.seek(minf(at, 0.999))
-	_player.speed_scale = 1.0
-	_player.play(move, -1, rate if at < 0.0 else 0.0)
+	if at >= 0.0:
+		rate = 0.0
+	if rate != _rate:
+		_rate = rate
+		_player.play(move, -1, rate)
 	_player.advance(dt)
 
 

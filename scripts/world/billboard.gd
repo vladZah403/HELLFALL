@@ -8,6 +8,7 @@ var mat := ShaderMaterial.new()
 var frames := 1
 var solid: Solid  # its body, for who is near; not all have one
 var beast: Beast  # a monster's body: then the picture is not seen at all
+var lit_in := 0  # steps until it is told its light again, see LevelView.shine_on
 var _told := {}  # what the shader knows already: telling it again costs as much as the news
 
 

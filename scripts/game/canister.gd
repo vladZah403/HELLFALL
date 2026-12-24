@@ -7,6 +7,7 @@ const POWER := 80.0
 
 const SHINE := Color(0.3, 0.8, 1.0)
 
+var placed := false  # it has its light and its lamp
 var fuse := -1.0  # seconds to the blast once it is broken
 var _lamp: Lamps.Lamp
 
@@ -31,6 +32,7 @@ func hit(damage: float, delay := 0.0) -> void:
 
 ## True: it is time to blow up.
 func tick(dt: float, view: LevelView) -> bool:
+	placed = true
 	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
 	show_frame(1 if fmod(view.time + position.x, 1.6) < 0.25 or fuse >= 0.0 else 0)
 	if not _lamp:

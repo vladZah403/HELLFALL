@@ -344,6 +344,8 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_tick_charges(dt)
 	_tick_waves(dt)
 	for c: Canister in canisters.duplicate():
+		if c.placed and c.fuse < 0.0 and far(c.position) > 30.0:
+			continue  # nobody sees it
 		if c.tick(dt, view):
 			_blow_up(c)
 	for o: Array in _pops.duplicate():

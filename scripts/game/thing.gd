@@ -20,7 +20,6 @@ var _speed := Vector2.ZERO
 var _drip := randf_range(0.5, 4.0)
 var _hook := Vector3.ZERO
 var _flame: Billboard
-var _placed := false
 var _glass: MeshInstance3D
 
 
@@ -115,9 +114,7 @@ func hit(damage: float, delay := 0.0) -> void:
 
 
 func tick(dt: float, view: LevelView) -> bool:
-	if fuse < 0.0 and _lamp == null and _placed and _b.far(position) > 30.0:
-		return false  # nobody sees it
-	_placed = true
+	placed = true
 	fade_white(dt)
 	if def.has("hangs"):
 		_sway(dt)

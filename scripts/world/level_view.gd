@@ -169,6 +169,10 @@ func light_at(p: Vector3) -> Color:
 
 ## A sprite that stands at `p` belongs to the lamps of that room; `least`: it is never darker than that.
 func shine_on(s: Billboard, p: Vector3, least := 0.0) -> void:
+	s.lit_in -= 1
+	if s.lit_in > 0:
+		return  # the light round a thing does not change from one picture to the next
+	s.lit_in = 3 if s.lit_in == 0 else randi_range(1, 3)
 	var r := level.region_at(p)
 	var c := lamps.faint(r, time) if r else Color(0.02, 0.02, 0.03)
 	s.lit(Color(c.r + least, c.g + least, c.b + least), layer_of(level.cell(p.x, p.z)) if r else 1)

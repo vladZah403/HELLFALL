@@ -45,6 +45,13 @@ func _initialize() -> void:
 		b.view._process(1.0 / 60.0)
 		await process_frame
 	print("start of the game %d ms, of the level %d ms, its first pictures %d ms" % [(t1 - t0) / 1000, (t2 - t1) / 1000, (Time.get_ticks_usec() - t2) / 1000])
+	var ports: Array[RID] = [root.get_viewport_rid(), (g._world as SubViewport).get_viewport_rid()]
+	for r in ports:
+		RenderingServer.viewport_set_measure_render_time(r, true)
+	var cpu := 0.0
+	var gpu := 0.0
+	var calls := 0.0
+	var tris := 0.0
 	var times: Array[float] = []
 	var long: Array[String] = []
 	var was := Time.get_ticks_usec()
@@ -56,6 +63,11 @@ func _initialize() -> void:
 		b.view._process(beat)
 		busy += (Time.get_ticks_usec() - was) / 1000.0
 		await process_frame
+		for r in ports:
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(r)
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(r)
+		calls += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		tris += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		var now := Time.get_ticks_usec()
 		var ms := (now - was) / 1000.0
 		was = now
@@ -74,6 +86,9 @@ func _initialize() -> void:
 		slow += t
 	print("%s %d with the %s: %d pictures, %.0f a second, the slowest hundredth %.0f a second, the game itself %.1f ms, the longest %.0f ms" % [
 			"arena" if g.arena else "level", g.arena_no + 1 if g.arena else no + 1, gun, times.size(), 1000.0 * times.size() / sum, 1000.0 * last.size() / slow, busy / times.size(), times[-1]])
+	var n := float(times.size())
+	print("  drawing: processor %.1f ms, graphics card %.1f ms, %d calls, %d thousand triangles, %d MB of pictures" % [cpu / n, gpu / n, int(calls / n), int(tris / n / 1000.0),
+			int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576)])
 	print("  longer than %d ms: %d%s" % [LONG, long.size(), "" if long.is_empty() else "\n    " + "\n    ".join(long.slice(0, 14))])
 	quit()
 

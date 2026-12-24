@@ -588,8 +588,13 @@ func tick(dt: float) -> void:
 			if _t > float(_moves["death"][1]) * float(def.get("fall", 0.1)):
 				_set_state(DEAD)
 				_battle.fell_down(self)
-	_settle(dt)
-	_show()
+	if state == SLEEP and far > 14.0 and _push == Vector2.ZERO and _age > 0.2:  # nobody sees it breathe
+		if _turn_no % 4 == 0:
+			_settle(dt * 4.0)
+			_show()
+	else:
+		_settle(dt)
+		_show()
 	fade_white(dt)
 
 
