@@ -113,6 +113,8 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	flow = Flow.new(level)
 	air = AirFlow.new(level)
 	siege = NearFlow.new(level)
+	for f: Flow in [flow, air, siege]:  # while the curtain is down
+		f._look_at_ways()
 	sounds = s
 	_world = world
 	world.add_child(view)

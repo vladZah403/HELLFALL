@@ -335,6 +335,7 @@ func _take_over() -> void:
 	b = g.battle
 	p = b.player
 	flow = BotFlow.new(b.level)
+	flow._look_at_ways()
 	_last_hp = p.hp
 	_foe = null
 	_above = {}
