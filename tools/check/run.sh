@@ -7,6 +7,8 @@
 #   bash tools/check/run.sh light 2             how bright every room of a level is
 #   bash tools/check/run.sh shots DIR --level=1 "--view=30;12;-90" --look=all --size=1920x1080
 #   bash tools/check/run.sh film OUT.mp4 --level=2 --gun=shotgun --from=12 --seconds=10
+#   bash tools/check/run.sh film OUT.mp4 --menu   the main menu: the mouse in all corners, a rest, a new game
+#   bash tools/check/run.sh menu DIR            the menu in several windows, are there holes at the corners
 #   bash tools/check/run.sh exe NAME            HEAD from a clean copy -> export/windows/NAME.exe, started once
 # Logs are in $LOGS. Windows open off the screen and take no focus. Godot: $GODOT, or it is unpacked
 # from the official zip in Downloads.
@@ -66,6 +68,12 @@ shots)
 	mkdir -p "$dir"
 	nice -n 10 timeout 200 "$GODOT" --path . --resolution 640x360 --position 4000,0 -- --shots="$(cygpath -m "$(realpath "$dir")" 2>/dev/null || realpath "$dir")" "$@" 2>&1 | grep -v "$NOISE"
 	ls "$dir"
+	;;
+menu)
+	window; mkdir -p "$1"
+	for size in ${SIZES:-1920x1080 1280x720 1024x768 2560x1080 800x600}; do
+		timeout 120 "$GODOT" --path . --resolution 640x360 --position 4000,0 -s res://tools/check/menu_film.gd -- --size=$size --holes="$(cygpath -m "$(realpath "$1")")" 2>&1 | grep -v "$NOISE\|_free_rids"
+	done
 	;;
 film)
 	python tools/film.py "$GODOT" "$@"

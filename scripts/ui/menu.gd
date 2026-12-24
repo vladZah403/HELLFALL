@@ -7,17 +7,16 @@ signal chosen(action: String)  # "play", "arena", "continue", "resume", "restart
 signal changed(id: String, value: float)
 
 const FONT := preload("res://assets/fonts/pressstart2p.ttf")
-const SPLASH := preload("res://assets/ui/splash.png")
-const BOSS := preload("res://assets/ui/splash_boss.png")  # four pictures: it breathes in
-const FRONT := preload("res://assets/ui/splash_front.png")
-const GLOW := preload("res://assets/ui/splash_glow.png")
-const LOGO := preload("res://assets/ui/logo.png")
-const PLATE := preload("res://assets/ui/button.png")
-const PLATE_LIT := preload("res://assets/ui/button_lit.png")
+const PLATE := preload("res://assets/menu/plate.png")
+const PLATE_LIT := preload("res://assets/menu/plate_lit.png")
+const SIGNS := preload("res://assets/menu/signs.png")  # see SIGN
+const SIGN := {"play": 0, "gear": 1, "map": 2, "bars": 3, "door": 4, "new": 5}
+const CAP := 46.0  # pixels of a plate that are not stretched, and how far its light goes beyond it
+const LIGHT := Vector2(20.5, 12.5)
 const RED := Color("f6b64a")
 const INK := Color("aab4b6")
 
-var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0}
+var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0, "motion": 1.0}
 var page := ""
 var keyboard := true  # tell which keys there are
 var saved := 0  # the level of the saved run, 0 if there is none
@@ -28,13 +27,9 @@ const MAPS := ["ЯМА", "МЁРТВОЕ ОЗЕРО", "АЛТАРЬ"]
 var _mode := "play"  # what the choice of skill begins
 
 var _shade := ColorRect.new()
-var _splash := TextureRect.new()
-var _glow := Control.new()  # the light behind the boss
-var _figures := Control.new()
-var _sparks := Control.new()  # they rise before the picture
-var _embers: Array = []  # [where, 0..1 of the view; speed; size; phase]
+var _scene := MenuScene.new()
 var _centre := CenterContainer.new()
-var _time := 0.0
+var _plates := {}  # height -> [at rest, chosen]
 var _box := VBoxContainer.new()
 var _first: Button  # takes the focus when the page opens
 var _sized: Array = []  # [control, what it is]
@@ -43,73 +38,16 @@ var _sized: Array = []  # [control, what it is]
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	texture_filter = TEXTURE_FILTER_NEAREST
-	_splash.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_splash.texture = SPLASH
-	_splash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_splash.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_splash.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_splash)
-	var add := CanvasItemMaterial.new()
-	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_glow.material = add
-	_glow.draw.connect(_draw_glow)
-	_figures.draw.connect(_draw_figures)
-	_sparks.draw.connect(_draw_sparks)
-	for layer: Control in [_glow, _figures, _sparks]:
-		layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-		layer.mouse_filter = MOUSE_FILTER_IGNORE
-		_splash.add_child(layer)
-	for i in 70:
-		_embers.append([Vector2(randf(), randf()), randf_range(0.03, 0.12), randi_range(1, 2), randf() * TAU])
+	add_child(_scene)
 	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_shade.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_shade)
 	_centre.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_centre)
 	_centre.add_child(_box)
+	_scene.cover = _shade
 	resized.connect(_fit)
 	visible = false
-
-
-func _process(dt: float) -> void:
-	if not visible or not _splash.visible:
-		return
-	_time += dt
-	for e: Array in _embers:
-		e[0].y -= e[1] * dt
-		e[0].x += (0.02 + 0.03 * sin(_time * 0.7 + e[3])) * dt
-		if e[0].y < 0.0:
-			e[0] = Vector2(randf(), 1.02)
-	for layer: Control in [_glow, _figures, _sparks]:
-		layer.queue_redraw()
-
-
-## Where the layers of the picture go: as the picture itself, it covers the whole view.
-func _cover() -> Rect2:
-	var full := SPLASH.get_size() * maxf(size.x / SPLASH.get_width(), size.y / SPLASH.get_height())
-	return Rect2((size - full) / 2, full)
-
-
-## The light trembles: slow waves, a quick shiver, now and then a drop.
-func _draw_glow() -> void:
-	var k := 0.5 + 0.16 * sin(_time * 1.7) + 0.1 * sin(_time * 7.3 + 2.0 * sin(_time * 2.1)) + 0.06 * sin(_time * 23.0)
-	if fmod(_time, 5.3) < 0.12:
-		k *= 0.35
-	_glow.draw_texture_rect(GLOW, _cover(), false, Color(k, k, k))
-
-
-func _draw_figures() -> void:
-	var breath := 0.5 - 0.5 * cos(_time * 1.6)
-	var whole := SPLASH.get_size()
-	_figures.draw_texture_rect_region(BOSS, _cover(), Rect2(Vector2(0, whole.y * clampi(int(breath * 4.0), 0, 3)), whole))
-	_figures.draw_texture_rect(FRONT, _cover(), false)
-
-
-func _draw_sparks() -> void:
-	var px := maxf(1.0, roundf(size.y / 360.0))
-	for e: Array in _embers:
-		var a := (0.55 + 0.45 * sin(_time * 5.0 + e[3])) * minf(1.0, e[0].y * 2.0)
-		_sparks.draw_rect(Rect2((e[0] * size / px).round() * px, Vector2.ONE * px * e[2]), Color(1.0, 0.62, 0.22, a))
 
 
 func close() -> void:
@@ -140,31 +78,30 @@ func back() -> bool:
 
 
 func open(which: String) -> void:
+	var from := page
 	page = which
 	visible = true
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
 	_sized.clear()
-	_splash.visible = which in ["main", "maps", "skill", "options"]  # the brightness is set by the look of the game itself
+	_scene.visible = which in ["main", "maps", "skill", "options"]  # the brightness is set by the look of the game itself
+	_scene.logo = which == "main"
+	_scene.motion = values["motion"] > 0.5
+	if which == "main" and not from in ["maps", "skill", "options", "screen"]:
+		_scene.enter()
 	_shade.color = Color(0.01, 0.01, 0.02, 0.0 if which == "main" else (0.35 if which in ["maps", "skill", "options", "screen", "pause_screen"] else 0.72))
 	match which:
 		"main":
-			var logo := TextureRect.new()
-			logo.texture = LOGO
-			logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			logo.size_flags_horizontal = SIZE_SHRINK_CENTER
-			_box.add_child(logo)
-			_sized.append([logo, "logo"])
 			_label("СЕКТОР НОЛЬ", INK, "text")
 			if saved > 0:
-				_button("ПРОДОЛЖИТЬ: УРОВЕНЬ %d" % saved, func() -> void: chosen.emit("continue"))
-			_button("НОВАЯ ИГРА" if saved > 0 else "ИГРАТЬ", func() -> void: _choose("play"))
-			_button("АРЕНА", func() -> void: open("maps"))
-			_button("ДОСТИЖЕНИЯ", func() -> void: chosen.emit("feats"))
-			_button("ПАРАМЕТРЫ", func() -> void: open("options"))
+				_button("ПРОДОЛЖИТЬ: УР. %d" % saved, func() -> void: _leave("continue"), "play")
+			_button("НОВАЯ ИГРА" if saved > 0 else "ИГРАТЬ", func() -> void: _choose("play"), "new" if saved > 0 else "play")
+			_button("АРЕНА", func() -> void: open("maps"), "map")
+			_button("ДОСТИЖЕНИЯ", func() -> void: chosen.emit("feats"), "bars")
+			_button("ПАРАМЕТРЫ", func() -> void: open("options"), "gear")
 			if not OS.has_feature("web") and not OS.has_feature("mobile"):
-				_button("ВЫХОД", func() -> void: chosen.emit("quit"))
+				_button("ВЫХОД", func() -> void: chosen.emit("quit"), "door")
 		"maps":
 			_label("АРЕНА", RED, "head")
 			for i in MAPS.size():
@@ -179,7 +116,7 @@ func open(which: String) -> void:
 				var held := "   ВОЛНА %d" % bests[map][i] if _mode == "arena" and int(bests[map][i]) > 0 else ""
 				_button(Battle.SKILLS[i] + held, func() -> void:
 					_store("skill", i)
-					chosen.emit(_mode))
+					_leave(_mode))
 			_button("НАЗАД", back)
 			_keys()
 		"pause":
@@ -195,6 +132,9 @@ func open(which: String) -> void:
 			_slider("ЯРКОСТЬ", "bright", 0.7, 1.8)
 			_slider("ЧЁТКОСТЬ", "sharp", 0.7, 2.5)
 			_slider("ТРЯСКА ЭКРАНА", "shake", 0.0, 1.0)
+			_button("ДВИЖЕНИЕ В МЕНЮ: " + ("ЕСТЬ" if values["motion"] > 0.5 else "НЕТ"), func() -> void:
+				_store("motion", 0.0 if values["motion"] > 0.5 else 1.0)
+				open(page))
 			if not OS.has_feature("web") and not OS.has_feature("mobile"):
 				_button("ВО ВЕСЬ ЭКРАН / ОКНО", func() -> void: chosen.emit("screen"))
 			_button("НАЗАД", back)
@@ -215,6 +155,19 @@ func open(which: String) -> void:
 func _choose(mode: String) -> void:
 	_mode = mode
 	open("skill")
+
+
+## The view flies to the planet and it gets dark, then the game begins.
+func _leave(action: String) -> void:
+	if _scene.leaving():
+		return
+	for c in _box.get_children():
+		if c is Button:
+			c.disabled = true
+	_centre.visible = false
+	_scene.leave(func() -> void:
+		_centre.visible = true
+		chosen.emit(action))
 
 
 func _keys() -> void:
@@ -244,7 +197,7 @@ func _label(text: String, color: Color, kind: String) -> void:
 	_sized.append([l, kind])
 
 
-func _button(text: String, action: Callable) -> void:
+func _button(text: String, action: Callable, sign := "") -> void:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_override("font", FONT)
@@ -252,12 +205,18 @@ func _button(text: String, action: Callable) -> void:
 	for lit: String in ["font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(lit, Color("fff0b8"))
 	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	for state: String in ["normal", "hover", "pressed", "focus"]:
-		var s := StyleBoxTexture.new()
-		s.texture = PLATE if state == "normal" else PLATE_LIT
-		s.set_texture_margin_all(7)
-		b.add_theme_stylebox_override(state, s)
-	b.size_flags_horizontal = SIZE_SHRINK_CENTER
+	if sign:
+		var part := AtlasTexture.new()
+		part.atlas = SIGNS
+		part.region = Rect2(48 * int(SIGN[sign]), 0, 48, 48)
+		b.icon = part
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.expand_icon = true
+		b.add_theme_color_override("icon_normal_color", Color("a4aebb"))
+		for lit: String in ["icon_focus_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+			b.add_theme_color_override(lit, Color("ffd24a"))
+	b.add_theme_color_override("font_disabled_color", Color("c4ced0"))
+	b.size_flags_horizontal = SIZE_FILL
 	b.mouse_entered.connect(b.grab_focus)
 	b.pressed.connect(action)
 	_box.add_child(b)
@@ -282,23 +241,51 @@ func _slider(text: String, id: String, least: float, most: float) -> void:
 	_sized.append([s, "slider"])
 
 
+## The plates for buttons so high; what is chosen has its light round it.
+func _boxes(high: int) -> Array:
+	if not _plates.has(high):
+		_plates[high] = [PLATE, PLATE_LIT].map(func(t: Texture2D) -> StyleBoxTexture:
+			var k := high / float(PLATE.get_height())
+			var img := t.get_image()
+			img.resize(roundi(img.get_width() * k), roundi(img.get_height() * k), Image.INTERPOLATE_LANCZOS)
+			var s := StyleBoxTexture.new()
+			s.texture = ImageTexture.create_from_image(img)
+			var out := LIGHT * k if t == PLATE_LIT else Vector2.ZERO
+			for side: int in [SIDE_LEFT, SIDE_RIGHT]:
+				s.set_texture_margin(side, floorf(CAP * k + out.x))
+				s.set_expand_margin(side, out.x)
+				s.set_content_margin(side, 26.0 * k)
+			for side: int in [SIDE_TOP, SIDE_BOTTOM]:
+				s.set_texture_margin(side, floorf(24.0 * k + out.y))
+				s.set_expand_margin(side, out.y)
+				s.set_content_margin(side, 0.0)
+			return s)
+	return _plates[high]
+
+
 func _fit() -> void:
 	var k := clampi(int(size.x / 264.0), 1, maxi(1, roundi(size.y / 250.0)))
-	_box.add_theme_constant_override("separation", 5 * k)
-	_centre.anchor_right = 0.5 if _splash.visible and size.x > size.y * 1.3 else 1.0  # beside the soldier, not over them
+	_box.add_theme_constant_override("separation", 3 * k)
+	var beside := _scene.visible and size.x > size.y * 1.3  # beside the soldier, not over them
+	_centre.anchor_right = 0.537 if beside else 1.0
+	_scene.column = _centre.anchor_right / 2.0
+	_centre.offset_top = _scene.below_logo() if page == "main" else 0.0
 	for e: Array in _sized:
 		var c: Control = e[0]
 		match e[1]:
-			"logo":
-				c.custom_minimum_size = LOGO.get_size() * 0.5 * k
 			"head":
 				c.add_theme_font_size_override("font_size", 16 * k)
 			"text":
 				c.add_theme_font_size_override("font_size", 8 * k)
 			"button":
-				c.add_theme_font_size_override("font_size", 8 * k)
-				c.add_theme_constant_override("outline_size", 2 * k)
-				c.custom_minimum_size = Vector2(172 * k, 24 * k)
+				c.add_theme_font_size_override("font_size", 6 * k)
+				c.add_theme_constant_override("outline_size", k)
+				c.add_theme_constant_override("icon_max_width", 11 * k)
+				c.add_theme_constant_override("h_separation", 7 * k)
+				c.custom_minimum_size = Vector2(134 * k, 20 * k)
+				var both := _boxes(20 * k)
+				for state: String in ["normal", "disabled", "hover", "pressed", "focus"]:
+					c.add_theme_stylebox_override(state, both[0 if state in ["normal", "disabled"] else 1])
 			"slider":
 				c.custom_minimum_size = Vector2(180 * k, 12 * k)
 				for part: String in ["slider", "grabber_area", "grabber_area_highlight"]:
@@ -312,6 +299,6 @@ func _fit() -> void:
 		if c is Label:
 			c.add_theme_constant_override("shadow_offset_x", k)
 			c.add_theme_constant_override("shadow_offset_y", k)
-	var over := _box.get_combined_minimum_size().y - size.y * 0.96
+	var over := _box.get_combined_minimum_size().y - (size.y - _centre.offset_top) * 0.96
 	if over > 0.0:  # a long page: the rows move closer
-		_box.add_theme_constant_override("separation", maxi(0, 5 * k - ceili(over / maxi(1, _box.get_child_count() - 1))))
+		_box.add_theme_constant_override("separation", maxi(0, 3 * k - ceili(over / maxi(1, _box.get_child_count() - 1))))

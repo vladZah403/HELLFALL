@@ -14,12 +14,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SKIP = 0.2  # seconds at the start: the game is still loading
 
 
-def shoot(godot, options, avi):
+def shoot(godot, options, avi, script="film"):
     quiet = ROOT / "override.cfg"  # the window takes no focus: somebody may be at the computer
     quiet.write_text("[display]\n\nwindow/size/no_focus=true\n", encoding="utf-8")
     try:
         subprocess.run([godot, "--path", str(ROOT), "--resolution", "1280x720", "--position", "4000,0", "--disable-vsync", "--fixed-fps", "60", "--write-movie", str(avi),
-                        "-s", "res://tools/check/film.gd", "--", *options], check=True, stdout=subprocess.DEVNULL, timeout=150)
+                        "-s", f"res://tools/check/{script}.gd", "--", *options], check=True, stdout=subprocess.DEVNULL, timeout=280)
     finally:
         quiet.unlink()
 
@@ -27,7 +27,7 @@ def shoot(godot, options, avi):
 def small(avi, out):
     with av.open(str(avi)) as film, av.open(str(out), "w", options={"movflags": "faststart"}) as to:
         seen = film.streams.video[0]
-        picture = to.add_stream("libx264", 60, options={"crf": "28", "preset": "fast"})
+        picture = to.add_stream("libx264", 60, options={"crf": "28", "preset": "fast", "maxrate": "12M", "bufsize": "16M"})
         picture.width, picture.height, picture.pix_fmt = seen.width, seen.height, "yuv420p"
         voice = to.add_stream("aac", 48000)
         voice.layout = "stereo"
@@ -54,5 +54,8 @@ def small(avi, out):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as d:
         avi = Path(d) / "film.avi"
-        shoot(sys.argv[1], sys.argv[3:], avi)
+        if "--menu" in sys.argv:  # the main menu, see tools/check/menu_film.gd
+            shoot(sys.argv[1], ["--film"], avi, "menu_film")
+        else:
+            shoot(sys.argv[1], sys.argv[3:], avi)
         small(avi, sys.argv[2])
