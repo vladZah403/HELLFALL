@@ -54,13 +54,13 @@ var _since := 9.0
 var _before := 9.0  # the same one step earlier
 
 
-static func make(which: String, with_parts := 0) -> Weapon:
+static func make(which: String, with_parts := 0, tuned := {}) -> Weapon:
 	if _all.is_empty():
 		_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/weapons.json"))
 	var w := Weapon.new()
 	w.id = which
 	w.parts = clampi(with_parts, 0, (_all[which].get("up", []) as Array).size())
-	w._own = numbers(which, w.parts)
+	w._own = _tune(numbers(which, w.parts), tuned)
 	for k: String in w._own:
 		w.set(k, w._own[k])
 	return w
@@ -74,14 +74,38 @@ static func numbers(which: String, with_parts: int) -> Dictionary:
 		for k: String in more:
 			if k == "alt":
 				(d["alt"] as Dictionary).merge(more["alt"], true)
-			elif k == "hurry":  # everything it does goes so much faster
-				for id: String in ["pause", "case_at", "pump_at"]:
-					if d.has(id):
-						d[id] = float(d[id]) * float(more[k])
-				d["alt"]["pause"] = float(d["alt"]["pause"]) * float(more[k])
-				d["times"] = (d["times"] as Array).map(func(t: float) -> float: return t * float(more[k]))
+			elif k == "hurry":
+				_hurry(d, float(more[k]))
 			elif k != "name":
 				d[k] = more[k]
+	return d
+
+
+## Everything it does goes so much faster.
+static func _hurry(d: Dictionary, k: float) -> void:
+	for id: String in ["pause", "case_at", "pump_at"]:
+		if d.has(id):
+			d[id] = float(d[id]) * k
+	if d["alt"].has("pause"):
+		d["alt"]["pause"] = float(d["alt"]["pause"]) * k
+	d["times"] = (d["times"] as Array).map(func(t: float) -> float: return t * k)
+
+
+## What was built into it in the workshop: {kind of tuning: steps}.
+static func _tune(d: Dictionary, tuned: Dictionary) -> Dictionary:
+	for kind: String in tuned:
+		if kind == "store":  # that is the bag, see Arsenal.most
+			continue
+		var how: Dictionary = Config.shop()["kinds"][kind]
+		var each := float(how["each"])
+		var n := int(tuned[kind])
+		var k := 1.0 + each * n if each > 0.0 else pow(1.0 + each, n)
+		if kind == "hurry":
+			_hurry(d, k)
+			continue
+		for own: Dictionary in [d, d["alt"]]:
+			if own.has(kind):
+				own[kind] = float(own[kind]) + each * n if how.has("plus") else float(own[kind]) * k
 	return d
 
 

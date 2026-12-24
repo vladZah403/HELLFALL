@@ -10,10 +10,10 @@ signal fell(kind: int, at: Vector3)
 enum { HOLE, HOLE2, SPLAT, SPLAT2, SPLAT3, POOL, SOOT, SHADOW, CASE, SHELL, MEAT, MEAT2, BONE, EMBER, SCRAP, DROP,
 		DRAG, HAND, STEPS }
 
-const MARKS := 460
-const BITS := 320
+const MARKS := 600
+const BITS := 520
 const SHADOWS := 96
-const RUNS := 120  # threads of blood on the walls
+const RUNS := 160  # threads of blood on the walls
 const NEAR := 24.0  # shadows farther away are not drawn
 const PULL := 17.0
 

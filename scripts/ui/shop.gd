@@ -53,7 +53,7 @@ func refuses(what: String, price: int) -> String:
 		"armor":
 			return "БРОНЯ УЖЕ ПОЛНАЯ" if _b.player.armor >= 100.0 else ""
 		"ammo":
-			return "" if _b.arsenal.weapons.any(func(w: Weapon) -> bool: return w.ammo != "" and _b.arsenal.ammo[w.ammo] < Arsenal.MOST[w.ammo]) else "БОЕПРИПАСОВ УЖЕ ПОЛНО"
+			return "" if _b.arsenal.weapons.any(func(w: Weapon) -> bool: return w.ammo != "" and _b.arsenal.ammo[w.ammo] < _b.arsenal.most(w.ammo)) else "БОЕПРИПАСОВ УЖЕ ПОЛНО"
 	return ""
 
 
@@ -73,7 +73,7 @@ func buy(what: String) -> bool:
 			"ammo":
 				for w: Weapon in _b.arsenal.weapons:
 					if w.ammo != "":
-						_b.arsenal.take_ammo(w.ammo, ceili(Arsenal.MOST[w.ammo] * 0.35))
+						_b.arsenal.take_ammo(w.ammo, ceili(_b.arsenal.most(w.ammo) * 0.35))
 			_:
 				_b.hand(what)
 		_said = "КУПЛЕНО: %s" % g[1]

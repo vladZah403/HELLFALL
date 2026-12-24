@@ -11,6 +11,7 @@ const MANY := {"idle": [0, 6], "walk": [6, 12], "wind": [18, 4], "strike": [22, 
 const HALVES := {"idle": [0, 1], "walk": [0, 1], "wind": [0, 1], "strike": [0, 1], "pain": [0, 1], "death": [0, 8]}
 const STEP := 0.56
 
+static var tears := 1.0  # times the odds to fly to pieces; the checks set it
 static var _all := {}
 
 var id := ""
@@ -198,6 +199,10 @@ func hit(damage: float, delay := 0.0) -> void:
 			_set_state(DEAD)
 			burst = true
 			visible = false
+		elif not clean and _flies_apart(damage):
+			_set_state(DEAD)
+			burst = true
+			visible = false
 		_die(damage > full * 0.4 or _push.length() > 3.0)
 		if edge != Vector3.ZERO and not burst and not _hurt.is_empty():
 			_fall_apart(edge)
@@ -212,6 +217,14 @@ func hit(damage: float, delay := 0.0) -> void:
 	if state != STRIKE and not (_panic > 0.0 and burning > 0.0) and randf() < float(def["pain"]):  # in flames it runs, whatever hits it
 		_flinch()
 		_battle.voice(self, "pain")
+
+
+## Some that were not hit so hard fly to pieces too, after a heavy blow more often.
+func _flies_apart(damage: float) -> bool:
+	if not beast or self is Boss or burning > 0.0 or def.has("power"):
+		return false
+	var odds: Array = _fight["torn_odds"]
+	return randf() < tears * float(odds[1] if damage > full * 0.4 or _push.length() > 3.0 else odds[0])
 
 
 ## Nearly dead some begin to reel.
@@ -503,6 +516,12 @@ func stagger(by: Vector2) -> void:
 	throw(by)
 	if alive() and float(def["pain"]) > 0.2:
 		_flinch()
+
+
+## Where the last blow sends it, at most 5 metres a second.
+func thrown() -> Vector3:
+	var by := _push.limit_length(5.0)
+	return Vector3(by.x, 0, by.y)
 
 
 func throw(by: Vector2) -> void:

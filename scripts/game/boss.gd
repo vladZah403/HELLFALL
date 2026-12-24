@@ -8,6 +8,7 @@ const F_OPEN := 12
 const F_THROW := 13
 const STAGES: Array[float] = [0.66, 0.33]  # shares of health at which the next one begins
 
+var _round_it := 0.0  # seconds it still goes round what is in its way
 var stage := 0
 
 var _attack := "claws"
@@ -112,6 +113,17 @@ func _chase(to: Vector2, far: float, dt: float) -> void:
 			_set_state(WIND)
 			_battle.voice(self, "attack")
 			return
+	if _stood > 2.0 and not _sees():  # too wide for a corner on its way
+		_stood = 0.0
+		if def.has("blinks"):
+			_battle.blink(self)
+			return
+		_round_it = 0.8
+		_side = -_side
+	if _round_it > 0.0:
+		_round_it -= dt
+		_go(to.normalized().rotated(PI / 2.0 * _side), speed, dt, false)
+		return
 	_walk_to(to, far, dt)
 
 

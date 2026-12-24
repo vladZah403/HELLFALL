@@ -64,6 +64,17 @@ func step() -> void:
 			b.position = Vector3(-0.1 if b == one else 0.1, 0, -1.0)
 			add_child(b)
 			_specks.append(b)
+		var what := Beast.remains(one._which)
+		if what:  # and a piece of it
+			var bit := MeshInstance3D.new()
+			bit.mesh = what.pieces[0]
+			var looks := one.torn_looks()
+			for i in bit.mesh.get_surface_count():
+				bit.set_surface_override_material(i, looks[i])
+			bit.scale = Vector3.ONE * 0.03
+			bit.position = Vector3(0, 0, -1.0)
+			add_child(bit)
+			_specks.append(bit)
 		return
 	for i in mini(AT_ONCE, _todo.size()):
 		var t: Texture2D = _todo.pop_back()

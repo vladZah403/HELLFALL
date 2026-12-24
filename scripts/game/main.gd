@@ -22,6 +22,8 @@ var hud := Hud.new()
 var map := Automap.new()
 var story := Story.new()
 var shop := Shop.new()
+var bench := Workshop.new()
+var _to_bench := false  # it opens as soon as the level is there
 var feats := Feats.new()
 var feats_page := FeatsPage.new()
 var _hurt_at_all := false  # in this level
@@ -92,7 +94,7 @@ func _ready() -> void:
 	_curtain.visible = false
 	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
 	_curtain.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	for c: Node in [_curtain, hud, touch, map, story, shop, menu, feats_page, sounds, music, air]:
+	for c: Node in [_curtain, hud, touch, map, story, shop, bench, menu, feats_page, sounds, music, air]:
 		add_child(c)
 	story.closed.connect(_told)
 	feats.won.connect(func(title: String, text: String) -> void:
@@ -101,6 +103,8 @@ func _ready() -> void:
 	feats_page.closed.connect(func() -> void: sounds.play("click"))
 	shop.closed.connect(func() -> void: sounds.play("click"))
 	shop.bought.connect(func(_t: String) -> void: sounds.play("pickup"))
+	bench.built.connect(func(_t: String) -> void: sounds.play("pump"))
+	bench.closed.connect(_left_bench)
 	menu.chosen.connect(_chosen)
 	menu.changed.connect(func(_id: String, _v: float) -> void:
 		_apply()
@@ -232,6 +236,8 @@ func to_menu() -> void:
 	feats.save()
 	story.visible = false
 	shop.visible = false
+	bench.visible = false
+	_to_bench = false
 	_riding = false
 	_note_wave()
 	arena = false
@@ -267,6 +273,7 @@ func _chosen(action: String) -> void:
 			carry = s["carry"]
 			menu.values["skill"] = float(s["skill"])
 			begin()
+			_to_bench = telling and level_no > 0 and not carry.has("at")
 			resume()
 		"restart":  # the whole level, also after its checkpoint
 			_note_wave()
@@ -311,7 +318,27 @@ func _go_down() -> void:
 		return
 	if battle.finished:
 		level_no += 1
+		_to_bench = telling
 	begin()
+
+
+func _open_bench() -> void:
+	_to_bench = false
+	if not Workshop.worth_a_look(battle):
+		return
+	touch.release_all()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	bench.open(battle)
+
+
+## What was built there belongs to the start of this level.
+func _left_bench() -> void:
+	sounds.play("click")
+	carry = battle.pack()
+	_write_run(level_no)
+	arms.get_ready(battle)
+	if playing and not touch.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 ## The ride before a level. False: nobody would see it.
@@ -359,6 +386,11 @@ func _input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
 			if menu.back():
 				get_viewport().set_input_as_handled()
+		return
+	if bench.visible:
+		if e.device != InputEvent.DEVICE_ID_EMULATION:
+			bench.handle(e)
+			get_viewport().set_input_as_handled()
 		return
 	if shop.visible:
 		if e.device != InputEvent.DEVICE_ID_EMULATION:
@@ -447,7 +479,7 @@ func resume() -> void:
 	arms.visible = true
 	menu.close()
 	hud.visible = not _riding
-	if not touch.visible:
+	if not touch.visible and not bench.visible:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -477,7 +509,9 @@ func _process(dt: float) -> void:
 			camera.position = Vector3(20.6, 3.4, 29.6)
 			camera.rotation = Vector3(-0.12, -0.75 + 0.35 * sin(_idle * 0.12), 0)
 		return
-	if shop.visible or story.visible or map.visible or _behind():
+	if _to_bench and not story.visible:
+		_open_bench()
+	if bench.visible or shop.visible or story.visible or map.visible or _behind():
 		_mouse_turn = 0.0
 		_mouse_tilt = 0.0
 		return

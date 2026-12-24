@@ -36,6 +36,8 @@ var _hit_last: Enemy = null  # whom the last shot met first
 var level: Level
 var view := LevelView.new()
 var litter := Litter.new()
+var chunks := Chunks.new()
+var _spurts: Array = []  # wounds that still pump: [whose, how high, seconds, until the next drop, which way]
 var smoke: Smoke  # and the streaks of the shots; only with the extras of the look
 var flames := Flames.new()
 var flow: Flow
@@ -64,6 +66,7 @@ var secrets := 0
 var all_secrets := 0
 var time := 0.0
 var finished := false
+var gained := 0  # scrap in this level
 var _told_off := -9.0
 var skill := 1
 var boss: Boss = null
@@ -115,6 +118,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	view.setup(level)
 	world.add_child(litter)
 	litter.setup(view)
+	world.add_child(chunks.setup(view, litter))
 	world.add_child(flames)
 	flames.setup(self)
 	if _look["extras"]:
@@ -188,6 +192,7 @@ func hand(id: String) -> void:
 func free_nodes() -> void:
 	view.queue_free()
 	litter.queue_free()
+	chunks.queue_free()
 	if smoke:
 		smoke.queue_free()
 	for f: Array in _fires:
@@ -207,24 +212,34 @@ func free_nodes() -> void:
 func pack() -> Dictionary:
 	return {"hp": maxf(player.hp, 50.0), "armor": player.armor, "ammo": arsenal.ammo.duplicate(),
 			"weapons": arsenal.weapons.map(func(w: Weapon) -> String: return w.id), "current": arsenal.current.id,
-			"parts": arsenal.parts, "improved": arsenal.weapons.map(func(w: Weapon) -> int: return w.parts)}
+			"parts": arsenal.parts, "improved": arsenal.weapons.map(func(w: Weapon) -> int: return w.parts),
+			"scrap": arsenal.scrap, "tuned": arsenal.tuned.duplicate(true)}
 
 
 func unpack(d: Dictionary) -> void:
 	player.hp = clampf(float(d.get("hp", 100.0)), 1.0, 100.0)
 	player.armor = clampf(float(d.get("armor", 0.0)), 0.0, 100.0)
+	arsenal.scrap = maxi(0, int(d.get("scrap", 0)))
+	arsenal.tuned = {}
+	var had: Variant = d.get("tuned", {})
+	for id: String in Config.shop()["weapons"]:
+		for kind: String in Config.shop()["weapons"][id]:
+			var n := clampi(int(had.get(id, {}).get(kind, 0)), 0, (Config.shop()["prices"] as Array).size()) if had is Dictionary else 0
+			if n > 0:
+				arsenal.tuned[id] = arsenal.tuned.get(id, {})
+				arsenal.tuned[id][kind] = n
 	var better: Array = d.get("improved", [])
 	var ids: Array = d.get("weapons", [])
 	for i in ids.size():
 		var n := int(better[i]) if i < better.size() else 0
-		if ids[i] == "pistol" and n > 0:
-			arsenal.weapons[0] = Weapon.make("pistol", n)
+		if ids[i] == "pistol" and (n > 0 or arsenal.tuned.has("pistol")):
+			arsenal.weapons[0] = Weapon.make("pistol", n, arsenal.tuned.get("pistol", {}))
 			arsenal.current = arsenal.weapons[0]
 		else:
 			arsenal.take_weapon(ids[i], n)
 	arsenal.parts = clampi(int(d.get("parts", 0)), 0, 99)
 	for kind: String in arsenal.ammo:
-		arsenal.ammo[kind] = clampi(int(d.get("ammo", {}).get(kind, 0)), 0, Arsenal.MOST[kind])
+		arsenal.ammo[kind] = clampi(int(d.get("ammo", {}).get(kind, 0)), 0, arsenal.most(kind))
 	arsenal.hold(d.get("current", "pistol"))
 
 
@@ -232,7 +247,7 @@ func unpack(d: Dictionary) -> void:
 func _remember(mark: Array) -> void:
 	_marks.erase(mark)
 	reached = pack()
-	reached.merge({"at": mark[0], "angle": mark[1], "marks": _marks.duplicate(), "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets,
+	reached.merge({"at": mark[0], "angle": mark[1], "marks": _marks.duplicate(), "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets, "gained": gained,
 			"seen": level.seen.duplicate(), "found": [], "sprung": [], "pressed": level.pressed.duplicate(), "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position])})
 	reached["hp"] = 100.0  # a new try begins in good health
 	reached["armor"] = maxf(player.armor, 50.0)
@@ -257,6 +272,7 @@ func _take_up(d: Dictionary) -> void:
 	player.pitch = 0.0
 	time = d["time"]
 	secrets = d["secrets"]
+	gained = int(d.get("gained", 0))
 	for k: String in d["keys"]:
 		arsenal.keys.append(k)
 	for i: int in d["found"]:
@@ -372,6 +388,8 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	for r: Rat in rats:
 		if far(r.position) < 22.0:
 			r.tick(dt, view, player.pos)
+	_spurt(dt)
+	chunks.tick(dt)
 	litter.tick(dt)
 	_roar -= dt
 	flames.tick(dt)
@@ -586,6 +604,9 @@ func use() -> void:
 	elif m.secret and not m.found:
 		m.found = true
 		secrets += 1
+		if not waves:
+			arsenal.scrap += int(Config.shop()["scrap"]["secret"])
+			gained += int(Config.shop()["scrap"]["secret"])
 		noted.emit("secrets", 1)
 		sounds.play("secret")
 		said.emit("СЕКРЕТ НАЙДЕН!", 2.5)
@@ -828,7 +849,7 @@ func _pay(e: Enemy) -> void:
 		var kind := w.ammo
 		if kind != "" and not kind in kinds:
 			kinds.append(kind)
-	kinds.sort_custom(func(a: String, c: String) -> bool: return float(arsenal.ammo[a]) / Arsenal.MOST[a] < float(arsenal.ammo[c]) / Arsenal.MOST[c])
+	kinds.sort_custom(func(a: String, c: String) -> bool: return float(arsenal.ammo[a]) / arsenal.most(a) < float(arsenal.ammo[c]) / arsenal.most(c))
 	for i in mini(2, kinds.size()):
 		var at := e.position + Vector3(0.45 - 0.9 * i, 0, 0.3)
 		_put(kinds[i], at if level.region_at(at) and absf(level.floor_h[level.cell(at.x, at.z)] - e.position.y) < 0.4 else e.position)
@@ -1281,6 +1302,8 @@ func enemy_died(e: Enemy) -> void:
 		money += waves.worth(e)
 		points += waves.worth(e)
 		noted.emit("credits", waves.worth(e))
+	elif not e.risen:
+		_scrap(e)
 	if e is Caller:  # those it called fall with it
 		for o in enemies:
 			if o.master == e and o.alive():
@@ -1292,6 +1315,14 @@ func enemy_died(e: Enemy) -> void:
 		fell_down(e)
 	if e.def["drop"] != "" and not e.risen and randf() < 0.6:
 		_put(e.def["drop"], e.position)
+
+
+## What is left of it that a workshop can use.
+func _scrap(e: Enemy) -> void:
+	var gives: Dictionary = Config.shop()["scrap"]
+	var some := float(gives["boss"]) if e is Boss else float(Waves.PRICE.get(e.id, 1.0)) * float(gives["each"]) * (float(gives["elite"]) if e.elite != "" else 1.0)
+	arsenal.scrap += ceili(some)
+	gained += ceili(some)
 
 
 ## Which are elite is the same in every try at a level: whoever learns it can use it.
@@ -1337,6 +1368,28 @@ func cut_down(e: Enemy, at: Vector3, dir: Vector3) -> void:
 	for i in 3:
 		litter.splash(at, Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)), 4.0)
 	_bleed(at, dir.rotated(Vector3.UP, 0.5), 0)
+	_spurts.append([e, at.y - e.position.y, 0.0, 0.0, Vector3(dir.x, 0, dir.z).normalized() * 0.8])
+	_spurts.append([e.half, 0.1, 0.0, 0.0, Vector3.ZERO])
+
+
+## Where one was cut the blood pumps on for a while, weaker with every beat.
+func _spurt(dt: float) -> void:
+	for s: Array in _spurts:
+		s[2] += dt
+		s[3] -= dt
+		if s[3] > 0.0 or not is_instance_valid(s[0]):
+			continue
+		s[3] = 0.022
+		var age: float = s[2]
+		var body: Node3D = s[0]
+		var force := maxf(0.0, sin(age * 13.0)) * (1.0 - age / 2.6)
+		if force < 0.12:
+			continue
+		var at := body.position + Vector3(0, lerpf(float(s[1]), minf(float(s[1]), 0.25), clampf((age - 0.3) / 0.6, 0.0, 1.0)), 0)
+		var way: Vector3 = (s[4] as Vector3).rotated(Vector3.UP, sin(age * 3.1) * 0.7)
+		for i in 2:
+			litter.toss(Litter.DROP, at, (way + Vector3(randf_range(-0.35, 0.35), randf_range(3.4, 5.0), randf_range(-0.35, 0.35))) * force, 1.6, randf_range(0.7, 1.2))
+	_spurts = _spurts.filter(func(s: Array) -> bool: return s[2] < 2.6 and is_instance_valid(s[0]))
 
 
 ## A body comes to rest, or flies to pieces.
@@ -1345,17 +1398,21 @@ func fell_down(e: Enemy) -> void:
 		litter.stain(Litter.SOOT, e.position, 3.4)
 		litter.pool(e.position, 4.2, 6.0)
 		return
-	litter.pool(e.position, clampf(e.radius * 4.4, 1.2, 2.5), 0.4 if e.burst else 3.0)
+	litter.pool(e.position, clampf(e.radius * (6.0 if e.burst else 4.4), 1.4, 3.2), 0.6 if e.burst else 3.0)
 	if not e.burst:
 		return
 	var mid := e.position + Vector3(0, e.height * 0.55, 0)
 	noise("gib", mid, 0.6)
-	_effect("blood", mid, 2.1, 0.06, 0.0)
-	litter.burst([Litter.MEAT, Litter.MEAT2, Litter.BONE], 14 + int(e.radius * 16), mid, 4.6, 30.0)
-	litter.burst([Litter.DROP], 34, mid, 5.2, 2.0)
+	_effect("blood", mid, 2.6, 0.07, 0.0)
+	for i in 3:
+		_effect("blood", mid + Vector3(randf_range(-0.6, 0.6), randf_range(-0.4, 0.5), randf_range(-0.6, 0.6)), randf_range(1.0, 1.6), 0.08 + 0.02 * i, 0.0)
+	var push := e.thrown()
+	var solid := chunks.fly(e, push)
+	litter.burst([Litter.MEAT, Litter.MEAT2, Litter.BONE], 10 if solid else 14 + int(e.radius * 16), mid, 4.6, 30.0)
+	litter.burst([Litter.DROP], 60, mid, 5.6, 2.0)
 	litter.above(mid)
-	for i in 9:
-		litter.splash(mid, Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 9 + randf()), 4.5)
+	for i in 13:
+		litter.splash(mid, Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 13 + randf()) + push * 0.15, 5.0)
 	if far(e.position) < 3.0:
 		_wet = minf(1.0, _wet + 0.7)
 

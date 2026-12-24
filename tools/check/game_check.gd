@@ -29,12 +29,13 @@ func _initialize() -> void:
 			part = int(a.trim_prefix("--part="))
 	g.files = "user://game_check%d_%s_" % [part, OS.get_environment("SEED")]  # never the player's own save
 	g.playing = false  # only the steps below move the game
+	Enemy.tears = 0.0  # no body flies apart by chance
 	var parts := [
 		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _tales, _shop, _feats, _heat, _lord],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _tales, _shop, _feats, _heat, _lord],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -370,6 +371,85 @@ func _blood() -> void:
 		if e.soles > 0:
 			break
 	check(e.soles > 0, "who walks over a body has bloody soles")
+
+
+func _torn() -> void:
+	for id: String in ["crawler", "shooter", "hunter", "brute", "moth", "burster", "sniper", "stalker", "warder", "caller", "warden", "bishop", "lord"]:
+		var what := Beast.remains(id)
+		check(what != null and what.pieces.size() >= 5 and what.upper.get_surface_count() == 1 and what.lower.get_surface_count() == 1, "%s has insides and pieces" % id)
+	fresh(20.0, 28.0, 0)
+	Enemy.tears = 100.0
+	var e := add("hunter", 25.0, 28.0, 180)
+	e.hit(e.hp + 1.0)
+	Enemy.tears = 0.0
+	check(e.burst and not e.visible and b.chunks.count() == Beast.remains("hunter").pieces.size(), "it flies into %d pieces" % b.chunks.count())
+	run(5.0)
+	var fine := true
+	for c: Array in b.chunks._all:
+		var at: Vector3 = c[0].position
+		fine = fine and c[5] and b.level.region_at(at) != null and (b.level.def_at(at).has("hurt") or absf(at.y - b.level.floor_h[b.level.cell(at.x, at.z)]) < 0.8)
+	check(fine, "all of them lie on the floor: %s" % [b.chunks._all.map(func(c: Array) -> Array: return [c[0].position.snapped(Vector3.ONE * 0.1), c[5], c[4]])])
+	for i in 14:
+		b.chunks.fly(e, Vector3.ZERO)
+	check(b.chunks.count() <= Chunks.MOST, "never more than %d" % Chunks.MOST)
+	var cut := add("shooter", 25.0, 28.0, 180)
+	cut.blade = Vector3.RIGHT
+	cut.hit(cut.hp + 1.0)
+	check(cut.cut and cut.beast._flesh != null and cut.half.beast._flesh != null and not b._spurts.is_empty(), "both sides of the cut show flesh and bleed")
+	run(3.0)
+	check(b._spurts.is_empty(), "and stop")
+
+
+## The workshop between the levels.
+func _bench() -> void:
+	fresh(20.0, 28.0, 0)
+	var e := add("brute", 26.0, 28.0, 180)
+	e.hit(9999.0)
+	check(b.arsenal.scrap == 15 and b.gained == 15, "a brute leaves %d scrap" % b.arsenal.scrap)
+	for id: String in ["shotgun", "rifle", "lance", "launcher", "burner"]:
+		b.arsenal.take_weapon(id)
+	run(1.0)
+	var w: Workshop = g.bench
+	b.arsenal.scrap = 0
+	b.arsenal.parts = 0
+	check(not Workshop.worth_a_look(b), "with nothing to spend it does not open")
+	w.open(b)
+	for i in b.arsenal.weapons.size():
+		w._gun = i
+		var id: String = w.gun().id
+		for kind: String in w.rows():
+			b.arsenal.scrap = 0
+			b.arsenal.parts = 0
+			check(not w.build(kind), "%s, %s: nothing for nothing" % [id, kind])
+			b.arsenal.scrap = 470
+			b.arsenal.parts = 1
+			if kind == "part":
+				check(w.build(kind) and w.gun().parts == 1 and b.arsenal.parts == 0 and not w.build(kind), "%s: the part goes on" % id)
+				continue
+			var was := [w.gun()._own.duplicate(true), b.arsenal.most(w.gun().ammo) if w.gun().ammo != "" else 0]
+			check(w.build(kind) and w.build(kind) and w.build(kind) and b.arsenal.scrap == 0 and not w.build(kind), "%s, %s: three steps for 470" % [id, kind])
+			check(was != [w.gun()._own, b.arsenal.most(w.gun().ammo) if w.gun().ammo != "" else 0], "%s, %s changes it" % [id, kind])
+	var gun := b.arsenal.weapons[1]
+	check(absf(gun.damage - 9.0 * 1.36) < 0.01 and b.arsenal.most("shells") == 88 and gun.pause < 0.85 * 0.8, "the shotgun: %.1f damage, %d shells, %.2f s" % [gun.damage, b.arsenal.most("shells"), gun.pause])
+	var kept := b.pack()
+	b.arsenal = Arsenal.new()
+	b.unpack(kept)
+	gun = b.arsenal.weapons[1]
+	check(absf(gun.damage - 9.0 * 1.36) < 0.01 and gun.parts == 1 and b.arsenal.level_of("rifle", "cools") == 3, "all of it goes along to the next level")
+	b.unpack({"weapons": ["pistol", "shotgun"], "tuned": {"shotgun": {"damage": 99, "nonsense": 2}}, "current": "pistol"})
+	check(b.arsenal.level_of("shotgun", "damage") == 3 and not b.arsenal.tuned["shotgun"].has("nonsense"), "a broken save gives nothing more")
+	w.close()
+	check(not w.visible and g._saved().get("carry", {}).get("tuned", {}).get("shotgun", {}).get("damage", 0) == 3 or g.level_no == 0, "it is written down")
+	b.arsenal.scrap = 100
+	g._open_bench()
+	check(w.visible, "with scrap it opens")
+	w._t = 1.0
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_E
+	key.pressed = true
+	w.handle(key)
+	check(not w.visible, "E leaves it")
+	g.carry = {}
 
 
 func _elites() -> void:

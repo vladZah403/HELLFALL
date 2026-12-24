@@ -191,7 +191,7 @@ func _play(goal: Vector3, press := false) -> void:
 	elif not _foe:
 		for i in b.pickups:  # what lies near the way
 			if i.data.has("ammo") and i.position.distance_to(p.pos) < 7.0 and flow.steps_from(i.position) < Flow.FAR \
-					and int(b.arsenal.ammo[i.data["ammo"]]) < int(Arsenal.MOST[i.data["ammo"]]) and not _enough and b.level.sees(p.eye(), i.position + Vector3(0, 0.4, 0)):
+					and int(b.arsenal.ammo[i.data["ammo"]]) < b.arsenal.most(i.data["ammo"]) and not _enough and b.level.sees(p.eye(), i.position + Vector3(0, 0.4, 0)):
 				goal = i.position
 				_detour += beat
 				_enough = _detour > 4.0

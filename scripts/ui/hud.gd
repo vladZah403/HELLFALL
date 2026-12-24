@@ -311,11 +311,11 @@ func _draw_results() -> void:
 	var t := int(battle.time)
 	var rows := [["ПРОТИВНИКИ", "%d/%d" % [battle.kills, battle.enemies.size()]],
 			["СЕКРЕТЫ", "%d/%d" % [battle.secrets, battle.all_secrets]], ["ВРЕМЯ", _clock(t) + ("  РЕКОРД" if record == 0 or t < record else "  ЛУЧШЕЕ " + _clock(record))],
-			["ЛУЧШАЯ СЕРИЯ", str(battle.best_streak)],
+			["ЛУЧШАЯ СЕРИЯ", str(battle.best_streak)], ["ЛОМ ДЛЯ МАСТЕРСКОЙ", "+%d" % battle.gained],
 			["СЛОЖНОСТЬ", Battle.SKILLS[battle.skill]],
 			["РАНГ", rank(float(battle.kills) / maxi(1, battle.enemies.size()), float(battle.secrets) / maxi(1, battle.all_secrets), t <= battle.level.par)]]
 	for i in rows.size():
-		y += (18 if last else 16) * k
+		y += (17 if last else 14) * k
 		_text(rows[i][0], Vector2(size.x / 2 - 96 * k, y + 14 * k), 1, INK, 1)
 		_text(rows[i][1], Vector2(size.x / 2 + 20 * k, y + 14 * k), 1, Color("f0b64a"), 1)
 	_text("нажми, чтобы вернуться в меню" if last else "нажми, чтобы идти дальше", Vector2(size.x / 2, y + 34 * k), 1, INK, 0)

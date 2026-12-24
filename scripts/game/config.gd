@@ -46,3 +46,14 @@ static func of(section: String) -> Dictionary:
 	if _all.is_empty():
 		_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/config.json"))
 	return _all[section]
+
+
+static var _shop := {}
+
+
+## data/workshop.json. `prices` of the three steps; what `scrap` a kill, an elite one (times), a boss and a secret bring;
+## `kinds` of tuning: how much `each` step changes (a share, with `plus` it is added); which of them every weapon takes.
+static func shop() -> Dictionary:
+	if _shop.is_empty():
+		_shop = JSON.parse_string(FileAccess.get_file_as_string("res://data/workshop.json"))
+	return _shop

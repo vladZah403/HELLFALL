@@ -1,0 +1,22 @@
+{
+"prices": [90, 150, 230],
+"scrap": {"each": 3, "elite": 2, "boss": 120, "secret": 30},
+"kinds": {
+	"damage": {"title": "УРОН", "says": "Бьёт сильнее", "each": 0.12},
+	"hurry":  {"title": "ТЕМП", "says": "Пауза короче", "each": -0.08},
+	"spread": {"title": "КУЧНОСТЬ", "says": "Меньше разброс", "each": -0.2},
+	"crit":   {"title": "УБОЙНОСТЬ", "says": "Чаще двойной урон", "each": 0.06, "plus": true},
+	"blast":  {"title": "РАДИУС", "says": "Взрыв шире", "each": 0.1},
+	"reach":  {"title": "НАПОР", "says": "Струя длиннее", "each": 0.12},
+	"cools":  {"title": "ОХЛАЖДЕНИЕ", "says": "Остывает быстрее", "each": 0.25},
+	"store":  {"title": "ЗАПАС", "says": "Больше патронов", "each": 0.25}
+},
+"weapons": {
+	"pistol":   ["damage", "hurry", "spread", "crit"],
+	"shotgun":  ["damage", "hurry", "spread", "store"],
+	"rifle":    ["damage", "spread", "cools", "store"],
+	"lance":    ["damage", "hurry", "store"],
+	"launcher": ["damage", "hurry", "blast", "store"],
+	"burner":   ["damage", "reach", "store"]
+}
+}

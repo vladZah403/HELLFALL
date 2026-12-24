@@ -8,6 +8,7 @@ const AWAY := 100000.0
 const LOOKS := [preload("res://shaders/beast.gdshader"), preload("res://shaders/beast_cut.gdshader"), preload("res://shaders/beast_veil.gdshader")]
 
 static var _scenes := {}
+static var _insides := {}  # Remains of each
 static var _facts := {}  # of each: the middle of what flies when it is cut in two, how far its back is behind that
 
 var _mat := ShaderMaterial.new()
@@ -20,6 +21,38 @@ var _zoom := 1.0
 var _inner: Node3D
 var _rate := -1.0
 var _low := 0.0  # it lies so high above its place
+var _flesh: ShaderMaterial = null  # what one sees where it is cut
+
+
+static func remains(which: String) -> Remains:
+	if not which in _insides:
+		var path := "res://assets/gore/%s.res" % which
+		_insides[which] = load(path) if ResourceLoader.exists(path) else null
+	return _insides[which]
+
+
+func zoom() -> float:
+	return _zoom
+
+
+## For its pieces: the skin with wounds, the flesh.
+func torn_looks() -> Array:
+	var skin := _mat.duplicate() as ShaderMaterial
+	skin.shader = LOOKS[0]
+	skin.next_pass = null
+	skin.set_shader_parameter("tex", load("res://assets/bodies/%s_w.png" % _which))
+	for what: String in ["fire", "white", "dazed", "part"]:
+		skin.set_shader_parameter(what, 0.0)
+	skin.set_shader_parameter("aura", Vector3.ZERO)
+	return [skin, _meat()]
+
+
+func _meat() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/flesh.gdshader")
+	m.set_shader_parameter("faint", _mat.get_shader_parameter("faint"))
+	m.set_shader_parameter("char", _mat.get_shader_parameter("char"))
+	return m
 
 
 static func knows(which: String) -> bool:
@@ -58,6 +91,8 @@ func tell(what: StringName, value: Variant) -> void:
 	if what in [&"faint", &"glow", &"white", &"aura", &"dazed", &"char", &"orbs"]:
 		_mat.set_shader_parameter(what, value)
 		_line.set_shader_parameter(what, value)
+		if _flesh:
+			_flesh.set_shader_parameter(what, value)
 	elif what == &"shift":
 		position = Vector3(value.x, position.y, value.z)
 	elif what == &"sunk":  # the floor hides what has gone down
@@ -92,6 +127,23 @@ func _part(side: float) -> void:
 	_mat.shader = LOOKS[1]
 	_mat.set_shader_parameter("part", side)
 	_line.set_shader_parameter("part", side)
+	for what: String in ["aura", "dazed"]:  # nobody shines who is cut in two
+		tell(StringName(what), Vector3.ZERO if what == "aura" else 0.0)
+	var inside := remains(_which)
+	if not inside or _flesh:
+		return
+	_flesh = _meat()
+	var cap := MeshInstance3D.new()
+	cap.mesh = inside.upper if side > 0.0 else inside.lower
+	cap.material_override = _flesh
+	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cap.extra_cull_margin = 0.6
+	cap.layers = _skins[0].layers
+	_skins[0].get_parent().add_child(cap)
+	cap.transform = _skins[0].transform
+	cap.skin = _skins[0].skin
+	cap.skeleton = _skins[0].skeleton
+	_skins.append(cap)
 
 
 func middle() -> Vector3:

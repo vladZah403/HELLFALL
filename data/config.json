@@ -120,6 +120,7 @@
 	"lies": 30,
 	"sinks": 4,
 	"melts": 2.5,
+	"torn_odds": [0.12, 0.4],
 	"cut_throw": [3.4, 4.6],
 	"cut_spin": 15
 },
