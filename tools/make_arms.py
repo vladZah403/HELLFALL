@@ -110,7 +110,7 @@ BUMP = {  # how high a surface is, -1 .. 1; metres of its deepest part
 
 
 def cutter(c, phase):
-    """A hand saw for metal: a toothed disc in a half guard on a short arm, an engine with a grip like the pistol's,
+    """A hand saw for metal: a bare toothed disc on a short arm, an engine with a grip like the pistol's,
     painted orange. `phase`: how far the disc has turned, in teeth."""
     mid, r, n = np.array((-0.012, 0.03, -0.335)), 0.128, 18
     c.tube(mid - (0.0022, 0, 0), mid + (0.0022, 0, 0), r - 0.012, "gun")
@@ -124,11 +124,6 @@ def cutter(c, phase):
         c.ball(mid + np.array((-0.004, np.sin(a) * 0.052, np.cos(a) * 0.052)), 0.007, "black", "paint")
     c.tube(mid - (0.016, 0, 0), mid + (0.02, 0, 0), 0.026, "gun")
     c.tube(mid - (0.02, 0, 0), mid - (0.014, 0, 0), 0.014, "steel")
-    ring = [mid + np.array((0.0, np.sin(a) * (r + 0.012), np.cos(a) * (r + 0.012))) for a in np.radians(np.linspace(-25, 115, 10))]
-    for a, b in zip(ring, ring[1:]):  # the guard behind and over the disc
-        c.limb(a + (-0.012, 0, 0), b + (-0.012, 0, 0), 0.0075, 0.0075, "gun", "hard")
-        c.limb(a + (0.012, 0, 0), b + (0.012, 0, 0), 0.0075, 0.0075, "gun", "hard")
-        c.limb(a + (0, 0.004, 0), b + (0, 0.004, 0), 0.011, 0.011, "orange", "hard")
     c.box((0.006, 0.03, -0.215), (0.0125, 0.024, 0.06), "orange", edge=0.006)
     c.box((-0.0065, 0.03, -0.215), (0.003, 0.0085, 0.05), "gilt", edge=0.001)
 
