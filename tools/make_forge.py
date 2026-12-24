@@ -1,11 +1,14 @@
 """Builds data/levels/forge.json, the foundry round the core: python tools/make_forge.py
 
-Down in steps: three terraces of the casting hall, the cooling chamber with the
-red card on a pillar, the armoury, and the cage that goes down to the warden.
+Down in steps: three terraces of the casting hall, west of it the rolling mill, east the
+cooling chamber with the red card on a pillar in the slag. Red gate: the armoury, the
+shambles, and the cage that goes down to the warden.
+The trick is the heat: plates over the furnaces glow every 22 seconds (Level.heat) and burn
+whoever stands on them, monsters too.
 """
-from level_kit import AMBER, COLD, DOWN, FIRE, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
+from level_kit import words, bled, ALARM, AMBER, COLD, DOWN, FIRE, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
 
-m = Map(68, 69)
+m = Map(112, 107)
 rect = m.rect
 
 HEAT = [1.0, 0.72, 0.52]
@@ -90,200 +93,6 @@ legend = {
     "O": {"floor": 0, "ceil": 2.6, "light": [0.75, 1.1, 0.95], "wall": "wall_metal", "floor_tex": "floor_lift"},
     "0": {"floor": -2.5, "ceil": 0.2, "light": [0.75, 1.1, 0.95], "wall": "wall_metal", "floor_tex": "floor_lift"},
 }
-
-rect("a", 3, 11, 8, 16)
-rect("d", 9, 13, 9, 14)
-rect("k", 10, 13, 11, 14)
-# the casting hall
-rect("A", 12, 4, 18, 25)
-rect("B", 19, 4, 28, 25)
-rect("E", 29, 4, 41, 25)
-for x, z in ((25, 6), (25, 22)):
-    rect("l", x, z, x + 1, z + 1)
-rect("s", 19, 6, 21, 8)
-rect("t", 29, 20, 31, 22)
-rect("f", 33, 4, 35, 25)
-rect("j", 33, 8, 35, 9)
-rect("j", 33, 21, 35, 22)
-for x, z in ((23, 10), (23, 18), (38, 14), (15, 18)):
-    rect("F", x, z, x + 1, z + 1)
-for x0, z0, x1, z1 in ((30, 12, 30, 14), (37, 6, 38, 6), (40, 21, 41, 22)):
-    rect("c", x0, z0, x1, z1)
-# the cooling chamber
-rect("D", 42, 14, 42, 15)
-rect("C", 43, 7, 57, 25)
-for x, z in ((45, 12), (45, 20), (53, 22)):
-    rect("M", x, z, x + 1, z + 1)
-rect("N", 43, 4, 60, 6)
-rect("N", 58, 4, 60, 25)
-rect("g", 48, 10, 55, 19)
-rect("N", 50, 12, 53, 17)
-rect("N", 54, 14, 57, 15)
-rect("L", 43, 7, 44, 8)
-# the armoury and the cage
-rect("R", 36, 26, 37, 26)
-rect("v", 36, 27, 37, 31)
-rect("r", 30, 32, 43, 37)
-rect("V", 32, 34, 33, 35)
-rect("V", 40, 34, 41, 35)
-rect("Q", 36, 38, 37, 39)
-rect("u", 36, 40, 37, 40)
-# the shambles
-rect("z", 44, 34, 44, 35)
-rect("J", 45, 32, 65, 39)
-rect("i", 49, 32, 61, 39)
-rect("6", 51, 34, 52, 35)
-rect("6", 55, 36, 56, 37)
-rect("6", 54, 32, 55, 33)
-rect("6", 59, 34, 60, 35)
-rect("*", 63, 38, 64, 39)
-rect("W", 62, 32, 65, 34)
-# the warden's hall
-rect("y", 21, 41, 52, 62)
-for x, z in ((24, 43), (48, 43), (24, 59), (48, 59), (36, 46), (36, 57)):
-    rect("Y", x, z, x + 1, z + 1)
-for x, z in ((28, 46), (44, 46), (28, 56), (44, 56)):
-    rect("H", x, z, x + 1, z + 1)
-rect("h", 34, 50, 39, 53)
-rect("1", 23, 50, 26, 53)
-rect("2", 24, 51, 25, 52)
-rect("1", 47, 50, 50, 53)
-rect("2", 48, 51, 49, 52)
-for x, z, a, b in ((34, 48, 39, 48), (34, 55, 39, 55), (31, 50, 31, 53), (42, 50, 42, 53)):
-    rect("S", x, z, a, b)
-rect("]", 36, 63, 37, 63)
-rect("x", 33, 64, 40, 67)
-rect("e", 36, 65, 37, 66)
-# closets
-rect("[", 46, 26, 47, 26)
-rect("m", 45, 27, 48, 29)
-rect("[", 36, 3, 37, 3)
-rect("m", 35, 1, 38, 2)
-rect("{", 61, 10, 61, 11)
-rect("n", 62, 9, 65, 12)
-for door, z in (("(", 44), (")", 58)):
-    rect(door, 20, z, 20, z + 1)
-    rect("b", 16, z - 1, 19, z + 2)
-    rect(door, 53, z, 53, z + 1)
-    rect("b", 54, z - 1, 57, z + 2)
-# secrets: by the start, off the upper terrace, under the ring, by the armoury
-rect("!", 5, 10, 6, 10)
-rect("o", 3, 7, 8, 9)
-rect("?", 14, 26, 15, 26)
-rect("o", 12, 27, 17, 30)
-rect("&", 53, 26, 54, 26)
-rect("O", 52, 27, 57, 30)
-rect("%", 29, 34, 29, 35)
-rect("0", 25, 33, 28, 36)
-
-things = [
-    ["terminal", 5.5, 16.5, "forge1"], ["terminal", 48.5, 4.5, "forge2"],
-    # what breaks
-    ["bottle", 26.5, 25.5], ["bottle", 43.5, 9.5], ["bottle", 50.5, 62.5], ["bottle", 23.5, 62.5], ["bottle", 45.5, 41.5], ["bottle", 40.5, 62.5], ["console", 55.5, 46.5], ["console", 41.5, 19.5],
-    ["part", 16.4, 29.2], ["part", 26.6, 34.8],  # in two of the secrets
-    ["med", 3.8, 13.6], ["box", 7.8, 11.8, "shells"], ["bones", 6.4, 15.4],
-    ["barrel", 17.8, 4.8], ["barrel", 12.8, 17.4], ["barrel", 28.4, 24.4], ["barrel", 36.8, 16.0], ["barrel", 41.2, 17.6], ["box", 19.8, 4.8, "bullets"], ["box", 28.2, 16.6], ["box", 41.2, 13.0, "shells"], ["brazier", 29.6, 4.8], ["brazier", 40.8, 24.8], ["hung", 24.8, 13.6], ["hung", 31.4, 16.4], ["hung", 38.2, 19.6], ["ammo", 12.8, 11.4], ["bones", 26.0, 20.4], ["bones", 39.4, 10.0],
-    ["barrel", 45.0, 9.6], ["barrel", 56.6, 12.0], ["box", 43.8, 17.4, "cells"], ["hung", 47.2, 15.4], ["hung", 56.6, 17.6], ["brazier", 55.0, 25.5], ["med", 43.8, 12.4], ["bones", 49.0, 22.6],
-    ["med", 30.6, 34.6], ["ammo", 43.0, 37.4], ["hung", 33.6, 33.2], ["bones", 39.4, 33.0],
-    ["hung", 47.4, 33.2], ["hung", 50.4, 37.4], ["hung", 53.8, 35.2], ["hung", 57.6, 33.4], ["hung", 58.0, 38.0], ["hung", 62.4, 36.6],
-    ["brazier", 45.8, 32.8], ["brazier", 45.8, 38.8], ["brazier", 64.8, 36.4], ["bones", 47.6, 36.0], ["bones", 63.0, 35.8], ["barrel", 46.0, 37.4], ["barrel", 63.4, 37.0], ["box", 48.2, 38.8, "shells"],
-    ["burster", 63.4, 36.4, 180], ["warder", 56.0, 37.0, 180, "23"], ["crawler", 47.6, 38.0, 180, "a"], ["shooter", 64.4, 33.4, 180], ["moth", 56.0, 35.0, 180, "23"], ["crawler", 64.6, 37.6, 180, "3"],
-    ["armor_big", 64.6, 32.8], ["medkit", 63.0, 32.8], ["grenades", 64.6, 34.4], ["cells", 60.0, 35.0], ["bullets", 56.0, 37.0], ["shells", 55.0, 33.0],
-    ["barrel", 22.0, 46.0], ["barrel", 51.6, 45.0], ["barrel", 22.0, 58.6], ["barrel", 51.6, 58.0], ["brazier", 32.6, 48.6], ["brazier", 41.4, 48.6], ["brazier", 32.6, 55.4], ["brazier", 41.4, 55.4], ["ammo", 21.8, 52.0], ["ammo", 52.2, 52.0], ["bones", 30.0, 52.4], ["bones", 43.4, 52.0], ["bones", 36.4, 60.4],
-    ["canister", 13.0, 24.4], ["canister", 14.0, 24.8], ["canister", 27.6, 11.6], ["canister", 27.8, 12.6], ["canister", 22.0, 24.6],
-    ["canister", 31.6, 5.0], ["canister", 40.6, 8.0], ["canister", 41.2, 9.0], ["canister", 37.0, 24.4],
-    ["canister", 46.6, 7.8], ["canister", 43.8, 22.6], ["canister", 56.6, 24.4], ["canister", 57.2, 23.4], ["canister", 59.4, 20.0],
-    ["canister", 24.0, 46.0], ["canister", 49.6, 46.4], ["canister", 24.0, 57.4], ["canister", 49.6, 57.4], ["canister", 31.4, 43.0], ["canister", 42.6, 43.0],
-    # the start
-    ["medkit_small", 3.8, 15.6], ["shells", 7.8, 15.6], ["bullets", 3.8, 11.8], ["armor", 4.4, 8.0], ["medkit", 6.0, 7.8], ["cells", 7.6, 8.0],
-    # the casting hall: they stand on every step
-    ["hunter", 16.0, 7.0, 90], ["crawler", 14.6, 21.6, -90], ["crawler", 17.6, 22.6, -110, "23"], ["shooter", 26.0, 14.0, 180], ["caller", 40.0, 23.6, 180, "a"], ["crawler", 21.0, 12.0, 180],
-    ["shooter", 22.0, 23.0, -150, "23"], ["brute", 37.0, 11.0, 180, "a"], ["shooter", 40.4, 16.6, 180, "a"], ["hunter", 31.0, 18.0, 180, "a"], ["hunter", 31.0, 7.0, 150, "3a"],
-    ["crawler", 38.0, 22.0, 180, "a"], ["crawler", 40.0, 19.0, 180, "3a"], ["moth", 34.0, 15.0, 180, "a"], ["moth", 34.0, 19.0, 180, "23"], ["grenades", 40.6, 11.4],
-    ["gun_shotgun", 13.4, 5.2], ["gun_burner", 22.6, 4.8], ["fuel", 24.0, 4.8], ["shells", 14.8, 5.0], ["medkit", 27.6, 4.8], ["bullets", 19.8, 24.8], ["shells", 30.0, 24.6], ["cells", 41.0, 4.8],
-    ["medkit_small", 41.2, 24.6], ["medkit", 31.8, 10.6, "1"],
-    ["armor_big", 13.4, 29.6], ["gun_launcher", 16.6, 28.2], ["shells", 15.0, 29.8], ["bullets", 16.6, 29.6], ["medkit", 14.6, 28.2],
-    # the cooling chamber
-    ["crawler", 46.0, 18.0, -120], ["crawler", 47.0, 22.8, -150, "12"], ["hunter", 52.0, 23.6, 180, "12"], ["shooter", 52.0, 5.4, 120], ["shooter", 59.4, 14.6, 180],
-    ["moth", 49.0, 18.0, 180], ["moth", 54.4, 11.0, 180, "3a"], ["brute", 56.6, 8.6, 180, "3a"], ["crawler", 48.0, 8.6, 180, "2a"], ["grenades", 59.6, 6.6],
-    ["key_red", 51.5, 14.9], ["gun_rifle", 59.6, 4.8], ["bullets", 57.0, 4.8], ["medkit", 59.6, 24.8], ["shells", 44.0, 24.8], ["medkit_small", 56.8, 20.8],
-    ["cells", 50.0, 24.8], ["fuel", 45.6, 24.8], ["medkit", 43.8, 18.8],
-    ["brute", 46.6, 28.4, -90], ["crawler", 47.6, 28.8, -90, "23"], ["hunter", 36.6, 1.9, 90], ["shooter", 37.8, 1.9, 90, "23"],
-    ["hunter", 63.4, 10.8, 180], ["crawler", 64.4, 11.6, 180], ["shooter", 64.6, 10.0, 180, "3"],
-    ["gun_lance", 53.6, 29.0], ["cells", 55.0, 29.4], ["cells", 56.4, 29.2], ["medkit", 56.6, 27.8],
-    # the armoury: everything for what waits below
-    ["hunter", 41.6, 33.0, 180], ["shooter", 42.6, 36.4, -160], ["crawler", 32.0, 36.6, -60, "23"], ["brute", 31.4, 33.4, 0, "3"],
-    ["shells", 30.8, 36.8], ["shells", 32.2, 36.8], ["bullets", 33.8, 36.8], ["bullets", 39.8, 36.8], ["cells", 41.2, 36.8], ["cells", 42.8, 34.6], ["grenades", 35.6, 36.8], ["fuel", 38.2, 36.8], ["grenades", 37.0, 33.0],
-    ["medkit", 42.8, 32.8], ["medkit", 30.8, 32.8], ["armor", 34.6, 32.8],
-    ["double", 27.4, 34.8], ["armor_big", 26.0, 34.0], ["medkit", 26.0, 35.6], ["bullets", 27.4, 35.8], ["cells", 27.4, 33.8],
-    # the warden and those it calls
-    ["checkpoint", 44.6, 15.0, 0], ["checkpoint", 37.0, 42.4, 90],
-    ["warden", 36.5, 58.6, -90],
-    ["crawler", 17.6, 44.6, 0], ["crawler", 18.4, 45.6, 0], ["crawler", 55.6, 44.6, 180], ["crawler", 56.4, 45.6, 180, "23"], ["shooter", 17.0, 45.6, 0, "3"],
-    ["lurker", 18.4, 58.6, 0], ["hunter", 55.4, 58.6, 180, "23"], ["crawler", 17.4, 59.6, 0, "23"], ["crawler", 56.4, 59.4, 180], ["shooter", 56.6, 58.2, 180, "3"],
-    ["medkit", 24.9, 51.9], ["medkit", 48.9, 51.9], ["shells", 22.0, 42.0], ["shells", 51.8, 61.8], ["bullets", 51.8, 42.0], ["bullets", 22.0, 61.8],
-    ["cells", 31.6, 61.8], ["cells", 42.4, 61.8], ["medkit", 51.8, 48.4, "12"], ["medkit", 22.0, 55.4, "1"], ["shells", 36.9, 47.6], ["grenades", 22.0, 48.4], ["grenades", 51.8, 55.4], ["bullets", 36.9, 56.6],
-    ["medkit", 16.8, 44.2], ["medkit", 56.8, 60.6],
-]
-
-# The slag, the furnaces and the lamps under the ceilings are found by Lamps.
-lights = [
-    # the shambles
-    *[{"at": [x, 2.5, z], "to": [x, -2.5, z + 0.1], "color": COLD, "power": 22, "reach": 10, "beam": [0.3, 4.6, 0.2, 2.2, 0.0], "swing": 0.5, "shadow": x == 51.6, **DOWN} for x, z in ((51.6, 34.6), (59.6, 36.4))],
-    {"at": [47.0, 2.6, 35.0], "color": AMBER, "power": 7, "reach": 9, "fx": "flicker", "halo": 1.8},
-    {"at": [63.6, 2.6, 35.6], "color": AMBER, "power": 7, "reach": 9, "halo": 1.8},
-    {"at": [5.4, 5.6, 13.9], "color": COLD, "power": 9, "reach": 10, "fx": "flicker", "halo": 2.0},
-    # the casting hall: lamps over the platform and the south, where no fire reaches
-    *[{"at": [x, y, z], "to": [x, y - 5, z + 0.1], "color": AMBER, "power": 20, "reach": 10, "beam": [0.35, 2.9, 0.14, 4.4, 0.0], "extra": True, **DOWN} for x, y, z in ((20.4, 6.2, 14.6), (27.6, 6.2, 14.0), (18.6, 6.6, 22.6))],
-    {"at": [14.0, 5.25, 4.4], "color": AMBER, "power": 6, "reach": 9, "halo": 1.0, "extra": True},
-    {"at": [12.4, 5.25, 9.6], "color": AMBER, "power": 5, "reach": 8.5, "fx": "flicker", "halo": 1.0, "extra": True},
-    # the fire of the cage falls into the armoury
-    {"at": [37.0, -1.3, 37.6], "color": FIRE, "power": 9, "reach": 9.5, "fx": "fire", "extra": True},
-    # the warden's hall: the slag lights it from below, the corners burn, over it two cold lamps
-    {"at": [37.0, -5.2, 52.0], "color": "ff4a0a", "power": 24, "reach": 17, "fx": "fire", "shadow": True},
-    {"at": [35.2, -6.0, 52.0], "color": "ff5a10", "power": 4, "reach": 6, "fx": "fire"},
-    {"at": [38.8, -6.0, 52.0], "color": "ff5a10", "power": 4, "reach": 6, "fx": "fire"},
-    *[{"at": [x, 1.4, z], "color": "ff7a22", "power": 11, "reach": 15, "halo": 2.4} for x, z in ((25, 44), (49, 44), (25, 60), (49, 60))],
-    {"at": [37.0, 1.4, 47.0], "color": COLD, "power": 11, "reach": 13, "halo": 2.6, "shadow": True},
-    {"at": [37.0, 1.4, 58.0], "color": COLD, "power": 11, "reach": 13, "halo": 2.6, "shadow": True},
-]
-props = [
-    # the shambles
-    stain(POOL, 47.4, -2.5, 33.4, 2.0), *trail((45.4, 35.0), (47.2, 33.8), y=-2.5), stain(POOL, 62.6, -2.5, 36.8, 1.8), stain(HAND, 45.0, -1.1, 36.6, 0.62, out=[1, 0, 0], turn=0),
-    *[{"what": "shade", "at": [x, 2.8, z], "rod": 0.65, "color": COLD, "swing": 0.5} for x, z in ((51.6, 34.6), (59.6, 36.4))],
-    *[{"what": "chain", "at": [x, 3.45, z], "long": n, "hook": True} for x, z, n in ((48.6, 34.0, 2.4), (53.0, 37.6, 3.0), (57.4, 34.8, 2.0), (60.8, 38.4, 2.8), (50.2, 32.8, 1.8), (55.6, 38.6, 2.2), (62.6, 35.6, 1.6))],
-    {"what": "steam", "at": [49.2, -2.6, 38.6], "way": [0.6, 1.0, -0.2], "on": 1.5, "off": 3.0, "power": 3.4}, cable([45.1, 2.9, 37.0], [55.0, 3.4, 34.0], 1.0), cable([55.4, 3.4, 34.0], [65.9, 2.8, 37.0], 1.1),
-    # the way in
-    stain(POOL, 5.0, 3, 12.6, 1.6), *trail((5.4, 12.8), (8.6, 13.9), y=3), stain(HAND, 9.0, 4.35, 12.4, 0.62, out=[-1, 0, 0], turn=0),
-    # the casting hall
-    {"what": "bulb", "at": [14.0, 5.3, 4.0], "out": [0, 0, 1], "color": AMBER, "in": [14.0, 4.5]},
-    {"what": "bulb", "at": [12.0, 5.3, 9.6], "out": [1, 0, 0], "color": AMBER + "~flicker", "in": [12.5, 9.6]},
-    *[{"what": "shade", "at": [x, y, z], "rod": round(8.95 - y, 2), "color": AMBER} for x, y, z in ((20.4, 6.5, 14.6), (27.6, 6.5, 14.0), (18.6, 6.9, 22.6))],
-    cable([12.1, 7.6, 8.0], [23.0, 8.8, 11.0], 1.3), cable([25.0, 8.8, 18.5], [36.0, 8.8, 14.0], 1.5), cable([36.0, 8.8, 14.6], [41.9, 7.6, 18.0], 0.9),
-    *torn([30.4, 8.8, 15.6], [30.6, 4.6, 15.9]),
-    {"what": "steam", "at": [32.95, -0.15, 12.5], "way": [0.6, 1.0, 0.0], "on": 2.0, "off": 3.0, "power": 3.4},
-    {"what": "steam", "at": [36.05, -0.15, 18.5], "way": [-0.6, 1.0, 0.0], "on": 1.5, "off": 4.0, "power": 3.4},
-    stain(POOL, 15.0, 3, 14.6, 1.7), *trail((14.6, 14.4), (12.6, 13.8), y=3), stain(SPLAT2, 21.4, 1.5, 12.6, 1.1), stain(SOOT, 31.6, 0, 10.8, 2.2),
-    stain(POOL, 38.4, 0, 18.4, 1.6), stain(SPLAT, 40.2, 0, 11.4, 1.1), stain(SOOT, 37.6, 0, 23.4, 2.0),
-    # the cooling chamber
-    {"what": "steam", "at": [47.95, -0.15, 15.0], "way": [0.6, 1.0, 0.0], "on": 1.8, "off": 3.2, "power": 3.2},
-    {"what": "steam", "at": [52.0, -0.15, 20.05], "way": [0.0, 1.0, -0.6], "on": 1.3, "off": 3.8, "power": 3.2},
-    stain(POOL, 45.6, 0, 23.0, 1.7), *trail((46.2, 22.6), (49.0, 21.4)), cable([43.1, 6.4, 10.0], [52.0, 7.9, 9.0], 1.2),
-    # the armoury
-    stain(POOL, 34.6, -2.5, 34.4, 1.7), *trail((35.0, 34.8), (36.8, 37.2), y=-2.5), stain(STEPS, 38.4, -2.5, 36.0, 0.75, turn=140), cable([30.1, 0.6, 33.0], [41.0, 0.95, 34.0], 0.8),
-    # the warden's hall: many came here, nobody left
-    *trail((36.9, 42.4), (36.2, 45.6), (34.4, 48.2), y=-6.5), stain(POOL, 33.6, -6.5, 48.8, 1.8), stain(POOL, 41.4, -6.5, 47.2, 1.6), stain(SPLAT3, 30.6, -6.5, 53.0, 1.4),
-    stain(SOOT, 40.6, -6.5, 56.4, 2.6), stain(SOOT, 32.4, -6.5, 57.2, 2.2), stain(SOOT, 44.6, -6.5, 50.6, 2.0), stain(POOL, 36.4, -6.5, 60.4, 1.9),
-    *trail((36.6, 59.8), (39.0, 57.0), y=-6.5), cable([21.1, -0.4, 47.0], [29.0, 1.8, 46.5], 1.0), cable([45.0, 1.8, 57.0], [52.9, -0.6, 54.0], 1.1),
-]
-
-# the rooms that were there before: what belongs into them
-things += [
-    ["locker", 3.5, 12.2, "bullets"], ["locker", 3.5, 15.0], ["cart", 13.4, 5.0, 0], ["pallet", 12.6, 22.8, 90], ["cart", 24.8, 5.0, 0], ["generator", 40.6, 5.4, 0],
-    ["pallet", 44.8, 25.2, 0], ["generator", 50.0, 25.2, 0], ["pallet", 31.2, 36.4, 0], ["locker", 38.4, 32.4, "shells"], ["locker", 39.4, 32.4],
-]
-
-# the rolling mill west of the halls: down past the ingots, over the slag, and up again to the middle floor
 legend.update({
     "α": {"floor": 3, "ceil": 7, "light": [0.85, 0.62, 0.48], "wall": "wall_girder", "floor_tex": "floor_iron", "riser": "riser"},
     "β": {"stairs": {"dir": "z-", "from": 1.5, "to": 3}, "ceil": 7, "light": [0.9, 0.62, 0.45], "wall": "wall_girder", "riser": "riser"},
@@ -294,32 +103,277 @@ legend.update({
     "η": {"floor": 1.5, "door": {"to": 4.0, "speed": 2.5, "wait": 1e9, "secret": True}, "light": 0.8, "wall": "wall_metal", "header": "wall_basalt", "floor_tex": "floor_slab"},
     "θ": {"floor": 1.5, "ceil": 4.1, "light": [0.75, 1.15, 0.9], "wall": "wall_metal", "floor_tex": "floor_lift"},
 })
-rect("d", 11, 21, 11, 22)
-rect("k", 10, 21, 10, 22)
-rect("α", 3, 20, 9, 30)
-rect("β", 3, 31, 9, 33)
-rect("γ", 3, 34, 22, 39)
-rect("δ", 12, 34, 13, 39)
-rect("γ", 12, 37, 13, 38)
-rect("F", 7, 37, 8, 38)
-rect("F", 17, 36, 18, 37)
-rect("ε", 20, 27, 21, 33)
-rect("ζ", 20, 26, 21, 26)
-rect("η", 5, 40, 6, 40)
-rect("θ", 4, 41, 9, 44)
-things += [
-    ["checkpoint", 20.9, 32.6, -90],
-    ["pallet", 3.55, 20.55, 0], ["pallet", 3.6, 21.6, 90], ["pallet", 8.6, 26.4, 90], ["pallet", 8.4, 28.0, 0], ["cart", 5.6, 25.2, 90], ["barrel", 3.6, 27.6], ["barrel", 4.3, 28.2], ["hung", 7.0, 23.6], ["locker", 7.4, 20.4, "shells"], ["locker", 8.4, 20.4, "armor"], ["med", 3.4, 29.8],
-    ["cart", 10.2, 35.2, 0], ["cart", 15.8, 39.4, 0], ["generator", 4.0, 39.4, 0], ["generator", 21.8, 38.6, 90], ["brazier", 10.6, 39.5], ["brazier", 15.2, 34.8], ["hung", 10.4, 38.8], ["hung", 19.8, 38.4], ["ammo", 22.4, 35.4], ["bones", 9.8, 36.8], ["bones", 16.0, 38.4], ["bones", 6.0, 24.0],
-    ["crawler", 6.4, 27.6, -90], ["crawler", 7.8, 24.6, -90, "23"], ["shooter", 5.6, 29.4, -90, "23"], ["lurker", 5.2, 35.6, -90], ["shooter", 16.0, 36.0, 180], ["shooter", 19.4, 39.2, 180, "23"], ["brute", 19.6, 35.4, 180, "23"], ["moth", 15.2, 39.2, 180], ["burster", 9.6, 38.8, 180, "23"], ["hunter", 20.9, 29.6, 90], ["warder", 21.4, 37.4, 180, "3"],
-    ["medkit", 3.8, 38.6], ["medkit", 9.2, 30.4], ["shells", 3.8, 36.6], ["bullets", 14.4, 38.4], ["cells", 22.4, 36.6], ["medkit", 18.4, 39.6], ["grenades", 8.4, 39.6],
-    ["armor_big", 7.8, 43.6], ["cells", 5.0, 43.8], ["grenades", 8.8, 41.8], ["fuel", 4.6, 42.2],
-]
-lights += [
-    {"at": [6.4, 6.2, 25.0], "color": "a08cff", "power": 8, "reach": 11, "halo": 2.2}, {"at": [5.6, 6.2, 37.0], "color": "ff8f30", "power": 9, "reach": 11, "fx": "fire", "halo": 2.4},
-    {"at": [13.0, 2.6, 35.6], "color": "ff4a10", "power": 8, "reach": 9, "fx": "pulse"}, {"at": [13.0, 2.6, 39.2], "color": "ff4a10", "power": 8, "reach": 9, "fx": "pulse"}, {"at": [19.4, 6.2, 38.4], "color": "a08cff", "power": 9, "reach": 11, "shadow": True, "halo": 2.4},
-]
-props += [stain(5, 9.6, 1.5, 36.4, 1.6), stain(5, 15.8, 1.5, 38.6, 1.8), *trail((6.0, 24.2), (6.4, 27.0), (5.8, 30.4), y=3), stain(3, 19.4, 1.5, 38.8, 1.2), cable([3.1, 6.2, 24.0], [9.9, 5.8, 27.0], 1.0), cable([14.0, 6.9, 36.0], [22.9, 6.2, 39.0], 1.2)]
 
-m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things, lights=lights, props=props, par=500,
+# ---------- laid out anew, wide enough for a crowd ----------
+
+for kind in legend.values():
+    if kind.get("ceil") == 9:
+        kind["ceil"] = 12
+    elif kind.get("ceil") == 8:
+        kind["ceil"] = 10
+    elif kind.get("ceil") == 7:
+        kind["ceil"] = 8
+    elif kind.get("ceil") == 3.5:
+        kind["ceil"] = 4.5
+legend["r"]["ceil"] = legend["V"]["ceil"] = 1.8
+GLOW = {"heat": 14, "fx": "heat", "light": [0.62, 0.2, 0.09], "wall": "wall_basalt", "riser": "wall_hazard", "floor_tex": "floor_grate"}
+legend.update({
+    # plates over the furnaces
+    "κ": {"floor": 0, "ceil": 12, **GLOW},
+    "λ": {"floor": 1.5, "ceil": 12, **GLOW},
+    "μ": {"floor": 1.5, "ceil": 8, **GLOW},
+    "ν": {"floor": 0, "ceil": 10, **GLOW},
+    "ξ": {"floor": -6.5, "ceil": 2, "heat": 14, "fx": "heat", "light": [0.62, 0.2, 0.09], "wall": "wall_basalt", "floor_tex": "floor_grate", "header": "wall_basalt"},
+    # ingots and crates to climb
+    "π": {"floor": 2.2, "ceil": 12, "light": [0.95, 0.7, 0.55], "riser": "crate", "floor_tex": "crate"},
+    "σ": {"floor": 0.7, "ceil": 10, "light": [0.95, 0.8, 0.7], "riser": "crate", "floor_tex": "crate"},
+    "ρ": {"floor": 0.5, "ceil": 12, "light": [0.95, 0.7, 0.55], "riser": "wall_girder", "floor_tex": "floor_lift"},
+})
+
+# the start
+rect("a", 3, 30, 11, 39)
+rect("d", 12, 34, 12, 35)
+rect("k", 13, 33, 16, 36)
+# the casting hall
+rect("A", 17, 14, 29, 50)
+rect("B", 30, 14, 45, 50)
+rect("E", 46, 14, 69, 50)
+for x, z in ((38, 17), (38, 47), (33, 32)):
+    rect("l", x, z, x + 1, z + 1)
+rect("s", 30, 19, 32, 23)
+rect("s", 30, 41, 32, 45)
+rect("t", 46, 26, 48, 30)
+rect("t", 46, 44, 48, 47)
+rect("f", 55, 14, 58, 50)
+rect("j", 55, 19, 58, 21)
+rect("j", 55, 41, 58, 43)
+for x, z in ((24, 26), (24, 37), (36, 23), (36, 40), (50, 20), (50, 38), (64, 22), (64, 42)):
+    rect("F", x, z, x + 2, z + 2)
+rect("κ", 50, 29, 54, 35)
+rect("κ", 60, 28, 66, 36)
+rect("λ", 38, 30, 43, 35)
+for x0, z0, x1, z1, letter in ((62, 17, 64, 17, "c"), (68, 46, 69, 48, "c"), (47, 34, 47, 36, "c"), (52, 48, 53, 48, "c"), (66, 38, 67, 38, "c"), (34, 16, 35, 16, "π"), (42, 26, 42, 28, "π"), (34, 48, 34, 49, "π")):
+    rect(letter, x0, z0, x1, z1)
+# the cooling chamber: a ring above, the card in the middle of the slag
+rect("Δ", 70, 30, 70, 33)
+legend["Δ"] = {**legend["D"], "door": {"to": 3.2, "speed": 4, "wait": 3.5}}
+rect("C", 71, 14, 103, 49)
+for x, z in ((75, 28), (75, 44), (92, 44), (84, 44)):
+    rect("M", x, z, x + 1, z + 1)
+rect("N", 71, 14, 103, 18)
+rect("N", 98, 19, 103, 49)
+rect("g", 78, 23, 94, 41)
+rect("N", 83, 28, 89, 36)
+rect("N", 90, 31, 97, 33)
+rect("L", 71, 19, 73, 21)
+rect("ν", 78, 44, 82, 47)
+rect("ν", 73, 34, 76, 39)
+for x, z in ((76, 22), (95, 43)):
+    rect("H", x, z, x + 1, z + 1)
+for x0, z0, x1, z1 in ((88, 47, 89, 48), (74, 48, 75, 48)):
+    rect("σ", x0, z0, x1, z1)
+# the armoury and the cage
+rect("R", 61, 51, 64, 51)
+rect("v", 61, 52, 64, 56)
+rect("r", 50, 57, 76, 68)
+for x, z in ((54, 60), (54, 65), (70, 60), (70, 65)):
+    rect("V", x, z, x + 1, z + 1)
+for x, z in ((58, 62), (67, 62)):
+    rect("H", x, z, x, z + 1)
+rect("Q", 62, 69, 63, 70)
+rect("u", 62, 71, 63, 73)
+# the shambles
+rect("z", 77, 61, 77, 64)
+rect("J", 78, 57, 108, 74)
+rect("i", 84, 57, 102, 74)
+for x0, z0, x1, z1 in ((86, 61, 88, 63), (91, 64, 93, 66), (90, 58, 91, 59), (96, 61, 98, 63), (86, 69, 87, 71), (92, 70, 94, 72), (98, 68, 100, 69)):
+    rect("6", x0, z0, x1, z1)
+rect("*", 105, 62, 106, 63)
+rect("W", 104, 57, 108, 60)
+# the warden's hall
+rect("y", 43, 74, 82, 99)
+for x, z in ((47, 76), (77, 76), (47, 96), (77, 96), (62, 79), (62, 90)):
+    rect("Y", x, z, x + 1, z + 1)
+for x, z in ((54, 79), (70, 79), (54, 89), (70, 89)):
+    rect("H", x, z, x + 1, z + 1)
+rect("h", 60, 83, 65, 86)
+rect("1", 49, 83, 52, 86)
+rect("2", 50, 84, 51, 85)
+rect("1", 73, 83, 76, 86)
+rect("2", 74, 84, 75, 85)
+for x, z, a, b in ((60, 81, 65, 81), (60, 88, 65, 88), (57, 83, 57, 86), (68, 83, 68, 86)):
+    rect("S", x, z, a, b)
+rect("ξ", 44, 87, 47, 92)
+rect("ξ", 78, 87, 81, 92)
+rect("]", 62, 100, 63, 100)
+rect("x", 59, 101, 66, 104)
+rect("e", 62, 102, 63, 103)
+# closets
+rect("[", 62, 13, 63, 13)
+rect("m", 60, 9, 65, 12)
+rect("[", 90, 50, 91, 50)
+rect("m", 88, 51, 93, 54)
+rect("{", 104, 24, 104, 25)
+rect("n", 105, 22, 109, 28)
+for door, z in (("(", 77), (")", 91)):
+    rect(door, 42, z, 42, z + 1)
+    rect("b", 38, z - 1, 41, z + 2)
+    rect(door, 83, z, 83, z + 1)
+    rect("b", 84, z - 1, 87, z + 2)
+# the rolling mill: past the ingots, over the slag, and up again to the middle floor
+rect("d", 22, 51, 23, 51)
+rect("α", 10, 52, 27, 62)
+rect("β", 12, 63, 24, 65)
+rect("γ", 4, 66, 34, 82)
+rect("δ", 17, 66, 20, 82)
+rect("γ", 17, 72, 20, 75)
+rect("μ", 24, 69, 31, 78)
+for x, z in ((9, 70), (9, 77), (22, 80)):
+    rect("F", x, z, x + 1, z + 1)
+rect("ε", 31, 52, 34, 65)
+rect("ζ", 31, 51, 34, 51)
+# secrets: by the start, off the upper terrace, under the ring, by the armoury, in the mill
+rect("!", 6, 29, 7, 29)
+rect("o", 3, 24, 11, 28)
+rect("?", 22, 13, 23, 13)
+rect("o", 19, 8, 27, 12)
+rect("&", 79, 50, 80, 50)
+rect("O", 76, 51, 84, 55)
+rect("%", 49, 62, 49, 63)
+rect("0", 43, 60, 48, 65)
+rect("η", 12, 83, 13, 83)
+rect("θ", 8, 84, 15, 88)
+
+E, W, S, N = 90, -90, 0, 180  # where the dead look
+
+things = [
+    # the start
+    ["terminal", 7.5, 39.5, "forge1"], ["med", 3.8, 34.0], ["box", 10.6, 31.0, "shells"], ["bones", 8.6, 37.0], ["locker", 3.5, 31.4, "bullets"], ["locker", 3.5, 32.3], ["medkit_small", 3.8, 38.8], ["shells", 10.6, 38.6], ["bullets", 4.6, 30.8],
+    ["soldier_dying", 11.68, 37.4, "last_forge", W], ["soldier_back", 6.4, 33.6, "shells", 110], ["armor", 4.4, 25.2], ["medkit", 7.0, 25.0], ["cells", 10.2, 25.4], ["bones", 9.4, 27.4], ["extinguisher", 11.7, 32.0, W],
+    # the casting hall: they stand on every step
+    ["hunter", 26.0, 18.0, 90], ["crawler", 21.0, 44.0, -90], ["crawler", 27.0, 46.0, -110, "23"], ["shooter", 42.0, 22.0, 180], ["crawler", 34.0, 27.0, 180], ["shooter", 35.0, 45.6, -150, "23"], ["crawler", 21.0, 29.6, 180], ["lurker", 40.6, 38.4, 180],
+    ["brute", 62.0, 25.0, 180, "a"], ["shooter", 67.6, 31.6, 180, "a"], ["hunter", 52.0, 26.0, 180], ["hunter", 52.0, 44.6, 150, "23"], ["caller", 67.0, 48.0, 180, "a"], ["crawler", 61.0, 46.0, 180, "a"], ["crawler", 66.0, 19.0, 180, "3a"], ["moth", 57.0, 31.0, 180, "a"], ["moth", 57.0, 37.0, 180, "23"], ["shooter", 60.6, 16.0, 150, "a"],
+    ["gun_shotgun", 19.0, 15.6], ["gun_burner", 32.0, 15.0], ["fuel", 33.0, 17.6], ["shells", 20.4, 15.4], ["medkit", 43.6, 15.4], ["bullets", 31.0, 48.8], ["shells", 47.0, 49.0], ["cells", 68.8, 15.4], ["medkit_small", 68.8, 49.6], ["medkit", 53.0, 17.0, "1"], ["grenades", 68.6, 26.0], ["armor", 34.6, 16.4], ["shells", 42.4, 27.4], ["medkit", 34.4, 49.0],
+    ["barrel", 28.2, 15.6], ["barrel", 18.0, 40.6], ["barrel", 44.6, 48.6], ["barrel", 60.0, 39.4], ["barrel", 68.6, 39.0], ["box", 31.0, 17.6, "bullets"], ["box", 44.6, 36.8], ["box", 68.6, 35.0, "shells"], ["brazier", 47.4, 15.4], ["brazier", 68.4, 44.2], ["brazier", 18.4, 23.4], ["hung", 41.0, 25.0], ["hung", 48.6, 24.0], ["hung", 63.0, 39.0], ["hung", 28.0, 33.0], ["ammo", 17.8, 27.4], ["bones", 40.0, 44.0], ["bones", 61.0, 22.0], ["bottle", 44.4, 49.6],
+    ["cart", 22.0, 16.0, 0], ["cart", 40.6, 15.4, 0], ["pallet", 18.4, 48.4, 90], ["pallet", 26.6, 49.4, 0], ["generator", 67.0, 15.4, 0], ["pallet", 44.4, 18.6, 90], ["generator", 34.0, 38.0, 0],
+    ["canister", 19.0, 46.6], ["canister", 19.8, 47.0], ["canister", 43.6, 20.0], ["canister", 35.0, 29.6], ["canister", 49.0, 16.0], ["canister", 49.6, 16.8], ["canister", 62.0, 48.6], ["canister", 67.4, 23.0], ["canister", 53.6, 46.4],
+    ["soldier_back", 26.0, 31.4, "bullets", 70], ["soldier_face", 41.0, 32.6, "", 20], ["soldier_half", 52.4, 32.0, "scrap", W], ["soldier_sits", 34.4, 23.3 + 1.0, "note:note_plates", E], ["doctor_sits", 37.4, 43.31, "scrap", S], ["soldier_sits", 63.71, 23.4, "shells", W], ["doctor_back", 61.0, 42.0, "", 60], ["soldier_back", 47.6, 32.0, "", 150], ["overturned", 38.0, 28.0, 30], ["overturned", 50.0, 46.6, 200], ["soldier_back", 21.0, 33.4, "scrap", 200],
+    ["armor_big", 20.4, 11.0], ["gun_launcher", 25.6, 9.4], ["shells", 23.0, 9.0], ["bullets", 24.4, 9.0], ["medkit", 21.4, 9.0], ["part", 26.4, 11.4],
+    # the mill
+    ["checkpoint", 32.9, 62.6, -90],
+    ["pallet", 10.7, 52.8, 0], ["pallet", 10.7, 54.2, 90], ["pallet", 26.4, 57.4, 90], ["cart", 17.0, 57.0, 90], ["barrel", 10.6, 59.6], ["barrel", 11.3, 60.2], ["hung", 21.0, 57.0], ["locker", 25.0, 52.4, "shells"], ["locker", 26.0, 52.4, "armor"], ["med", 10.4, 57.0], ["vendor", 14.6, 52.6, S],
+    ["cart", 14.6, 67.6, 0], ["cart", 27.6, 80.4, 0], ["generator", 5.4, 81.0, 0], ["generator", 33.0, 81.0, 90], ["brazier", 15.4, 71.0], ["brazier", 22.4, 71.0], ["brazier", 15.4, 76.8], ["hung", 13.0, 74.0], ["hung", 27.0, 67.6], ["ammo", 34.4, 70.0], ["bones", 13.4, 79.0], ["bones", 32.6, 74.0], ["bones", 14.0, 60.0],
+    ["crawler", 16.0, 60.0, -90], ["crawler", 21.0, 54.6, -90, "23"], ["shooter", 24.6, 60.0, -90, "23"], ["lurker", 7.0, 73.6, -90], ["shooter", 27.6, 74.0, 180], ["shooter", 32.6, 79.4, 180, "23"], ["brute", 32.6, 68.0, 180, "23"], ["moth", 19.0, 79.0, 180], ["burster", 12.6, 80.4, 180], ["crawler", 6.0, 68.0, 90], ["hunter", 33.0, 56.4, 90], ["warder", 24.0, 67.6, 180, "3"],
+    ["medkit", 4.8, 78.0], ["medkit", 26.6, 60.8], ["shells", 4.8, 72.0], ["bullets", 23.0, 78.6], ["cells", 33.8, 76.4], ["medkit", 25.0, 81.4], ["grenades", 11.4, 68.0], ["canister", 7.0, 80.4], ["canister", 22.6, 67.0], ["canister", 34.0, 66.8], ["canister", 14.4, 81.2],
+    ["soldier_back", 14.0, 56.0, "scrap", 30], ["doctor_nailed", 18.6, 52.18, "", S], ["soldier_face", 26.4, 71.4, "", 200], ["doctor_sits", 4.29, 75.0, "note:note_mill", E], ["soldier_back", 13.6, 72.6, "bullets", 100], ["soldier_half", 29.6, 67.4, "", 60], ["body_bag", 33.4, 72.6, "", E], ["overturned", 24.0, 55.6, W], ["soldier_sits", 33.0, 82.72, "scrap", N],
+    ["armor_big", 14.4, 87.0], ["cells", 9.0, 87.4], ["grenades", 14.8, 85.0], ["fuel", 9.0, 85.4],
+    # the cooling chamber
+    ["checkpoint", 72.8, 31.9, 0], ["terminal", 82.5, 14.5, "forge2"],
+    ["crawler", 76.6, 42.0, -120], ["hunter", 86.0, 45.6, 180], ["crawler", 75.0, 25.6, -150], ["shooter", 84.0, 16.6, 120], ["shooter", 101.0, 34.0, 180], ["moth", 80.0, 38.0, 180], ["moth", 92.0, 26.0, 180, "3a"], ["brute", 100.0, 44.0, 180, "23a"], ["crawler", 90.0, 21.0, 180, "a"], ["hunter", 94.0, 16.4, 180], ["crawler", 91.0, 43.0, 180, "23"],
+    ["key_red", 86.5, 32.5], ["gun_rifle", 102.0, 15.4], ["bullets", 100.4, 15.4], ["medkit", 102.6, 48.6], ["shells", 72.0, 48.6], ["medkit_small", 96.6, 48.4], ["cells", 85.6, 48.6], ["fuel", 77.4, 48.8], ["medkit", 72.0, 42.4], ["grenades", 102.6, 20.6], ["shells", 88.8, 47.9], ["bullets", 96.4, 20.4],
+    ["barrel", 74.6, 23.6], ["barrel", 96.6, 40.0], ["box", 71.8, 45.4, "cells"], ["hung", 81.6, 21.4], ["hung", 96.6, 46.0], ["hung", 99.4, 28.0], ["brazier", 93.4, 48.4], ["brazier", 72.0, 24.6], ["med", 71.8, 40.0], ["bones", 86.0, 43.0], ["bottle", 91.0, 14.6], ["console", 87.5, 14.5], ["console", 89.0, 14.5], ["rack", 93.5, 14.5], ["rack", 94.5, 14.5], ["pallet", 83.6, 48.6, 0], ["generator", 96.4, 24.6, 0],
+    ["canister", 76.8, 20.4], ["canister", 72.0, 36.0], ["canister", 96.0, 36.6], ["canister", 96.4, 37.4], ["canister", 102.6, 30.0], ["canister", 79.0, 15.4],
+    ["doctor_sits", 85.6, 14.29, "note:note_cooling", S], ["soldier_back", 78.0, 16.6, "shells", 80], ["soldier_half", 101.0, 26.0, "scrap", 20], ["soldier_face", 76.0, 46.0, "", -30], ["doctor_face", 92.6, 32.4, "", W], ["soldier_sits", 88.0, 35.71, "", N], ["soldier_back", 92.4, 46.0, "bullets", 60], ["overturned", 98.8, 38.0, 90], ["overturned", 83.0, 43.0, S], ["extinguisher", 71.3, 29.0, E],
+    ["brute", 90.0, 53.0, -90], ["crawler", 91.6, 53.4, -90, "23"], ["hunter", 62.0, 11.0, 90], ["shooter", 63.6, 10.6, 90, "23"], ["hunter", 106.4, 24.4, 180], ["crawler", 107.6, 25.6, 180], ["shooter", 108.0, 23.6, 180, "3"],
+    ["gun_lance", 78.0, 54.0], ["cells", 80.0, 54.4], ["cells", 81.6, 54.2], ["medkit", 83.0, 52.6], ["part", 77.0, 52.6],
+    # the armoury: everything for what waits below
+    ["hunter", 73.0, 60.6, 180], ["shooter", 74.6, 66.4, -160], ["crawler", 52.0, 66.0, -60], ["crawler", 57.0, 59.0, 0, "23"], ["brute", 53.0, 60.0, 0, "3"],
+    ["shells", 51.0, 67.6], ["shells", 52.6, 67.6], ["bullets", 54.2, 67.6], ["bullets", 71.0, 67.6], ["cells", 72.6, 67.6], ["cells", 75.6, 58.4], ["grenades", 60.0, 67.6], ["fuel", 66.0, 67.6], ["grenades", 68.6, 58.0], ["medkit", 75.6, 57.8], ["medkit", 50.8, 57.8], ["armor", 57.0, 57.8],
+    ["med", 50.6, 60.6], ["ammo", 76.4, 67.4], ["hung", 60.0, 60.0], ["bones", 65.6, 66.0], ["pallet", 56.4, 67.6, 0], ["pallet", 68.6, 67.4, 0], ["locker", 71.0, 57.4, "shells"], ["locker", 72.0, 57.4], ["locker", 73.0, 57.4, "medkit"], ["rack", 53.0, 57.5], ["rack", 54.0, 57.5], ["generator", 51.4, 64.8, 90],
+    ["soldier_sits", 58.5, 64.31, "note:note_cage", S], ["soldier_back", 63.0, 60.0, "scrap", 200], ["soldier_face", 71.6, 62.6, "", 100], ["overturned", 60.0, 64.0, 100], ["overturned", 66.0, 61.0, 250],
+    ["double", 44.0, 64.4], ["armor_big", 44.4, 61.4], ["medkit", 46.0, 61.0], ["bullets", 47.4, 64.6], ["cells", 45.6, 64.6],
+    # the shambles
+    ["hung", 82.6, 59.4], ["hung", 82.4, 71.0], ["hung", 87.4, 62.4], ["hung", 92.4, 65.4], ["hung", 97.4, 62.4], ["hung", 93.4, 71.4], ["hung", 105.0, 65.0], ["brazier", 78.8, 57.8], ["brazier", 78.8, 73.4], ["brazier", 107.8, 66.0], ["bones", 81.0, 62.0], ["bones", 104.6, 68.4], ["barrel", 79.4, 68.6], ["barrel", 107.6, 70.4], ["box", 80.0, 73.6, "shells"], ["gurney", 81.0, 67.0, 90], ["gurney", 105.4, 72.6, 0],
+    ["burster", 105.0, 69.6, 180], ["warder", 99.0, 68.6, 180, "23"], ["crawler", 81.0, 70.6, 180, "a"], ["shooter", 106.4, 58.6, 180], ["moth", 90.0, 67.0, 180], ["crawler", 106.6, 71.0, 180, "3"], ["crawler", 82.0, 58.6, 180],
+    ["armor_big", 107.6, 57.8], ["medkit", 105.0, 57.8], ["grenades", 107.6, 60.0], ["cells", 97.6, 61.8], ["bullets", 92.6, 71.0], ["shells", 90.9, 58.9],
+    ["doctor_nailed", 83.2, 57.18, "", S], ["soldier_sits", 78.29, 66.6, "note:note_shambles", E], ["soldier_half", 80.6, 64.4, "", 80], ["body_bag", 81.6, 72.6, "", S], ["body_bag", 82.7, 72.6, "scrap", S], ["body_bag", 104.6, 74.2, "", E], ["doctor_back", 105.6, 67.2, "", 120], ["soldier_back", 87.0, 70.0, "bullets", 30],
+    # the warden and those it calls
+    ["checkpoint", 63.0, 75.4, 90], ["warden", 62.5, 91.6, -90],
+    ["crawler", 39.6, 77.6, 0], ["crawler", 40.4, 78.6, 0], ["crawler", 85.6, 77.6, 180], ["crawler", 86.4, 78.6, 180, "23"], ["shooter", 39.0, 78.6, 0, "3"], ["lurker", 40.4, 91.6, 0], ["hunter", 85.4, 91.6, 180, "23"], ["crawler", 39.4, 92.6, 0, "23"], ["crawler", 86.4, 92.4, 180], ["shooter", 86.6, 91.2, 180, "3"],
+    ["medkit", 50.9, 84.9], ["medkit", 74.9, 84.9], ["shells", 44.0, 75.0], ["shells", 81.8, 98.8], ["bullets", 81.8, 75.0], ["bullets", 44.0, 98.8], ["cells", 57.6, 98.6], ["cells", 68.4, 98.6], ["medkit", 81.6, 81.4, "12"], ["medkit", 44.0, 85.4, "1"], ["shells", 62.9, 80.6], ["grenades", 44.0, 81.4], ["grenades", 81.6, 85.4], ["bullets", 62.9, 89.6], ["medkit", 38.8, 77.2], ["medkit", 86.8, 93.6],
+    ["barrel", 46.0, 79.0], ["barrel", 79.6, 78.0], ["barrel", 46.0, 94.6], ["barrel", 79.6, 94.6], ["brazier", 58.6, 81.6], ["brazier", 67.4, 81.6], ["brazier", 58.6, 88.4], ["brazier", 67.4, 88.4], ["ammo", 43.8, 84.0], ["ammo", 82.2, 84.0], ["bones", 55.0, 85.4], ["bones", 70.4, 85.0], ["bones", 62.4, 93.4], ["bottle", 72.5, 98.5], ["bottle", 45.5, 98.5],
+    ["canister", 49.0, 80.0], ["canister", 76.0, 80.4], ["canister", 49.0, 94.4], ["canister", 76.0, 94.4], ["canister", 56.4, 76.0], ["canister", 69.6, 76.0],
+    ["soldier_back", 60.0, 78.4, "scrap", 40], ["soldier_sits", 54.9, 81.31, "shells", S], ["soldier_sits", 71.0, 88.71, "", N], ["soldier_face", 69.0, 94.0, "bullets", 130], ["soldier_half", 53.6, 96.0, "", 200], ["doctor_nailed", 57.0, 74.18, "", S], ["doctor_nailed", 69.0, 74.18, "", S],
+]
+
+
+def height(x, z):
+    kind = legend[m.grid[int(z)][int(x)]]
+    return kind.get("floor", kind.get("stairs", {}).get("from", 0))
+
+
+def on(what):
+    """The marks of a trail, each on the floor it lies on."""
+    return [{**p, "at": [p["at"][0], height(p["at"][0], p["at"][2]), p["at"][2]]} for p in what if "stairs" not in legend[m.grid[int(p["at"][2])][int(p["at"][0])]]]
+
+
+def spot(frame, x, z, size, **more):
+    return stain(frame, x, height(x, z), z, size, **more)
+
+
+def shaded(x, y, z, floor, color, power, reach=11, rod=1.0, shadow=False, **more):
+    fx = "~" + more["fx"] if "fx" in more else ""
+    props.append({"what": "shade", "at": [x, y + 0.2, z], "rod": rod, "color": color + fx})
+    return {"at": [x, y, z], "to": [x, floor, z + 0.1], "color": color, "power": power, "reach": reach, "beam": [0.35, 2.9, 0.15, y - floor - 0.6, 0.0], "shadow": shadow, **DOWN, **more}
+
+
+OUT_S, OUT_N, OUT_E, OUT_W = (0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0)
+props = []
+# The slag, the furnaces and the lamps under the ceilings are found by Lamps.
+lights = [
+    {"at": [7.0, 5.6, 35.0], "color": COLD, "power": 9, "reach": 11, "fx": "flicker", "halo": 2.0},
+    # the plates shine from below when they are hot
+    *[{"at": [x, y + 0.7, z], "color": "ff4a10", "power": 3.2, "reach": reach, "fx": "heat"} for x, y, z, reach in ((52.5, 0, 32.5, 10), (63.5, 0, 32.5, 11), (41.0, 1.5, 33.0, 10), (28.0, 1.5, 74.0, 11), (80.5, 0, 46.0, 8), (75.0, 0, 37.0, 8), (46.0, -6.5, 90.0, 8), (80.0, -6.5, 90.0, 8))],
+    # the casting hall
+    shaded(23.0, 8.0, 21.0, 3, AMBER, 24, 11, 3.8, shadow=True), shaded(23.0, 8.0, 32.4, 3, AMBER, 22, 11, 3.8, fx="flicker"), shaded(23.0, 8.0, 44.0, 3, AMBER, 22, 11, 3.8), shaded(41.0, 7.4, 20.6, 1.5, AMBER, 24, 12, 4.4), shaded(41.0, 7.4, 45.6, 1.5, AMBER, 24, 12, 4.4, shadow=True), shaded(35.0, 7.4, 33.0, 1.5, AMBER, 20, 11, 4.4),
+    {"at": [50.0, 9.6, 20.0], "color": COLD, "power": 13, "reach": 17, "halo": 2.4}, {"at": [66.0, 9.6, 33.0], "color": COLD, "power": 14, "reach": 18, "halo": 2.4, "shadow": True}, {"at": [50.0, 9.6, 44.0], "color": COLD, "power": 12, "reach": 16, "halo": 2.4, "fx": "flicker"},
+    # the cooling chamber
+    {"at": [75.0, 8.0, 32.0], "color": COLD, "power": 13, "reach": 16, "halo": 2.4}, {"at": [87.0, 8.6, 32.0], "color": "ffc27a", "power": 16, "reach": 14, "halo": 2.6, "shadow": True}, {"at": [101.0, 8.0, 24.0], "color": COLD, "power": 10, "reach": 14, "halo": 2.2}, {"at": [101.0, 8.0, 42.0], "color": COLD, "power": 10, "reach": 14, "halo": 2.2, "fx": "flicker"}, {"at": [84.0, 7.4, 46.0], "color": COLD, "power": 10, "reach": 14, "halo": 2.2}, {"at": [84.0, 7.4, 16.6], "color": AMBER, "power": 8, "reach": 12, "halo": 2.0},
+    # the armoury, the fire of the cage falls into it
+    {"at": [55.0, 1.3, 62.6], "color": COLD, "power": 7, "reach": 12, "halo": 1.8}, {"at": [71.0, 1.3, 62.6], "color": COLD, "power": 7, "reach": 12, "halo": 1.8}, {"at": [63.0, -1.3, 68.6], "color": FIRE, "power": 11, "reach": 11, "fx": "fire", "extra": True}, {"at": [63.0, 1.2, 58.0], "color": ALARM, "power": 5, "reach": 8, "fx": "pulse", "halo": 1.4},
+    # the shambles
+    *[{"at": [x, 3.2, z], "to": [x, -2.5, z + 0.1], "color": COLD, "power": 26, "reach": 11, "beam": [0.3, 4.6, 0.2, 2.9, 0.0], "swing": 0.5, "shadow": x == 87.6, **DOWN} for x, z in ((87.6, 63.0), (92.6, 70.0), (98.0, 63.6))],
+    {"at": [80.6, 3.4, 65.6], "color": AMBER, "power": 9, "reach": 12, "fx": "flicker", "halo": 1.8}, {"at": [106.0, 3.4, 66.0], "color": AMBER, "power": 9, "reach": 12, "halo": 1.8},
+    # the mill
+    shaded(15.0, 6.6, 57.0, 3, AMBER, 20, 10, 1.2), shaded(23.6, 6.6, 57.0, 3, COLD, 18, 10, 1.2), {"at": [10.0, 7.0, 74.0], "color": FIRE, "power": 11, "reach": 14, "fx": "fire", "halo": 2.4}, *[{"at": [18.9, 2.6, z], "color": "ff4a10", "power": 9, "reach": 10, "fx": "pulse"} for z in (69.0, 79.0)],
+    {"at": [29.0, 7.0, 67.6], "color": COLD, "power": 10, "reach": 14, "halo": 2.4, "shadow": True}, {"at": [29.0, 7.0, 80.4], "color": COLD, "power": 9, "reach": 13, "halo": 2.4}, {"at": [33.0, 3.8, 58.6], "color": AMBER, "power": 4, "reach": 9, "halo": 1.6},
+    # the warden's hall: the slag lights it from below, the corners burn, over it two cold lamps
+    {"at": [63.0, -5.2, 85.0], "color": "ff4a0a", "power": 26, "reach": 19, "fx": "fire", "shadow": True}, {"at": [61.2, -6.0, 85.0], "color": "ff5a10", "power": 4, "reach": 6, "fx": "fire"}, {"at": [64.8, -6.0, 85.0], "color": "ff5a10", "power": 4, "reach": 6, "fx": "fire"},
+    *[{"at": [x, 1.4, z], "color": "ff7a22", "power": 13, "reach": 17, "halo": 2.4} for x, z in ((48, 77), (78, 77), (48, 97), (78, 97))],
+    {"at": [63.0, 1.4, 80.0], "color": COLD, "power": 12, "reach": 14, "halo": 2.6, "shadow": True}, {"at": [63.0, 1.4, 91.0], "color": COLD, "power": 12, "reach": 14, "halo": 2.6, "shadow": True},
+]
+props += [
+    # the way in
+    spot(SPLAT2, 9.6, 34.6, 1.1), *on(trail((6.8, 33.8), (11.6, 34.9), (18.0, 34.6))), stain(HAND, 12.0, 4.35, 33.2, 0.62, out=OUT_W, turn=0),
+    # the casting hall: the crane, cables, steam
+    {"what": "truss", "from": [44.0, 10.4, 14], "to": [44.0, 10.4, 51], "wide": 1.5, "high": 0.9}, {"what": "truss", "from": [60.0, 10.4, 14], "to": [60.0, 10.4, 51], "wide": 1.5, "high": 0.9},
+    *[{"what": "chain", "at": [x, 10.3, z], "long": n, "hook": True} for x, z, n in ((44.0, 24.0, 4.0), (44.0, 38.0, 5.6), (60.0, 26.0, 6.0), (60.0, 34.0, 5.0), (60.0, 45.0, 7.0))],
+    cable([17.1, 9.0, 24.0], [36.0, 11.8, 24.0], 1.6), cable([39.0, 11.8, 41.0], [51.0, 11.8, 39.0], 1.6), cable([53.0, 11.8, 21.0], [69.9, 9.4, 24.0], 1.8), *torn([48.6, 11.9, 33.0], [48.9, 4.6, 33.3]),
+    *[{"what": "steam", "at": [x, -0.15, z], "way": [way, 1.0, 0.0], "on": on_for, "off": 3.4, "power": 3.6} for x, z, way, on_for in ((54.95, 25.0, 0.6, 2.0), (59.05, 38.0, -0.6, 1.5), (54.95, 46.0, 0.6, 1.8))],
+    *[spot(SOOT, x, z, size) for x, z, size in ((52.4, 27.4, 2.4), (62.0, 38.4, 2.6), (40.6, 37.2, 2.4), (27.6, 80.0, 2.4), (75.0, 41.0, 2.2), (81.0, 43.0, 2.0))], *on(trail((26.4, 31.8), (28.6, 36.0), (28.4, 40.4))), *on(trail((41.0, 33.4), (41.6, 37.6), (40.0, 42.0))), spot(SPLAT, 48.8, 38.0, 1.2), spot(SPLAT3, 62.0, 44.0, 1.3), spot(SPLAT2, 35.4, 20.4, 1.1),
+    # the mill
+    *on(trail((14.4, 56.6), (17.6, 60.6))), *on(trail((26.4, 72.0), (22.0, 73.6), (14.4, 73.0))), spot(SPLAT3, 32.0, 76.6, 1.2), cable([10.1, 7.2, 55.0], [27.9, 7.0, 60.0], 1.1), cable([4.1, 6.8, 70.0], [18.0, 7.9, 74.0], 1.3), cable([22.0, 7.9, 74.0], [34.9, 7.0, 79.0], 1.3), {"what": "steam", "at": [23.9, 1.55, 77.0], "way": [0.5, 1.0, 0.0], "on": 1.6, "off": 3.4, "power": 3.4},
+    # the cooling chamber
+    *[{"what": "steam", "at": at, "way": way, "on": 1.8, "off": 3.2, "power": 3.4} for at, way in (([77.95, -0.15, 30.0], [0.6, 1.0, 0.0]), ([88.0, -0.15, 42.05], [0.0, 1.0, -0.6]), ([95.05, -0.15, 27.0], [-0.6, 1.0, 0.0]))],
+    *on(trail((78.4, 17.0), (82.6, 16.0), (90.0, 16.6))), *on(trail((92.0, 32.4), (86.8, 32.4))), spot(SPLAT3, 101.0, 38.0, 1.2), cable([71.1, 7.6, 24.0], [87.0, 9.9, 28.0], 1.6), cable([88.0, 9.9, 36.0], [103.9, 7.8, 40.0], 1.6), {"what": "chain", "at": [86.0, 9.95, 29.6], "long": 3.4, "hook": True},
+    # the armoury
+    *on(trail((63.0, 60.6), (62.6, 64.6), (62.9, 68.4))), spot(STEPS, 64.6, 66.4, 0.75, turn=140), cable([50.1, 1.2, 60.0], [67.0, 1.75, 62.0], 0.8), spot(SPLAT2, 73.6, 64.0, 1.1),
+    # the shambles
+    *[{"what": "shade", "at": [x, 3.5, z], "rod": 0.95, "color": COLD, "swing": 0.5} for x, z in ((87.6, 63.0), (92.6, 70.0), (98.0, 63.6))],
+    *[{"what": "chain", "at": [x, 4.45, z], "long": n, "hook": True} for x, z, n in ((82.0, 61.0, 2.8), (84.6, 66.0, 3.4), (89.4, 60.6, 2.4), (90.4, 68.0, 3.6), (95.0, 67.0, 3.2), (95.6, 59.0, 2.2), (101.0, 65.0, 3.0), (103.4, 71.0, 2.6), (80.0, 72.0, 2.2))],
+    *on(trail((80.8, 64.6), (78.6, 63.0))), spot(SPLAT3, 106.0, 64.6, 1.4), spot(POOL, 81.6, 68.4, 1.8), {"what": "steam", "at": [84.3, -2.6, 73.4], "way": [0.6, 1.0, -0.2], "on": 1.5, "off": 3.0, "power": 3.4}, cable([78.1, 3.6, 70.0], [93.0, 4.4, 66.0], 1.0), cable([93.4, 4.4, 66.0], [108.9, 3.6, 68.0], 1.1),
+    # the warden's hall: many came here, nobody left
+    *on(trail((62.9, 75.4), (62.2, 78.6), (59.4, 80.2))), spot(SPLAT3, 56.6, 87.6, 1.5), *[spot(SOOT, x, z, size) for x, z, size in ((66.6, 89.4, 2.6), (58.4, 90.2, 2.2), (71.6, 83.6, 2.2), (48.6, 88.8, 2.4), (77.2, 90.0, 2.4))], *on(trail((62.6, 92.8), (66.0, 90.0))), cable([43.1, -0.4, 80.0], [55.0, 1.8, 79.5], 1.2), cable([71.0, 1.8, 90.0], [82.9, -0.6, 87.0], 1.2),
+    *[{"what": "chain", "at": [x, 1.95, z], "long": 3.4, "hook": True} for x, z in ((52.0, 81.0), (74.0, 81.0), (52.0, 92.0), (74.0, 92.0))],
+    # what they wrote
+    words("hot_plates", 12.0, 4.8, 37.6, OUT_W, 0.8), words("feed_fire", 17.0, 4.9, 30.6, OUT_E), words("days", 24.8, 4.9, 51.0, OUT_N), words("draught", 27.6, 4.9, 14.0, OUT_S, 0.9), words("no_exit", 40.0, 3.4, 51.0, OUT_N), words("more_heat", 50.6, 1.9, 14.0, OUT_S), words("no_down", 67.2, 1.9, 51.0, OUT_N, 0.9),
+    words("god_below", 80.6, 5.2, 14.0, OUT_S, 0.9), words("hears", 71.0, 1.9, 26.6, OUT_E), words("hollow", 84.0, 1.9, 50.0, OUT_N, 0.9), words("ort", 57.6, -0.7, 57.0, OUT_S, 0.8), words("orders", 77.0, -0.7, 59.0, OUT_W, 0.8), words("feed", 80.2, -0.5, 57.0, OUT_S, 0.8), words("save_us", 109.0, -0.5, 63.6, OUT_W, 0.9),
+    words("saw_door", 9.0, 3.4, 83.0, OUT_N, 0.9), words("behind_them", 8.0, 4.9, 30.0, OUT_S, 0.8), words("dont_wake", 58.0, -4.4, 100.0, OUT_N), words("run", 68.4, -4.4, 100.0, OUT_N), words("eye", 63.0, -6.5, 96.0, (0, 1, 0), 1.1),
+]
+props += bled(things, height)
+
+for t in things:  # nothing stands in a wall
+    assert not legend[m.grid[int(t[2])][int(t[1])]].get("solid"), f"in a wall: {t}"
+
+m.save("forge", "Сектор Ноль: ядро", "forge", [4.4, 34.9, 0], legend, things, lights=lights, props=props, par=720,
        after=["Ядро погасло, но под ним бьётся сердце.", "Клеть идёт глубже: там кто-то молится."])

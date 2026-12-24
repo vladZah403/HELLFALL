@@ -526,6 +526,25 @@ static func lightning(time: float) -> float:
 	return 1.0 - t / 0.1 if t < 0.1 else (0.8 * (1.0 - (t - 0.2) / 0.42) if t > 0.2 else 0.0)
 
 
+const HEAT := 22.0  # seconds from one glow of the plates over the furnaces to the next
+
+
+## 0 cold, up to 0.5 the warning, 1 it burns.
+static func heat(time: float) -> float:
+	var t := fmod(time, HEAT) - 12.0
+	if t < 2.0:
+		return 0.5 * smoothstep(0.0, 2.0, t)
+	return 1.0 if t < 7.0 else 1.0 - smoothstep(7.0, 9.0, t)
+
+
+## What a plate does to whoever stands on it now, in health a second.
+func glows(p: Vector3, time: float) -> float:
+	var c := cell(p.x, p.z)
+	if c < 0 or region[c] < 0 or p.y > floor_h[c] + 0.05 or heat(time) < 0.95:
+		return 0.0
+	return legend[kind[c]].get("heat", 0.0)
+
+
 const SQUALL := 34.0  # seconds from one squall to the next
 const BLIND := 11.0  # metres one sees while the sand flies
 
@@ -552,6 +571,8 @@ static func beat(fx: String, phase: float, time: float) -> float:
 			k = 0.72 + 0.28 * sin(time * 2.4 + phase)
 		"storm":  # under the open sky
 			k = 1.0 + lightning(time) * 1.3
+		"heat":  # plates over a furnace
+			k = 0.45 + 3.6 * heat(time) * (0.92 + 0.08 * sin(time * 17.0 + phase))
 		"fire":
 			k = 0.84 + 0.1 * sin(time * 7.3 + phase) + 0.08 * sin(time * 13.7 + phase * 2.0)
 		"blink":  # an alarm; all of them together

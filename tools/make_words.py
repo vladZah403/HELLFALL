@@ -33,6 +33,8 @@ WORDS = {  # id: (the lines, how high a letter is in metres)
     "back": ("НЕ ХОДИ\nТУДА", 0.36), "breathe": ("ОНИ ДЫШАТ", 0.36), "lever_up": ("РЫЧАГ\nНА КРЫШЕ", 0.34), "counted": ("НАС БЫЛО\n14", 0.4), "orders": ("ПРИКАЗ\nМОЛЧАТЬ", 0.42),
     # the plateau
     "storm_wait": ("ЖДИ ШКВАЛ\nИ БЕГИ", 0.36), "from_above": ("ОНИ ВИДЯТ\nСВЕРХУ", 0.34), "no_ship": ("КОРАБЛЯ\nНЕ БУДЕТ", 0.36), "forty": ("40 ДНЕЙ\nБУРИ", 0.38), "not_ours": ("ЭТО НЕ НАШ\nГОЛОС", 0.34), "sky_looks": ("НЕБО\nСМОТРИТ", 0.38),
+    # the forge
+    "hot_plates": ("ПЛИТЫ\nЖГУТ", 0.4), "ort": ("ОРТ БЫЛ\nЧЕЛОВЕКОМ", 0.34), "more_heat": ("ЕМУ\nХОЛОДНО", 0.42), "feed_fire": ("МЫ ДРОВА", 0.42), "dont_wake": ("НЕ БУДИ\nСТРАЖА", 0.42),
     "no_exit": ("ВЫХОДА\nНЕТ", 0.42), "save_us": ("СПАСИ НАС", 0.4), "alone": ("Я ОДИН", 0.36),
 }
 SIGNS = {"eye": 3.2}  # drawn below: a circle with an eye, on a floor

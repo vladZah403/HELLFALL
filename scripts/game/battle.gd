@@ -59,6 +59,9 @@ var pickups: Array[Pickup] = []
 var kills := 0
 var _gust_in := 0.0
 var _refused: Level.Mover = null  # the locked door the player stands at
+var _plates: Array[Vector3] = []  # the middle of each cell that glows now and then
+var _glow_in := 0.0
+var _told_heat := 0
 var _warned := 0  # of a squall
 var streak := 0  # killed one right after the other
 var streak_for := 0.0  # seconds until that is over
@@ -126,6 +129,9 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	view.setup(level)
 	world.add_child(litter)
 	litter.setup(view)
+	for c in level.region.size():
+		if level.region[c] >= 0 and level.legend[level.kind[c]].has("heat"):
+			_plates.append(Vector3(c % level.w + 0.5, level.floor_h[c], c / level.w + 0.5))
 	world.add_child(chunks.setup(view, litter))
 	world.add_child(flames)
 	flames.setup(self)
@@ -358,6 +364,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_look_round()
 	_gust(dt)
 	_squall(dt)
+	_glow(dt)
 	arsenal.tick(dt)
 	_pull(firing, dt)
 	player.guarded = sawing()
@@ -553,6 +560,43 @@ func _squall(dt: float) -> void:
 	var at := player.eye() + Vector3(randf_range(-9, 3), randf_range(-1.2, 1.8), randf_range(-8, 6))
 	if level.is_open(at):
 		smoke.puff(at, Vector3(9.0, -0.2, 3.0), 1.6, 1.0, 3.0, 0.24 * thick, Color(0.62, 0.4, 0.28), Color(0.1, 0.06, 0.04))
+
+
+## The plates over the furnaces: a hiss and steam first, then they burn everybody on them.
+func _glow(dt: float) -> void:
+	if _plates.is_empty():
+		return
+	var t := fmod(time, Level.HEAT)
+	if t >= 12.0 and t - dt < 12.0:
+		var near: Vector3 = _plates[0]
+		for at: Vector3 in _plates:
+			near = at if far(at) < far(near) else near
+		if far(near) < 24.0:
+			noise("steam", near, 0.6, 0.7)
+			noise("alarm", near, 0.9, 0.8)
+			if _told_heat < 3:
+				_told_heat += 1
+				said.emit("РЕШЁТКИ РАСКАЛЯЮТСЯ!", 2.0)
+	if Level.heat(time) <= 0.05:
+		return
+	_glow_in -= dt
+	if _glow_in > 0.0:
+		return
+	_glow_in = 0.4
+	for at: Vector3 in _plates:
+		if far(at) < 26.0 and randf() < 0.16:
+			if smoke:
+				smoke.puff(at + Vector3(0, 0.1, 0), Vector3(randf_range(-0.2, 0.2), 1.6, randf_range(-0.2, 0.2)), 1.2, 0.3, 1.1, 0.16, Color(0.8, 0.7, 0.62), Color(0.16, 0.05, 0.02))
+			if Level.heat(time) > 0.95:
+				litter.burst([Litter.EMBER], 1, at + Vector3(0, 0.1, 0), 2.2, 0.5, 1.0, 1.0)
+	var hot := level.glows(player.pos, time) if player.alive else 0.0
+	if hot > 0.0:
+		player.damage(hot * 0.4)
+	for e in enemies:
+		if e.alive() and not e is Boss and not e is Flyer:
+			hot = level.glows(e.position, time)
+			if hot > 0.0:
+				e.hit(hot * 0.4)
 
 
 ## Doors open for a player who comes near and stay open while they are there; one with a lock needs its card.

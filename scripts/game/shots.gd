@@ -25,8 +25,8 @@ const VIEWS := {
 	"mine": {"start": [4.6, 32.0, 0.0], "field": [11.8, 32.0, 0.0], "field2": [33.0, 43.0, -130.0], "ledge": [21.0, 19.6, 40.0], "hall": [37.0, 32.0, 0.0], "lake": [40.6, 21.6, -60.0], "lake2": [62.6, 6.0, 140.0], "pumps": [40.6, 39.0, 50.0], "ice_hall": [56.8, 31.8, 20.0], "ice_hall2": [70.4, 44.6, -140.0]},
 	"hell": {"start": [4.4, 33.0, 0.0], "sea": [12.8, 33.0, 0.0], "sea2": [46.4, 28.6, 160.0], "cliffs": [29.0, 13.0, -60.0], "ossuary": [29.0, 53.6, 90.0], "gates": [50.0, 33.0, 0.0], "throne": [59.4, 33.0, 0.0], "throne2": [84.0, 46.6, -135.0]},
 	"arena": {"start": [21.0, 24.6, -90.0], "wide": [34.0, 30.0, -135.0], "ledge": [8.0, 7.4, 45.0], "gate": [12.0, 24.0, 180.0]},
-	"forge": {"start": [3.4, 13.4, 0.0], "foundry": [13.0, 14.0, 0.0], "foundry2": [40.6, 24.6, -150.0], "cooling": [43.6, 24.6, -60.0], "ring": [43.8, 5.2, 20.0],
-		"card": [58.6, 14.6, 180.0], "armory": [31.0, 33.0, 20.0], "arena": [36.8, 41.6, 90.0], "arena2": [22.0, 61.8, -30.0]},
+	"forge": {"start": [4.4, 34.9, 0.0], "foundry": [18.0, 34.0, 0.0], "foundry2": [68.6, 48.0, -140.0], "plates": [47.0, 38.6, -35.0], "mill": [18.0, 53.0, 90.0], "mill2": [33.6, 81.6, -145.0], "cooling": [72.4, 47.0, -45.0], "ring": [73.0, 16.0, 30.0],
+		"card": [97.0, 32.4, 180.0], "armory": [62.9, 57.6, 60.0], "shambles": [79.4, 62.8, 5.0], "arena": [62.8, 74.6, 90.0], "arena2": [44.6, 98.4, -30.0]},
 }
 
 var g: Variant
@@ -597,15 +597,15 @@ func _arena() -> void:
 
 func _forge() -> void:
 	_clear()
-	var boss: Boss = _add("warden", 36.5, 48.4, -90)
+	var boss: Boss = _add("warden", 62.5, 81.4, -90)
 	g.battle.boss = boss
 	boss.hp = 1500.0
-	_stand(36.5, 43.2, 90)
+	_stand(62.5, 76.2, 90)
 	boss.wake()
 	g.battle.arsenal.select_slot(3)
 	for a: String in ["fan", "stamp", "claws"]:
-		_stand(36.5, 42.4 if a != "claws" else 45.8, 90)
-		boss.position = Vector3(36.5, boss.position.y, 48.4)
+		_stand(62.5, 75.4 if a != "claws" else 78.8, 90)
+		boss.position = Vector3(62.5, boss.position.y, 81.4)
 		boss._attack = a
 		boss._set_state(Enemy.WIND)
 		_run(22)
@@ -615,8 +615,8 @@ func _forge() -> void:
 		_run(16 if a == "fan" else 24)
 		_calm()
 		await _shot("boss_%s2" % a)
-	boss.position = Vector3(36.5, boss.position.y, 48.4)
-	_stand(36.5, 42.2, 90)
+	boss.position = Vector3(62.5, boss.position.y, 81.4)
+	_stand(62.5, 75.2, 90)
 	boss.hit(99999.0)
 	_run(50)
 	_calm()
@@ -624,9 +624,15 @@ func _forge() -> void:
 	_run(120)
 	_calm()
 	await _shot("boss_dead")
-	_stand(36.9, 58.4, 90)
+	_stand(62.9, 95.4, 90)
 	_run(40)
 	await _shot("exit")
+	_stand(47.0, 38.6, -35)
+	g.battle.time = 14.0
+	g.battle.view.time = 14.0
+	_run(60)
+	_calm()
+	await _shot("glow")
 
 
 func _shot(id: String) -> void:

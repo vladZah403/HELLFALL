@@ -1174,8 +1174,8 @@ func _siege() -> void:
 		was = all[0].position
 	check(walked > 1.5 and b.far(was) < now[0] + 2.0, "and do not stand still there: %.1f m in 3 s" % walked)
 	check(all.all(func(e: Enemy) -> bool: return not b.level.def_at(e.position).has("hurt")), "none of them in the acid")
-	visit(3, 51.5, 14.5, 90)  # high up, only a lift goes there
-	var e := add("hunter", 44.5, 26.5, -90)
+	visit(3, 86.5, 33.5, 90)  # high up, only a lift goes there
+	var e := add("hunter", 73.5, 26.5, -90)
 	e.wake()
 	var after := 0.0
 	while e.position.y < 3.0 and after < 40.0:
@@ -1357,8 +1357,8 @@ func _moths() -> void:
 	run(1.5)
 	var floor_y := b.level.ground(e.position, e.radius, e.height, Enemy.STEP)  # or on the edge of a crate
 	check(e.state == Enemy.DEAD and absf(e.position.y - floor_y) < 0.05, "shot down it lies on the floor")
-	visit(3, 44.5, 24.0, 0)  # over the slag, onto the ring above
-	e = add("moth", 59.0, 8.0, 180)
+	visit(3, 74.5, 43.0, 0)  # over the slag, onto the ring above
+	e = add("moth", 100.0, 22.0, 180)
 	e.wake()
 	for i in 60 * 9:
 		p.hp = 100.0
@@ -1676,7 +1676,7 @@ func _boss() -> void:
 		if e != w and e.position.y > -6.0:
 			b.enemies.erase(e)
 			e.queue_free()
-	p.pos = Vector3(36.9, -6.5, 42.0)
+	p.pos = Vector3(62.9, -6.5, 75.0)
 	p.angle = PI / 2
 	run(0.4)
 	check(w.awake() and g.hud._boss_shown(), "it sees who comes in, its health is shown")
@@ -1692,7 +1692,7 @@ func _boss() -> void:
 	check(taken["claws"] > 20.0 and taken["fan"] > 10.0 and taken["stamp"] > 10.0, "and all of them hurt who stands still: %s" % [taken])
 	# the wave: in the open, on a plate, behind a pillar
 	var burnt: Array[float] = []
-	for at: Array in [[36.5, 42.0], [24.9, 51.9], [44.9, 45.2]]:
+	for at: Array in [[62.5, 75.0], [50.9, 84.9], [70.9, 78.2]]:
 		b._waves.clear()
 		w._set_state(Enemy.PAIN)
 		w.speed = 0.0
@@ -1701,7 +1701,7 @@ func _boss() -> void:
 		p.vel = Vector2.ZERO
 		p.armor = 0.0
 		p.hp = 100.0
-		w.position = Vector3(36.5, -6.5, 48.4) if at[0] != 44.9 else Vector3(45.0, -6.5, 51.0)
+		w.position = Vector3(62.5, -6.5, 81.4) if at[0] != 70.9 else Vector3(71.0, -6.5, 84.0)
 		b.shockwave(w.position, 26.0, 10.0)
 		for i in 100:
 			w._rest = 99.0
@@ -1729,10 +1729,21 @@ func _boss() -> void:
 	p.alive = true
 	check(w.state == Enemy.DEAD and doors.call("boss_dead") and not g.hud._boss_shown(), "it dies and the way out opens")
 	check(b.enemies.all(func(e: Enemy) -> bool: return not e.awake()), "its helpers fall with it")
-	p.pos = Vector3(36.9, -6.5, 62.0)
+	p.pos = Vector3(62.9, -6.5, 99.0)
 	p.angle = PI / 2
 	run(1.5, false, Vector2(0, 1))
 	check(b.finished, "and leads out")
+	for hot: bool in [false, true]:  # the plates over the furnaces
+		visit(3, 63.0, 32.0, 0)
+		for e in b.enemies.duplicate():
+			b.enemies.erase(e)
+			e.free()
+		var stands := add("brute", 52.5, 32.5, 0)
+		b.time = 14.2 if hot else 1.0
+		p.armor = 0.0
+		p.hp = 100.0
+		run(3.0)
+		check((p.hp < 75.0) == hot and (stands.hp < stands.full) == hot, "a plate %s: the player has %.0f left, a tank %.0f" % ["burns while it glows" if hot else "is harmless while it is cold", p.hp, stands.hp])
 	g.level_no = 0
 
 
@@ -1870,7 +1881,7 @@ func _checkpoint() -> void:
 	b.arsenal.ammo["bullets"] = 55
 	p.armor = 33.0
 	p.hp = 80.0
-	p.pos = Vector3(37.0, -6.5, 40.6)
+	p.pos = Vector3(63.0, -6.5, 74.6)
 	run(0.1)
 	check(not b.reached.is_empty(), "the hall of the warden is a checkpoint")
 	var fallen := b.kills  # a burster among them may take a neighbour along
@@ -1883,7 +1894,7 @@ func _checkpoint() -> void:
 	g._go_on()
 	b = g.battle
 	p = b.player
-	check(p.pos.distance_to(Vector3(37.0, -6.5, 42.4)) < 0.2 and p.hp >= 50.0 and p.armor > 0.0 and b.arsenal.ammo["bullets"] == 55, "after death it goes on there: health %.0f, armour %.0f" % [p.hp, p.armor])
+	check(p.pos.distance_to(Vector3(63.0, -6.5, 75.4)) < 0.2 and p.hp >= 50.0 and p.armor > 0.0 and b.arsenal.ammo["bullets"] == 55, "after death it goes on there: health %.0f, armour %.0f" % [p.hp, p.armor])
 	check(known > 20 and b.level.seen.count(1) >= known, "the map is remembered: %d cells" % known)
 	check(b.boss.hp == b.boss.full and b.kills == fallen and fallen >= 5 and b.enemies.size() == all and b.enemies.filter(func(e: Enemy) -> bool: return e.alive()).size() == all - fallen, "the warden is whole again, the dead stay dead: %d" % b.kills)
 	check("red" in b.arsenal.keys and b.pickups.size() == left and b.pickups.all(func(i: Pickup) -> bool: return i.id != "key_red"), "the card and the rest as they were")
@@ -1895,7 +1906,7 @@ func _checkpoint() -> void:
 	check(g.battle.player.pos.z > 40.0 and g.battle.kills == fallen, "and goes on at the checkpoint from the file")
 	g.menu.chosen.emit("restart")
 	g.playing = false
-	check(g.battle.player.pos.z < 20.0 and g.battle.kills == 0 and g.battle.arsenal.keys.is_empty() and g.battle.arsenal.ammo["bullets"] == 77, "starting over means the whole level")
+	check(g.battle.player.pos.z < 40.0 and g.battle.kills == 0 and g.battle.arsenal.keys.is_empty() and g.battle.arsenal.ammo["bullets"] == 77, "starting over means the whole level")
 
 
 func _hold(id: String) -> void:

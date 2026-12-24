@@ -18,7 +18,7 @@ const PLANS := [
 	["wing", "key_red", "down", "exit"],
 	["wing", "key_red", "key_blue", "boss", "exit"],
 ]
-const WINGS := {"1wing": Vector3(106, 0, 21.5), "1wing2": Vector3(94, -2, 90.5), "2wing": Vector3(97.5, 0, 97.5), "2wing2": Vector3(6.0, 0, 101.5), "3wing": Vector3(107.5, 3, 14.5), "3wing2": Vector3(87.5, 3, 17.5), "4wing": Vector3(16, 1.5, 38.5),
+const WINGS := {"1wing": Vector3(106, 0, 21.5), "1wing2": Vector3(94, -2, 90.5), "2wing": Vector3(97.5, 0, 97.5), "2wing2": Vector3(6.0, 0, 101.5), "3wing": Vector3(107.5, 3, 14.5), "3wing2": Vector3(87.5, 3, 17.5), "4wing": Vector3(22.5, 1.5, 73.5),
 		"5wing": Vector3(53, 0, 5), "5wing2": Vector3(7, 0, 50.5), "6wing": Vector3(23, 0, 11.5), "7wing": Vector3(8, 0, 17.5)}  # the parts that lie beside the way; --short leaves them out
 const SWITCHES := {"bridge": Vector3(46.5, 3, 13.2), "lift": Vector3(87.5, 1.5, 14.2), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(71.5, -4, 36.5)}
 const LOOKS := {"gate": PI / 2, "down": 0.0}  # the others are to the north
@@ -26,7 +26,7 @@ const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
 	[["workshop", 65, 0, 92, 33], ["quarters", 92, 0, 120, 46], ["yard", 56, 82, 120, 120], ["last hall", 0, 70, 62, 120], ["store", 60, 33, 120, 82], ["red card", 0, 0, 17, 32], ["gallery", 17, 0, 60, 30], ["quay", 18, 30, 60, 70], ["start", 0, 0, 120, 120]],
 	[["machines below", 80, 88, 120, 120], ["nest", 0, 89, 32, 120], ["cold store", 32, 93, 60, 120], ["surgery", 59, 88, 80, 120], ["last hall", 68, 0, 120, 63], ["labs", 0, 64, 92, 120], ["exit", 92, 63, 120, 80], ["cryo hall", 25, 28, 69, 64], ["balcony", 26, 0, 68, 28], ["machines", 0, 0, 26, 34], ["start", 0, 0, 120, 120]],
 	[["radio", 101, 0, 130, 30], ["camp", 73, 0, 101, 27], ["store", 71, 27, 97, 52], ["last field", 93, 30, 130, 98], ["ravine", 71, 75, 93, 98], ["pass", 71, 52, 98, 75], ["bunker", 26, 75, 71, 98], ["hut", 0, 0, 22, 30], ["ridge", 21, 0, 73, 30], ["landing field", 25, 30, 71, 75], ["start", 0, 0, 130, 98]],
-	[["mill", 0, 18, 11, 99], ["mill", 0, 26, 23, 40], ["warden", 0, 38, 99, 99], ["armoury", 20, 26, 44, 38], ["cooling", 42, 0, 99, 38], ["casting", 12, 0, 42, 26], ["start", 0, 0, 99, 99]],
+	[["warden", 36, 73, 112, 107], ["mill", 0, 51, 35.5, 107], ["armoury", 43, 51, 77, 74], ["shambles", 77, 56, 112, 75], ["cooling", 70, 0, 112, 56], ["casting", 16.5, 0, 70, 51], ["start", 0, 0, 112, 107]],
 	[["library", 43, 0, 58, 18.5], ["chapel", 0, 38.5, 13.5, 57], ["bishop", 57, 0, 99, 99], ["sacristy", 48, 20, 57, 40], ["tower", 14, 0, 48, 19], ["crypt", 10, 46, 57, 99], ["nave", 13, 19, 48, 46], ["start", 0, 0, 99, 99]],
 	[["old gallery", 0, 0, 35.5, 17.5], ["ice hall", 48, 24, 99, 49], ["lake", 36, 0, 99, 24], ["pumps", 36, 37, 58, 99], ["entrance", 35, 24, 48, 37], ["field", 10, 0, 35, 99], ["start", 0, 0, 99, 99]],
 	[["brood", 0, 0, 17.5, 21.5], ["throne", 57, 0, 99, 99], ["between the gates", 48, 20, 57, 40], ["cliffs", 17, 0, 49, 20], ["ossuary", 7, 46, 57, 99], ["sea of fire", 11, 19, 48, 46], ["start", 0, 0, 99, 99]],
@@ -269,6 +269,10 @@ func _play(goal: Vector3, press := false) -> void:
 				if m.state == Level.Mover.REST and absf(angle_difference(p.angle, look)) < 0.2:
 					b.use()
 				go = dir * 0.2
+	var ahead_of := p.pos + Vector3(go.x, 0, go.y).normalized() * 1.1  # it waits before plates that glow
+	var warm := fmod(b.time, Level.HEAT)
+	if warm > 10.5 and warm < 20.0 and not b.level.def_at(p.pos).has("heat") and b.level.def_at(ahead_of).has("heat"):
+		go = Vector2.ZERO
 	if press and not foe and Vector2(goal.x - p.pos.x, goal.z - p.pos.z).length() < 0.9 and absf(goal.y - p.pos.y) < 0.6:
 		look = _look
 		go = Vector2(goal.x - p.pos.x, goal.z - p.pos.z)

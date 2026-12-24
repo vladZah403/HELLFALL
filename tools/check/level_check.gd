@@ -255,14 +255,14 @@ func _order_lab() -> void:
 func _order_forge() -> void:
 	var l := Level.load_file("res://data/levels/forge.json")
 	var at := _spots(l)
-	var hall := l.cell(36.5, 45.0)
+	var hall := l.cell(62.5, 78.0)
 	var r := _reach(l, [], false, -1, [])
 	check(r.has(at["key_red"]) and not r.has(hall), "forge: the red card comes first")
 	r = _reach(l, ["red"], false, -1, ["key_red"])
 	check(r.has(hall) and not r.has(at["exit"]), "forge: then the warden's hall")
 	r = _reach(l, ["red"], false, -1, ["key_red", "boss_dead"])
 	check(r.has(at["exit"]), "forge: the way out opens when it is dead")
-	check(not l.sees(Vector3(36.9, -1.0, 37.5), Vector3(36.5, -4.5, 58.6)), "forge: the warden is not seen from the armoury")
+	check(not l.sees(Vector3(62.9, -1.0, 68.5), Vector3(62.5, -4.5, 91.6)), "forge: the warden is not seen from the armoury")
 	_nobody_stuck(l, at["exit"])
 	_everything(l)
 
