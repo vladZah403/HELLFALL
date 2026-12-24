@@ -1,7 +1,7 @@
 """Cuts recordings into what the game plays: python tools/cut_sounds.py
 
 The recordings lie in the root of the project, the results go to assets/own. Git
-ignores both: it is not settled who may publish them. Without the results the
+ignores both: the songs may be heard in a game but not handed on as files. Without the results the
 game plays its own sounds from assets/sounds and assets/music. Needs PyAV.
 
 A shot has several takes (pistol_1, pistol_2 ...), the game picks another one
@@ -23,8 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets/own"
 SR = 44100
 
-PISTOL, SHOTGUN = "16558_1460656893.mp3", "dscnhtk.mp3"
-TAKES = [(0.011, 0.211), (0.430, 0.627), (0.842, 1.042), (1.664, 1.876), (2.753, 3.080)]  # single shots of a burst
+# from The Free Firearm Sound Library (CC0): a .45 pistol and a pump shotgun, both recorded near by
+PISTOL = [("A_42P", 0.940, 1.0), ("A_42P", 5.000, 1.0), ("A_42P", 0.940, 1.05), ("A_42P", 5.000, 0.96), ("A_42P", 5.000, 1.03)]  # file, second, how much slower
+SHOTGUN, PUMP = ("N_30P", 1.688), ("K_22P", 4.28, 4.83)  # the pump: back, forward
 # file, beats a minute, second of the first beat of bar 0, the bars that are kept, the bar it goes back to
 SONGS = {
     "metal_1": ("alec_koff-fps-metal-doom-493400.mp3", 140, 0.919, [(9, 71)], 25),
@@ -94,8 +95,40 @@ MORE = {
 }
 
 
+def tone(x, low, high):
+    """Louder (dB) below 200 and above 2500 hertz."""
+    n = x.shape[1]
+    f = np.fft.rfftfreq(2 * n, 1 / SR)
+    gain = 10 ** ((low / (1 + (f / 200) ** 2) + high / (1 + (2500 / np.maximum(f, 1)) ** 2)) / 20)
+    return np.fft.irfft(np.fft.rfft(x, 2 * n) * gain, 2 * n)[:, :n]
+
+
+def shot(x, at, seconds, slower, high, body, name):
+    """The crack is the recording, the weight below it (`body`, as a part of its loudness) the game's own sound."""
+    y = cut(tone(x, 3, high), at, at + seconds, seconds * 0.6)
+    t = np.arange(0, y.shape[1] - 1, 1 / slower)
+    y = np.stack([np.interp(t, np.arange(y.shape[1]), c) for c in y])
+    z = cut(np.pad(load(ROOT / f"assets/sounds/{name}.wav"), ((0, 0), (int(0.002 * SR), y.shape[1]))), 0.002, y.shape[1] / SR, seconds * 0.3)
+    z = np.pad(z, ((0, 0), (0, max(0, y.shape[1] - z.shape[1]))))[:, :y.shape[1]]
+    return y + z * 10 ** ((loudness(y, 0.1) - loudness(z, 0.1)) / 20) * body
+
+
+def shots(files):
+    for i, (file, at, slower) in enumerate(PISTOL):
+        save(f"pistol_{i + 1}", drive(shot(load(files[file]), at, 0.34, slower, 9, 0.7, "pistol"), -5.0))
+    save("shotgun", drive(shot(load(files[SHOTGUN[0]]), SHOTGUN[1], 1.5, 1.0, 5, 0.9, "shotgun"), -0.3))
+    x = tone(load(files[PUMP[0]]), 0, 6)
+    pump = np.zeros((2, int(0.4 * SR)))
+    for a, when, target in ((PUMP[1], 0.0, -10.5), (PUMP[2], 0.195, -9.0)):
+        y = drive(cut(x, a - 0.01, a + 0.17, 0.09), target)
+        i = int(when * SR)
+        pump[:, i:i + y.shape[1]] += y
+    save("pump", pump)
+
+
 def more(folder):
     files = {p.stem: p for p in Path(folder).rglob("*") if p.suffix.lower() in (".wav", ".mp3") and not p.name.startswith("._")}
+    shots(files)
     for name, takes in MORE.items():
         old = load(ROOT / f"assets/sounds/{name}.wav")
         for i, (file, a, b, slower, under) in enumerate(takes):
@@ -183,19 +216,6 @@ def save(name, x):
 
 
 def main():
-    if (ROOT / PISTOL).exists():
-        x = load(PISTOL)
-        for i, (a, b) in enumerate(TAKES):
-            save(f"pistol_{i + 1}", drive(cut(x, a, b), -5.0))
-    if (ROOT / SHOTGUN).exists():
-        x = load(SHOTGUN)
-        save("shotgun", drive(cut(x, 1.428, 3.03, 0.4), -0.3))
-        pump = np.zeros((2, int(0.4 * SR)))
-        for a, b, when, target in ((0.150, 0.330, 0.0, -10.5), (0.538, 0.720, 0.195, -9.0)):  # back, forward
-            y = drive(cut(x, a, b, 0.04), target)
-            i = int(when * SR)
-            pump[:, i:i + y.shape[1]] += y
-        save("pump", pump)
     for name, (file, bpm, first, parts, back) in SONGS.items():
         if (ROOT / file).exists():
             y = song(file, bpm, first, parts, back)
