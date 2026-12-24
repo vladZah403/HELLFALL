@@ -4,9 +4,13 @@ extends Flow
 ## where they are nearest. A cell counts twice its distance from the player, as the crow flies, and every step
 ## on the way there one more; everybody walks down this slope.
 
+const PIT := 45.0  # so many steps one walks to stand a metre higher, instead of waiting in a pit below the player
+
 var _at := Vector2.ZERO
+var _high := 0.0  # the floor under the player
 var _by_count: Array[Array] = []  # count -> the cells that may have it
 var _row := 0
+var _out := false  # the second part of the work
 var _count := 0
 
 
@@ -19,13 +23,17 @@ func update(p: Vector3, dt: float) -> void:
 		_age = 0.0
 		_new_from = c
 		_at = Vector2(p.x, p.z)
+		_high = level.floor_h[c]
 		_new.resize(level.w * level.h)
 		_new.fill(FAR)
 		_by_count = []
 		_row = 0
+		_out = false
 		_count = 0
 		_i = 0
 	_work(1 << 30 if dt >= 1.0 else AT_ONCE)
+	if dt >= 1.0 and _new_from >= 0:
+		_work(1 << 30)
 
 
 func _work(most: int) -> void:
@@ -36,7 +44,7 @@ func _work(most: int) -> void:
 		for x in w:
 			var c := _row * w + x
 			if level.region[c] >= 0 and not _hurts(c):
-				_put(c, int(2.0 * _at.distance_to(Vector2(x + 0.5, _row + 0.5))))
+				_put(c, int(2.0 * _at.distance_to(Vector2(x + 0.5, _row + 0.5))) + int(PIT * maxf(0.0, _high - level.floor_h[c] - 0.2)))
 		_row += 1
 		most -= w / 3
 	while _count < _by_count.size():
@@ -46,14 +54,26 @@ func _work(most: int) -> void:
 			most -= 1
 			var a: int = _by_count[_count][_i]
 			_i += 1
-			if _new[a] <= _count:
+			if _new[a] < _count or (_new[a] == _count and not _out):
 				continue
 			_new[a] = _count
 			for b: int in [a - 1, a + 1, a - w, a + w]:
-				if b >= 0 and b < _new.size() and _new[b] > _count + 1 and level.region[b] >= 0 and not _hurts(b) and passes(b, a):
+				if b >= 0 and b < _new.size() and _new[b] > _count + 1 and level.region[b] >= 0 and _hurts(b) == _out and passes(b, a):
+					if _out:
+						_new[b] = _count + 1
 					_put(b, _count + 1)
 		_count += 1
 		_i = 0
+	if not _out:  # who is in what hurts finds the way out of it: on from every shore
+		_out = true
+		_by_count = []
+		_count = 0
+		for a in _new.size():
+			if _wet[a] == 1 and level.region[a] >= 0:
+				for b: int in [a - 1, a + 1, a - w, a + w]:
+					if b >= 0 and b < _new.size() and _new[b] != FAR and _wet[b] == 0:
+						_put(b, _new[b])
+		return
 	var old := steps
 	steps = _new
 	_new = old

@@ -33,7 +33,7 @@ func _initialize() -> void:
 	var parts := [
 		[_sheets, _canisters, _weapons, _cards_and_secrets, _trap],
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
-		[_monsters, _turns, _siege, _quarrels, _skills],
+		[_monsters, _pool, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
 		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _tales, _shop, _feats, _heat, _lord],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
@@ -1121,6 +1121,27 @@ func _siege() -> void:
 		run(0.5)
 		after += 0.5
 	check(e.position.y > 3.0, "a monster takes the lift: it is up after %.1f s" % after)
+	g.level_no = 0
+
+
+## Whoever falls into the pool of the laboratories finds the stairs, also when nobody can get to the player.
+func _pool() -> void:
+	g.level_no = 1
+	for at: Vector2 in [Vector2(28.5, 39.5), Vector2(31.5, 30.5), Vector2(28.5, 38.7)]:  # on a crate, on the island, at the edge
+		fresh(at.x, at.y, -90)
+		var place := p.pos
+		var them: Array[Enemy] = []
+		for id: String in ["shooter", "crawler", "hunter", "lurker", "brute"]:
+			var e := add(id, 26.0 + (them.size() % 3) * 1.1, 28.0 + (them.size() / 3) * 1.2, 90)
+			e.wake()
+			them.append(e)
+		var t := 0.0
+		while t < 20.0 and them.any(func(e: Enemy) -> bool: return e.alive() and e.position.y < -0.2):
+			p.hp = 100.0
+			p.pos = place
+			g.tick(DT, Vector2.ZERO, 0.0, false)
+			t += DT
+		check(t < 20.0, "the player at %s: all are out of the pool after %.1f s" % [at, t])
 	g.level_no = 0
 
 

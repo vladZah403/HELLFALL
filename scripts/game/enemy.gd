@@ -667,6 +667,14 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 		_side_for = randf_range(0.7, 2.0)
 		_side = -_side if presses or foe or ring <= 0.0 else _free_side(ahead)
 	var across := Vector2(-ahead.y, ahead.x) * _side
+	if not foe and prey().y - position.y > 0.3:  # out of a pit first, and nobody waits on the stairs
+		var out := paths().way(position)
+		if out.is_empty() and prey().y - position.y > 1.3:
+			_battle.lost = true
+			out = _battle.siege.way(position)
+		if not out.is_empty() and _climbs(out):
+			_follow(out, far, dt)
+			return
 	if ranged and far < 13.0 and _sees():
 		# keeps its distance and steps from side to side between shots
 		var back := -1.0 if far < float(def["keep"]) else 0.0
@@ -695,6 +703,18 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 		_prowl(to, across, far, dt)
 	else:
 		_follow(way, far, dt)
+
+
+## It is in a pit below the player and there is a way out, or it is on the stairs.
+func _climbs(way: Dictionary) -> bool:
+	var higher := prey().y - position.y
+	return higher > 1.3 and (not def.has("bolt") or _in_pit()) or higher > 0.3 and _battle.level.floor_h[way["next"]] > position.y + 0.2
+
+
+## Those that shoot leave a pit, but do not run up to everybody who stands on a balcony.
+func _in_pit() -> bool:
+	var level := _battle.level
+	return level.legend[level.kind[level.cell(position.x, position.z)]].has("hurt")
 
 
 func _follow(way: Dictionary, far: float, dt: float) -> void:
@@ -790,7 +810,8 @@ func _settle(dt: float) -> void:
 		_push = Vector2.ZERO
 	else:
 		var to := _battle.level.slide(position, _push * dt, radius, height, 0.1 if alive() else STEP)
-		if not (alive() and _push.length() < 6.0 and _is_ledge(to)):  # shots do not push it over an edge
+		var leaps := state == STRIKE and prey().y > position.y - 1.0  # nor does it leap into a pit, unless the player is down there
+		if not (alive() and (leaps or _push.length() < 6.0) and _is_ledge(to)):  # shots do not push it over an edge
 			position = to
 		_push *= exp(-7.0 * dt)
 	_rest_on_floor(dt)
