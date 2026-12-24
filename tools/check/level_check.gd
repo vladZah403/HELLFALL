@@ -231,8 +231,8 @@ func _everything(l: Level) -> void:
 func _order_lab() -> void:
 	var l := Level.load_file("res://data/levels/lab.json")
 	var at := _spots(l)
-	var first := l.cell(31.5, 13.5)
-	var second := l.cell(58.5, 13.5)
+	var first := l.cell(46.5, 12.5)
+	var second := l.cell(87.5, 13.5)
 	var r := _reach(l, [], false, -1, [])
 	check(r.has(at["key_blue"]) and not r.has(at["key_red"]) and not r.has(first), "lab: at first only the blue card")
 	r = _reach(l, ["blue"], false, -1, ["key_blue"])
@@ -243,7 +243,7 @@ func _order_lab() -> void:
 	check(r.has(second) and not r.has(at["exit"]), "lab: the red door leads to the second switch")
 	r = _reach(l, ["blue", "red"], false, -1, ["key_blue", "bridge", "lift"])
 	check(r.has(at["exit"]), "lab: which opens the lift")
-	check(l.sees(Vector3(19.0, 1.5, 29.0), Vector3(32.5, 0.5, 31.0)), "lab: the red card is seen on coming in")
+	check(l.sees(Vector3(27.0, 1.5, 43.5), Vector3(47.5, 0.5, 45.5)), "lab: the red card is seen on coming in")
 	_nobody_stuck(l, at["exit"])
 	_everything(l)
 

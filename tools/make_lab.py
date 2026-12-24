@@ -1,11 +1,15 @@
 """Builds data/levels/lab.json, the laboratories of Sector Zero: python tools/make_lab.py
 
-A ring of rooms round the cryo hall. The red card lies on an island in the
-coolant; the bridge to it is raised from the balcony behind the blue door.
+The cryo hall is the middle: two doors lead south to the laboratories, the blue one
+west to the machines and the balcony, the red one east to the last hall. The card
+lies on an island in the coolant; the bridge to it is raised from the balcony.
+Two rings: hall - labs - hall, and labs - surgery - machines - corridor - labs.
+Room to fight: halls 16 m and wider, a clear way round everything in them, ways
+of 4 m and more, two ways out of every hall, something to climb in most.
 """
 from level_kit import AMBER, DRAG, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
 
-m = Map(76, 74)
+m = Map(113, 109)
 rect = m.rect
 
 COLD = [0.82, 0.94, 1.0]
@@ -16,53 +20,53 @@ legend = {
     "K": {"solid": True, "wall": "wall_rack"},
     "P": {"solid": True, "wall": "wall_lab_dark"},
     # the way in
-    "a": {"floor": 0, "ceil": 3.2, "light": COLD, "wall": "wall_lab_dark", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab"},
+    "a": {"floor": 0, "ceil": 3.6, "light": COLD, "wall": "wall_lab_dark", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab"},
     "D": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal",
           "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
-    "b": {"floor": 0, "ceil": 3, "light": [0.74, 0.86, 0.92], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
-    "B": {"floor": 0, "ceil": 3, "light": [1.0, 1.12, 1.2], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
+    "b": {"floor": 0, "ceil": 4.4, "light": [0.74, 0.86, 0.92], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
+    "B": {"floor": 0, "ceil": 4.4, "light": [1.0, 1.12, 1.2], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
     "w": {"floor": 1.0, "ceil": 2.3, "light": COLD, "wall": "wall_lab_dark", "riser": "wall_lab", "header": "wall_lab", "floor_tex": "floor_lift",
           "ceil_tex": "ceil_lab"},  # a window without glass
     # the cryo hall
-    "h": {"floor": 0, "ceil": 7, "light": [0.62, 0.76, 0.86], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
-    "l": {"floor": 0, "ceil": 7, "light": [0.95, 1.12, 1.22], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
-    "p": {"floor": -1.8, "ceil": 7, "light": [0.5, 0.98, 1.15], "fx": "pulse", "wall": "wall_lab_dark", "riser": "wall_lab_dark",
+    "h": {"floor": 0, "ceil": 8, "light": [0.62, 0.76, 0.86], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
+    "l": {"floor": 0, "ceil": 8, "light": [0.95, 1.12, 1.22], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
+    "p": {"floor": -1.8, "ceil": 10, "light": [0.5, 0.98, 1.15], "fx": "pulse", "wall": "wall_lab_dark", "riser": "wall_lab_dark",
           "floor_tex": "coolant", "ceil_tex": "ceil_lab", "hurt": 10},
-    "i": {"floor": 0, "ceil": 7, "light": [1.15, 1.1, 1.1], "wall": "wall_lab", "riser": "wall_hazard", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab_lamp"},
-    "=": {"floor": -2.1, "ceil": 7, "lift": {"to": 0, "speed": 1.5, "wait": 1e9, "trap": "bridge"}, "light": [0.8, 1.1, 1.2],
+    "i": {"floor": 0, "ceil": 10, "light": [1.15, 1.1, 1.1], "wall": "wall_lab", "riser": "wall_hazard", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab_lamp"},
+    "=": {"floor": -2.1, "ceil": 10, "lift": {"to": 0, "speed": 1.5, "wait": 1e9, "trap": "bridge"}, "light": [0.8, 1.1, 1.2],
           "wall": "wall_lab", "riser": "lift_side", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
-    "s": {"stairs": {"dir": "x-", "from": -1.8, "to": 0}, "ceil": 7, "light": [0.6, 1.0, 1.1], "riser": "riser", "ceil_tex": "ceil_lab"},
-    "t": {"stairs": {"dir": "x+", "from": -1.8, "to": 0}, "ceil": 7, "light": [0.6, 1.0, 1.1], "riser": "riser", "ceil_tex": "ceil_lab"},
-    "f": {"floor": 0.9, "ceil": 7, "light": COLD, "riser": "wall_lab_dark", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab"},
+    "s": {"stairs": {"dir": "x-", "from": -1.8, "to": 0}, "ceil": 10, "light": [0.6, 1.0, 1.1], "riser": "riser", "ceil_tex": "ceil_lab"},
+    "t": {"stairs": {"dir": "x+", "from": -1.8, "to": 0}, "ceil": 10, "light": [0.6, 1.0, 1.1], "riser": "riser", "ceil_tex": "ceil_lab"},
+    "f": {"floor": 0.9, "ceil": 8, "light": COLD, "riser": "wall_lab_dark", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab"},
     # behind the blue door: machines, stairs, the balcony with the switch
     "U": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 4, "key": "blue"}, "light": 0.8, "wall": "wall_metal",
           "header": "wall_door_blue", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
     "k": {"floor": 0, "ceil": 2.8, "light": [0.5, 0.62, 0.66], "fx": "flicker", "wall": "wall_pipes", "floor_tex": "floor_grate"},
-    "v": {"floor": 0, "ceil": 4.4, "light": [0.6, 0.92, 0.82], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
-    "V": {"floor": 0, "ceil": 4.4, "light": [0.8, 1.1, 1.0], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab_lamp"},
-    "S": {"stairs": {"dir": "x+", "from": 0, "to": 3}, "ceil": 7, "light": 0.85, "wall": "wall_lab_dark", "riser": "riser", "ceil_tex": "ceil_lab"},
-    "G": {"floor": 3, "ceil": 7, "light": [0.7, 0.82, 0.9], "wall": "wall_lab_dark", "riser": "wall_hazard", "header": "wall_lab_dark", "floor_tex": "floor_grate",
+    "v": {"floor": 0, "ceil": 6.4, "light": [0.6, 0.92, 0.82], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
+    "V": {"floor": 0, "ceil": 6.4, "light": [0.8, 1.1, 1.0], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab_lamp"},
+    "S": {"stairs": {"dir": "x+", "from": 0, "to": 3}, "ceil": 8, "light": 0.85, "wall": "wall_lab_dark", "riser": "riser", "ceil_tex": "ceil_lab"},
+    "G": {"floor": 3, "ceil": 8, "light": [0.7, 0.82, 0.9], "wall": "wall_lab_dark", "riser": "wall_hazard", "header": "wall_lab_dark", "floor_tex": "floor_grate",
           "ceil_tex": "ceil_lab"},
-    "g": {"floor": 3, "ceil": 7, "light": [1.0, 1.14, 1.2], "wall": "wall_lab_dark", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab_lamp"},
+    "g": {"floor": 3, "ceil": 8, "light": [1.0, 1.14, 1.2], "wall": "wall_lab_dark", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab_lamp"},
     "n": {"floor": 3, "ceil": 5, "light": 1.2, "wall": "wall_hazard", "header": "wall_lab_dark", "floor_tex": "floor_lift"},
     "X": {"solid": True, "wall": "wall_switch", "switch": {"id": "bridge", "say": "МОСТ ПОДНЯТ"}},
     # the laboratories
-    "c": {"floor": 0, "ceil": 3, "light": [0.86, 1.0, 1.06], "fx": "flicker", "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
-    "1": {"floor": 0, "ceil": 3.6, "light": [0.95, 0.9, 0.8], "fx": "flicker", "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
-    "4": {"floor": 0.9, "ceil": 3.6, "light": [1.1, 1.05, 0.95], "riser": "wall_metal", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab_lamp"},
-    "2": {"floor": 0, "ceil": 4, "light": [0.58, 1.0, 1.2], "fx": "pulse", "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
-    "3": {"floor": 0, "ceil": 4.6, "light": [1.0, 0.6, 0.55], "fx": "pulse", "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
-    "5": {"floor": 0.5, "ceil": 4.6, "light": [0.9, 1.0, 1.3], "riser": "wall_hazard", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab_lamp"},
+    "c": {"floor": 0, "ceil": 4.2, "light": [0.86, 1.0, 1.06], "fx": "flicker", "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
+    "1": {"floor": 0, "ceil": 5.2, "light": [0.95, 0.9, 0.8], "fx": "flicker", "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
+    "4": {"floor": 0.9, "ceil": 5.2, "light": [1.1, 1.05, 0.95], "riser": "wall_metal", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab_lamp"},
+    "2": {"floor": 0, "ceil": 5.2, "light": [0.58, 1.0, 1.2], "fx": "pulse", "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
+    "3": {"floor": 0, "ceil": 5.2, "light": [1.0, 0.6, 0.55], "fx": "pulse", "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
+    "5": {"floor": 0.5, "ceil": 5.2, "light": [0.9, 1.0, 1.3], "riser": "wall_hazard", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab_lamp"},
     # the last hall: the switch is at one end, the lift it opens at the other
     "R": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 4, "key": "red"}, "light": 0.8, "wall": "wall_metal",
           "header": "wall_door_red", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
-    "y": {"floor": 0, "ceil": 6.5, "light": [0.66, 0.72, 0.84], "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
-    "Y": {"floor": 0, "ceil": 6.5, "light": [1.0, 1.08, 1.2], "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
-    "q": {"floor": -0.5, "ceil": 6.5, "light": [0.5, 0.98, 1.15], "fx": "pulse", "wall": "wall_lab_dark", "riser": "wall_lab_dark", "floor_tex": "coolant",
+    "y": {"floor": 0, "ceil": 8, "light": [0.66, 0.72, 0.84], "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
+    "Y": {"floor": 0, "ceil": 8, "light": [1.0, 1.08, 1.2], "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
+    "q": {"floor": -0.5, "ceil": 8, "light": [0.5, 0.98, 1.15], "fx": "pulse", "wall": "wall_lab_dark", "riser": "wall_lab_dark", "floor_tex": "coolant",
           "ceil_tex": "ceil_lab", "hurt": 10},
-    "j": {"floor": 0, "ceil": 6.5, "light": [0.75, 0.95, 1.05], "wall": "wall_lab_dark", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
-    "z": {"floor": 1.5, "ceil": 6.5, "light": [0.85, 0.92, 1.05], "wall": "wall_lab_dark", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
-    "u": {"stairs": {"dir": "z-", "from": 0, "to": 1.5}, "ceil": 6.5, "light": [0.8, 0.88, 1.0], "riser": "riser", "ceil_tex": "ceil_lab"},
+    "j": {"floor": 0, "ceil": 8, "light": [0.75, 0.95, 1.05], "wall": "wall_lab_dark", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
+    "z": {"floor": 1.5, "ceil": 8, "light": [0.85, 0.92, 1.05], "wall": "wall_lab_dark", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
+    "u": {"stairs": {"dir": "z-", "from": 0, "to": 1.5}, "ceil": 8, "light": [0.8, 0.88, 1.0], "riser": "riser", "ceil_tex": "ceil_lab"},
     "N": {"floor": 1.5, "ceil": 3.5, "light": 1.2, "wall": "wall_hazard", "header": "wall_lab_dark", "floor_tex": "floor_lift"},
     "L": {"solid": True, "wall": "wall_switch", "switch": {"id": "lift", "say": "КЛЕТЬ ОТКРЫТА НА ТОМ КОНЦЕ"}},
     "e": {"floor": 0, "ceil": 3.4, "light": [0.7, 1.4, 0.95], "fx": "pulse", "exit": True, "wall": "wall_lab_dark", "floor_tex": "exit_pad"},
@@ -77,9 +81,9 @@ legend = {
     # the gallery of specimens
     "d": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal",
           "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
-    "J": {"floor": 0, "ceil": 5, "light": [0.4, 0.8, 0.55], "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
-    "6": {"floor": 0.75, "ceil": 5, "light": [0.6, 1.0, 0.75], "riser": "wall_lab_dark", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab"},
-    "7": {"floor": 1.5, "ceil": 5, "light": [0.6, 1.0, 0.75], "wall": "wall_tech", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
+    "J": {"floor": 0, "ceil": 5.6, "light": [0.4, 0.8, 0.55], "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
+    "6": {"floor": 0.75, "ceil": 5.6, "light": [0.6, 1.0, 0.75], "riser": "wall_lab_dark", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab"},
+    "7": {"floor": 1.5, "ceil": 5.6, "light": [0.6, 1.0, 0.75], "wall": "wall_tech", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
     # secrets
     "!": {"floor": 0, "door": {"to": 2.5, "speed": 2.5, "wait": 1e9, "secret": True}, "light": 0.8, "wall": "wall_metal",
           "header": "wall_lab", "floor_tex": "floor_slab"},
@@ -91,265 +95,324 @@ legend = {
     "O": {"floor": 1.5, "ceil": 4.2, "light": [1.1, 1.0, 0.7], "wall": "wall_metal", "floor_tex": "floor_lift"},
 }
 
-rect("a", 2, 26, 6, 31)
-rect("D", 7, 28, 7, 29)
-rect("b", 8, 27, 17, 30)
-rect("B", 11, 28, 12, 29)
-rect("w", 17, 27, 17, 27)
-rect("w", 17, 30, 17, 30)
+legend.update({
+    "9": {"floor": 0.9, "ceil": 4.4, "light": COLD, "riser": "wall_lab_dark", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab"},  # the desk of the reception
+    "r": {"floor": 0, "ceil": 8, "light": [0.7, 0.9, 1.0], "wall": "wall_lab", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},  # the edge of the coolant
+    "H": {"floor": 1.5, "ceil": 8, "light": [0.75, 0.9, 1.0], "wall": "wall_lab", "riser": "wall_hazard", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
+    "<": {"stairs": {"dir": "x+", "from": 0, "to": 1.5}, "ceil": 8, "light": 0.85, "wall": "wall_lab", "riser": "riser", "ceil_tex": "ceil_lab"},
+    ">": {"stairs": {"dir": "x-", "from": 0, "to": 1.5}, "ceil": 8, "light": 0.85, "wall": "wall_lab", "riser": "riser", "ceil_tex": "ceil_lab"},
+    "x": {"floor": 0, "ceil": 4.2, "light": [1.0, 1.12, 1.2], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
+    "W": {"stairs": {"dir": "z+", "from": 0, "to": 1.5}, "ceil": 8, "light": [0.8, 0.88, 1.0], "wall": "wall_lab_dark", "riser": "riser", "ceil_tex": "ceil_lab"},
+    # under the laboratories: where they cut, where they kept the cold ones, where the machines think, what grew from it
+    "α": {"floor": 0, "ceil": 5, "light": [0.7, 0.85, 0.9], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab", "riser": "riser"},
+    "β": {"floor": 0, "ceil": 5, "light": [1.0, 1.15, 1.2], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp", "riser": "riser"},
+    "γ": {"floor": 0.5, "ceil": 5, "light": [0.7, 0.85, 0.9], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab", "riser": "wall_hazard"},
+    "δ": {"floor": 0, "ceil": 5.6, "light": [0.45, 0.62, 0.95], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
+    "ε": {"floor": 0, "ceil": 5.2, "light": [0.85, 0.45, 0.38], "fx": "pulse", "wall": "wall_flesh", "floor_tex": "floor_tile", "ceil_tex": "wall_flesh"},
+    "ζ": {"floor": -0.5, "ceil": 5.2, "light": [0.95, 0.35, 0.28], "wall": "wall_flesh", "floor_tex": "ichor", "ceil_tex": "wall_flesh", "hurt": 10, "riser": "wall_flesh"},
+    "η": {"floor": 1.0, "ceil": 5.2, "light": [0.85, 0.45, 0.38], "fx": "pulse", "wall": "wall_flesh", "floor_tex": "floor_grate", "ceil_tex": "wall_flesh", "riser": "wall_flesh"},
+    "θ": {"floor": 0.5, "ceil": 5.2, "light": [0.85, 0.45, 0.38], "fx": "pulse", "wall": "wall_flesh", "floor_tex": "floor_grate", "ceil_tex": "wall_flesh", "riser": "wall_flesh"},
+    "κ": {"floor": 0, "ceil": 5, "light": [0.5, 0.8, 1.1], "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab"},
+    "λ": {"floor": 0, "ceil": 5, "light": [0.75, 1.05, 1.3], "wall": "wall_lab_dark", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
+    "E": {"solid": True, "wall": "wall_flesh"},
+})
+
+for letter in "pi=st":  # the wall over the coolant, where the ceiling goes up
+    legend[letter]["wall"] = legend[letter]["header"] = "wall_lab_dark"
+legend["ρ"] = {**legend["p"], "ceil_tex": "ceil_lab_lamp"}
+legend["0"] = {**legend["1"], "ceil_tex": "ceil_lab"}
+
+# the way in: the lift and the reception
+rect("a", 2, 40, 9, 47)
+rect("D", 10, 42, 10, 45)
+rect("b", 11, 36, 24, 51)
+for x, z in ((13, 38), (13, 48), (21, 43)):
+    rect("B", x, z, x + 1, z + 1)
+rect("b", 25, 41, 25, 46)
+rect("w", 25, 38, 25, 39)
+rect("w", 25, 48, 25, 49)
+rect("9", 17, 42, 18, 45)
+for x, z in ((15, 39), (15, 48), (20, 39), (20, 48)):
+    rect("P", x, z, x, z)
 # the cryo hall
-rect("h", 18, 20, 45, 41)
-for x, z in ((21, 28), (41, 28), (31, 21), (31, 39)):
+rect("h", 26, 28, 67, 63)
+rect("r", 35, 36, 58, 55)
+for x, z in ((28, 42), (65, 42), (46, 30), (37, 58), (56, 58)):
     rect("l", x, z, x + 1, z + 1)
-rect("p", 25, 24, 38, 37)  # wider than one can jump
-rect("i", 30, 29, 33, 32)
-rect("=", 31, 33, 32, 37)
-rect("s", 25, 25, 28, 25)
-rect("t", 35, 36, 38, 36)
-for x, z in ((21, 23), (21, 37), (41, 23), (41, 37)):
+rect("p", 36, 37, 57, 54)  # wider than one can jump
+for x, z in ((40, 41), (52, 41), (40, 50), (52, 49)):
+    rect("ρ", x, z, x + 1, z + 1)
+rect("i", 44, 43, 50, 48)
+rect("=", 46, 49, 48, 54)
+rect("s", 36, 38, 39, 39)
+rect("t", 54, 52, 57, 53)
+for x, z in ((30, 32), (62, 32), (30, 56), (62, 56)):
     rect("C", x, z, x + 1, z + 1)
-for x0, z0, x1, z1 in ((26, 22, 28, 22), (35, 22, 37, 22), (20, 32, 20, 34), (43, 31, 43, 33), (27, 39, 29, 39)):
+for x0, z0, x1, z1 in ((38, 32, 41, 32), (52, 32, 55, 32), (30, 38, 30, 40), (30, 48, 30, 50), (63, 37, 63, 39), (63, 49, 63, 51)):
     rect("f", x0, z0, x1, z1)
+rect("H", 40, 60, 53, 63)
+rect("<", 35, 61, 39, 63)
+rect(">", 54, 61, 58, 63)
 # machines and the balcony
-rect("U", 17, 21, 17, 22)
-rect("k", 9, 21, 16, 22)
-rect("k", 9, 20, 10, 20)
-rect("v", 4, 7, 15, 19)
-for x, z in ((9, 9), (9, 15)):
+rect("U", 25, 30, 25, 32)
+rect("k", 18, 29, 24, 33)
+rect("k", 18, 27, 22, 28)
+rect("v", 7, 5, 25, 26)
+for x, z in ((15, 9), (15, 20), (9, 15), (21, 15)):
     rect("V", x, z, x + 1, z + 1)
-for x, z0, z1 in ((6, 9, 12), (12, 9, 12), (6, 15, 17), (12, 15, 16)):
+for x, z0, z1 in ((10, 8, 11), (20, 8, 11), (10, 19, 22), (20, 19, 21)):
     rect("K", x, z0, x + 1, z1)
-rect("S", 16, 15, 21, 17)
-rect("G", 22, 14, 41, 19)
-rect("g", 26, 16, 27, 17)
-rect("g", 36, 16, 37, 17)
-rect("n", 31, 13, 31, 13)
-rect("X", 31, 12, 31, 12)
+rect("S", 26, 13, 33, 17)
+rect("G", 34, 13, 59, 27)
+for x, z in ((38, 20), (46, 20), (54, 20)):
+    rect("g", x, z, x + 1, z + 1)
+for x, z in ((42, 18), (50, 18)):
+    rect("P", x, z, x + 1, z + 1)
+rect("n", 46, 12, 46, 12)
+rect("X", 46, 11, 46, 11)
 # the laboratories
-rect("D", 24, 42, 25, 42)
-rect("c", 14, 43, 49, 45)
-rect("1", 14, 47, 23, 56)
-rect("2", 26, 47, 36, 56)
-rect("2", 24, 53, 25, 54)
-rect("3", 39, 47, 49, 56)
-for x in (18, 30, 44):
-    rect("D", x, 46, x + 1, 46)
-for x in (21, 27, 34, 40, 47):
-    rect("w", x, 46, x + 1, 46)
-rect("w", 37, 50, 38, 51)
-rect("4", 17, 50, 18, 53)
-rect("4", 21, 49, 21, 51)
-for x in (28, 31, 34):
-    rect("C", x, 49, x, 53)
-for x, z in ((41, 49), (47, 49), (41, 54), (47, 54)):
-    rect("C", x, z, x, z)
-rect("5", 43, 51, 45, 53)
-# the last hall
-rect("R", 46, 30, 46, 31)
-rect("k", 47, 30, 51, 31)
-rect("y", 52, 18, 65, 46)
-for x, z in ((54, 29), (62, 29), (57, 40), (58, 21)):
-    rect("Y", x, z, x + 1, z + 1)
-rect("z", 52, 14, 65, 17)
-rect("u", 57, 18, 60, 20)
-rect("q", 52, 24, 65, 26)
-rect("j", 54, 24, 55, 26)
-rect("j", 62, 24, 63, 26)
-rect("q", 52, 35, 65, 37)
-rect("j", 58, 35, 59, 37)
-for x, z in ((57, 29), (60, 32), (54, 41), (62, 42)):
+rect("D", 29, 64, 31, 64)
+rect("D", 62, 64, 64, 64)
+rect("c", 22, 65, 85, 70)
+for x in (26, 44, 54, 73, 82):
+    rect("x", x, 67, x + 1, 68)
+for x in (36, 58, 78):  # it narrows, or one would see from end to end
+    rect("P", x, 65, x + 1, 65)
+    rect("P", x, 70, x + 1, 70)
+rect("0", 20, 72, 37, 87)
+for x in (22, 28, 34):
+    for z in (74, 79, 84):
+        rect("1", x, z, x + 1, z + 1)
+rect("2", 41, 72, 58, 87)
+rect("3", 62, 72, 79, 87)
+rect("2", 38, 79, 40, 82)
+rect("2", 59, 79, 61, 82)
+for x in (27, 48, 69):
+    rect("D", x, 71, x + 2, 71)
+for x in (22, 33, 43, 55, 64, 75):
+    rect("w", x, 71, x + 1, 71)
+rect("4", 24, 76, 25, 82)
+rect("4", 32, 76, 33, 79)
+rect("4", 28, 85, 31, 85)
+for x in (44, 54):
+    for z in (75, 82):
+        rect("C", x, z, x + 1, z + 3)
+for x, z in ((65, 74), (75, 74), (65, 84), (75, 84)):
     rect("C", x, z, x + 1, z + 1)
-rect("N", 58, 13, 58, 13)
-rect("L", 58, 12, 58, 12)
-rect("]", 58, 47, 59, 47)
-rect("a", 56, 48, 61, 51)
-rect("e", 58, 49, 59, 50)
+rect("5", 69, 77, 72, 81)
+# the last hall
+rect("R", 68, 44, 68, 46)
+rect("k", 69, 43, 75, 47)
+rect("y", 76, 20, 99, 62)
+for x, z in ((79, 25), (95, 25), (87, 38), (79, 44), (87, 57)):
+    rect("Y", x, z, x + 1, z + 1)
+rect("z", 76, 14, 99, 19)
+rect("u", 85, 20, 90, 22)
+rect("q", 76, 29, 99, 32)
+rect("j", 79, 29, 82, 32)
+rect("j", 93, 29, 96, 32)
+rect("q", 76, 48, 99, 51)
+rect("j", 85, 48, 90, 51)
+rect("W", 95, 34, 99, 36)  # a ledge at the side
+rect("z", 95, 37, 99, 42)
+rect("u", 95, 43, 99, 45)
+for x, z in ((82, 36), (90, 36), (82, 42), (90, 42), (81, 55), (92, 55)):
+    rect("C", x, z, x + 1, z + 1)
+rect("N", 87, 13, 87, 13)
+rect("L", 87, 12, 87, 12)
+rect("]", 94, 63, 96, 63)
+rect("a", 92, 64, 99, 70)
+rect("e", 94, 66, 96, 68)
 # closets
-rect("[", 50, 51, 50, 52)
-rect("m", 51, 50, 54, 53)
-rect("[", 13, 43, 13, 44)
-rect("m", 10, 43, 12, 45)
-rect("{", 17, 34, 17, 35)
-rect("m", 13, 33, 16, 36)
-rect("{", 46, 24, 46, 25)
-rect("m", 47, 23, 50, 26)
-rect("]", 66, 20, 66, 21)
-rect("m", 67, 19, 69, 22)
-rect("]", 66, 40, 66, 41)
-rect("m", 67, 39, 69, 42)
-rect("]", 51, 39, 51, 40)
-rect("m", 48, 38, 50, 41)
+rect("[", 80, 78, 80, 80)
+rect("m", 81, 76, 84, 82)
+rect("[", 21, 66, 21, 68)
+rect("m", 16, 64, 20, 69)
+rect("{", 25, 56, 25, 58)
+rect("m", 20, 54, 24, 60)
+rect("{", 68, 32, 68, 34)
+rect("m", 69, 30, 73, 36)
+rect("]", 100, 24, 100, 26)
+rect("m", 101, 22, 105, 28)
+rect("]", 100, 54, 100, 56)
+rect("m", 101, 52, 105, 58)
+rect("]", 75, 54, 75, 56)
+rect("m", 70, 52, 74, 58)
 # the gallery of specimens
-rect("d", 13, 51, 13, 52)
-rect("J", 1, 47, 12, 60)
-rect("6", 8, 56, 9, 57)
-rect("7", 1, 58, 6, 60)
-# secrets: by the corridor, behind the machines, under the cryo store, by the last switch
-rect("!", 11, 26, 12, 26)
-rect("o", 9, 24, 14, 25)
-rect("?", 3, 13, 3, 14)
-rect("o", 1, 12, 2, 16)
-rect("?", 30, 57, 31, 57)
-rect("o", 28, 58, 33, 60)
-rect("&", 51, 15, 51, 16)
-rect("O", 47, 14, 50, 17)
+rect("d", 19, 78, 19, 80)
+rect("J", 2, 71, 18, 88)
+rect("7", 2, 83, 7, 88)
+rect("6", 8, 84, 9, 87)
+# under the laboratories
+rect("d", 13, 89, 15, 89)
+rect("m", 13, 90, 15, 90)
+rect("ε", 2, 91, 26, 107)
+rect("ζ", 11, 97, 16, 101)
+rect("η", 2, 103, 8, 107)
+rect("θ", 9, 104, 10, 106)
+for x, z in ((6, 95), (20, 94), (20, 103)):
+    rect("E", x, z, x + 1, z + 1)
+rect("m", 27, 97, 31, 100)
+rect("κ", 32, 94, 54, 106)
+for x, z in ((34, 100), (43, 97), (43, 103), (51, 100)):
+    rect("λ", x, z, x + 1, z + 1)
+for x in (37, 47):
+    for z in (97, 102):
+        rect("C", x, z, x + 2, z + 1)
+rect("m", 55, 97, 59, 100)
+rect("d", 69, 88, 71, 88)
+rect("m", 69, 89, 71, 89)
+rect("α", 60, 90, 79, 105)
+for x in (65, 73):
+    rect("β", x, 96, x + 1, 97)
+rect("γ", 60, 104, 79, 105)
+rect("m", 80, 96, 83, 99)
+rect("δ", 84, 89, 105, 105)
+for x in (88, 94, 100):
+    rect("K", x, 91, x + 1, 94)
+    rect("K", x, 100, x + 1, 103)
+rect("k", 86, 65, 89, 87)
+rect("d", 87, 88, 88, 88)
+# secrets: by the reception, behind the machines, under the cryo store, by the last switch, behind the thinking machines
+rect("!", 13, 35, 14, 35)
+rect("o", 10, 31, 16, 34)
+rect("?", 6, 14, 6, 15)
+rect("o", 1, 12, 5, 17)
+rect("?", 49, 88, 50, 88)
+rect("o", 46, 89, 53, 92)
+rect("&", 75, 16, 75, 17)
+rect("O", 70, 14, 74, 19)
+rect("!", 106, 96, 106, 97)
+rect("o", 107, 94, 110, 99)
 
 # a monster has a direction; "23" at the end: only on the second and third skill; "a": an ambush, noise does not wake it
 things = [
-    ["terminal", 9.5, 27.5, "lab1"], ["terminal", 35.5, 41.5, "lab2"],
-    # what breaks
-    ["console", 13.5, 34.5], ["console", 41.5, 16.5], ["console", 60.5, 14.5], ["console", 12.5, 49.5], ["console", 11.5, 11.5], ["console", 3.5, 31.5], ["bottle", 56.5, 49.5], ["bottle", 4.5, 47.5], ["bottle", 14.5, 27.5],
-    ["part", 10.4, 24.9], ["part", 32.2, 59.3],  # in two of the secrets
-    ["med", 2.8, 28.4], ["box", 6.4, 31.4, "shells"], ["bones", 3.6, 30.0],
-    ["tank", 19.0, 25.0], ["tank", 19.0, 36.4], ["tank", 45.0, 28.0], ["tank", 45.0, 34.4], ["barrel", 24.0, 22.4], ["barrel", 39.6, 38.8], ["box", 44.8, 40.6, "cells"], ["ammo", 19.0, 38.6],
-    ["box", 5.0, 9.4, "bullets"], ["barrel", 10.8, 18.2], ["hung", 10.6, 13.6], ["tank", 23.0, 14.8], ["tank", 40.8, 17.4],
-    ["med", 49.6, 45.6], ["box", 14.8, 45.4, "shells"], ["tank", 16.0, 47.8], ["bones", 19.6, 54.4], ["hung", 45.0, 48.4], ["tank", 39.8, 50.0], ["tank", 49.2, 50.0],
-    ["tank", 3.2, 48.4], ["tank", 6.0, 48.4], ["tank", 8.8, 48.4], ["tank", 3.2, 54.6], ["tank", 6.0, 54.6], ["tank", 8.8, 54.6],
-    ["tank", 2.0, 51.4], ["post", 11.8, 47.8], ["ammo", 11.9, 54.4], ["bones", 7.6, 52.4], ["bones", 4.4, 57.0], ["hung", 6.6, 50.8], ["barrel", 11.8, 59.6],
-    ["burster", 4.4, 51.6, 0, "a"], ["crawler", 10.6, 58.6, -90, "a"], ["crawler", 2.4, 56.4, 0, "23a"], ["shooter", 4.4, 59.2, -45], ["hunter", 11.0, 48.6, 90, "3a"],
-    ["armor", 1.8, 59.6], ["medkit", 3.0, 59.8], ["grenades", 5.6, 59.6], ["cells", 8.9, 56.9], ["shells", 1.8, 47.8],
-    ["box", 60.6, 51.4], ["tank", 52.8, 45.8], ["tank", 65.2, 31.4], ["barrel", 57.0, 34.0], ["barrel", 61.6, 28.2], ["ammo", 52.8, 41.6], ["med", 65.4, 40.0], ["hung", 56.0, 28.4], ["hung", 61.6, 43.6],
-    ["canister", 16.3, 27.6], ["canister", 19.0, 21.0], ["canister", 44.6, 21.0], ["canister", 44.6, 22.0], ["canister", 23.6, 40.6],
-    ["canister", 5.0, 8.0], ["canister", 14.4, 12.6], ["canister", 33.0, 18.4], ["canister", 34.0, 18.6], ["canister", 48.6, 43.6],
-    ["canister", 15.0, 47.8], ["canister", 35.6, 55.6], ["canister", 36.0, 47.8], ["canister", 48.6, 55.4],
-    ["canister", 64.4, 22.8], ["canister", 53.0, 33.0], ["canister", 53.0, 34.0], ["canister", 64.4, 38.8], ["canister", 56.0, 45.4],
     # the way in
-    ["shells", 2.8, 30.6], ["bullets", 2.8, 26.8], ["crawler", 15.4, 28.6, 180], ["crawler", 14.0, 29.8, 180, "23"],
-    ["armor", 10.0, 24.9], ["cells", 11.6, 24.9], ["medkit", 13.4, 24.9],
+    ["med", 2.6, 43.0], ["box", 9.4, 47.4, "shells"], ["bones", 4.0, 45.6], ["locker", 3.5, 40.5, "bullets"], ["console", 2.5, 46.4], ["shells", 2.8, 41.6], ["bullets", 5.0, 41.0],
+    ["terminal", 11.5, 41.0, "lab1"], ["bottle", 23.5, 36.6], ["canister", 23.4, 50.8], ["tank", 11.6, 36.6], ["tank", 11.6, 51.4], ["bed", 12.6, 50.0, 90], ["cart", 22.4, 37.6], ["med", 18.5, 51.4], ["bones", 20.6, 41.4],
+    ["crawler", 22.0, 44.0, 180], ["crawler", 21.6, 48.8, 180, "23"],
+    ["armor", 11.0, 32.0], ["cells", 13.0, 31.8], ["medkit", 15.4, 32.0], ["part", 11.0, 33.4],
     # the cryo hall: the one with the card is seen first
-    ["key_red", 32.6, 31.0], ["shooter", 31.2, 30.6, 180], ["crawler", 24.0, 35.0, -150], ["hunter", 40.0, 22.0, 150],
-    ["crawler", 34.0, 23.6, 160, "23"], ["shooter", 43.0, 36.0, 180], ["crawler", 38.0, 39.6, 180], ["moth", 36.6, 27.0, 180], ["moth", 27.0, 34.6, 180, "23"], ["hunter", 33.0, 40.4, 180, "3"],
-    ["medkit_small", 19.0, 40.4], ["shells", 44.4, 29.0], ["medkit", 23.0, 20.8], ["armor", 20.2, 40.4], ["bullets", 39.6, 40.4],
+    ["key_red", 47.5, 45.5], ["shooter", 45.4, 46.6, 180], ["crawler", 33.0, 53.0, -150], ["hunter", 59.0, 30.0, 150],
+    ["shooter", 65.6, 54.0, 180], ["crawler", 58.6, 57.6, 180], ["moth", 53.6, 40.0, 180], ["moth", 40.0, 51.6, 180, "23"], ["hunter", 44.0, 57.6, 180, "3"],
+    ["shooter", 47.0, 61.6, -90],
+    ["tank", 27.0, 35.0], ["tank", 27.0, 53.4], ["tank", 66.8, 40.4], ["tank", 66.8, 50.2], ["tank", 41.0, 63.0], ["tank", 52.6, 63.0], ["barrel", 33.6, 30.4], ["barrel", 60.4, 59.4], ["box", 66.4, 62.4, "cells"], ["ammo", 27.0, 59.4],
+    ["terminal", 59.5, 63.5, "lab2"], ["console", 26.5, 37.0], ["bed", 32.6, 60.6, 0], ["bed", 62.0, 29.6, 0], ["cart", 34.4, 34.0], ["generator", 65.6, 59.0, 0],
+    ["canister", 27.0, 28.8], ["canister", 66.6, 28.8], ["canister", 66.6, 29.8], ["canister", 33.4, 62.8], ["canister", 44.6, 28.8],
+    ["medkit_small", 27.2, 62.6], ["shells", 65.8, 41.6], ["medkit", 36.0, 29.0], ["armor", 46.8, 62.8], ["bullets", 60.0, 62.6], ["shells", 27.4, 47.6], ["medkit_small", 58.0, 29.0],
     # the laboratories
-    ["crawler", 31.0, 44.4, 180], ["hunter", 47.0, 44.4, 180], ["crawler", 35.0, 43.6, 180, "3"],
-    ["crawler", 20.0, 52.0, -90], ["crawler", 22.4, 54.6, 180], ["shooter", 16.0, 54.6, -60, "23"], ["gun_shotgun", 15.6, 49.4], ["shells", 22.8, 48.0],
-    ["medkit", 15.0, 55.8], ["bullets", 19.8, 55.4],
-    ["hunter", 29.6, 55.2, -90, "a"], ["stalker", 31.0, 55.4, -90], ["crawler", 32.6, 48.6, 90, "23a"], ["shooter", 35.6, 53.0, -120], ["crawler", 27.0, 48.4, 90],
-    ["cells", 36.0, 55.0], ["shells", 26.6, 55.8],
-    ["shooter", 47.8, 52.0, -160], ["hunter", 40.4, 55.2, -60, "23"], ["key_blue", 44.5, 52.5], ["medkit_small", 49.0, 47.8], ["bullets", 39.8, 47.6],
-    ["hunter", 52.5, 51.5, 180], ["crawler", 53.4, 52.6, 180], ["shooter", 53.4, 50.8, 180, "3"], ["crawler", 11.6, 44.0, 0], ["crawler", 11.0, 44.8, 0, "23"],
+    ["crawler", 43.0, 67.4, 180], ["hunter", 74.0, 67.4, 180], ["crawler", 52.0, 66.4, 180, "3"], ["med", 47.4, 70.4], ["box", 23.0, 69.8, "shells"], ["canister", 72.6, 65.8], ["locker", 40.4, 65.5, "bullets"], ["locker", 41.4, 65.5], ["bed", 66.8, 69.4, 0],
+    ["cart", 34.0, 69.2], ["medkit_small", 84.8, 69.8], ["console", 52.5, 65.5],
+    ["crawler", 29.0, 79.0, -90], ["crawler", 35.4, 84.4, 180], ["shooter", 22.0, 85.6, -60, "23"], ["gun_shotgun", 21.6, 73.6], ["shells", 36.4, 73.6],
+    ["medkit", 21.0, 86.8], ["bullets", 30.0, 86.8], ["tank", 21.0, 78.0], ["tank", 37.0, 86.6], ["bones", 28.4, 82.8], ["bed", 28.6, 75.0, 90], ["bed", 22.4, 84.0, 0], ["console", 20.5, 75.5], ["canister", 26.6, 72.8], ["med", 37.5, 76.0],
+    ["hunter", 46.0, 86.6, -90, "a"], ["stalker", 50.6, 86.0, -90], ["shooter", 57.4, 84.6, -120], ["crawler", 42.4, 73.6, 90],
+    ["cells", 58.0, 86.6], ["shells", 41.8, 86.8], ["canister", 57.8, 73.0], ["canister", 42.0, 80.0], ["bed", 49.6, 77.0, 0], ["generator", 49.6, 82.0, 0],
+    ["shooter", 77.8, 80.6, -160], ["hunter", 63.4, 86.4, -60, "23"], ["key_blue", 71.0, 79.5], ["medkit_small", 79.0, 73.0], ["bullets", 63.0, 72.8], ["hung", 73.8, 76.0], ["tank", 63.0, 77.6], ["tank", 78.8, 83.0], ["canister", 78.8, 86.6], ["cocoon", 63.6, 82.6], ["console", 74.5, 87.5],
+    ["hunter", 82.4, 78.4, 180], ["crawler", 83.4, 80.6, 180], ["shooter", 83.8, 77.0, 180, "3"], ["crawler", 18.6, 66.8, 0], ["crawler", 17.4, 68.0, 0, "23"],
+    # the gallery of specimens
+    ["tank", 5.0, 73.6], ["tank", 9.6, 73.6], ["tank", 14.2, 73.6], ["tank", 5.0, 80.6], ["tank", 9.6, 80.6], ["tank", 14.2, 86.6], ["tank", 2.6, 77.0], ["post", 17.6, 72.0], ["ammo", 17.8, 83.4], ["bones", 11.0, 77.4], ["bones", 5.4, 85.0], ["hung", 9.8, 77.0],
+    ["barrel", 17.6, 88.0], ["bottle", 6.5, 71.6], ["cocoon", 3.0, 74.8], ["cocoon", 17.0, 86.0], ["console", 18.5, 75.0],
+    ["burster", 6.6, 77.0, 0, "a"], ["crawler", 15.4, 86.4, -90, "a"], ["crawler", 3.4, 79.6, 0, "23a"], ["shooter", 5.4, 86.2, -45], ["hunter", 16.0, 74.0, 90, "3a"],
+    ["armor", 2.8, 85.0], ["medkit", 4.4, 88.0], ["grenades", 6.8, 88.0], ["cells", 9.0, 85.6], ["shells", 2.6, 72.0],
     # machines
-    ["hunter", 8.8, 14.0, 90, "a"], ["crawler", 5.0, 13.0, 0, "23a"], ["shooter", 14.6, 8.4, 110], ["crawler", 10.6, 12.4, 90], ["gun_rifle", 4.8, 18.4],
-    ["bullets", 9.8, 7.8], ["medkit", 4.8, 7.8], ["brute", 24.0, 16.0, 180], ["shooter", 35.0, 17.4, 90], ["shooter", 40.0, 16.0, 180, "23"],
-    ["crawler", 30.0, 15.4, 180], ["shells", 41.0, 14.8], ["cells", 22.8, 18.6], ["medkit_small", 41.2, 18.6],
-    ["gun_lance", 1.8, 12.8], ["cells", 2.0, 14.2], ["medkit", 1.8, 15.6],
+    ["hunter", 16.0, 16.0, 90, "a"], ["crawler", 8.4, 13.0, 0, "23a"], ["shooter", 24.0, 7.0, 110], ["crawler", 16.0, 12.0, 90], ["gun_rifle", 8.4, 24.8], ["generator", 15.8, 13.8, 0], ["generator", 15.8, 17.8, 0],
+    ["bullets", 15.6, 6.0], ["medkit", 8.0, 6.0], ["box", 8.0, 9.4, "bullets"], ["barrel", 24.6, 25.4], ["hung", 14.6, 19.6], ["bottle", 12.5, 5.6], ["console", 18.5, 5.5], ["console", 7.5, 18.5], ["rack", 12.5, 26.5], ["rack", 13.5, 26.5], ["rack", 14.5, 26.5], ["canister", 7.8, 7.4], ["canister", 24.4, 22.8], ["cart", 17.8, 23.4],
+    ["brute", 37.0, 16.0, 180], ["shooter", 51.0, 25.4, 90], ["shooter", 57.0, 17.6, 180, "23"], ["crawler", 45.0, 15.4, 180], ["shells", 58.6, 14.4], ["cells", 35.0, 26.0], ["medkit_small", 58.8, 26.2],
+    ["tank", 35.4, 20.0], ["tank", 58.4, 22.0], ["console", 43.5, 13.5], ["console", 49.5, 13.5], ["canister", 48.8, 26.0], ["canister", 49.8, 26.2], ["rack", 55.5, 13.5], ["rack", 56.5, 13.5], ["pallet", 40.0, 25.6],
+    ["gun_lance", 2.4, 13.4], ["cells", 2.4, 15.0], ["medkit", 2.4, 16.4],
     # company for the one who comes back over the bridge
-    ["brute", 15.0, 34.6, 0], ["crawler", 14.2, 35.4, 0, "23"], ["hunter", 48.4, 24.4, 180], ["crawler", 49.4, 25.4, 180], ["shooter", 49.6, 23.8, 180, "3"],
+    ["brute", 22.4, 57.0, 0], ["crawler", 21.4, 58.6, 0, "23"], ["hunter", 70.6, 32.0, 180], ["crawler", 71.8, 34.4, 180], ["shooter", 72.4, 31.2, 180, "3"],
     # under the cryo store
-    ["armor", 29.0, 59.6], ["medkit", 30.6, 59.8], ["shells", 32.0, 59.6], ["bullets", 33.0, 59.6],
+    ["armor", 47.4, 91.4], ["medkit", 49.4, 91.6], ["shells", 51.0, 91.4], ["bullets", 52.6, 91.4], ["part", 52.8, 89.8],
     # the last hall
-    ["checkpoint", 53.0, 31.0, 0], ["gun_launcher", 53.2, 21.4], ["gun_burner", 55.0, 21.4], ["fuel", 63.4, 21.4], ["fuel", 63.2, 45.6], ["grenades", 64.8, 21.4], ["grenades", 64.6, 45.6], ["moth", 60.0, 36.4, -90], ["moth", 63.4, 25.2, 180, "23"], ["moth", 55.0, 36.4, -90, "3"],
-    ["shooter", 54.6, 16.0, 90], ["shooter", 63.6, 16.0, 90, "23"], ["hunter", 63.0, 33.4, 180], ["crawler", 56.0, 32.6, 180],
-    ["brute", 59.0, 22.4, 90], ["shooter", 64.0, 44.4, -120], ["hunter", 55.0, 45.0, -60, "3"],
-    ["medkit", 52.8, 28.0], ["shells", 64.8, 30.4], ["bullets", 52.8, 32.0], ["cells", 64.8, 18.8], ["armor", 64.6, 14.8], ["medkit", 53.0, 18.8],
-    ["medkit_small", 64.8, 34.2, "12"], ["shells", 53.0, 44.8],
-    ["hunter", 68.4, 20.6, 180], ["crawler", 67.8, 21.6, 180, "23"], ["hunter", 68.4, 40.6, 180, "23"], ["shooter", 68.6, 41.8, 180], ["brute", 49.4, 39.6, 0],
-    ["crawler", 48.8, 40.6, 0, "3"],
-    ["medkit", 48.0, 14.8], ["grenades", 48.8, 15.8], ["armor_big", 48.0, 16.2], ["cells", 49.4, 14.8], ["bullets", 49.4, 16.8],
-    ["medkit_small", 56.6, 51.4], ["medkit_small", 61.2, 51.4],
+    ["checkpoint", 77.4, 45.5, 0], ["gun_launcher", 78.0, 23.4], ["gun_burner", 80.0, 23.4], ["fuel", 97.8, 23.4], ["fuel", 97.6, 61.4], ["grenades", 98.6, 21.4], ["grenades", 98.6, 61.4], ["moth", 88.0, 49.6, -90], ["moth", 94.6, 30.4, 180, "23"], ["moth", 80.6, 49.6, -90, "3"],
+    ["shooter", 80.0, 16.6, 90], ["shooter", 96.0, 16.6, 90, "23"], ["hunter", 92.6, 39.6, 180], ["crawler", 84.0, 45.6, 180], ["shooter", 97.0, 39.6, 180],
+    ["brute", 87.6, 25.4, 90], ["shooter", 97.0, 59.0, -120], ["hunter", 79.0, 60.0, -60, "3"],
+    ["medkit", 77.0, 34.4], ["shells", 94.0, 40.4], ["bullets", 77.0, 42.0], ["cells", 98.8, 27.4], ["armor", 98.6, 15.0], ["medkit", 77.0, 21.0],
+    ["medkit_small", 97.4, 46.6, "12"], ["shells", 77.0, 61.0], ["armor", 98.4, 41.4],
+    ["tank", 77.0, 60.0], ["tank", 98.8, 47.2], ["barrel", 86.0, 47.0], ["barrel", 93.6, 27.6], ["ammo", 77.0, 53.0], ["med", 99.4, 57.6], ["hung", 85.0, 39.6], ["hung", 93.0, 58.0], ["console", 91.5, 14.5], ["console", 83.5, 14.5],
+    ["generator", 77.6, 38.0, 90], ["rack", 99.4, 60.0], ["cart", 88.0, 54.6], ["pallet", 91.0, 24.4], ["canister", 98.6, 28.0], ["canister", 77.6, 46.9], ["canister", 78.4, 35.0], ["canister", 98.4, 52.8], ["canister", 82.0, 61.4],
+    ["hunter", 103.4, 24.0, 180], ["crawler", 102.4, 26.2, 180, "23"], ["hunter", 103.0, 54.0, 180, "23"], ["shooter", 103.6, 56.4, 180], ["brute", 72.4, 55.0, 0],
+    ["medkit", 71.0, 15.0], ["grenades", 72.6, 15.0], ["armor_big", 71.2, 16.8], ["cells", 74.0, 15.0], ["bullets", 72.0, 18.6],
+    ["medkit_small", 92.8, 69.8], ["medkit_small", 98.4, 69.8], ["box", 98.4, 65.0], ["bottle", 92.6, 65.6],
+    # where they cut
+    ["checkpoint", 81.6, 97.6, 0], ["bed", 65.0, 94.0, 0], ["bed", 73.6, 94.0, 0], ["bed", 65.0, 100.0, 0], ["bed", 73.6, 100.0, 0], ["med", 60.4, 94.4], ["bottle", 79.4, 91.6], ["bottle", 79.4, 102.6], ["console", 70.0, 105.5],
+    ["locker", 61.5, 90.5, "medkit"], ["locker", 62.5, 90.5], ["locker", 76.5, 90.5, "cells"], ["tank", 61.0, 105.2], ["tank", 79.0, 105.2], ["hung", 69.6, 97.0], ["bones", 69.0, 101.6], ["cart", 77.6, 95.0],
+    ["shooter", 66.0, 104.8, -90], ["shooter", 74.4, 104.8, -90, "23"], ["crawler", 62.0, 97.4, -90], ["crawler", 77.6, 98.0, 180], ["burster", 69.6, 100.0, -90], ["hunter", 77.6, 92.6, 180, "23"], ["shells", 60.8, 101.6], ["bullets", 78.8, 101.0],
+    # where they kept the cold ones
+    ["bed", 34.0, 95.4, 90], ["bed", 53.0, 105.0, 90], ["tank", 42.6, 94.6], ["tank", 45.0, 94.6], ["tank", 42.6, 106.4], ["tank", 45.0, 106.4], ["med", 32.4, 103.0], ["bones", 43.6, 101.4], ["crawler", 44.0, 99.6, 180], ["hunter", 52.0, 95.4, 180, "23"],
+    ["shells", 53.6, 95.0], ["medkit_small", 33.0, 106.0], ["bullets", 41.0, 98.4],
+    # where the machines think
+    ["rack", 91.4, 89.4], ["rack", 92.4, 89.4], ["rack", 97.4, 89.4], ["rack", 98.4, 89.4], ["rack", 103.4, 89.4], ["rack", 104.4, 89.4], ["rack", 91.4, 105.5], ["rack", 97.4, 105.5], ["rack", 98.4, 105.5], ["generator", 98.0, 97.6, 0], ["console", 105.4, 92.4],
+    ["ammo", 84.6, 91.4], ["box", 84.8, 105.0, "grenades"], ["lurker", 92.6, 97.6, 180], ["hunter", 103.6, 99.0, 180], ["crawler", 86.0, 101.4, 180], ["shooter", 104.0, 92.0, 180], ["moth", 92.0, 102.4, 180, "23"], ["brute", 98.0, 94.0, 180, "3"],
+    ["medkit", 92.4, 91.0], ["cells", 104.6, 105.0], ["armor", 86.0, 104.6],
+    ["armor_big", 109.4, 95.2], ["grenades", 109.6, 98.4], ["fuel", 108.0, 98.8], ["medkit", 108.0, 95.0],
+    # and what grew from it
+    ["cocoon", 3.6, 93.0], ["cocoon", 3.2, 99.4], ["cocoon", 14.0, 106.6], ["cocoon", 18.4, 106.2], ["cocoon", 25.4, 106.2], ["cocoon", 18.0, 92.4], ["cocoon", 25.4, 92.6], ["bones", 8.4, 100.0], ["bones", 18.4, 99.6], ["bones", 23.6, 101.4],
+    ["bed", 9.0, 92.2, 0], ["hung", 10.0, 95.0], ["hung", 22.6, 98.0], ["crawler", 8.0, 98.0, -90], ["crawler", 22.6, 106.0, -90], ["burster", 18.4, 97.0, -90, "23"], ["stalker", 25.0, 98.6, 180, "23"],
+    ["medkit", 3.2, 106.6], ["shells", 13.4, 95.4], ["cells", 5.4, 106.8], ["armor", 25.6, 104.4],
 ]
 
 # what the lamps of the map do not do
-warning, beacon = alarm([50.0, 2.35, 43.5], [-1, 0, 0])
+warning, beacon = alarm([86.0, 3.0, 75.0], [1, 0, 0])
 lights = [
     warning,
     # the gallery of specimens: the glass lights it, one lamp is failing
-    {"at": [10.6, 4.4, 51.6], "color": COLD_LAMP, "power": 7, "reach": 9, "fx": "flicker", "halo": 1.8},
-    {"at": [3.4, 4.2, 57.6], "color": "30ff70", "power": 6, "reach": 9, "fx": "pulse", "halo": 1.6},
-    {"at": [6.0, 3.6, 51.4], "color": "30ff70", "power": 6, "reach": 9, "fx": "pulse"},
+    {"at": [15.0, 4.9, 78.0], "color": COLD_LAMP, "power": 8, "reach": 11, "fx": "flicker", "halo": 1.8},
+    {"at": [4.6, 4.6, 85.6], "color": "30ff70", "power": 7, "reach": 10, "fx": "pulse", "halo": 1.6},
+    {"at": [8.0, 4.6, 74.6], "color": COLD_LAMP, "power": 8, "reach": 12, "halo": 1.8},
+    {"at": [14.6, 4.6, 86.0], "color": "30ff70", "power": 5, "reach": 9, "fx": "pulse"},
     # over the red card: warm, the only place in the hall that is
-    {"at": [32.0, 5.6, 31.0], "to": [32.0, 0, 31.1], "cone": 40, "color": AMBER, "power": 26, "reach": 9, "shadow": True, "halo": 2.2,
-     "beam": [0.35, 2.4, 0.16, 5.4, 0.0], "extra": True},
+    {"at": [47.5, 7.6, 45.5], "to": [47.5, 0, 45.6], "cone": 44, "color": AMBER, "power": 40, "reach": 12, "shadow": True, "halo": 2.6,
+     "beam": [0.4, 3.4, 0.16, 7.4, 0.0], "extra": True},
+    # where they cut
+    {"at": [65.0, 4.2, 94.4], "to": [65.0, 0, 94.5], "cone": 50, "color": "d8f4ff", "power": 20, "reach": 8, "halo": 2.0, "shadow": True, "beam": [0.3, 2.2, 0.16, 4.1, 0.0]},
+    {"at": [73.6, 4.2, 99.6], "to": [73.6, 0, 99.7], "cone": 50, "color": "d8f4ff", "power": 18, "reach": 8, "halo": 2.0, "fx": "flicker", "beam": [0.3, 2.2, 0.16, 4.1, 0.0]},
+    {"at": [69.6, 4.2, 103.4], "color": COLD_LAMP, "power": 7, "reach": 12, "halo": 1.6}, {"at": [76.6, 4.2, 93.0], "color": COLD_LAMP, "power": 6, "reach": 10, "halo": 1.6}, {"at": [62.6, 4.2, 99.0], "color": COLD_LAMP, "power": 6, "reach": 10, "halo": 1.6},
+    # where the machines think
+    {"at": [91.6, 4.8, 97.0], "color": "4a8cff", "power": 9, "reach": 12, "halo": 1.8}, {"at": [102.0, 4.8, 97.6], "color": "4a8cff", "power": 9, "reach": 12, "halo": 1.8}, {"at": [86.0, 4.8, 102.0], "color": "30ff90", "power": 6, "reach": 10, "fx": "pulse", "halo": 1.6},
+    {"at": [86.6, 4.8, 91.6], "color": "4a8cff", "power": 6, "reach": 10, "halo": 1.6}, {"at": [98.0, 4.0, 104.4], "color": "30ff90", "power": 5, "reach": 9, "fx": "pulse"},
+    # what grew
+    {"at": [6.0, 4.2, 98.6], "color": "ff4a2a", "power": 7, "reach": 11, "fx": "pulse", "halo": 1.8}, {"at": [14.0, 1.4, 99.4], "color": "ff2a18", "power": 8, "reach": 10, "fx": "pulse"}, {"at": [23.4, 4.2, 98.6], "color": "ff7a3a", "power": 7, "reach": 11, "halo": 1.8},
+    {"at": [15.0, 4.2, 93.0], "color": "ff7a3a", "power": 5, "reach": 9, "halo": 1.6}, {"at": [5.0, 4.2, 105.2], "color": "ff4a2a", "power": 6, "reach": 9, "fx": "pulse"},
 ]
 props = [
     beacon,
-    stain(POOL, 7.4, 0, 52.2, 1.7), *trail((8.0, 52.0), (12.6, 51.8)), stain(SPLAT2, 5.4, 0, 51.0, 1.1), stain(HAND, 13.0, 1.35, 49.6, 0.62, out=[-1, 0, 0], turn=0),
-    *torn([8.6, 4.95, 50.6], [8.8, 2.6, 50.8]), cable([1.1, 4.4, 50.0], [8.0, 4.9, 55.0], 1.0),
-    {"what": "shade", "at": [32.0, 5.8, 31.0], "rod": 0.9, "color": AMBER},
+    {"what": "shade", "at": [47.5, 7.8, 45.5], "rod": 2.2, "color": AMBER},
+    # girders with pipes across the big rooms
+    {"what": "chain", "at": [40.0, 10.0, 46.0], "long": 3.4, "hook": True}, {"what": "chain", "at": [54.4, 10.0, 43.4], "long": 4.2, "hook": True}, {"what": "chain", "at": [84.6, 8.0, 40.0], "long": 2.6, "hook": True}, {"what": "chain", "at": [16.0, 6.4, 16.0], "long": 1.8, "hook": True},
     # the way in: somebody got out here and did not get far
-    stain(POOL, 4.4, 0, 27.2, 1.6), *trail((4.6, 27.4), (6.8, 28.8)), stain(SPLAT2, 5.2, 0, 29.6, 0.9),
-    *torn([5.4, 3.15, 26.5], [5.6, 1.95, 26.3]), cable([2.1, 3.0, 26.4], [5.3, 3.15, 26.6], 0.35),
-    *trail((8.6, 29.0), (12.0, 29.4), (16.4, 28.6)), stain(HAND, 11.6, 1.35, 27.0, 0.62, out=[0, 0, 1], turn=0),
-    stain(STEPS, 10.2, 0, 28.2, 0.75, turn=90), stain(STEPS, 11.6, 0, 28.3, 0.75, turn=90), stain(STEPS, 13.0, 0, 28.1, 0.75, turn=90),
+    stain(POOL, 5.4, 0, 43.2, 1.6), *trail((5.6, 43.4), (9.4, 43.8)), stain(SPLAT2, 6.4, 0, 46.0, 0.9), *trail((11.4, 43.8), (15.6, 46.6), (24.4, 45.0)), stain(POOL, 25.6, 0, 44.6, 1.5), stain(HAND, 17.6, 1.35, 36.0, 0.62, out=[0, 0, 1], turn=0),
+    stain(STEPS, 12.2, 0, 42.8, 0.75, turn=90), stain(STEPS, 13.6, 0, 42.9, 0.75, turn=90), stain(STEPS, 15.0, 0, 42.7, 0.75, turn=90),
+    *torn([5.4, 3.55, 40.5], [5.6, 2.1, 40.8]), cable([2.1, 3.4, 41.4], [9.0, 3.55, 46.6], 0.4), *torn([19.0, 4.35, 50.4], [19.2, 2.4, 50.2]),
     # the cryo hall
-    stain(POOL, 21.2, 0, 26.4, 1.8), stain(SPLAT, 22.4, 0, 27.6, 1.0), stain(POOL, 40.8, 0, 26.8, 1.6), stain(SPLAT3, 34.6, 0, 40.2, 1.2),
-    *trail((24.6, 22.6), (27.6, 22.2), (30.4, 22.9)), stain(POOL, 31.2, 0, 23.0, 1.5),
-    cable([18.1, 6.2, 24.0], [28.0, 6.9, 22.4], 1.1), cable([36.0, 6.9, 39.0], [45.9, 6.0, 36.0], 1.2), cable([18.1, 6.0, 37.0], [24.0, 6.9, 40.8], 0.8),
-    {"what": "steam", "at": [25.15, -0.9, 29.5], "way": [1.0, 0.5, 0.0], "on": 1.8, "off": 3.4, "power": 3.0},
-    {"what": "steam", "at": [38.85, -0.9, 34.0], "way": [-1.0, 0.5, 0.1], "on": 1.4, "off": 4.2, "power": 3.0},
+    stain(POOL, 29.2, 0, 37.0, 1.8), stain(SPLAT, 31.4, 0, 43.6, 1.0), stain(POOL, 60.8, 0, 36.8, 1.6), stain(SPLAT3, 48.6, 0, 57.8, 1.2), stain(POOL, 34.0, 0, 57.6, 1.6),
+    *trail((36.6, 31.0), (40.6, 30.2), (45.4, 31.9)), stain(POOL, 46.2, 0, 32.4, 1.5), stain(DRAG, 47.5, 0, 47.4, 1.1),
+    cable([26.1, 7.0, 34.0], [40.0, 7.9, 30.4], 1.4), cable([54.0, 7.9, 59.0], [67.9, 7.0, 54.0], 1.5), cable([26.1, 7.0, 52.0], [36.0, 7.9, 60.8], 1.2), cable([44.0, 9.8, 38.0], [52.0, 9.8, 53.0], 1.6),
+    {"what": "steam", "at": [36.15, -0.9, 45.5], "way": [1.0, 0.5, 0.0], "on": 1.8, "off": 3.4, "power": 3.0},
+    {"what": "steam", "at": [57.85, -0.9, 48.0], "way": [-1.0, 0.5, 0.1], "on": 1.4, "off": 4.2, "power": 3.0},
+    {"what": "steam", "at": [42.0, -0.9, 37.15], "way": [0.1, 0.5, 1.0], "on": 1.6, "off": 5.0, "power": 3.0},
+    # machines and the balcony
+    stain(POOL, 13.4, 0, 13.6, 1.6), *trail((13.6, 14.0), (17.6, 19.0), (18.6, 25.0)), stain(SPLAT2, 23.0, 0, 13.0, 1.0), stain(POOL, 44.8, 3, 23.0, 1.7), stain(SPLAT, 52.6, 3, 16.6, 1.1),
+    cable([7.1, 5.4, 12.0], [15.0, 6.3, 16.0], 0.9), cable([17.0, 6.3, 16.0], [25.9, 5.6, 21.0], 1.0), *torn([22.6, 6.35, 17.4], [22.8, 3.0, 17.2]), cable([34.1, 7.2, 20.0], [46.0, 7.9, 23.0], 1.1), cable([48.0, 7.9, 23.0], [59.9, 7.0, 19.0], 1.2),
     # the laboratories
-    *trail((19.0, 43.6), (23.0, 43.2), (27.4, 43.8)), stain(POOL, 28.0, 0, 43.7, 1.5), stain(HAND, 26.0, 1.3, 42.0, 0.62, out=[0, 0, 1], turn=0),
-    *torn([33.6, 2.95, 42.4], [33.8, 1.95, 42.2]), stain(SPLAT, 37.5, 1.2, 45.0, 1.0, out=[0, 0, -1]),
-    stain(POOL, 18.6, 0, 50.6, 1.6), stain(SPLAT2, 17.2, 0, 52.0, 1.0), *trail((38.0, 47.4), (38.6, 50.0), (37.2, 52.6)), stain(POOL, 37.0, 0, 53.4, 1.7),
+    *trail((30.0, 65.6), (34.0, 67.6), (42.4, 67.0)), stain(POOL, 43.0, 0, 66.8, 1.5), stain(HAND, 34.0, 1.3, 65.0, 0.62, out=[0, 0, 1], turn=0), *trail((56.0, 68.2), (63.0, 67.2), (70.0, 69.8)), stain(POOL, 70.2, 0, 70.0, 1.4),
+    *torn([50.6, 4.15, 65.5], [50.8, 2.3, 65.3]), *torn([80.6, 4.15, 69.4], [80.8, 2.0, 69.2]), stain(SPLAT, 53.0, 1.2, 71.0, 1.0, out=[0, 0, -1]),
+    stain(POOL, 27.8, 0, 78.6, 1.6), stain(SPLAT2, 30.6, 0, 82.0, 1.0), *trail((36.4, 80.0), (40.0, 80.6), (42.6, 79.8)), stain(POOL, 43.0, 0, 79.6, 1.5), stain(SPLAT3, 50.6, 0, 79.8, 1.4), *trail((60.0, 80.6), (64.0, 80.0), (67.4, 82.8)), stain(POOL, 67.8, 0, 83.0, 1.7),
+    cable([20.1, 4.6, 74.0], [28.0, 5.1, 80.0], 0.8), cable([62.1, 4.6, 86.0], [70.0, 5.1, 79.0], 0.9), cable([72.0, 5.1, 79.0], [79.9, 4.6, 73.0], 0.9),
+    # the gallery of specimens
+    stain(POOL, 11.4, 0, 78.6, 1.7), *trail((12.0, 78.4), (18.6, 79.2)), stain(SPLAT2, 7.6, 0, 75.4, 1.1), stain(HAND, 19.0, 1.35, 76.0, 0.62, out=[-1, 0, 0], turn=0),
+    *torn([12.6, 5.55, 75.6], [12.8, 2.9, 75.8]), cable([2.1, 4.8, 75.0], [12.0, 5.5, 82.0], 1.2),
     # the last hall
-    stain(POOL, 56.6, 0, 33.4, 1.7), *trail((56.8, 34.0), (58.6, 36.2)), stain(SPLAT3, 62.6, 0, 40.6, 1.2), stain(POOL, 58.4, 0, 43.0, 1.4),
-    cable([52.1, 5.6, 28.0], [59.0, 6.4, 30.0], 0.9), cable([58.0, 6.4, 40.0], [65.9, 5.4, 44.0], 1.0),
+    stain(POOL, 80.6, 0, 40.4, 1.7), *trail((80.8, 41.0), (86.6, 47.2)), stain(SPLAT3, 94.6, 0, 54.0, 1.2), stain(POOL, 86.4, 0, 59.6, 1.6), stain(POOL, 86.0, 0, 27.0, 1.5), stain(SPLAT, 88.0, 1.5, 17.4, 1.2),
+    cable([76.1, 7.0, 36.0], [87.0, 7.9, 39.0], 1.2), cable([89.0, 7.9, 39.0], [99.9, 7.0, 34.0], 1.3), cable([86.0, 7.9, 56.0], [99.9, 6.8, 60.0], 1.4), *torn([84.6, 7.95, 26.6], [84.8, 3.2, 26.4]),
+    {"what": "steam", "at": [76.15, -0.2, 30.5], "way": [1.0, 0.6, 0.0], "on": 1.6, "off": 4.4, "power": 2.6}, {"what": "steam", "at": [99.85, -0.2, 49.5], "way": [-1.0, 0.6, 0.0], "on": 1.8, "off": 3.8, "power": 2.6},
+    # under the laboratories
+    stain(POOL, 66.0, 0, 96.0, 1.7), *trail((66.6, 96.2), (69.6, 99.0), (73.0, 101.6)), stain(SPLAT2, 74.6, 0, 95.6, 1.1), stain(HAND, 60.0, 1.35, 95.0, 0.62, out=[1, 0, 0], turn=0), *trail((59.0, 98.6), (52.0, 99.4), (44.0, 100.6), (34.0, 98.8), (26.0, 98.6)),
+    stain(POOL, 44.0, 0, 101.0, 1.8), stain(POOL, 6.2, 0, 97.8, 1.8), stain(SPLAT3, 17.4, 0, 95.2, 1.4), stain(POOL, 22.2, 0, 102.0, 1.8), stain(SPLAT, 11.8, 0, 103.4, 1.2),
+    cable([32.1, 4.4, 99.0], [43.0, 4.9, 101.0], 0.8), cable([45.0, 4.9, 101.0], [54.9, 4.4, 104.0], 0.8), cable([84.1, 5.0, 97.0], [94.0, 5.5, 97.4], 0.9), cable([95.0, 5.5, 97.0], [105.9, 4.8, 99.0], 1.1), *torn([97.4, 5.55, 95.8], [97.6, 2.4, 96.0]),
+    {"what": "steam", "at": [32.15, 0.5, 101.0], "way": [1.0, 0.4, 0.0], "on": 2.0, "off": 3.0, "power": 2.4},
 ]
 
-# under the laboratories: where they cut, where the machines think, and what grew from it. A ring from the
-# the rooms that were there before: what belongs into them
-things += [
-    ["locker", 2.5, 26.6, "bullets"], ["bed", 21.4, 39.6, 0], ["bed", 43.0, 21.4, 0],
-    ["bed", 23.0, 49.0, 90], ["bed", 16.0, 55.8, 0], ["bed", 31.4, 47.8, 0], ["generator", 53.4, 27.6, 90], ["rack", 65.4, 42.8], ["cocoon", 2.4, 50.0], ["cocoon", 10.6, 57.8],
-]
-
-# gallery of specimens back into the third laboratory
-legend.update({
-    "α": {"floor": 0, "ceil": 4.6, "light": [0.7, 0.85, 0.9], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab", "riser": "riser"},
-    "β": {"floor": 0, "ceil": 4.6, "light": [1.0, 1.15, 1.2], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp", "riser": "riser"},
-    "γ": {"floor": 0.5, "ceil": 4.6, "light": [0.7, 0.85, 0.9], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab", "riser": "wall_hazard"},
-    "δ": {"floor": 0, "ceil": 5, "light": [0.45, 0.62, 0.95], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
-    "ε": {"floor": 0, "ceil": 4.4, "light": [0.85, 0.45, 0.38], "fx": "pulse", "wall": "wall_flesh", "floor_tex": "floor_tile", "ceil_tex": "wall_flesh"},
-    "ζ": {"floor": -0.5, "ceil": 4.4, "light": [0.95, 0.35, 0.28], "wall": "wall_flesh", "floor_tex": "ichor", "ceil_tex": "wall_flesh", "hurt": 10, "riser": "wall_flesh"},
-})
-rect("d", 41, 57, 42, 57)
-rect("m", 41, 58, 42, 58)
-rect("α", 37, 59, 50, 69)
-for x in (40, 46):
-    rect("β", x, 63, x + 1, 64)
-rect("γ", 37, 68, 50, 69)
-rect("m", 51, 63, 53, 64)
-rect("δ", 54, 57, 68, 69)
-for x in (57, 62):
-    rect("K", x, 59, x + 1, 62)
-    rect("K", x, 65, x + 1, 67)
-rect("!", 69, 63, 69, 64)
-rect("o", 70, 61, 73, 65)
-rect("d", 10, 60, 11, 60)
-rect("m", 10, 61, 11, 61)
-rect("ε", 3, 62, 24, 71)
-rect("ζ", 12, 66, 15, 69)
-rect("C", 8, 65, 9, 66)
-rect("C", 19, 64, 20, 65)
-rect("m", 25, 65, 36, 66)
-things += [
-    ["checkpoint", 52.4, 64.0, 0],
-    # where they cut
-    ["bed", 40.6, 62.0, 0], ["bed", 46.8, 62.0, 0], ["bed", 40.6, 66.0, 0], ["bed", 46.8, 66.0, 0], ["med", 37.4, 61.4], ["bottle", 50.4, 60.0], ["bottle", 50.4, 66.6], ["console", 44.0, 69.5],
-    ["locker", 38.0, 59.4, "medkit"], ["locker", 39.0, 59.4], ["locker", 45.4, 59.4, "cells"], ["tank", 38.0, 69.2], ["tank", 50.0, 69.2], ["hung", 44.0, 64.2], ["bones", 43.4, 66.8],
-    ["shooter", 41.0, 68.6, -90], ["shooter", 47.4, 68.6, -90, "23"], ["crawler", 38.6, 64.4, -90], ["crawler", 49.2, 64.0, 180], ["burster", 44.0, 66.2, -90], ["hunter", 49.0, 61.0, 180, "23"], ["shells", 37.8, 66.8], ["bullets", 49.8, 67.0],
-    # where the machines think
-    ["rack", 55.4, 57.4], ["rack", 56.4, 57.4], ["rack", 60.6, 57.4], ["rack", 61.6, 57.4], ["rack", 66.0, 57.4], ["rack", 67.0, 57.4], ["rack", 55.4, 69.5], ["rack", 60.4, 69.5], ["rack", 61.4, 69.5], ["generator", 66.6, 67.8, 0],
-    ["console", 68.4, 59.4], ["ammo", 54.4, 60.4], ["box", 54.6, 69.2, "grenades"],
-    ["lurker", 60.4, 60.4, 180], ["hunter", 66.0, 64.0, 180], ["crawler", 55.6, 66.4, 180], ["shooter", 66.8, 60.2, 180], ["moth", 60.4, 66.8, 180, "23"], ["brute", 66.4, 62.2, 180, "3"], ["medkit", 60.4, 58.6], ["cells", 66.0, 69.2], ["armor", 55.0, 58.6],
-    ["armor_big", 72.4, 61.8], ["grenades", 72.6, 64.8], ["fuel", 71.0, 65.2], ["medkit", 71.2, 61.8],
-    # and what grew from it
-    ["cocoon", 5.2, 64.0], ["cocoon", 4.6, 69.6], ["cocoon", 10.4, 70.4], ["cocoon", 17.4, 70.0], ["cocoon", 22.6, 69.8], ["cocoon", 16.6, 63.2], ["cocoon", 22.8, 63.0], ["bones", 7.0, 68.0], ["bones", 18.0, 67.0], ["bones", 21.4, 67.4],
-    ["bed", 6.6, 62.8, 0], ["hung", 7.0, 70.0], ["hung", 21.6, 65.8], ["crawler", 6.4, 66.8, -90], ["crawler", 21.6, 70.6, -90], ["burster", 17.2, 65.6, -90, "23"], ["stalker", 23.6, 66.6, 180, "23"], ["crawler", 30.6, 65.9, 180],
-    ["medkit", 3.8, 66.6], ["shells", 13.4, 63.0], ["cells", 13.6, 71.0], ["armor", 24.0, 71.2],
-]
-lights += [
-    {"at": [40.6, 3.8, 62.4], "to": [40.6, 0, 62.5], "cone": 46, "color": "d8f4ff", "power": 18, "reach": 7, "halo": 2.0, "shadow": True, "beam": [0.3, 2.0, 0.16, 3.7, 0.0]},
-    {"at": [46.8, 3.8, 65.6], "to": [46.8, 0, 65.7], "cone": 46, "color": "d8f4ff", "power": 16, "reach": 7, "halo": 2.0, "fx": "flicker", "beam": [0.3, 2.0, 0.16, 3.7, 0.0]},
-    {"at": [44.0, 3.9, 68.0], "color": COLD_LAMP, "power": 5, "reach": 9, "halo": 1.6}, {"at": [49.0, 3.9, 61.0], "color": COLD_LAMP, "power": 5, "reach": 8, "halo": 1.6}, {"at": [38.6, 3.9, 64.6], "color": COLD_LAMP, "power": 4, "reach": 8, "halo": 1.6},
-    {"at": [60.4, 4.4, 60.0], "color": "4a8cff", "power": 7, "reach": 9, "halo": 1.8}, {"at": [66.0, 4.4, 64.0], "color": "4a8cff", "power": 7, "reach": 10, "halo": 1.8}, {"at": [55.6, 4.4, 66.6], "color": "30ff90", "power": 5, "reach": 9, "fx": "pulse", "halo": 1.6},
-    {"at": [5.6, 3.6, 66.0], "color": "ff4a2a", "power": 6, "reach": 9, "fx": "pulse", "halo": 1.8}, {"at": [13.8, 1.0, 67.8], "color": "ff2a18", "power": 6, "reach": 8, "fx": "pulse"}, {"at": [22.0, 3.6, 67.0], "color": "ff7a3a", "power": 6, "reach": 9, "halo": 1.8},
-]
-props += [
-    stain(POOL, 41.4, 0, 63.4, 1.7), *trail((42.0, 63.6), (44.0, 65.2), (46.0, 66.8)), stain(SPLAT2, 47.6, 0, 63.2, 1.1), stain(HAND, 37.0, 1.35, 65.0, 0.62, out=[1, 0, 0], turn=0),
-    *trail((36.0, 65.6), (31.0, 65.4), (26.0, 65.8), (21.0, 66.4)), stain(POOL, 7.2, 0, 64.2, 1.8), stain(SPLAT3, 11.0, 0, 64.4, 1.4), stain(POOL, 20.2, 0, 69.0, 1.8), stain(SPLAT, 16.8, 0, 61.9 + 2.4, 1.2),
-    cable([54.1, 4.4, 64.0], [60.0, 4.9, 64.2], 0.8), cable([60.4, 4.9, 64.0], [68.9, 4.3, 65.4], 1.0), *torn([64.6, 4.95, 68.6], [64.8, 2.4, 68.4]),
-]
-
-m.save("lab", "Сектор Ноль: лаборатории", "lab", [3.2, 28.9, 0], legend, things, lights=lights, props=props,
-       par=520, after=["Приказ один: погасить ядро. Шахта к нему", "начинается наверху, на другом краю плато."])
+m.save("lab", "Сектор Ноль: лаборатории", "lab", [4.0, 43.9, 0], legend, things, lights=lights, props=props,
+       par=640, after=["Приказ один: погасить ядро. Шахта к нему", "начинается наверху, на другом краю плато."])

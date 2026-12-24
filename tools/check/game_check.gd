@@ -1127,12 +1127,12 @@ func _siege() -> void:
 ## Whoever falls into the pool of the laboratories finds the stairs, also when nobody can get to the player.
 func _pool() -> void:
 	g.level_no = 1
-	for at: Vector2 in [Vector2(28.5, 39.5), Vector2(31.5, 30.5), Vector2(28.5, 38.7)]:  # on a crate, on the island, at the edge
+	for at: Vector2 in [Vector2(30.5, 49.5), Vector2(47.5, 45.5), Vector2(41.5, 55.7)]:  # on a crate, on the island, at the edge
 		fresh(at.x, at.y, -90)
 		var place := p.pos
 		var them: Array[Enemy] = []
 		for id: String in ["shooter", "crawler", "hunter", "lurker", "brute"]:
-			var e := add(id, 26.0 + (them.size() % 3) * 1.1, 28.0 + (them.size() / 3) * 1.2, 90)
+			var e := add(id, 38.0 + (them.size() % 3) * 1.1, 45.0 + (them.size() / 3) * 1.2, 90)
 			e.wake()
 			them.append(e)
 		var t := 0.0
@@ -1233,25 +1233,25 @@ func visit(no: int, x: float, z: float, degrees: float) -> void:
 
 
 func _ambush() -> void:
-	visit(1, 26.6, 48.4, 0)
-	var e := add("hunter", 29.6, 55.2, -90)
-	var loud := add("hunter", 35.5, 55.0, -90)
+	visit(1, 42.4, 77.0, 0)
+	var e := add("hunter", 49.6, 86.0, -90)
+	var loud := add("hunter", 52.5, 86.0, -90)
 	e.waits = true
 	run(0.2)
 	run(0.1, true)
 	check(loud.awake() and not e.awake(), "an ambush does not come to the noise")
-	p.pos = Vector3(29.6, 0, 48.4)
+	p.pos = Vector3(49.6, 0, 79.0)
 	run(0.5)
 	check(e.awake(), "but to the sight of the player")
 	g.level_no = 0
 
 
 func _moths() -> void:
-	visit(1, 22.0, 30.0, 0)
-	var e := add("moth", 28.0, 30.0, 180)  # over the coolant
+	visit(1, 33.6, 46.0, 0)
+	var e := add("moth", 39.6, 46.0, 180)  # over the coolant
 	check(e is Flyer, "the moth flies")
 	run(0.1)
-	check(e.position.y > b.level.floor_h[b.level.cell(28.0, 30.0)] + 1.0, "it hangs in the air even asleep: %.1f" % e.position.y)
+	check(e.position.y > b.level.floor_h[b.level.cell(39.6, 46.0)] + 1.0, "it hangs in the air even asleep: %.1f" % e.position.y)
 	var high := 0.0
 	var dives := 0
 	var was := 0
@@ -1762,22 +1762,22 @@ func _air() -> void:
 
 
 func _switches() -> void:
-	visit(1, 31.5, 15.4, -90)
+	visit(1, 46.5, 14.6, -90)
 	var bridge: Level.Mover = b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "bridge" and not m.door)[0]
-	p.pos = Vector3(31.9, -2.1, 34.0)
+	p.pos = Vector3(47.4, -2.1, 52.0)
 	run(1.5)
 	check(bridge.pos == bridge.home, "the bridge does not rise by itself")
-	p.pos = Vector3(31.5, 3, 14.4)
+	p.pos = Vector3(46.5, 3, 13.4)
 	p.hp = 100.0
 	b.use()
 	run(2.0)
 	check("bridge" in b.level.pressed and absf(bridge.pos) < 0.01, "the switch raises it: %.2f" % bridge.pos)
 	b.use()
 	check(b.level.pressed.size() == 1, "a switch works once")
-	p.pos = Vector3(31.9, 0, 38.0)
+	p.pos = Vector3(47.4, 0, 55.6)
 	p.vel = Vector2.ZERO
 	run(1.2, false, Vector2(0, 1))
-	check("red" in b.arsenal.keys or p.pos.z < 32.0, "one can walk over to the island: z %.1f" % p.pos.z)
+	check("red" in b.arsenal.keys or p.pos.z < 48.5, "one can walk over to the island: z %.1f" % p.pos.z)
 	g.level_no = 0
 
 

@@ -674,7 +674,14 @@ func _saved() -> Dictionary:
 	if not level is int or level < 0 or (level == 0 and not (had is Dictionary and had.has("at"))) or level >= LEVELS.size() or not had is Dictionary \
 			or (had.has("at") and not had.has_all(["angle", "keys", "time", "secrets", "found", "dead", "left", "marks"])):
 		return {}
+	if had.has("at") and (had.get("seen") as PackedByteArray).size() != _cells(level):  # saved in the level as it was before it was rebuilt: from its start
+		had = had.get("start", {})
 	return {"level": level, "skill": clampi(int(f.get_value("run", "skill", 1)), 0, 2), "carry": had}
+
+
+func _cells(level: int) -> int:
+	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/levels/%s.json" % LEVELS[level]))["rows"]
+	return rows.size() * String(rows[0]).length()
 
 
 ## A level is done: the next one can be continued from the menu; after the last there is nothing to continue.

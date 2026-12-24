@@ -15,9 +15,10 @@ const VIEWS := {
 	"dock": {"start": [3.2, 25.9, 0.0], "hall": [20.0, 23.6, 4.0], "gallery": [20.2, 11.0, 24.0], "alarm": [15.6, 11.0, 168.0],
 		"red_door": [33.0, 24.6, 4.0], "storage": [44.2, 25.0, 0.0], "storage2": [57.0, 18.0, 140.0], "blue_door": [24.8, 28.6, 90.0],
 		"arena": [18.6, 39.2, 38.0], "secret": [5.0, 20.4, -90.0], "hall2": [35.6, 28.0, -150.0], "hall3": [19.0, 29.6, -40.0]},
-	"lab": {"start": [2.8, 28.6, 0.0], "corridor": [9.0, 29.2, -8.0], "hub": [19.0, 29.0, 0.0], "hub2": [43.5, 40.0, -135.0], "balcony": [24.0, 18.4, 30.0],
-		"switch": [31.5, 16.2, -90.0], "servers": [14.6, 18.4, -135.0], "labs": [15.0, 44.0, 0.0], "room1": [15.0, 55.4, -45.0], "cryo": [26.8, 55.2, -60.0],
-		"incubator": [39.8, 55.6, -40.0], "red_hall": [53.0, 31.0, 20.0], "red_hall2": [64.5, 45.0, -115.0], "lift": [58.8, 43.0, 90.0]},
+	"lab": {"start": [3.0, 43.6, 0.0], "corridor": [12.0, 46.6, -8.0], "hub": [27.0, 43.6, 0.0], "hub2": [65.6, 61.0, -140.0], "balcony": [36.0, 25.6, 40.0],
+		"switch": [46.5, 17.2, -90.0], "servers": [24.0, 25.0, -135.0], "labs": [23.0, 67.6, 0.0], "room1": [21.4, 86.4, -45.0], "cryo": [42.0, 86.4, -60.0],
+		"incubator": [63.0, 86.0, -45.0], "red_hall": [77.4, 45.4, 0.0], "red_hall2": [98.0, 61.0, -120.0], "lift": [95.5, 58.0, 90.0],
+		"specimens": [17.6, 79.6, 170.0], "nest": [25.6, 98.6, 178.0], "cold": [33.0, 99.0, 0.0], "surgery": [61.0, 91.6, 45.0], "machines": [85.0, 97.6, 0.0]},
 	"plateau": {"start": [4.2, 28.9, 0.0], "gully": [11.0, 28.9, 0.0], "landing": [19.0, 38.0, -40.0], "landing2": [44.0, 17.5, 140.0], "ridge": [21.0, 14.4, 60.0], "hut": [11.6, 8.6, 200.0],
 		"bunker": [25.0, 49.6, -40.0], "store": [48.0, 23.6, -40.0], "pass": [47.8, 36.6, -25.0], "field": [64.8, 33.0, 0.0], "field2": [79.6, 43.0, -130.0], "shaft": [76.0, 37.0, -45.0]},
 	"cathedral": {"start": [3.6, 32.9, 0.0], "nave": [14.6, 33.0, 0.0], "nave2": [46.6, 21.0, 150.0], "altar": [36.0, 33.0, 0.0], "tower": [40.6, 17.4, -140.0], "card": [31.0, 5.0, 90.0], "crypt": [31.0, 53.6, 150.0], "crypt2": [44.6, 62.6, -160.0], "sacristy": [49.6, 32.9, 0.0], "sanctuary": [58.6, 33.0, 0.0], "sanctuary2": [84.6, 45.4, -140.0]},
@@ -506,18 +507,18 @@ func _mess() -> void:
 
 
 func _lab() -> void:
-	_stand(31.5, 14.4, -90)
+	_stand(46.5, 13.4, -90)
 	g.battle.use()
 	_run(90)
-	_stand(31.6, 39.4, -90)
+	_stand(47.5, 58.4, -90)
 	_run(20)
 	_calm()
 	await _shot("bridge")
 	_clear()  # moths: hanging, winding up, diving
 	g.battle.arsenal.select_slot(5)
-	_stand(21.0, 30.0, 0)
+	_stand(28.0, 44.0, 0)
 	for i in 4:
-		var m := _add("moth", 25.0 + i * 1.6, 27.6 + [1.0, 4.4, 0.0, 3.0][i], 180)
+		var m := _add("moth", 32.0 + i * 1.6, 41.6 + [1.0, 4.4, 0.0, 3.0][i], 180)
 		m.wake()
 	_run(34)
 	for i in 4:
@@ -529,15 +530,15 @@ func _lab() -> void:
 	await _shot("moths_up")
 	g.battle.player.pitch = 0.0
 	var first: Flyer = g.battle.enemies[0]
-	first.position = Vector3(25.0, 1.9, 30.2)
+	first.position = Vector3(32.0, 1.9, 44.2)
 	first._set_state(Enemy.WIND)
 	_run(26)
 	_calm()
 	await _shot("moth_dive")
 	_clear()
-	_stand(53.4, 34.2, 0)
+	_stand(77.4, 45.6, 0)
 	for i in 3:
-		_add("shooter", 60.4 + i % 2 * 0.5, 33.3 + i * 0.8, 180).hp = 55.0
+		_add("shooter", 84.4 + i % 2 * 0.5, 44.7 + i * 0.8, 180).hp = 55.0
 	_run(30)
 	_run(14, 0, func() -> bool: return g.battle.arsenal.current.frame() == 1)
 	await _shot("launcher1")
@@ -546,8 +547,8 @@ func _lab() -> void:
 	_run(60, 1 << 20, func() -> bool: return g.battle._charges.is_empty())
 	_run(5)
 	await _shot("launcher3")
-	for at: Vector2 in [Vector2(4, 28), Vector2(13, 28), Vector2(20, 24), Vector2(20, 38), Vector2(43, 24), Vector2(43, 38), Vector2(24, 44), Vector2(40, 44),
-			Vector2(18.5, 48.5), Vector2(32, 48), Vector2(43, 48.5), Vector2(13, 21.5), Vector2(10.5, 13)]:  # a look round from each room
+	for at: Vector2 in [Vector2(5, 43), Vector2(13, 44), Vector2(28, 34), Vector2(28, 58), Vector2(65, 34), Vector2(65, 58), Vector2(30, 67), Vector2(66, 67),
+			Vector2(28.5, 74), Vector2(49, 73), Vector2(71, 74), Vector2(20, 31), Vector2(16, 13)]:  # a look round from each room
 		_stand(at.x, at.y, 0)
 		for i in 90:
 			g.tick(0.016, Vector2.ZERO, 0.08, false)

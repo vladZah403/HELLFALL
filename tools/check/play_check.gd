@@ -18,13 +18,13 @@ const PLANS := [
 	["wing", "key_red", "down", "exit"],
 	["wing", "key_red", "key_blue", "boss", "exit"],
 ]
-const WINGS := {"1wing": Vector3(70, 0, 11.5), "2wing": Vector3(64.5, 0, 63.5), "2wing2": Vector3(6.5, 0, 69.5), "3wing": Vector3(82.5, 0, 8.5), "3wing2": Vector3(62.5, 0, 7.5), "4wing": Vector3(16, 1.5, 38.5),
+const WINGS := {"1wing": Vector3(70, 0, 11.5), "2wing": Vector3(97.5, 0, 97.5), "2wing2": Vector3(6.0, 0, 101.5), "3wing": Vector3(82.5, 0, 8.5), "3wing2": Vector3(62.5, 0, 7.5), "4wing": Vector3(16, 1.5, 38.5),
 		"5wing": Vector3(53, 0, 5), "5wing2": Vector3(7, 0, 50.5), "6wing": Vector3(23, 0, 11.5), "7wing": Vector3(8, 0, 17.5)}  # the parts that lie beside the way; --short leaves them out
-const SWITCHES := {"bridge": Vector3(31.5, 3, 14.2), "lift": Vector3(58.5, 1.5, 14.2), "gate": Vector3(31.5, 0, 50.7), "shaft": Vector3(78.5, 0, 20.3), "down": Vector3(71.5, -4, 36.5)}
+const SWITCHES := {"bridge": Vector3(46.5, 3, 13.2), "lift": Vector3(87.5, 1.5, 14.2), "gate": Vector3(31.5, 0, 50.7), "shaft": Vector3(78.5, 0, 20.3), "down": Vector3(71.5, -4, 36.5)}
 const LOOKS := {"gate": PI / 2, "down": 0.0}  # the others are to the north
 const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
 	[["workshop", 41, 0, 61, 14], ["quarters", 59, 0, 99, 22], ["last hall", 0, 32.5, 42, 99], ["store", 42, 0, 99, 99], ["red card", 0, 0, 17, 16], ["hall", 17.5, 14, 42, 32.5], ["gallery", 17, 0, 42, 14], ["start", 0, 0, 99, 99]],
-	[["machines below", 51, 55, 99, 99], ["nest", 0, 60.5, 36, 99], ["surgery", 36, 57.5, 51, 99], ["last hall", 51, 0, 99, 99], ["labs", 0, 42, 51, 99], ["cryo hall", 17, 20, 47, 42], ["balcony", 16, 0, 47, 20], ["machines", 0, 0, 17, 23], ["start", 0, 0, 99, 99]],
+	[["machines below", 80, 88, 120, 120], ["nest", 0, 89, 32, 120], ["cold store", 32, 93, 60, 120], ["surgery", 59, 88, 80, 120], ["last hall", 68, 0, 120, 63], ["labs", 0, 64, 92, 120], ["exit", 92, 63, 120, 80], ["cryo hall", 25, 28, 69, 64], ["balcony", 26, 0, 68, 28], ["machines", 0, 0, 26, 34], ["start", 0, 0, 120, 120]],
 	[["camp", 47, 0, 71, 13], ["radio", 71, 0, 99, 17], ["last field", 63.5, 0, 99, 99], ["pass", 46.5, 25, 63.5, 40], ["store", 46.5, 13, 63, 25], ["bunker", 18, 41, 46, 99], ["ridge", 0, 0, 46.5, 15.5], ["landing place", 17.5, 15, 46.5, 41], ["start", 0, 0, 99, 99]],
 	[["mill", 0, 18, 11, 99], ["mill", 0, 26, 23, 40], ["warden", 0, 38, 99, 99], ["armoury", 20, 26, 44, 38], ["cooling", 42, 0, 99, 38], ["casting", 12, 0, 42, 26], ["start", 0, 0, 99, 99]],
 	[["library", 43, 0, 58, 18.5], ["chapel", 0, 38.5, 13.5, 57], ["bishop", 57, 0, 99, 99], ["sacristy", 48, 20, 57, 40], ["tower", 14, 0, 48, 19], ["crypt", 10, 46, 57, 99], ["nave", 13, 19, 48, 46], ["start", 0, 0, 99, 99]],
