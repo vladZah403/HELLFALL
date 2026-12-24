@@ -110,9 +110,18 @@ func way(p: Vector3) -> Dictionary:
 	var c := level.cell(p.x, p.z)
 	if c < 0 or steps.is_empty() or steps[c] == FAR:
 		return {}
+	var next := _next(c, _hurts(c) or _hurts(_from))
+	if next < 0 and steps[c] > 0:  # a dry spot with nothing but acid round it: a bridge that is down
+		next = _next(c, true)
+	if next < 0:
+		return {}
+	var to := Vector2(next % level.w + 0.5 - p.x, next / level.w + 0.5 - p.z)
+	return {"dir": to.normalized(), "next": next}
+
+
+func _next(c: int, wet: bool) -> int:
 	var best := steps[c]
 	var next := -1
-	var wet := _hurts(c) or _hurts(_from)
 	for dz in [-1, 0, 1]:
 		for dx in [-1, 0, 1]:
 			var n: int = c + dx + dz * level.w
@@ -125,10 +134,7 @@ func way(p: Vector3) -> Dictionary:
 				continue
 			best = steps[n]
 			next = n
-	if next < 0:
-		return {}
-	var to := Vector2(next % level.w + 0.5 - p.x, next / level.w + 0.5 - p.z)
-	return {"dir": to.normalized(), "next": next}
+	return next
 
 
 func steps_from(p: Vector3) -> int:
