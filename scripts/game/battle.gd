@@ -57,6 +57,7 @@ var crowd := {}  # the same by squares of two metres: who can stand in whose way
 var pickups: Array[Pickup] = []
 var kills := 0
 var _gust_in := 0.0
+var _warned := 0  # of a squall
 var streak := 0  # killed one right after the other
 var streak_for := 0.0  # seconds until that is over
 var best_streak := 0
@@ -353,6 +354,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 		lost = false
 	_look_round()
 	_gust(dt)
+	_squall(dt)
 	arsenal.tick(dt)
 	_pull(firing, dt)
 	player.guarded = sawing()
@@ -532,6 +534,22 @@ func _gust(dt: float) -> void:
 	var at := player.eye() + Vector3(randf_range(-9, 3), randf_range(-1.2, 1.6), randf_range(-8, 6))
 	if level.is_open(at):
 		smoke.puff(at, Vector3(7.0, -0.4, 2.6), 1.5, 0.9, 2.6, 0.2, Color(0.9, 0.95, 1.0), Color(0.12, 0.14, 0.17))
+
+
+## On the plateau the sand comes in squalls: nobody sees far then, and the player is told so the first times.
+func _squall(dt: float) -> void:
+	if level.haze != "sand" or not level.sky_over(level.cell(player.pos.x, player.pos.z)):
+		return
+	var thick := Level.squall(time)
+	if thick > 0.3 and Level.squall(time - dt) <= 0.3 and fmod(time, Level.SQUALL) < 24.0 and _warned < 3:
+		_warned += 1
+		said.emit("ШКВАЛ! ИЗДАЛИ ТЕБЯ НЕ ВИДНО", 3.0)
+	if _gust_in > 0.0 or not smoke or thick < 0.2:
+		return
+	_gust_in = 0.1
+	var at := player.eye() + Vector3(randf_range(-9, 3), randf_range(-1.2, 1.8), randf_range(-8, 6))
+	if level.is_open(at):
+		smoke.puff(at, Vector3(9.0, -0.2, 3.0), 1.6, 1.0, 3.0, 0.24 * thick, Color(0.62, 0.4, 0.28), Color(0.1, 0.06, 0.04))
 
 
 ## Under the open sky the thunder comes a second after the lightning.

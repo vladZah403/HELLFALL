@@ -143,7 +143,10 @@ func write(p: Dictionary, like: ShaderMaterial) -> bool:
 	var side := (Vector3.UP.cross(normal) if absf(normal.y) < 0.5 else Vector3.RIGHT).rotated(normal, deg_to_rad(float(p.get("turn", 0.0))))
 	var up := normal.cross(side)
 	var size := Vector2(tex.get_size()) / 64.0 * float(p.get("size", 1.0))
-	if not _fits(at, normal, side * size.x * 0.47, up * size.y * 0.47) or not _fits(at, normal, side * size.x * 0.2, up * size.y * 0.2):
+	var room := _clear_of_posts(at, normal, side, up, size)
+	at = room[0]
+	size *= float(room[1])
+	if float(room[1]) == 0.0:
 		push_warning("no room for the words %s" % p["id"])
 		return false
 	var m: ShaderMaterial = like.duplicate()
@@ -161,6 +164,30 @@ func write(p: Dictionary, like: ShaderMaterial) -> bool:
 	node.layers = _view.layer_of(c)
 	node.set_meta("words", p["id"])
 	return true
+
+
+## The nearest place along the wall where no pillar hides a letter, a little smaller if need be: [where, how large], 0: none.
+func _clear_of_posts(at: Vector3, normal: Vector3, side: Vector3, up: Vector3, size: Vector2) -> Array:
+	for k: float in [1.0, 0.88, 0.76]:
+		var half := size * k * 0.47
+		for i in 33:
+			var here := at + side * (ceilf(i / 2.0) * 0.125 * (1 if i % 2 else -1))
+			if _fits(here, normal, side * half.x, up * half.y) and _fits(here, normal, side * half.x * 0.4, up * half.y * 0.4) and not _hidden(here, normal, half):
+				return [here, k]
+		if absf(normal.y) > 0.5:
+			break
+	return [at, 0.0]
+
+
+func _hidden(at: Vector3, normal: Vector3, half: Vector2) -> bool:
+	if absf(normal.y) > 0.5:
+		return false
+	var side := Vector3.UP.cross(normal)
+	for p: Array in _view.dressing.posts:
+		var d: Vector3 = p[0] - at
+		if absf(d.dot(normal)) < 0.2 and absf(d.dot(side)) < half.x + float(p[1]) and at.y - half.y < float(p[2]) and at.y + half.y > p[0].y:
+			return true
+	return false
 
 
 func runs() -> int:

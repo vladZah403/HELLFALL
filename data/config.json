@@ -133,6 +133,7 @@
 	"exposure": 1.0,
 	"fog": 0.018,
 	"blizzard": 0.036,
+	"squall": 0.11,
 	"fog_light": 0.05,
 	"haze": 0.6,
 	"bloom": 0.6,

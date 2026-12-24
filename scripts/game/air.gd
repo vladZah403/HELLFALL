@@ -19,6 +19,7 @@ var _wind := AudioStreamPlayer.new()
 var _boil := AudioStreamPlayer.new()
 var _steps_to := PackedByteArray()  # from a cell to the nearest liquid, on foot
 var _sizes := PackedFloat32Array()  # of the rooms, cubic metres
+var gale := 0.0  # 0 the usual wind, 1 a squall
 var _all := 0.0  # 0 silent, 1 as in the game
 var _open := 0.0  # 1 under the sky
 var _close := 0.0  # to a liquid
@@ -77,7 +78,8 @@ func follow(on: bool, p: Vector3, fight: float, dt: float) -> void:
 			_echo(_big, 1.0 - _open)
 	var loud := _sounds.volume * _all * (1.0 - fight * float(_conf["give_way"]))
 	_say(_bed, "bed", loud * cos(_open * PI / 2))
-	_say(_wind, "wind", loud * sin(_open * PI / 2))
+	_wind.pitch_scale = 1.0 + 0.22 * gale
+	_say(_wind, "wind", loud * sin(_open * PI / 2) * (1.0 + 1.2 * gale))
 	_say(_boil, "liquid", loud * _close * _close)
 	if on:
 		_next -= dt

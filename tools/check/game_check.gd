@@ -1396,13 +1396,13 @@ func _bursters() -> void:
 
 func _plateau() -> void:
 	g.carry = {}
-	visit(2, 31.5, 50.2, 90)
-	check(b.level.sky_over(b.level.cell(20.0, 30.0)) and not b.level.sky_over(b.level.cell(5.0, 28.0)), "the sky is over the plateau, not over the cage")
+	visit(2, 48.5, 92.2, 90)
+	check(b.level.sky_over(b.level.cell(46.0, 50.0)) and not b.level.sky_over(b.level.cell(5.0, 53.0)), "the sky is over the plateau, not over the cage")
 	b.use()
 	run(0.2)
 	check("gate" in b.level.pressed, "the switch in the bunker")
 	run(4.0)
-	p.pos = Vector3(61.4, 0, 32.6)
+	p.pos = Vector3(95.4, 0, 64.0)
 	run(0.2)
 	check(not b.reached.is_empty(), "the checkpoint after the gate")
 	p.damage(9999.0)
@@ -1411,15 +1411,27 @@ func _plateau() -> void:
 	b = g.battle
 	p = b.player
 	run(4.0)
-	check("gate" in b.level.pressed and b.level.is_open(Vector3(46.5, 2.0, 32.5)), "after death the gate is still open")
+	check("gate" in b.level.pressed and b.level.is_open(Vector3(71.5, 2.0, 63.5)), "after death the gate is still open")
 	g.carry = {}
-	visit(2, 78.5, 20.6, -90)
+	visit(2, 112.5, 32.6, -90)
 	b.use()
 	run(3.0)
-	check(b.level.is_open(Vector3(81.5, 1.5, 32.5)), "the last switch opens the shaft")
-	p.pos = Vector3(85.0, 0, 32.5)
+	check(b.level.is_open(Vector3(121.5, 1.5, 57.0)), "the last switch opens the shaft")
+	p.pos = Vector3(126.0, 0, 57.0)
 	run(0.1)
 	check(b.finished and b.level.after.size() == 2, "and there is the way out")
+	visit(2, 40.0, 60.0, 0)
+	for calm: bool in [true, false]:
+		for e in b.enemies.duplicate():
+			b.enemies.erase(e)
+			e.free()
+		var far := add("sniper", 40.0, 40.0, 90)
+		far.wake()
+		b.time = 1.0 if calm else 20.5
+		p.pos = Vector3(43.0, 0, 60.0)
+		p.hp = 100.0
+		run(6.5)
+		check((p.hp < 100.0) == calm, "a sniper hits who stands still%s: hp %.0f" % [" in the open" if calm else ", but not while the sand flies", p.hp])
 	g.level_no = 0
 
 
@@ -1647,7 +1659,7 @@ func _boss() -> void:
 	check(w.awake() and g.hud._boss_shown(), "it sees who comes in, its health is shown")
 	var seen := {}
 	var taken := {"claws": 0.0, "fan": 0.0, "stamp": 0.0}
-	for i in 60 * 25:
+	for i in 60 * 60:
 		p.hp = 100.0
 		g.tick(DT, Vector2.ZERO, 0.0, false)
 		if w.state == Enemy.STRIKE:
@@ -1792,7 +1804,7 @@ func _air() -> void:
 	var loud := a._bed.volume_db
 	a.follow(true, p.pos, 1.0, 9.0)
 	check(a._bed.volume_db < loud - 3.0, "and gives way to the music of a fight")
-	visit(2, 19.0, 38.0, 0)
+	visit(2, 48.0, 60.0, 0)
 	a.follow(true, p.pos, 0.0, 9.0)
 	check(a._wind.playing and not a._bed.playing and g.sounds.echo.wet < 0.01, "wind under the sky, no echo")
 	a.follow(false, p.pos, 0.0, 9.0)

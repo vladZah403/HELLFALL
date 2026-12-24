@@ -31,6 +31,8 @@ WORDS = {  # id: (the lines, how high a letter is in metres)
     "hears": ("ОНО\nСЛЫШИТ", 0.42), "draught": ("ВОЗДУХ <", 0.32), "no_down": ("ВНИЗ\nНЕЛЬЗЯ", 0.42), "god_below": ("БОГ СПИТ\nПОД ЯДРОМ", 0.34), "root": ("МЫ\nКОРЕНЬ", 0.46), "days": ("#####\n####|||", 0.3), "run": ("БЕГИ", 0.6),
     # the dock
     "back": ("НЕ ХОДИ\nТУДА", 0.36), "breathe": ("ОНИ ДЫШАТ", 0.36), "lever_up": ("РЫЧАГ\nНА КРЫШЕ", 0.34), "counted": ("НАС БЫЛО\n14", 0.4), "orders": ("ПРИКАЗ\nМОЛЧАТЬ", 0.42),
+    # the plateau
+    "storm_wait": ("ЖДИ ШКВАЛ\nИ БЕГИ", 0.36), "from_above": ("ОНИ ВИДЯТ\nСВЕРХУ", 0.34), "no_ship": ("КОРАБЛЯ\nНЕ БУДЕТ", 0.36), "forty": ("40 ДНЕЙ\nБУРИ", 0.38), "not_ours": ("ЭТО НЕ НАШ\nГОЛОС", 0.34), "sky_looks": ("НЕБО\nСМОТРИТ", 0.38),
     "no_exit": ("ВЫХОДА\nНЕТ", 0.42), "save_us": ("СПАСИ НАС", 0.4), "alone": ("Я ОДИН", 0.36),
 }
 SIGNS = {"eye": 3.2}  # drawn below: a circle with an eye, on a floor

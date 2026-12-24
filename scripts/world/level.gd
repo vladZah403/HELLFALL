@@ -507,6 +507,21 @@ static func lightning(time: float) -> float:
 	return 1.0 - t / 0.1 if t < 0.1 else (0.8 * (1.0 - (t - 0.2) / 0.42) if t > 0.2 else 0.0)
 
 
+const SQUALL := 34.0  # seconds from one squall to the next
+const BLIND := 11.0  # metres one sees while the sand flies
+
+
+## 0 the usual storm, 1 the sand flies so thick that nobody sees far.
+static func squall(time: float) -> float:
+	var t := fmod(time, SQUALL) - 18.0
+	return smoothstep(0.0, 2.0, t) * (1.0 - smoothstep(9.0, 11.0, t))
+
+
+## Whether the sand hides `b` from `a` now.
+func veiled(a: Vector3, b: Vector3, time: float) -> bool:
+	return haze == "sand" and a.distance_to(b) > BLIND and squall(time) > 0.6 and (sky_over(cell(b.x, b.z)) or sky_over(cell(a.x, a.z)))
+
+
 ## How bright a lamp with this effect is now.
 static func beat(fx: String, phase: float, time: float) -> float:
 	var k := 1.0

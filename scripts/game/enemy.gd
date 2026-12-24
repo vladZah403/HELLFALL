@@ -636,7 +636,8 @@ func _part(what: String) -> float:
 func _sees() -> bool:
 	if _eyes <= 0.0:
 		_eyes = randf_range(0.05, 0.09)
-		_seen = _battle.level.sees(chest(), foe.chest() if foe else _battle.player.eye())
+		var at := foe.chest() if foe else _battle.player.eye()
+		_seen = _battle.level.sees(chest(), at) and not _battle.level.veiled(chest(), at, _battle.time)
 	return _seen
 
 

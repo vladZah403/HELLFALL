@@ -12,12 +12,18 @@ var _locked := false
 
 func tick(dt: float) -> void:
 	super(dt)
+	if state == WIND and not _locked and _veiled():
+		_set_state(CHASE)  # the sand has taken its mark
 	if state == WIND:
 		_take_aim(dt)
 	else:
 		_locked = false
 		_dir = Vector3.ZERO
 	_draw_ray()
+
+
+func _veiled() -> bool:
+	return _battle.level.veiled(chest(), foe.chest() if foe else _battle.player.eye(), _battle.time)
 
 
 ## The end of its barrel, or its own middle when that is in a wall.
@@ -65,6 +71,8 @@ func _meets(from: Vector3, far: float, at: Vector3, wide: float, tall: float) ->
 
 ## It has a long gun and needs not come near: it stands where it sees the player, and backs away from who comes close.
 func _walk_to(to: Vector2, far: float, dt: float) -> void:
+	if far >= float(def["keep"]) and _veiled():
+		return  # it waits until the sand has gone by
 	if far < float(def["keep"]) or not _sees():
 		super(to, far, dt)
 		return

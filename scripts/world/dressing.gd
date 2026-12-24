@@ -17,6 +17,7 @@ var faces: Faces
 var cuts := {}  # Vector2i(cell, side) -> Vector2(from, to): here a wall has an opening
 var fans: Array[Node3D] = []
 var swings: Array[Node3D] = []  # what hangs and moves in the draught
+var posts: Array = []  # what stands before the walls, [its foot, half its width, its top]: nobody writes there
 var door_lamps: Array = []  # [where, colour, how it shines, room]
 var spots: Array = []  # where a lamp can hang on a wall: [its frame, own]
 
@@ -155,6 +156,7 @@ func _dress(run: Run) -> void:
 	var places := _places(run, long, 4.0 if arched else 3.0, wide)
 	for u in places:
 		_pilaster(t, u, wide, deep, run.lo, run.hi, tex, run.own, 0.5 if arched else 0.3)
+		posts.append([t * Vector3(u, run.lo, 0), wide / 2 + 0.07, run.hi])
 	if arched:
 		for i in places.size() - 1:
 			if places[i + 1] - places[i] > 1.6:

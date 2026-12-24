@@ -503,6 +503,7 @@ func _process(dt: float) -> void:
 	touch.modulate.a = 0.0 if menu.visible else 1.0
 	battle.view.set_process(playing or menu.page in ["main", "maps", "skill", "options", "screen"])
 	music.follow(playing and not story.visible and battle.in_danger(), dt, battle.heat())
+	air.gale = Level.squall(battle.time) if battle.level.haze == "sand" else 0.0
 	air.follow(playing and not map.visible, battle.player.pos, music.fight(), dt)
 	if not playing:
 		arms.visible = hud.visible

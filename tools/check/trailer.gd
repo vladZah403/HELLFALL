@@ -27,7 +27,7 @@ const SCENES := [
 		"foes": [["hunter", 3.6, -0.6, 0.5], ["hunter", 4.6, 1.0, 0.5], ["crawler", 4.0, 2.0, 0.6], ["burster", 7.0, -1.4, 0.4], ["hunter", 7.4, 0.6, 0.5]]},
 	{"id": "snipe", "lv": "mine", "at": [33.0, 43.0, -130], "beats": 4, "gun": "rifle", "go": [1.0, 0.4], "dash": 0.4,
 		"foes": [["sniper", 9.0, 0.6, 0.6], ["stalker", 4.2, -1.4, 0.4], ["stalker", 5.4, 2.0, 0.4]]},
-	{"id": "quick", "lv": "plateau", "at": [64.8, 33.0, 0], "beats": 4, "gun": "pistol", "go": [0.8, 0.6],
+	{"id": "quick", "lv": "plateau", "at": [100.0, 63.4, 0], "beats": 4, "gun": "pistol", "go": [0.8, 0.6],
 		"foes": [["hunter", 3.4, 0.2, 0.2], ["shooter", 5.0, -1.4, 0.2], ["hunter", 5.6, 1.6, 0.2]]},
 	{"id": "boom", "lv": "hell", "at": [13.4, 33.0, 0], "beats": 5, "gun": "launcher", "go": [-0.6, 0.4],
 		"foes": [["brute", 6.2, 0.3, 0.3], ["hunter", 6.0, -1.8, 0.4], ["shooter", 9.0, 1.6, 0.4], ["hunter", 9.4, -0.6, 0.4], ["crawler", 7.4, 1.6, 0.4]]},

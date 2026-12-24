@@ -148,6 +148,8 @@ func _step_outside(dt: float) -> void:
 	_env.fog_light_color = tone.lerp((SNOW if level.haze == "snow" else HAZE) * float(own["haze"]), _outside).linear_to_srgb()
 	if level.haze == "snow":
 		_env.fog_density = lerpf(own["fog"], own["blizzard"], _outside)
+	elif level.haze == "sand":
+		_env.fog_density = lerpf(own["fog"], own["squall"], _outside * Level.squall(time))
 
 
 ## A shot lights everything near the player for a moment.
@@ -376,7 +378,7 @@ func _wall(faces: Faces, c: int, n: int, d: int) -> void:
 		var from := maxf(ce, lo)
 		if m and m.door:  # one picture for the whole door, the wall goes on above it
 			var top := minf(m.far, hi)
-			_strip(faces, _tex(n, "header", wall), c, d, from, top, ce, _edge(m.region, d), m.far - m.home)
+			_strip(faces, _tex(n, "header", wall), c, d, from, top, ce, _edge(m.region, d), m.far - m.home, 1.0 if m.secret or (m.trap != "" and not m.shown) else _wings(m.region, d))
 			_strip(faces, _tex(n, "header", wall) if m.secret or (m.trap != "" and not m.shown) else wall, c, d, maxf(top, lo), hi, 0.0)
 		else:
 			_strip(faces, _tex(n, "header", wall), c, d, from, hi, 0.0)
@@ -390,13 +392,22 @@ func _edge(r: int, d: int) -> float:
 	return least
 
 
-func _strip(faces: Faces, tex: String, c: int, d: int, y0: float, y1: float, peg: float, from := 0.0, tall := M_PER_TEX) -> void:
+## How much of its picture a metre of a door shows: only whole pairs of wings, a little wider when the door is three metres wide.
+func _wings(r: int, d: int) -> float:
+	var most := -INF
+	for c in level.regions[r].cells:
+		most = maxf(most, float(c % level.w if d % 2 == 0 else c / level.w))
+	var wide := most + 1.0 - _edge(r, d)
+	return maxf(1.0, floorf(wide / M_PER_TEX)) * M_PER_TEX / wide
+
+
+func _strip(faces: Faces, tex: String, c: int, d: int, y0: float, y1: float, peg: float, from := 0.0, tall := M_PER_TEX, part := 1.0) -> void:
 	if y1 - y0 < 0.001:
 		return
 	var cut: Vector2 = dressing.cuts.get(Vector2i(c, d), Vector2.ZERO) if _shapes else Vector2.ZERO
 	if y0 < cut.y and y1 > cut.x:  # an opening
-		_strip(faces, tex, c, d, y0, cut.x, peg, from, tall)
-		_strip(faces, tex, c, d, cut.y, y1, peg, from, tall)
+		_strip(faces, tex, c, d, y0, cut.x, peg, from, tall, part)
+		_strip(faces, tex, c, d, cut.y, y1, peg, from, tall, part)
 		return
 	var x := float(c % level.w)
 	var z := float(c / level.w)
@@ -412,8 +423,8 @@ func _strip(faces: Faces, tex: String, c: int, d: int, y0: float, y1: float, peg
 		3:
 			a = Vector2(x, z + 1)
 			b = Vector2(x, z)
-	var ua := (a.x if d % 2 == 0 else a.y) - from
-	var ub := (b.x if d % 2 == 0 else b.y) - from
+	var ua := ((a.x if d % 2 == 0 else a.y) - from) * part
+	var ub := ((b.x if d % 2 == 0 else b.y) - from) * part
 	if d >= 2:  # so that pictures on the wall are not mirrored
 		ua = -ua
 		ub = -ub

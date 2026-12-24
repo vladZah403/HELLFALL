@@ -299,19 +299,22 @@ func _order_hell() -> void:
 	_everything(l)
 
 
+## The blue card, the switch in the bunker, the gate, the second switch, the shaft.
 func _order_plateau() -> void:
 	var l := Level.load_file("res://data/levels/plateau.json")
-	var bare := _reach(l, [], false, -1, [])
-	check(_there(l, bare, "key_blue") and _there(l, bare, "gun_rifle") and not bare.has(l.cell(30.5, 44.5)), "plateau: the card can be reached, the bunker not without it")
-	var card := _reach(l, ["blue"], false, -1, ["key_blue"])
-	check(card.has(l.cell(31.5, 50.5)) and not card.has(l.cell(49.5, 33.5)), "plateau: the card leads to the switch, the gate is shut")
-	var gate := _reach(l, ["blue"], false, -1, ["key_blue", "gate"])
-	check(gate.has(l.cell(78.5, 20.5)) and not gate.has(l.cell(83.5, 32.5)), "plateau: the gate leads to the second switch, the shaft is shut")
-	var all := _reach(l, ["blue"], true, -1, ["key_blue", "gate", "shaft"])
-	check(all.has(l.cell(85.5, 32.5)), "plateau: then to the way out")
-	for t: Array in l.things:
-		check(all.has(l.cell(t[1], t[2])), "plateau: one can get to %s at %s, %s" % t.slice(0, 3))
-	_ways_out(l, all)
+	var at := _spots(l)
+	var first := l.cell(48.5, 92.5)
+	var second := l.cell(112.5, 32.5)
+	var r := _reach(l, [], false, -1, [])
+	check(r.has(at["key_blue"]) and r.has(at["gun_rifle"]) and not r.has(first), "plateau: the card can be reached, the bunker not without it")
+	r = _reach(l, ["blue"], false, -1, ["key_blue"])
+	check(r.has(first) and not r.has(l.cell(74.5, 63.5)), "plateau: the card leads to the switch, the gate is shut")
+	r = _reach(l, ["blue"], false, -1, ["key_blue", "gate"])
+	check(r.has(second) and not r.has(at["exit"]), "plateau: the gate leads to the second switch, the shaft is shut")
+	r = _reach(l, ["blue"], false, -1, ["key_blue", "gate", "shaft"])
+	check(r.has(at["exit"]), "plateau: then to the way out")
+	_nobody_stuck(l, at["exit"])
+	_everything(l)
 
 
 func _order_arena() -> void:
