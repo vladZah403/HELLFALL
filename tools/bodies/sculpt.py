@@ -52,7 +52,7 @@ def tank():
 
 
 HOW = {  # the pose of the mesh, faces, texels, metres between the points of the grid
-    "hunter": (horned(gape=0.7), 9000, 512, 0.005), "stalker": (horned(gape=0.7), 9000, 512, 0.005),
+    "hunter": (horned(gape=0.7), 15000, 1024, 0.004), "stalker": (horned(gape=0.7), 9000, 512, 0.005),
     "caller": (horned(gape=0.3), 9000, 512, 0.005), "bishop": (horned(gape=0.3), 12000, 1024, 0.005),
     "shooter": (sealed(), 9000, 512, 0.005), "sniper": (sealed(), 9000, 512, 0.005), "warder": (sealed((-0.52, -0.14, 0.46), (0.5, -0.26, 0.4)), 9500, 512, 0.005),
     "brute": (tank, 11000, 512, 0.007), "lord": (tank, 14000, 1024, 0.007),

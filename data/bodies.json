@@ -4,7 +4,7 @@
 "burster": {"middle": [0.0, 1.018, 0.0], "behind": 0.398, "size": 1.0},
 "caller": {"middle": [0.0, 1.366, 0.075], "behind": 0.126, "size": 1.0},
 "crawler": {"middle": [0.0, 0.419, 0.08], "behind": 0.64, "size": 1.0},
-"hunter": {"middle": [0.0, 1.339, 0.075], "behind": 0.252, "size": 1.0},
+"hunter": {"middle": [0.0, 1.338, 0.075], "behind": 0.256, "size": 1.0},
 "lord": {"middle": [0.0, 1.53, 0.19], "behind": 0.619, "size": 1.0},
 "lurker": {"middle": [0.0, 1.159, 0.0], "behind": 0.372, "size": 1.0},
 "moth": {"middle": [0.0, 0.567, 0.0], "behind": 0.304, "size": 1.0},

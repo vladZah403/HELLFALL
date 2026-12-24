@@ -84,7 +84,119 @@ HORNED = Body(hips=(0, 0.95, -0.1), chest=(0, 1.29, 0.075), head=(0, 1.52, 0.31)
               toe=(0.22, 0.055, 0.03), shoulder=(0.225, 1.435, 0.07), elbow=(0.44, 1.12, -0.06), wrist=(0.43, 0.87, 0.17))
 
 
-def hunter(p):
+def trophies(c, p):
+    """What the horned one has gathered: plates of bone grown out of the hide, quills, a torn chain on each wrist, skulls on its belt."""
+    for title, shades, feel in (("iron", "0c0b0c 1f1c1c 38322f 57493f 7d6450 a88a6c d6bd98", ("metal", 0.12)), ("rag", "120504 270c09 43160f 63241a 86382a", ("cloth", 0.16)),
+                                ("tongue", "2a0508 5c0d12 951f20 c84a3c", ("sinew", 0.1))):
+        c.names.append(title)
+        c.ramps.append(hexes(shades))
+        c.glows.append(False)
+        c.feel[title] = feel
+    b = HORNED
+    low, high, skull = b.pelvis(p), b.trunk(p), b.skull(p)
+    hips, chest, head = b.hips0, b.chest0, b.head0
+    girdle = chest + (0, 0.13, -0.005)
+    with c.put(*high):
+        for s in SIDES:  # three plates over each shoulder, the upper one with thorns
+            m = girdle + (s * 0.225, 0.025, 0)
+            for i, (tip, reach) in enumerate(((20, 50), (58, 46), (92, 40))):
+                way = (s * sin(radians(tip)), cos(radians(tip)), 0.05)
+                c.plate(m, V((0.092, 0.088, 0.092)) - 0.007 * i, "bone", way, reach, thick=0.009)
+            for z, up, out in ((-0.045, 0.1, 0.05), (0.0, 0.135, 0.075), (0.045, 0.085, 0.055)):
+                a = m + (s * 0.035, 0.075, z)
+                chain(c, [a, a + (s * out * 0.5, up * 0.6, z * 0.3 - 0.01), a + (s * out * 0.75, up, z * 0.6 - 0.035)], (0.017, 0.011, 0.002), "horn", "hard")
+        for i in range(5):  # broken ends of ribs on its back
+            for s in SIDES:
+                a = on_ball(chest + (0, 0.1 - i * 0.05, 0), (0.165, 0.1, 0.143), s * 150, 0)
+                c.limb(a, a + (s * 0.03, 0.012, -0.055 + 0.005 * i), 0.012, 0.003, "bone", "hard")
+        for a, e in (((-0.1, 0.1, 0.11), (0.04, -0.06, 0.15)), ((0.13, 0.05, 0.1), (0.07, -0.09, 0.13)), ((-0.14, -0.02, 0.09), (-0.05, -0.1, 0.14))):  # old cuts, stitched
+            a, e = chest + a, chest + e
+            c.limb(a, e, 0.009, 0.006, "tongue", "paint")
+        # a strap from the shoulder to the hip with rings on it
+        strap = [on_ball(chest + (0, 0.02, 0), (0.193, 0.2, 0.166), yaw, h) for yaw, h in ((-150, 0.62), (-60, 0.72), (-28, 0.42), (6, 0.02), (36, -0.38), (72, -0.62), (140, -0.4))]
+        chain(c, strap, (0.015, 0.015), "rag", "hard")
+        for q in strap[2:5]:
+            c.ball(q + (0, 0, 0.012), (0.019, 0.019, 0.01), "iron", "hard")
+            c.ball(q + (0, 0, 0.022), (0.009, 0.009, 0.006), "dark", "paint")
+    with c.put(*low):  # the belt: rags in front and behind, three small skulls
+        ring = [on_ball(hips + (0, 0.025, 0), (0.135, 0.08, 0.108), a, 0) for a in range(0, 361, 30)]
+        chain(c, ring, (0.0165, 0.0165), "rag", "hard")
+        for z, long in ((1, 0.27), (-1, 0.34)):
+            for i, x in enumerate((-0.062, -0.021, 0.021, 0.062)):
+                a = hips + (x, 0.015, z * (0.105 - abs(x) * 0.35))
+                far = long * (0.72, 1.0, 0.84, 0.6)[i]
+                chain(c, [a, a + (x * 0.15, -far * 0.5, z * 0.028), a + (x * 0.4, -far, z * 0.012)], (0.022, 0.02, 0.007), "rag", "hard")
+        for x, y in ((-0.095, -0.03), (0.0, -0.045), (0.095, -0.03)):
+            m = hips + (x, y, 0.135 - abs(x) * 0.42)
+            c.limb(m + (0, 0.05, -0.012), m, 0.006, 0.006, "iron", "hard")
+            c.ball(m, (0.03, 0.031, 0.031), "bone", "hard")
+            c.box(m + (0, -0.026, 0.012), (0.017, 0.013, 0.017), "bone", edge=0.006)
+            for k in SIDES:
+                c.ball(m + (k * 0.012, 0.0, 0.027), (0.0085, 0.009, 0.01), "dark", "paint")
+            c.ball(m + (0, -0.013, 0.03), (0.004, 0.007, 0.008), "dark", "paint")
+    with c.put(*skull):
+        tilt = turn("x", 26)
+        q = lambda *w: head + tilt @ V(w, float) * 1.14  # noqa: E731
+        for s in SIDES:
+            horn = [q(s * 0.055, 0.08, -0.02), q(s * 0.135, 0.145, -0.085), q(s * 0.235, 0.22, -0.13), q(s * 0.3, 0.335, -0.115), q(s * 0.285, 0.45, -0.02)]
+            for k, (a, e) in enumerate(zip(horn, horn[1:])):  # rings on the horns
+                r0, r1 = (0.049, 0.045, 0.038, 0.028, 0.016)[k:k + 2]
+                for t in (0.2, 0.5, 0.8):
+                    m, u = a + (e - a) * t, unit(e - a)
+                    c.tube(m - u * 0.006, m + u * 0.006, r0 + (r1 - r0) * t + 0.0055, "horn")
+            m, u = horn[2] * 0.45 + horn[3] * 0.55, unit(horn[3] - horn[2])
+            if s > 0:  # one horn is bound with iron
+                c.tube(m - u * 0.02, m + u * 0.02, 0.043, "iron")
+            for i in range(3):  # thorns along the jaw and over the brow
+                a = q(s * (0.092 - 0.012 * i), -0.028 - 0.004 * i, 0.015 + 0.055 * i)
+                c.limb(a, a + tilt @ V((s * 0.045, -0.03, -0.045 + 0.008 * i)), 0.013 - 0.002 * i, 0.002, "horn", "hard")
+                a = q(s * (0.085 - 0.022 * i), 0.066 + 0.004 * i, 0.05 + 0.028 * i)
+                c.limb(a, a + tilt @ V((s * 0.012, 0.045 - 0.008 * i, -0.01)), 0.0125, 0.002, "horn", "hard")
+            for way in (((0.03, 0.12, 0.02), (0.05, 0.105, 0.05), (0.035, 0.09, 0.075)), ((0.02, 0.06, 0.15), (0.034, 0.035, 0.2), (0.024, 0.02, 0.25))):  # cracks
+                chain(c, [q(s * x, y, z) for x, y, z in way], (0.0045, 0.003), "dark", "paint")
+        gape = 0.035 + 0.06 * p["gape"]
+        for s in SIDES:  # teeth of the lower jaw
+            for i in range(5):
+                t = i / 4
+                w = V((s * (0.045 - 0.031 * t), -0.075 - gape * (0.5 + 0.5 * t), 0.12 + 0.155 * t))
+                c.limb(q(*w), q(*(w + (s * 0.003, 0.03 + 0.016 * (i == 4), 0.006))), 0.0085, 0.002, "claw", "hard")
+        chain(c, [q(0, -0.062 - gape * 0.4, 0.15), q(0.004, -0.07 - gape * 0.7, 0.25), q(0.012, -0.095 - gape * 1.1, 0.335), q(0.02, -0.15 - gape * 1.2, 0.355)], (0.019, 0.017, 0.012, 0.004), "tongue", "hard")
+    for j, s in enumerate(SIDES):
+        arm, leg = b.arm(p, j), b.leg(p, j)
+        shoulder, elbow, wrist = arm[0]
+        with bone(c, 1, arm):  # quills on the forearm, an iron with a torn chain
+            u = unit(wrist - elbow)
+            out = V((s * 1.0, 0.1, -0.5), float)
+            out = unit(out - u * (out @ u))
+            for i in range(4):
+                a = elbow + (wrist - elbow) * (0.2 + 0.17 * i) + out * 0.03
+                chain(c, [a, a + out * 0.045 - u * 0.03, a + out * (0.075 - 0.008 * i) - u * 0.085], (0.014, 0.009, 0.002), "horn", "hard")
+            m = elbow + (wrist - elbow) * 0.88
+            c.tube(m - u * 0.024, m + u * 0.024, 0.043, "iron")
+            c.tube(m - u * 0.03, m - u * 0.022, 0.048, "iron")
+            c.tube(m + u * 0.022, m + u * 0.03, 0.048, "iron")
+            if s > 0:
+                a = m + out * 0.05
+                for i in range(5):
+                    e = a + V((0.0, -0.036, 0.004 * (-1) ** i))
+                    wide = V((0.011, 0, 0)) if i % 2 else V((0, 0, 0.011))
+                    for k in SIDES:
+                        c.limb(a + wide * k, e + wide * k, 0.0062, 0.0062, "iron", "hard")
+                    a = e + (0, 0.006, 0)
+        with bone(c, 0, leg):  # scales of bone on the thigh
+            hip, knee, hock = leg[0][:3]
+            for i in range(3):
+                m = hip + (knee - hip) * (0.3 + 0.2 * i) + V((s * 0.055, 0, 0.055)) * (1 - 0.18 * i)
+                c.ball(m, (0.034, 0.045, 0.026), "bone", "hard")
+        with bone(c, 1, leg):
+            c.limb(knee + (0, 0.01, 0.045), knee + (s * 0.01, 0.075, 0.115), 0.021, 0.003, "horn", "hard")
+            u = unit(hock - knee)
+            for i in range(3):
+                a = knee + (hock - knee) * (0.25 + 0.2 * i) + (0, 0.02, 0.035)
+                c.limb(a, a - u * 0.03 + (0, 0.01, 0.045), 0.012, 0.002, "horn", "hard")
+
+
+def hunter(p, plain=False):
     """A long skull with swept horns on a body of sinews; three claws on each hand."""
     c = Clay({"skin": "08070c 15121b 262029 3a313e 524656 6f6072 938294", "sinew": "160507 330b0d 561614 7c261e a0402e c26448",
               "bone": BONE, "horn": "0e0a08 231a14 3f3024 60492f 86694a ae9068 d0b88e", "claw": "14100e 352c24 63563f 978664 c8b88e efe6c6",
@@ -195,6 +307,8 @@ def hunter(p):
             chain(c, bow(e, tip, front * 0.05, 5), (0.021, 0.02, 0.016, 0.01, 0.002), "claw", "hard")
         thumb = palm - side * 0.055 * s + front * 0.02
         chain(c, [palm, thumb, thumb + reach * 0.13 + front * 0.03], (0.022, 0.018, 0.003), "claw", "hard")
+    if not plain:
+        trophies(c, p)
     return c
 
 
@@ -962,7 +1076,7 @@ def sniper(p):
 
 def stalker(p):
     """The horned one's kin that lives in the dark: the colour of ice, quills of glass down its back."""
-    c = hunter(p)
+    c = hunter(p, plain=True)
     fire = p["fire"]
     for title, shades in (("skin", "060a10 101a26 1e3040 32506a 4e7690 78a4b8 b0d4dc"), ("sinew", "0a1018 16283a 28485c 46707e 74a0a6 a8ccc8"),
                           ("horn", "0a141c 183244 2c5a72 4c8ca4 80c0cc c0ecec"), ("claw", "101c24 28485a 4c7e92 80b4c0 b8dee0 ecffff"), ("eye", "04303a 08808c 30dcdc c8fff4")):
