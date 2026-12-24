@@ -56,6 +56,7 @@ var _trod := 0.0  # metres since its last step
 var elite := ""  # "steel", "swift" or "fiery": see config.json
 var dazed := 0.0  # seconds it still reels and can do nothing: the moment for the cutter
 var _reeled := false  # only once
+var _shaken := 0.0  # it is shaken by the cutter
 var held := false  # the cutter is in it: it does nothing
 var _hurt: Array = []  # with wounds, cut in two: [picture, relief] of each, or nothing
 var _wounded := false
@@ -300,6 +301,15 @@ func keep_at(place: Vector2, dt: float) -> void:
 
 func shudder() -> void:
 	_sway = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 0.05
+	_shaken = 1.0
+
+
+## The cutter is out of it, or it is dead.
+func _stand_still() -> void:
+	_shaken = 0.0
+	if beast:
+		beast.rotation = Vector3(0, beast.rotation.y, 0)
+		beast.tell(&"slit", 9.0)
 
 
 func _show_wounds() -> void:
@@ -316,6 +326,7 @@ func _show_wounds() -> void:
 func _fall_apart(dir: Vector3) -> void:
 	cut = true
 	_way = 0
+	_stand_still()
 	if beast:
 		beast.halve()
 		half = Billboard.new().setup("res://assets/sprites/spark.png")
@@ -921,6 +932,13 @@ func _move_body() -> void:
 	var dt := clampf(_age - _moved_at, 0.0, 0.1)
 	_moved_at = _age
 	beast.turn_to(angle)
+	if held and alive() and _shaken > 0.0:  # it jerks with every tooth and throws its arms about
+		beast.rotation.z = randf_range(-0.07, 0.07)
+		beast.rotation.x = randf_range(-0.05, 0.05)
+		beast.act(def.get("writhes", "pain_1"), 0.0, dt, 0.5 + 0.3 * sin(_age * 21.0) + randf_range(-0.08, 0.08))
+		return
+	if _shaken > 0.0:
+		_stand_still()
 	match state:
 		CHASE, ALERT:
 			if _stood < 0.12:

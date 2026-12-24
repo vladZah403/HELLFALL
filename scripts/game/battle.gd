@@ -758,6 +758,15 @@ func saw_time() -> float:
 	return _saw_t
 
 
+## Whom it cuts, null once the body has parted; and where.
+func sawn() -> Enemy:
+	return _sawn
+
+
+func saw_at() -> Vector3:
+	return _sawn.position + Vector3(0, minf(_sawn.beast.cut_at() if _sawn.beast else _sawn.height * 0.62, 1.35), 0)
+
+
 ## A wounded monster right before the player, one that has pictures of its halves.
 func _for_saw() -> Enemy:
 	var best: Enemy = null
@@ -796,7 +805,7 @@ func _cut_on(dt: float) -> void:
 		var right := Vector3(-f.y, 0, f.x)
 		var share := clampf((_saw_t - float(_saw["bites"])) / (float(_saw["parts"]) - float(_saw["bites"])), 0.0, 1.0)
 		var to := Vector3(f.x, 0, f.y)
-		var at := e.position + Vector3(0, minf(e.height * 0.62, 1.35), 0) - to * (0.3 + _wide(e)) + right * lerpf(0.3, -0.25, share)
+		var at := saw_at() - to * (0.3 + _wide(e)) + right * lerpf(0.3, -0.25, share)
 		e.keep_at(Vector2(player.pos.x, player.pos.z) + f * (float(_saw["hold"]) + _wide(e)), dt)
 		if share > 0.0:
 			_spray -= dt
@@ -805,6 +814,10 @@ func _cut_on(dt: float) -> void:
 				_spray = 0.05
 				_effect("blood", at, 0.5 + share * 0.4, 0.04, 0.0)
 				_wet = minf(1.0, _wet + 0.05)
+				for i in 4:  # the teeth throw it up in an arc, over the shoulder of who holds it
+					litter.toss(Litter.DROP, at, right * randf_range(0.4, 1.6) + Vector3(0, randf_range(2.6, 4.6), 0) - to * randf_range(0.6, 2.2), 1.3, randf_range(0.8, 1.5))
+				if randf() < 0.2:
+					litter.toss(Litter.MEAT, at, right * randf_range(1.0, 2.5) + Vector3(0, randf_range(1.5, 3.0), 0), 1.0)
 				if randf() < 0.45:
 					litter.splash(at, right + Vector3(0, randf_range(-0.2, 0.5), 0), 4.5)
 				if randf() < 0.3:
@@ -812,7 +825,7 @@ func _cut_on(dt: float) -> void:
 				for i in 6:
 					litter.toss(Litter.DROP, at, right * randf_range(1.0, 3.5) + Vector3(0, randf_range(1.0, 3.5), 0) - to * randf_range(-0.5, 1.2), 1.5)
 				litter.toss(Litter.EMBER, at, right * randf_range(1.5, 4.0) + Vector3(0, randf_range(0.5, 3.0), 0), 0.8, 1.0, 0.3)
-				view.flash(at - to * 0.3, 3.2, Color(1.0, 0.45, 0.15) * randf_range(0.3, 0.8), 0.07)
+				view.flash(at - to * 0.3, 2.4, Color(1.0, 0.45, 0.15) * randf_range(0.2, 0.5), 0.07)
 		if before < float(_saw["parts"]) and _saw_t >= float(_saw["parts"]):
 			e.held = false
 			e.blade = to * 0.7 - right

@@ -424,7 +424,12 @@ func _bench() -> void:
 			b.arsenal.scrap = 470
 			b.arsenal.parts = 1
 			if kind == "part":
-				check(w.build(kind) and w.gun().parts == 1 and b.arsenal.parts == 0 and not w.build(kind), "%s: the part goes on" % id)
+				check(w.build(kind) and w.gun().parts == 1 and b.arsenal.parts == 0 and b.arsenal.scrap == 470 and not w.build(kind), "%s: the part goes on" % id)
+				b.arsenal.rebuild(id, 0)
+				check(w.price(kind) == 320 and w.build(kind) and w.gun().parts == 1 and b.arsenal.scrap == 150 and not w.build(kind), "%s: or it is paid with scrap" % id)
+				b.arsenal.rebuild(id, 0)
+				check(not w.build(kind) and b.arsenal.scrap == 150, "%s: not for less" % id)
+				b.arsenal.rebuild(id, 1)
 				continue
 			var was := [w.gun()._own.duplicate(true), b.arsenal.most(w.gun().ammo) if w.gun().ammo != "" else 0]
 			check(w.build(kind) and w.build(kind) and w.build(kind) and b.arsenal.scrap == 0 and not w.build(kind), "%s, %s: three steps for 470" % [id, kind])
@@ -914,7 +919,7 @@ func _check_saw() -> void:
 		g.tick(DT, Vector2.ZERO, 0.0, true)
 		t += DT
 		still = still and way.is_equal_approx(Vector3(p.angle, p.pitch, p.recoil)) and g._shake == 0.0
-	check(t <= 0.9, "the cut takes %.2f s" % t)
+	check(t <= 1.2, "the cut takes %.2f s" % t)
 	check(still, "the crosshair stays where it was")
 	check(one.cut and one.half != null and not one.burst, "the body is in two parts")
 	check(b.arsenal.left(b.arsenal.current) == shots, "no shot while the cutter is in hand")

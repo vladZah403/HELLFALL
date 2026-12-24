@@ -13,6 +13,8 @@ uniform float dazed = 0.0;
 uniform float char = 0.0;
 uniform float part = 0.0; // cut in two: 1 the upper part is left, -1 the lower one
 
+uniform float slit = 9.0; // the cutter is in it: right of this place of the screen (0..1) it is open along the cut
+
 varying float edge;
 
 void fragment() {
@@ -46,9 +48,24 @@ void fragment() {
 		burns = glow * fire * mix(vec3(0.34, 0.09, 0.02), mix(vec3(0.95, 0.42, 0.08), vec3(2.1, 1.7, 0.9), smoothstep(0.72, 1.0, deep)), smoothstep(0.15, 0.75, deep)) * 2.0;
 		c *= 0.55 + 0.45 * deep;
 	}
+	float gape = SCREEN_UV.x - slit;
+	float hot = 0.0;
+	if (gape > 0.0) {
+		vec2 bit = floor(FRAGCOORD.xy / 3.0);
+		float g = fract(sin(dot(bit, vec2(12.9898, 78.233))) * 43758.5453);
+		float high = abs(UV2.x) - (g - 0.5) * 0.02;
+		float wide = 0.02 + min(gape * 0.35, 0.035);
+		if (high < wide + 0.03) { // its torn rim, and the dark of the inside
+			c = high < wide ? mix(vec3(0.05, 0.0, 0.002), vec3(0.3, 0.008, 0.01), step(0.6, g)) : vec3(0.62, 0.03, 0.02);
+			hot = (1.0 - smoothstep(0.0, 0.07, gape)) * step(high, wide) * step(0.45, g);
+			bright = 0.0;
+			edge = 0.0;
+		}
+	}
 	ALBEDO = c * (1.0 - white) * (1.0 - 0.6 * orbs * bright);
 	EMISSION = c * (faint + bright * burns) * (1.0 - white);
 	EMISSION += mix(vec3(1.0), c / max(0.04, max(c.r, max(c.g, c.b))), 0.35) * (OUTPUT_IS_SRGB ? white : pow(white, 2.2)) * 0.8;
+	EMISSION += vec3(2.2, 0.7, 0.12) * hot;
 	float special = step(0.01, aura.r + aura.g + aura.b) * (1.0 - dazed);
 	EMISSION += aura * special * 0.035 * (1.0 - bright);
 	EMISSION += vec3(0.10, 0.04, 0.0) * dazed;

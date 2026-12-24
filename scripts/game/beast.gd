@@ -88,7 +88,7 @@ static func make(which: String, zoom := 1.0) -> Beast:
 
 ## What the picture is told goes for the body, too.
 func tell(what: StringName, value: Variant) -> void:
-	if what in [&"faint", &"glow", &"white", &"aura", &"dazed", &"char", &"orbs"]:
+	if what in [&"faint", &"glow", &"white", &"aura", &"dazed", &"char", &"orbs", &"slit"]:
 		_mat.set_shader_parameter(what, value)
 		_line.set_shader_parameter(what, value)
 		if _flesh:
@@ -124,6 +124,7 @@ func upper(turned: float) -> Beast:
 
 
 func _part(side: float) -> void:
+	tell(&"slit", 9.0)
 	_mat.shader = LOOKS[1]
 	_mat.set_shader_parameter("part", side)
 	_line.set_shader_parameter("part", side)
@@ -149,6 +150,12 @@ func _part(side: float) -> void:
 func middle() -> Vector3:
 	var at: Array = _fact("middle")
 	return Vector3(at[0], at[1], at[2]) * _zoom
+
+
+## How high it is cut in two, about.
+func cut_at() -> float:
+	var inside := remains(_which)
+	return inside.lower.get_aabb().get_center().y * _zoom if inside else middle().y
 
 
 func _fact(what: String) -> Variant:

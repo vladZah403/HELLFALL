@@ -366,11 +366,12 @@ func _text(text: String, at: Vector2, zoom: int, color: Color, side: int) -> voi
 ## Fresh blood on the glass: a new splash whenever there is a good deal more of it.
 func _bleed() -> void:
 	var wet := battle.wet()
-	if wet > _was_wet + 0.12:
+	var saw := battle.sawing()
+	if wet > _was_wet + (0.07 if saw else 0.12):
 		_was_wet = wet
-		if _drops.size() < 7:
+		if _drops.size() < (13 if saw else 7):
 			var side := randf_range(0.0, 0.26) if randf() < 0.5 else randf_range(0.74, 1.0)  # never before the crosshair
-			_drops.append([Vector2(side, randf_range(0.05, 0.8)), randi() % 6, randi_range(2, 4), randi() % 4])
+			_drops.append([Vector2(side, randf_range(0.05, 0.8)), randi() % 6, randi_range(2, 6 if saw else 4), randi() % 4])
 	elif wet < _was_wet:
 		_was_wet = wet
 	if wet <= 0.0:

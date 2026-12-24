@@ -1,5 +1,6 @@
 {
 "prices": [90, 150, 230],
+"part": 320,
 "scrap": {"each": 3, "elite": 2, "boss": 120, "secret": 30},
 "kinds": {
 	"damage": {"title": "УРОН", "says": "Бьёт сильнее", "each": 0.12},

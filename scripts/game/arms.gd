@@ -4,6 +4,7 @@ extends Node3D
 ## the lamps light it (shaders/arms.gdshader). Its pictures are made by tools/make_arms.py; "arms" of
 ## data/config.json lists the weapons that have them, the others are still drawn by the hud.
 
+const DISC := Vector2(231, 210)  # its middle on the picture of the cutter
 const WAY := "res://assets/arms/%s%s.png"
 
 var _own := Config.of("arms")
@@ -16,6 +17,9 @@ var _flying: Array = []  # [pixels from the crosshair, pixels a second, frame, s
 var _burst := 0
 var _around := Vector3.ZERO  # the light of the place
 var _turn := 0.0  # of the disc
+var _first := 3
+var _into := 0.0  # metres from the disc in the hand to the middle of the body
+var _aims := 0.0  # so much lower than the crosshair it is held
 var _screen := Vector2(960, 540)
 var _moves := Config.of("handling")
 var _shown_by := ""  # the weapon that is handled just now
@@ -43,6 +47,7 @@ func _init() -> void:
 	_gun = _sheet(126)
 	_saw = _sheet(127)
 	_dress(_saw, "cutter", _own["own"]["cutter"]["canvas"][2], _own["own"]["cutter"]["canvas"][3])
+	_saw.material_override.shader = preload("res://shaders/arms_saw.gdshader")
 	_saw.material_override.set_shader_parameter("worn", 0.0)
 	_saw.material_override.set_shader_parameter("bare_light", 0.22)
 	for id: String in ["power", "shine"]:  # its disc is flat and large
@@ -126,6 +131,9 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 		node.material_override.set_shader_parameter("around", _around)
 	var per := float(_own["rows"]) / 360.0
 	var hang := (p.sway() + Vector2(lag.x, maxf(lag.y, 0.0))) * 1.6 * per
+	if _first > 0 and not b.sawing():  # drawn once as a speck, so the first cut waits for nothing
+		_first -= 1
+		_put(_saw, Vector2.ZERO, Vector2.ONE * 0.01)
 	if b.sawing():
 		_hold_saw(b, dt, hang)
 	if not has(w.id):
@@ -294,10 +302,23 @@ func _hold_saw(b: Battle, dt: float, hang: Vector2) -> void:
 		at = start.lerp(end, k * k * 0.6 + k * 0.4) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(own["shake"])
 	else:
 		at = end.lerp(end + Vector2(-260, 460), ease((t - parts) / (all - parts), 1.8))
+	var part: Array = _points["cutter"]["canvas"]
+	var k0 := _screen.y / float(_own["rows"])
+	var e := b.sawn()
+	if e:  # the disc comes to where the body parts
+		var cam := get_viewport().get_camera_3d()
+		var there := cam.unproject_position(b.saw_at()).y / get_viewport().get_visible_rect().size.y - 0.5
+		_aims = clampf(there * float(_own["rows"]) - DISC.y - float(part[1]) - start.y, own["aims"][0], own["aims"][1])
+		_into = maxf(0.0, -(cam.global_transform.affine_inverse() * b.saw_at()).z - float(own["ahead"]) + float(own["deep"]) - 2.0 * maxf(0.0, e.radius - 0.4))  # a stout one hides not all of the disc
+	at.y += _aims * smoothstep(free, bites, t) * (1.0 - smoothstep(parts, all, t))
+	var deep := smoothstep(bites * 0.7, bites + 0.1, t) * (1.0 - smoothstep(parts, parts + 0.05, t))
+	_saw.material_override.set_shader_parameter("deep", deep * _into)
+	_saw.material_override.set_shader_parameter("bloody", smoothstep(bites, parts, t))
+	if e and e.beast and t > bites:
+		e.beast.tell(&"slit", 0.5 + (at.x + hang.x + float(part[0]) + DISC.x) * k0 / _screen.x)
 	_turn += dt * float(own["spin"])
 	_saw.material_override.set_shader_parameter("frame", float(int(_turn) % 3))
 	var spray := 1.0 if t >= bites and t < parts else 0.0
 	_saw.material_override.set_shader_parameter("fire", Vector3(1.0, 0.5, 0.18) * spray * randf_range(0.2, 1.0) * float(own["glow"]))
 	_saw.material_override.set_shader_parameter("fire_at", Vector3(-0.08, 0.05, -0.8))
-	var part: Array = _points["cutter"]["canvas"]
 	_put(_saw, Vector2(part[0], part[1]) + at + hang, Vector2(part[2], part[3]))

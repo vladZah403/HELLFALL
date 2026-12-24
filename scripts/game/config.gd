@@ -15,7 +15,7 @@ extends RefCounted
 ##   `rim` of light on its outline, `shine` of its metal, `mirror_power`: how much of the room steel mirrors, `bare_light`: how much plain light it gives back, `worn` edges, `fire`: the flash of the shot on it; flash, case, recoil as under gun.
 ## saw: the cutter. It is drawn for a wounded one within `reach` metres, held `hold` metres before the player; seconds in all,
 ##   until it `bites`, until the body `parts`; where it comes `from`, `start`s and `end`s its cut (pixels), how it `shake`s and
-##   `spin`s; `walk`: how fast the player still is; `glow` of the sparks on it, `power` and `shine` as under arms.
+##   `spin`s; its middle is so far `ahead` of the eye (metres) and goes so `deep` past the middle of the body, so far down it `aims` (pixels, least and most); `walk`: how fast the player still is; `glow` of the sparks on it, `power` and `shine` as under arms.
 ## fight: what is hit is pale for so many seconds, so far on the way to white. `attackers`: so many monsters at a time
 ##   press the player, for each skill; `between` two blows at least so many seconds; who waits goes round the player at
 ##   `circle` of its speed, who has struck gets back at `back_off` of it, who finds no way to the player walks up and

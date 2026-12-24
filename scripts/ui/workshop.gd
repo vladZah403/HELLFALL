@@ -46,7 +46,7 @@ func close() -> void:
 ## Whether anything can be had for what the player brought.
 static func worth_a_look(b: Battle) -> bool:
 	for w: Weapon in b.arsenal.weapons:
-		if b.arsenal.parts > 0 and w.parts < w.up.size():
+		if w.parts < w.up.size() and (b.arsenal.parts > 0 or b.arsenal.scrap >= int(Config.shop()["part"])):
 			return true
 		for kind: String in Config.shop()["weapons"][w.id]:
 			var n := b.arsenal.level_of(w.id, kind)
@@ -63,7 +63,7 @@ func gun() -> Weapon:
 	return _b.arsenal.weapons[_gun]
 
 
-## The rows on the right: the ways to tune it, then the part from the secrets if it takes one.
+## The rows on the right: the ways to tune it, then its part (the second barrel and so on): one from the secrets costs nothing, else it is paid with scrap.
 func rows() -> Array:
 	var out: Array = (Config.shop()["weapons"][gun().id] as Array).duplicate()
 	if not gun().up.is_empty():
@@ -72,6 +72,8 @@ func rows() -> Array:
 
 
 func price(kind: String) -> int:
+	if kind == "part":
+		return 0 if _b.arsenal.parts > 0 else int(Config.shop()["part"])
 	var n := _b.arsenal.level_of(gun().id, kind)
 	return int(_prices()[n]) if n < _prices().size() else 0
 
@@ -79,7 +81,7 @@ func price(kind: String) -> int:
 ## Why it can't be built now, or "".
 func refuses(kind: String) -> String:
 	if kind == "part":
-		return "УЖЕ СТОИТ" if gun().parts >= gun().up.size() else ("НЕТ ДЕТАЛЕЙ, ИЩИ ТАЙНИКИ" if _b.arsenal.parts <= 0 else "")
+		return "УЖЕ СТОИТ" if gun().parts >= gun().up.size() else ("НЕ ХВАТАЕТ ЛОМА, ИЩИ ТАЙНИКИ" if _b.arsenal.scrap < price(kind) else "")
 	if price(kind) == 0:
 		return "ЛУЧШЕ УЖЕ НЕ СДЕЛАТЬ"
 	return "НЕ ХВАТАЕТ ЛОМА" if _b.arsenal.scrap < price(kind) else ""
@@ -92,7 +94,8 @@ func build(kind: String) -> bool:
 		return false
 	var a := _b.arsenal
 	if kind == "part":
-		a.parts -= 1
+		a.scrap -= price(kind)
+		a.parts = maxi(0, a.parts - 1)
 		a.rebuild(gun().id, gun().parts + 1)
 		_said = gun().up[gun().parts - 1]["name"]
 	else:
@@ -249,9 +252,9 @@ func _draw() -> void:
 		var color := HOT if on else (INK if can else DIM)
 		if kind == "part":
 			var stands := gun().parts >= gun().up.size()
-			_say("ДЕТАЛЬ ИЗ ТАЙНИКА", LEFT + 10, y + 3, color)
+			_say("ДЕТАЛЬ" if _b.arsenal.parts <= 0 or stands else "ДЕТАЛЬ ИЗ ТАЙНИКА", LEFT + 10, y + 3, color)
 			_say(gun().up[0]["name"], LEFT + 10, y + 15, Color("a08a68"))
-			_say("СТОИТ" if stands else "ЕСТЬ %d" % _b.arsenal.parts, WIDE - 12, y + 3, color, true)
+			_say("СТОИТ" if stands else ("ЕСТЬ %d" % _b.arsenal.parts if _b.arsenal.parts > 0 else str(price(kind))), WIDE - 12, y + 3, color, true)
 			continue
 		var how: Dictionary = Config.shop()["kinds"][kind]
 		var n := _b.arsenal.level_of(gun().id, kind)

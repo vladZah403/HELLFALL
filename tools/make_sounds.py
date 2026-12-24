@@ -243,13 +243,16 @@ air("brew", 0.16 * ring(150, 500) + many(260, lambda: bubble(170, 600, 0.05, 0.1
 air("flow", 0.25 * ring(400, 2200) * (1 + 0.45 * ring(0.5, 2)) + 0.8 * many(170, lambda: bubble(480, 1300, 0.03, 0.07)))
 print(sorted(p.name for p in OUT.glob("*.wav")))
 
-q = t(0.85)  # the cutter: the engine runs up, bites, labours, comes free
-turns = np.interp(q, [0, 0.14, 0.2, 0.6, 0.66, 0.85], [150, 330, 215, 180, 340, 190])
+rough = noise(0.85)  # drawn as long as it once was: what comes after keeps its own noise
+q = t(1.15)  # the cutter: the engine runs up, bites, labours, comes free
+rough = np.resize(rough, len(q))
+labour = 14 * np.sin(2 * np.pi * 9 * q) * ((q > 0.2) & (q < 0.9))  # bone, flesh, bone
+turns = np.interp(q, [0, 0.14, 0.2, 0.55, 0.9, 0.96, 1.15], [150, 330, 215, 160, 185, 340, 190]) + labour
 engine = np.sin(2 * np.pi * np.cumsum(turns) / SR)
 teeth = np.sin(2 * np.pi * np.cumsum(turns * 7.03) / SR)
-loud = np.interp(q, [0, 0.05, 0.16, 0.6, 0.7, 0.85], [0, 0.6, 1, 1, 0.6, 0])
-bite = np.interp(q, [0, 0.15, 0.19, 0.58, 0.66, 0.85], [0, 0, 1, 1, 0, 0])
-save("saw", (np.sign(engine) * 0.35 + 0.5 * engine + 0.3 * teeth) * loud + low(noise(0.85), 2600) * bite * (1.2 + np.sign(engine)) * 0.9, 0.8)
+loud = np.interp(q, [0, 0.05, 0.16, 0.9, 1.0, 1.15], [0, 0.6, 1, 1, 0.6, 0])
+bite = np.interp(q, [0, 0.15, 0.19, 0.88, 0.96, 1.15], [0, 0, 1, 1, 0, 0])
+save("saw", (np.sign(engine) * 0.35 + 0.5 * engine + 0.3 * teeth) * loud + low(rough, 2600) * bite * (1.2 + np.sign(engine)) * 0.9, 0.8)
 q = t(0.5)  # a gout of burning oil: it follows the last one before that has died away
 save("burner", low(noise(0.5), 420 + 900 * np.sin(np.pi * q / 0.5)) * np.sin(np.pi * q / 0.5) ** 0.7 * 2.2 + low(noise(0.5), 90) * np.sin(np.pi * q / 0.5) * 3.0, 0.6)
 

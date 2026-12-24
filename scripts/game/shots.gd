@@ -87,6 +87,12 @@ func take(game: Variant, to: String) -> void:
 					g.bench.build("spread")
 					g.bench._at = 1
 					await _shot(name + "_bench")
+					g.battle.arsenal.parts = 0
+					g.battle.arsenal.scrap = 345
+					g.bench._at = g.bench.rows().size() - 1
+					g.bench._said = ""
+					g.bench.queue_redraw()
+					await _shot(name + "_bench_part")
 					g.bench.visible = false
 				elif OS.get_cmdline_user_args().has("--shop"):
 					g.battle.money = 185

@@ -44,6 +44,9 @@ const SCENES := [
 	{"id": "lurk_duel", "lv": "lab", "at": [53.0, 31.0, 20], "beats": 14, "gun": "shotgun", "go": [0.7, -0.1], "dash": 2.2, "foes": [["lurker", 9.0, 0.6, 1.4]]},
 	{"id": "lurk_pack", "lv": "cathedral", "at": [15.6, 33.0, 0], "beats": 16, "gun": "rifle", "go": [-0.7, 0.1], "dash": 1.4, "foes": [["lurker", 8.0, -0.8, 1.0], ["hunter", 7.0, 1.8, 0.7], ["lurker", 12.0, 1.0, 1.0], ["crawler", 6.0, -2.0, 0.8]]},
 	{"id": "lurk_saw", "lv": "dock", "at": [33.0, 25.4, 4], "beats": 6, "gun": "shotgun", "saw": true, "slow": 0.5, "fov": 78, "foes": [["lurker", 1.6, 0.0, 0.08]]},
+	{"id": "saw_brute", "lv": "lab", "at": [19.0, 29.0, 0], "beats": 6, "gun": "shotgun", "saw": true, "slow": 0.55, "foes": [["brute", 1.6, 0.0, 0.08]]},
+	{"id": "saw_suit", "lv": "lab", "at": [19.0, 29.0, 0], "beats": 5, "gun": "shotgun", "saw": true, "slow": 1.0, "foes": [["shooter", 1.4, 0.0, 0.08]]},
+	{"id": "saw_horned", "lv": "lab", "at": [19.0, 29.0, 0], "beats": 6, "gun": "shotgun", "saw": true, "slow": 0.5, "foes": [["hunter", 1.4, 0.0, 0.08]]},
 	{"id": "lurk_boom", "lv": "hell", "at": [13.4, 33.0, 0], "beats": 9, "gun": "launcher", "go": [-0.6, 0.0], "foes": [["lurker", 8.0, 0.3, 0.5], ["lurker", 10.5, -1.8, 0.5], ["hunter", 9.4, 1.6, 0.4]]},
 ]
 
