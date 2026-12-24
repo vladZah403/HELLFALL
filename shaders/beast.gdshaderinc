@@ -51,7 +51,7 @@ void fragment() {
 	float gape = SCREEN_UV.x - slit;
 	float hot = 0.0;
 	if (gape > 0.0) {
-		vec2 bit = floor(FRAGCOORD.xy / 3.0);
+		vec2 bit = floor(UV * 256.0); // it moves with the body
 		float g = fract(sin(dot(bit, vec2(12.9898, 78.233))) * 43758.5453);
 		float high = abs(UV2.x) - (g - 0.5) * 0.02;
 		float wide = 0.02 + min(gape * 0.35, 0.035);

@@ -300,7 +300,7 @@ func keep_at(place: Vector2, dt: float) -> void:
 
 
 func shudder() -> void:
-	_sway = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 0.05
+	_sway = Vector2(sin(_age * 47.0), sin(_age * 39.0 + 2.0)) * 0.022  # in waves: jumps from picture to picture only flicker
 	_shaken = 1.0
 
 
@@ -933,9 +933,9 @@ func _move_body() -> void:
 	_moved_at = _age
 	beast.turn_to(angle)
 	if held and alive() and _shaken > 0.0:  # it jerks with every tooth and throws its arms about
-		beast.rotation.z = randf_range(-0.07, 0.07)
-		beast.rotation.x = randf_range(-0.05, 0.05)
-		beast.act(def.get("writhes", "pain_1"), 0.0, dt, 0.5 + 0.3 * sin(_age * 21.0) + randf_range(-0.08, 0.08))
+		beast.rotation.z = 0.045 * sin(_age * 43.0) + 0.02 * sin(_age * 19.0)
+		beast.rotation.x = 0.03 * sin(_age * 37.0 + 1.0)
+		beast.act(def.get("writhes", "pain_1"), 0.0, dt, 0.5 + 0.3 * sin(_age * 13.0))
 		return
 	if _shaken > 0.0:
 		_stand_still()

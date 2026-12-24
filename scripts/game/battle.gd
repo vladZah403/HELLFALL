@@ -88,6 +88,7 @@ var _marks: Array = []  # checkpoints not reached yet: [where, angle]
 var _look := Config.of("look")
 var _saw := Config.of("saw")
 var _saw_t := -1.0  # seconds since the cutter was drawn, less than 0: it is not in hand
+var _splats := 0
 var _sawn: Enemy = null  # whom it cuts
 var _jets: Array = []  # hot gas: [where, seconds left, until the next cloud, until it scalds again]
 var _rich := false  # it reeled: this pays more
@@ -812,7 +813,9 @@ func _cut_on(dt: float) -> void:
 			e.shudder()
 			if _spray <= 0.0:
 				_spray = 0.05
-				_effect("blood", at, 0.5 + share * 0.4, 0.04, 0.0)
+				_splats += 1
+				if _splats % 3 == 0:
+					_effect("blood", at + right * randf_range(-0.1, 0.2), 0.42, 0.05, 0.0)
 				_wet = minf(1.0, _wet + 0.05)
 				for i in 4:  # the teeth throw it up in an arc, over the shoulder of who holds it
 					litter.toss(Litter.DROP, at, right * randf_range(0.4, 1.6) + Vector3(0, randf_range(2.6, 4.6), 0) - to * randf_range(0.6, 2.2), 1.3, randf_range(0.8, 1.5))
@@ -825,7 +828,7 @@ func _cut_on(dt: float) -> void:
 				for i in 6:
 					litter.toss(Litter.DROP, at, right * randf_range(1.0, 3.5) + Vector3(0, randf_range(1.0, 3.5), 0) - to * randf_range(-0.5, 1.2), 1.5)
 				litter.toss(Litter.EMBER, at, right * randf_range(1.5, 4.0) + Vector3(0, randf_range(0.5, 3.0), 0), 0.8, 1.0, 0.3)
-				view.flash(at - to * 0.3, 2.4, Color(1.0, 0.45, 0.15) * randf_range(0.2, 0.5), 0.07)
+				view.flash(at - to * 0.3, 2.4, Color(1.0, 0.45, 0.15) * 0.12, 0.16)
 		if before < float(_saw["parts"]) and _saw_t >= float(_saw["parts"]):
 			e.held = false
 			e.blade = to * 0.7 - right

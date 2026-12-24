@@ -18,7 +18,7 @@ var _burst := 0
 var _around := Vector3.ZERO  # the light of the place
 var _turn := 0.0  # of the disc
 var _first := 3
-var _into := 0.0  # metres from the disc in the hand to the middle of the body
+var _far := 0.0  # metres to where the body ends
 var _aims := 0.0  # so much lower than the crosshair it is held
 var _screen := Vector2(960, 540)
 var _moves := Config.of("handling")
@@ -299,7 +299,7 @@ func _hold_saw(b: Battle, dt: float, hang: Vector2) -> void:
 		at = out.lerp(start, ease(maxf(t - free, 0.0) / (bites - free), 0.35))
 	elif t < parts:
 		var k := (t - bites) / (parts - bites)
-		at = start.lerp(end, k * k * 0.6 + k * 0.4) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(own["shake"])
+		at = start.lerp(end, k * k * 0.6 + k * 0.4) + Vector2(sin(t * 71.0) + 0.5 * sin(t * 113.0), sin(t * 83.0 + 1.0)) * float(own["shake"]) * 0.7
 	else:
 		at = end.lerp(end + Vector2(-260, 460), ease((t - parts) / (all - parts), 1.8))
 	var part: Array = _points["cutter"]["canvas"]
@@ -309,10 +309,11 @@ func _hold_saw(b: Battle, dt: float, hang: Vector2) -> void:
 		var cam := get_viewport().get_camera_3d()
 		var there := cam.unproject_position(b.saw_at()).y / get_viewport().get_visible_rect().size.y - 0.5
 		_aims = clampf(there * float(_own["rows"]) - DISC.y - float(part[1]) - start.y, own["aims"][0], own["aims"][1])
-		_into = maxf(0.0, -(cam.global_transform.affine_inverse() * b.saw_at()).z - float(own["ahead"]) + float(own["deep"]) - 2.0 * maxf(0.0, e.radius - 0.4))  # a stout one hides not all of the disc
+		_far = -(cam.global_transform.affine_inverse() * b.saw_at()).z + e.radius + 0.25
 	at.y += _aims * smoothstep(free, bites, t) * (1.0 - smoothstep(parts, all, t))
 	var deep := smoothstep(bites * 0.7, bites + 0.1, t) * (1.0 - smoothstep(parts, parts + 0.05, t))
-	_saw.material_override.set_shader_parameter("deep", deep * _into)
+	_saw.material_override.set_shader_parameter("skin", lerpf(float(own["skin"][0]), float(own["skin"][1]), deep) if deep > 0.0 else 9.0)
+	_saw.material_override.set_shader_parameter("behind", _far)
 	_saw.material_override.set_shader_parameter("bloody", smoothstep(bites, parts, t))
 	if e and e.beast and t > bites:
 		e.beast.tell(&"slit", 0.5 + (at.x + hang.x + float(part[0]) + DISC.x) * k0 / _screen.x)

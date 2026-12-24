@@ -24,7 +24,8 @@ uniform float worn = 0.7; // the paint is gone at the edges
 
 #ifdef SAW
 uniform sampler2D room : hint_depth_texture, filter_nearest, repeat_disable;
-uniform float deep = 0.0; // so many metres it is pushed into what is before it
+uniform float skin = 9.0; // what of the disc is farther from the eye than this is in the body (metres on its own picture)
+uniform float behind = 0.0; // where the body ends: past its outline the disc is seen again
 uniform float bloody = 0.0; // so much of the disc is wet
 #endif
 
@@ -103,18 +104,23 @@ void fragment() {
 	LIGHT_VERTEX = here;
 	float wet = 0.0;
 #ifdef SAW
-	float disc = 1.0 - smoothstep(0.30, 0.31, length((vec2(UV.x * frames - frame, UV.y) - vec2(0.306, 0.45)) * vec2(1.58, 1.0) * vec2(1.12, 1.0)) * 1.12);
-	if (deep > 0.0 && disc > 0.5) {
+	vec2 own = vec2(UV.x * frames - frame, UV.y); // the same on all its pictures, or the blood would flicker as it turns
+	vec2 texel = floor(own * vec2(textureSize(tex, 0)) / vec2(frames, 1.0));
+	float disc = 1.0 - smoothstep(0.30, 0.31, length((own - vec2(0.306, 0.45)) * vec2(1.77, 1.12)));
+	if (skin < 5.0 && disc > 0.5) {
+		// one smooth line across the disc, not the shape of all that moves behind it: an arm that swings past does not cut it
 		vec4 there = INV_PROJECTION_MATRIX * vec4(at, texture(room, SCREEN_UV).r, 1.0);
-		float left = -there.z / there.w - (-here.z + deep);
-		if (left < 0.0) {
-			discard;
+		float gone = f.b - skin - 0.008 * sin(own.y * 60.0) - 0.006 * sin(own.y * 137.0 + 1.0);
+		if (-there.z / there.w < behind) {
+			if (gone > 0.0) {
+				discard;
+			}
+			wet = smoothstep(-0.022, -0.012, gone);
 		}
-		wet = 1.0 - smoothstep(0.02, 0.06, left);
 	}
-	float spots = grain(floor(spot / 9.0)) * 0.45 + grain(floor(spot / 30.0) + 3.0) * 0.55;
+	float spots = grain(floor(texel / 9.0)) * 0.45 + grain(floor(texel / 30.0) + 3.0) * 0.55;
 	wet = max(wet, step(1.0 - bloody * 0.6, spots) * disc);
-	c.rgb = mix(c.rgb, mix(vec3(0.16, 0.0, 0.004), vec3(0.5, 0.012, 0.01), step(0.5, grain(floor(spot / 4.0)))), wet);
+	c.rgb = mix(c.rgb, mix(vec3(0.16, 0.0, 0.004), vec3(0.5, 0.012, 0.01), step(0.5, grain(floor(texel / 4.0)))), wet);
 	metal *= 1.0 - wet;
 	rough = mix(rough, 0.3, wet);
 #endif
