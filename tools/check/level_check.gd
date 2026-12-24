@@ -54,7 +54,7 @@ func _map(id: String) -> void:
 	var l := Level.load_file("res://data/levels/%s.json" % id)
 	check(l.region_at(l.start) != null, "%s: the start is inside a room" % id)
 	var secret := l.movers.filter(func(m: Level.Mover) -> bool: return m.secret).size()
-	check(secret == (0 if id.begins_with("arena") else 4), "%s: secrets: %d" % [id, secret])
+	check(secret == (0 if id.begins_with("arena") else 5), "%s: secrets: %d" % [id, secret])
 	for m in l.movers:
 		check(m.trap == "" or m.trap == "boss_1" or m.trap == "boss_2" or m.trap == "boss_dead" or _has(l, m.trap), "%s: something opens the trap %s" % [id, m.trap])
 	for t: Array in l.things:

@@ -5,29 +5,31 @@ extends SceneTree
 ## godot --headless --path . -s res://tools/check/play_check.gd -- --skill=1 [--level=1..6] [--seed=1]
 
 var beat := 1.0 / 40.0  # seconds of a step
-const LIMIT := 700.0  # seconds of the game
+const LIMIT := 900.0  # seconds of the game
 const LIVES := 8
 
 ## The bot's plan for each level: what to walk to, in this order.
 const PLANS := [
-	["gun_shotgun", "key_red", "gun_rifle", "gun_lance", "key_blue", "armor_big", "exit"],
-	["key_blue", "bridge", "key_red", "lift", "exit"],
-	["gun_rifle", "key_blue", "gate", "shaft", "exit"],
-	["key_red", "boss", "exit"],
-	["key_red", "key_blue", "boss", "exit"],
-	["key_red", "down", "exit"],
-	["key_red", "key_blue", "boss", "exit"],
+	["gun_shotgun", "key_red", "gun_rifle", "gun_lance", "wing", "key_blue", "armor_big", "exit"],
+	["wing", "wing2", "key_blue", "bridge", "key_red", "lift", "exit"],
+	["gun_rifle", "wing", "wing2", "key_blue", "gate", "shaft", "exit"],
+	["wing", "key_red", "boss", "exit"],
+	["wing", "wing2", "key_red", "key_blue", "boss", "exit"],
+	["wing", "key_red", "down", "exit"],
+	["wing", "key_red", "key_blue", "boss", "exit"],
 ]
+const WINGS := {"1wing": Vector3(70, 0, 11.5), "2wing": Vector3(64.5, 0, 63.5), "2wing2": Vector3(6.5, 0, 69.5), "3wing": Vector3(82.5, 0, 8.5), "3wing2": Vector3(62.5, 0, 7.5), "4wing": Vector3(16, 1.5, 38.5),
+		"5wing": Vector3(53, 0, 5), "5wing2": Vector3(7, 0, 50.5), "6wing": Vector3(23, 0, 11.5), "7wing": Vector3(8, 0, 17.5)}  # the parts that lie beside the way; --short leaves them out
 const SWITCHES := {"bridge": Vector3(31.5, 3, 14.2), "lift": Vector3(58.5, 1.5, 14.2), "gate": Vector3(31.5, 0, 50.7), "shaft": Vector3(78.5, 0, 20.3), "down": Vector3(71.5, -4, 36.5)}
 const LOOKS := {"gate": PI / 2, "down": 0.0}  # the others are to the north
 const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
-	[["last hall", 0, 32.5, 42, 99], ["store", 42, 0, 99, 99], ["red card", 0, 0, 17, 16], ["hall", 17.5, 14, 42, 32.5], ["gallery", 17, 0, 42, 14], ["start", 0, 0, 99, 99]],
-	[["last hall", 51, 0, 99, 99], ["labs", 0, 42, 51, 99], ["cryo hall", 17, 20, 47, 42], ["balcony", 16, 0, 47, 20], ["machines", 0, 0, 17, 23], ["start", 0, 0, 99, 99]],
-	[["last field", 63.5, 0, 99, 99], ["pass", 46.5, 25, 63.5, 40], ["store", 46.5, 13, 63, 25], ["bunker", 18, 41, 46, 99], ["ridge", 0, 0, 46.5, 15.5], ["landing place", 17.5, 15, 46.5, 41], ["start", 0, 0, 99, 99]],
-	[["warden", 0, 38, 99, 99], ["armoury", 20, 26, 44, 38], ["cooling", 42, 0, 99, 38], ["casting", 12, 0, 42, 26], ["start", 0, 0, 99, 99]],
-	[["bishop", 57, 0, 99, 99], ["sacristy", 48, 20, 57, 40], ["tower", 14, 0, 48, 19], ["crypt", 10, 46, 57, 99], ["nave", 13, 19, 48, 46], ["start", 0, 0, 99, 99]],
-	[["ice hall", 48, 24, 99, 49], ["lake", 36, 0, 99, 24], ["pumps", 36, 37, 58, 99], ["entrance", 35, 24, 48, 37], ["field", 10, 0, 35, 99], ["start", 0, 0, 99, 99]],
-	[["throne", 57, 0, 99, 99], ["between the gates", 48, 20, 57, 40], ["cliffs", 17, 0, 49, 20], ["ossuary", 7, 46, 57, 99], ["sea of fire", 11, 19, 48, 46], ["start", 0, 0, 99, 99]],
+	[["workshop", 41, 0, 61, 14], ["quarters", 59, 0, 99, 22], ["last hall", 0, 32.5, 42, 99], ["store", 42, 0, 99, 99], ["red card", 0, 0, 17, 16], ["hall", 17.5, 14, 42, 32.5], ["gallery", 17, 0, 42, 14], ["start", 0, 0, 99, 99]],
+	[["machines below", 51, 55, 99, 99], ["nest", 0, 60.5, 36, 99], ["surgery", 36, 57.5, 51, 99], ["last hall", 51, 0, 99, 99], ["labs", 0, 42, 51, 99], ["cryo hall", 17, 20, 47, 42], ["balcony", 16, 0, 47, 20], ["machines", 0, 0, 17, 23], ["start", 0, 0, 99, 99]],
+	[["camp", 47, 0, 71, 13], ["radio", 71, 0, 99, 17], ["last field", 63.5, 0, 99, 99], ["pass", 46.5, 25, 63.5, 40], ["store", 46.5, 13, 63, 25], ["bunker", 18, 41, 46, 99], ["ridge", 0, 0, 46.5, 15.5], ["landing place", 17.5, 15, 46.5, 41], ["start", 0, 0, 99, 99]],
+	[["mill", 0, 18, 11, 99], ["mill", 0, 26, 23, 40], ["warden", 0, 38, 99, 99], ["armoury", 20, 26, 44, 38], ["cooling", 42, 0, 99, 38], ["casting", 12, 0, 42, 26], ["start", 0, 0, 99, 99]],
+	[["library", 43, 0, 58, 18.5], ["chapel", 0, 38.5, 13.5, 57], ["bishop", 57, 0, 99, 99], ["sacristy", 48, 20, 57, 40], ["tower", 14, 0, 48, 19], ["crypt", 10, 46, 57, 99], ["nave", 13, 19, 48, 46], ["start", 0, 0, 99, 99]],
+	[["old gallery", 0, 0, 35.5, 17.5], ["ice hall", 48, 24, 99, 49], ["lake", 36, 0, 99, 24], ["pumps", 36, 37, 58, 99], ["entrance", 35, 24, 48, 37], ["field", 10, 0, 35, 99], ["start", 0, 0, 99, 99]],
+	[["brood", 0, 0, 17.5, 21.5], ["throne", 57, 0, 99, 99], ["between the gates", 48, 20, 57, 40], ["cliffs", 17, 0, 49, 20], ["ossuary", 7, 46, 57, 99], ["sea of fire", 11, 19, 48, 46], ["start", 0, 0, 99, 99]],
 ]
 ## What one usually has by then.
 const GEAR := {"hp": 85.0, "armor": 30.0, "weapons": ["shotgun", "rifle", "lance"], "ammo": {"shells": 24, "bullets": 100, "cells": 30}, "current": "shotgun"}
@@ -79,6 +81,7 @@ var _foe: Enemy = null
 var _detour := 0.0
 var _look := 0.0  # where the switch is
 var _enough := false  # time to go on
+var _been := {}  # wings it has walked through
 var _seen_for := 0.0  # it takes a moment to notice a monster
 
 
@@ -149,6 +152,11 @@ func _goal(what: String) -> Vector3:
 			return Vector3.INF
 		boss_to = b.time
 		return b.boss.position
+	if what.begins_with("wing"):
+		var spot: Vector3 = WINGS["%d%s" % [no + 1, what]]
+		if p.pos.distance_to(spot) < 1.6:
+			_been[what] = true
+		return Vector3.INF if _been.has(what) or OS.get_cmdline_user_args().has("--short") else spot
 	if SWITCHES.has(what):
 		return Vector3.INF if what in b.level.pressed else SWITCHES[what]
 	if what.begins_with("gun_") and b.arsenal.has(what.trim_prefix("gun_")):

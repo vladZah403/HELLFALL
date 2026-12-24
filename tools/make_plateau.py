@@ -180,7 +180,7 @@ rect("o", 65, 46, 69, 49)
 things = [
     ["terminal", 6.5, 31.5, "plateau1"], ["terminal", 44.5, 16.5, "plateau2"],
     # what breaks
-    ["console", 38.5, 45.5], ["console", 34.5, 50.5], ["bottle", 28.5, 5.5], ["bottle", 80.5, 36.5], ["bottle", 45.5, 17.5], ["bottle", 18.5, 37.5],
+    ["console", 38.5, 45.5], ["console", 34.5, 50.5], ["bottle", 28.5, 5.5], ["bottle", 80.5, 36.5], ["bottle", 45.5, 19.0], ["bottle", 18.5, 37.5],
     ["part", 13.6, 34.6], ["part", 48.4, 9.0],  # in two of the secrets
     ["med", 3.8, 29.0], ["bones", 7.6, 27.2], ["barrel", 14.6, 30.4],
     ["barrel", 20.0, 24.4], ["barrel", 36.0, 22.2], ["barrel", 25.4, 34.6], ["barrel", 38.8, 24.0], ["box", 27.6, 24.6, "shells"], ["box", 36.4, 32.4, "bullets"], ["brazier", 26.8, 28.4], ["brazier", 37.4, 28.4], ["post", 24.0, 17.0], ["bones", 30.4, 36.0], ["bones", 42.6, 32.4], ["ammo", 44.6, 39.2],
@@ -255,6 +255,52 @@ props = [
     # the shaft
     stain(SPLAT, 67.4, 0, 26.6, 1.2), stain(POOL, 76.6, 0, 33.6, 1.7), *trail((77.0, 33.4), (80.6, 32.6)),
 ]
+
+# the rooms that were there before: what belongs into them
+things += [
+    ["locker", 3.5, 27.4, "shells"], ["locker", 3.5, 31.4], ["pallet", 19.4, 17.0, 0], ["generator", 44.8, 36.8, 0], ["rack", 5.6, 8.4], ["bed", 25.6, 43.0, 0], ["bed", 36.8, 43.0, 0], ["locker", 25.0, 50.4, "medkit"],
+    ["pallet", 48.0, 23.8, 0], ["pallet", 56.5, 23.5, 0], ["pallet", 47.6, 28.0, 90], ["generator", 68.6, 44.4, 0], ["pallet", 74.6, 21.0, 0],
+]
+
+# the camp between the ridge and the store, and the house of the radio
+legend.update({
+    "α": {"floor": 0, "ceil": 3.6, "light": [0.75, 0.8, 0.85], "floor_tex": "floor_grate", "wall": "wall_tech", "ceil_tex": "ceil_panel"},
+    "β": {"floor": 0, "ceil": 3.6, "light": [1.05, 1.1, 1.15], "floor_tex": "floor_grate", "wall": "wall_tech", "ceil_tex": "ceil_lamp"},
+})
+rect("f", 53, 3, 70, 12)
+rect("R", 43, 2, 44, 4)
+rect("R", 45, 2, 56, 3)
+rect("R", 53, 4, 56, 5)
+rect("S", 53, 6, 54, 11)
+rect("x", 60, 8, 61, 9)
+rect("x", 66, 5, 66, 6)
+rect("D", 54, 13, 55, 13)
+rect("D", 71, 7, 71, 8)
+rect("α", 72, 3, 84, 12)
+rect("β", 75, 7, 76, 8)
+rect("β", 81, 7, 82, 8)
+rect("T", 78, 3, 78, 5)
+rect("T", 78, 10, 78, 12)
+rect("!", 81, 13, 82, 13)
+rect("o", 79, 14, 83, 16)
+things += [
+    ["checkpoint", 72.8, 8.0, 0],
+    # the camp: they dug in here and waited for a ship
+    ["pallet", 58.6, 4.0, 0], ["pallet", 60.0, 3.8, 12], ["pallet", 69.4, 11.4, 90], ["pallet", 68.2, 11.6, 0], ["generator", 64.0, 3.9, 0], ["brazier", 63.4, 9.6], ["brazier", 57.4, 9.4], ["barrel", 66.6, 11.6], ["barrel", 66.0, 12.2], ["barrel", 59.4, 9.4],
+    ["bones", 62.4, 10.8], ["bones", 58.4, 10.2], ["bones", 67.6, 8.0], ["box", 60.6, 12.3, "bullets"], ["box", 61.5, 12.4, "medkit_small"], ["post", 70.3, 5.6], ["post", 70.3, 9.6], ["hung", 68.6, 3.8],
+    ["sniper", 55.4, 4.6, 0], ["shooter", 62.6, 6.4, 180], ["shooter", 67.6, 6.4, 180, "23"], ["crawler", 58.4, 7.4, 180], ["crawler", 64.6, 10.8, 180], ["hunter", 68.6, 9.4, 180], ["moth", 62.0, 4.6, 180], ["burster", 58.6, 11.6, 180, "23"], ["hunter", 47.4, 2.9, 180, "3"],
+    ["medkit", 56.4, 3.0], ["shells", 60.9, 8.9], ["cells", 69.6, 4.0], ["grenades", 66.5, 5.9],
+    # the house of the radio
+    ["rack", 73.4, 3.4], ["rack", 74.4, 3.4], ["rack", 80.6, 3.4], ["rack", 81.6, 3.4], ["console", 76.4, 3.5], ["console", 84.4, 7.6], ["locker", 73.4, 12.6, "armor"], ["locker", 74.4, 12.6, "grenades"], ["locker", 75.4, 12.6],
+    ["bed", 80.4, 11.8, 0], ["ammo", 84.4, 4.6], ["med", 84.4, 10.6], ["bones", 81.4, 10.4],
+    ["hunter", 76.4, 9.8, 180], ["shooter", 82.8, 5.6, 180], ["crawler", 80.2, 8.0, 180], ["crawler", 74.4, 5.6, 90, "23"], ["brute", 83.0, 9.2, 180], ["shells", 72.8, 10.8], ["bullets", 79.6, 5.4], ["medkit", 77.4, 11.8],
+    ["armor_big", 80.4, 15.4], ["fuel", 82.8, 15.6], ["grenades", 82.8, 14.6], ["cells", 79.8, 14.6],
+]
+lights += [
+    {"at": [63.4, 1.5, 9.6], "color": "ff8f30", "power": 5, "reach": 8, "fx": "fire", "extra": True}, {"at": [75.9, 3.1, 7.9], "color": "a29cff", "power": 4, "reach": 9, "halo": 1.8}, {"at": [81.9, 3.1, 7.9], "color": "a29cff", "power": 4, "reach": 9, "fx": "flicker", "halo": 1.8},
+    {"at": [74.0, 1.9, 4.4], "color": "30ff90", "power": 2.4, "reach": 5}, {"at": [81.2, 1.9, 4.4], "color": "30ff90", "power": 2.4, "reach": 5},
+]
+props += [stain(5, 62.2, 0, 10.6, 1.8), stain(5, 81.2, 0, 10.2, 1.7), *trail((80.6, 9.6), (77.0, 8.4), (73.0, 7.6), (69.4, 7.6)), stain(3, 75.2, 0, 10.4, 1.1), stain(17, 72.0, 1.35, 5.4, 0.62, out=[1, 0, 0], turn=0)]
 
 m.save("plateau", "Сектор Ноль: плато", "plateau", [4.2, 28.9, 0], legend, things, lights=lights, props=props, air="sand", par=420,
        after=["Шахта дышит жаром. Внизу ядро", "и тот, кто его сторожит."])

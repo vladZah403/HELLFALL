@@ -5,7 +5,7 @@ plain text map: after this it can also be edited by hand.
 """
 from level_kit import ACID, ALARM, AMBER, BLUE, COLD, DOWN, FIRE, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
 
-m = Map(62, 52)
+m = Map(80, 52)
 rect = m.rect
 
 legend = {
@@ -201,9 +201,9 @@ things = [
     ["med", 2.6, 23.0], ["box", 8.7, 24.2, "shells"], ["bones", 3.4, 27.6],
     ["barrel", 20.6, 15.0], ["barrel", 34.4, 27.4], ["barrel", 35.2, 26.8], ["box", 18.8, 24.2, "bullets"], ["box", 18.7, 25.1], ["hung", 25.4, 24.8], ["post", 19.0, 18.6],
     ["ammo", 11.0, 8.6], ["box", 16.4, 13.4, "shells"], ["bones", 7.4, 9.6],
-    ["barrel", 45.6, 20.6], ["barrel", 57.6, 21.4], ["barrel", 47.0, 32.4], ["box", 43.8, 17.0, "medkit_small"], ["box", 57.6, 29.4, "bullets"], ["box", 56.8, 29.6], ["hung", 45.6, 30.4], ["med", 58.4, 32.4],
+    ["barrel", 45.6, 20.6], ["barrel", 47.0, 32.4], ["box", 43.8, 17.0, "medkit_small"], ["box", 57.6, 29.4, "bullets"], ["box", 56.8, 29.6], ["hung", 45.6, 30.4], ["med", 58.4, 32.4],
     ["barrel", 20.4, 38.0], ["barrel", 30.6, 38.0], ["brazier", 21.6, 46.2], ["brazier", 29.4, 46.2], ["hung", 18.6, 42.6], ["hung", 32.6, 42.6], ["ammo", 15.6, 37.6],
-    ["med", 38.0, 42.6], ["barrel", 40.4, 47.6], ["barrel", 41.0, 48.4], ["box", 38.0, 49.8, "cells"], ["box", 39.0, 50.2], ["post", 38.0, 45.6], ["barrel", 52.4, 49.6], ["barrel", 55.6, 43.0], ["hung", 45.9, 46.6], ["hung", 53.6, 44.4], ["bones", 43.0, 50.0], ["bones", 55.0, 50.0],
+    ["med", 38.0, 42.6], ["barrel", 40.4, 47.6], ["barrel", 41.0, 48.4], ["box", 37.5, 50.4, "cells"], ["box", 38.3, 50.5], ["post", 38.0, 45.6], ["barrel", 52.4, 49.6], ["barrel", 55.6, 43.0], ["hung", 45.9, 46.6], ["hung", 53.6, 44.4], ["bones", 43.0, 50.0], ["bones", 55.0, 50.0],
     ["shooter", 50.0, 47.6, 180], ["crawler", 42.4, 47.0, 180], ["hunter", 52.6, 43.6, 180], ["crawler", 55.4, 48.6, 180, "23"], ["brute", 55.0, 45.0, 180, "3"], ["shells", 49.4, 43.4], ["bullets", 50.4, 47.4], ["medkit", 53.9, 46.9],
     ["armor", 59.4, 44.4], ["gun_launcher", 59.4, 45.8], ["grenades", 60.4, 44.0], ["medkit", 60.4, 46.6],
     ["canister", 8.5, 23.0], ["canister", 28.0, 29.6], ["canister", 28.8, 30.2], ["canister", 29.4, 29.4],
@@ -366,5 +366,68 @@ props = [
     stain(SPLAT, 33.0, 1.5, 27.5, 0.9, out=[-1, 0, 0]),
 ]
 
+# the rooms that were there before: what belongs into them
+things += [
+    ["locker", 7.4, 22.4, "bullets"], ["locker", 8.3, 22.4], ["pallet", 36.8, 16.0, 90],
+    ["pallet", 44.0, 21.4, 0], ["pallet", 58.2, 27.2, 90], ["pallet", 46.0, 33.2, 0], ["generator", 16.0, 47.0, 0], ["pallet", 34.6, 38.0, 0], ["rack", 10.6, 12.4], ["pallet", 42.6, 50.2, 0],
+]
+
+# the workshop north of the store and the quarters beside it: a ring, one comes back into the store
+legend.update({
+    "α": {"floor": 0, "ceil": 7, "light": [0.8, 0.76, 0.66], "wall": "wall_metal", "riser": "riser"},
+    "β": {"floor": 0, "ceil": 7, "light": [1.1, 1.0, 0.85], "wall": "wall_metal", "riser": "riser", "ceil_tex": "ceil_lamp"},
+    "γ": {"floor": 2.6, "ceil": 7, "light": 0.8, "wall": "wall_tech", "riser": "wall_hazard", "floor_tex": "floor_grate"},
+    "δ": {"stairs": {"dir": "z-", "from": 0, "to": 2.6}, "ceil": 7, "light": 0.9, "riser": "riser"},
+    "ε": {"floor": 0.5, "ceil": 7, "light": [0.7, 1.0, 1.1], "riser": "wall_hazard", "floor_tex": "floor_lift"},
+    "η": {"floor": 0, "ceil": 3.4, "light": [0.8, 0.78, 0.7], "wall": "wall_block"},
+    "θ": {"floor": 0, "ceil": 3.4, "light": [1.1, 1.05, 0.95], "wall": "wall_block", "ceil_tex": "ceil_lamp"},
+})
+rect("α", 42, 3, 57, 12)
+for x in (46, 53):
+    rect("β", x, 6, x + 1, 7)
+rect("γ", 42, 3, 57, 4)
+rect("δ", 42, 5, 43, 9)
+rect("ε", 47, 8, 51, 10)
+rect("H", 45, 11, 45, 11)
+rect("H", 54, 6, 54, 6)
+rect("k", 47, 13, 48, 13)
+rect("D", 47, 14, 48, 14)
+rect("D", 58, 8, 58, 9)
+rect("k", 59, 8, 61, 9)
+rect("η", 62, 4, 73, 13)
+for x in (64, 71):
+    rect("θ", x, 9, x + 1, 10)
+for x in (65, 69):
+    rect("#", x, 4, x, 6)
+rect("k", 64, 14, 65, 21)
+rect("k", 60, 20, 63, 21)
+rect("D", 59, 20, 59, 21)
+rect("!", 74, 8, 74, 9)
+rect("o", 75, 7, 77, 10)
+things += [
+    ["checkpoint", 72.6, 12.0, 180],
+    # the workshop: two machines still run, what is needed for them stands on pallets
+    ["generator", 48.2, 9.5, 0], ["generator", 50.8, 9.5, 0], ["pallet", 55.6, 11.6, 0], ["pallet", 56.6, 10.2, 90], ["pallet", 44.4, 11.7, 0], ["rack", 45.6, 3.5], ["rack", 46.6, 3.5],
+    ["console", 52.6, 3.6], ["barrel", 57.4, 5.6], ["barrel", 56.7, 5.5], ["bottle", 42.6, 11.6], ["hung", 52.4, 11.0], ["ammo", 57.4, 7.0], ["bones", 53.0, 9.8],
+    ["shooter", 50.0, 3.9, 90], ["shooter", 55.6, 3.9, 90, "23"], ["crawler", 46.0, 9.4, 90], ["crawler", 54.4, 8.4, 180], ["hunter", 53.2, 11.4, 180], ["crawler", 44.8, 7.4, 90, "23"], ["hunter", 45.4, 8.6, 90, "3"],
+    ["armor", 56.6, 3.8], ["shells", 47.0, 11.6], ["bullets", 49.8, 11.9], ["medkit", 44.4, 6.2],
+    # the quarters: bunks, lockers, those who slept here
+    ["bed", 63.0, 4.7, 0], ["bed", 67.0, 4.7, 0], ["bed", 71.4, 4.7, 0], ["locker", 67.6, 13.6, "armor"], ["locker", 68.5, 13.6], ["locker", 69.4, 13.6, "shells"], ["locker", 70.3, 13.6, "medkit"], ["locker", 71.2, 13.6, "bullets"],
+    ["med", 62.4, 12.6], ["box", 73.3, 13.2, "cells"], ["bones", 67.6, 6.2], ["bones", 71.8, 6.4], ["post", 62.4, 10.4],
+    ["crawler", 67.0, 8.4, 180], ["crawler", 71.0, 7.4, 180], ["shooter", 72.4, 11.8, 180], ["hunter", 70.0, 10.4, 180, "23"], ["crawler", 63.4, 6.4, 90, "3"], ["crawler", 64.9, 17.6, -90],
+    ["armor", 76.6, 7.8], ["grenades", 76.6, 9.4], ["cells", 75.8, 10.4],
+]
+lights += [
+    {"at": [46.0, 6.2, 8.5], "color": COLD, "power": 9, "reach": 11, "halo": 2.4}, {"at": [54.6, 6.2, 8.0], "color": AMBER, "power": 8, "reach": 11, "fx": "flicker", "halo": 2.4},
+    {"at": [49.5, 5.2, 9.5], "to": [49.5, 0, 9.6], "color": "8ff0ff", "power": 20, "reach": 9, "shadow": True, "beam": [0.35, 2.6, 0.2, 5.0, 0.0], **DOWN},
+    {"at": [65.0, 3.0, 9.8], "color": COLD, "power": 3.4, "reach": 8, "halo": 1.8}, {"at": [71.6, 3.0, 9.8], "color": COLD, "power": 3.0, "reach": 8, "fx": "flicker", "halo": 1.8},
+    {"at": [67.4, 2.7, 5.4], "color": ALARM, "power": 4, "reach": 6, "fx": "pulse", "halo": 1.2},
+]
+props += [
+    {"what": "shade", "at": [49.5, 5.4, 9.5], "rod": 1.5, "color": "8ff0ff"}, cable([42.1, 6.4, 6.0], [49.0, 6.9, 9.4], 1.0), cable([50.0, 6.9, 9.6], [57.9, 6.0, 11.0], 1.1), *torn([55.4, 6.95, 9.2], [55.6, 3.6, 9.4]),
+    stain(POOL, 53.2, 0, 9.6, 1.7), *trail((53.4, 9.2), (56.8, 8.6), (60.6, 8.4)), stain(HAND, 58.0, 1.35, 10.4, 0.62, out=[-1, 0, 0], turn=0),
+    stain(POOL, 67.4, 0, 5.8, 1.7), stain(SPLAT2, 66.6, 0, 7.6, 1.0), stain(POOL, 71.6, 0, 6.2, 1.5), *trail((64.6, 12.6), (64.8, 16.0), (64.4, 19.6)), *torn([72.6, 3.35, 9.4], [72.8, 1.9, 9.2]),
+]
+
 m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 25.8, 0], legend, things,
-       lights=lights, props=props, par=300, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])
+       lights=lights, props=props, par=380, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])

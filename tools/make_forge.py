@@ -183,7 +183,7 @@ things = [
     ["part", 16.4, 29.2], ["part", 26.6, 34.8],  # in two of the secrets
     ["med", 3.8, 13.6], ["box", 7.8, 11.8, "shells"], ["bones", 6.4, 15.4],
     ["barrel", 17.8, 4.8], ["barrel", 12.8, 17.4], ["barrel", 28.4, 24.4], ["barrel", 36.8, 16.0], ["barrel", 41.2, 17.6], ["box", 19.8, 4.8, "bullets"], ["box", 28.2, 16.6], ["box", 41.2, 13.0, "shells"], ["brazier", 29.6, 4.8], ["brazier", 40.8, 24.8], ["hung", 24.8, 13.6], ["hung", 31.4, 16.4], ["hung", 38.2, 19.6], ["ammo", 12.8, 11.4], ["bones", 26.0, 20.4], ["bones", 39.4, 10.0],
-    ["barrel", 45.0, 9.6], ["barrel", 56.6, 12.0], ["box", 43.8, 17.4, "cells"], ["hung", 47.2, 15.4], ["hung", 56.6, 17.6], ["brazier", 57.0, 24.6], ["med", 43.8, 12.4], ["bones", 49.0, 22.6],
+    ["barrel", 45.0, 9.6], ["barrel", 56.6, 12.0], ["box", 43.8, 17.4, "cells"], ["hung", 47.2, 15.4], ["hung", 56.6, 17.6], ["brazier", 55.0, 25.5], ["med", 43.8, 12.4], ["bones", 49.0, 22.6],
     ["med", 30.6, 34.6], ["ammo", 43.0, 37.4], ["hung", 33.6, 33.2], ["bones", 39.4, 33.0],
     ["hung", 47.4, 33.2], ["hung", 50.4, 37.4], ["hung", 53.8, 35.2], ["hung", 57.6, 33.4], ["hung", 58.0, 38.0], ["hung", 62.4, 36.6],
     ["brazier", 45.8, 32.8], ["brazier", 45.8, 38.8], ["brazier", 64.8, 36.4], ["bones", 47.6, 36.0], ["bones", 63.0, 35.8], ["barrel", 46.0, 37.4], ["barrel", 63.4, 37.0], ["box", 48.2, 38.8, "shells"],
@@ -277,5 +277,49 @@ props = [
     *trail((36.6, 59.8), (39.0, 57.0), y=-6.5), cable([21.1, -0.4, 47.0], [29.0, 1.8, 46.5], 1.0), cable([45.0, 1.8, 57.0], [52.9, -0.6, 54.0], 1.1),
 ]
 
-m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things, lights=lights, props=props, par=420,
+# the rooms that were there before: what belongs into them
+things += [
+    ["locker", 3.5, 12.2, "bullets"], ["locker", 3.5, 15.0], ["cart", 13.4, 5.0, 0], ["pallet", 12.6, 22.8, 90], ["cart", 24.8, 5.0, 0], ["generator", 40.6, 5.4, 0],
+    ["pallet", 44.8, 25.2, 0], ["generator", 50.0, 25.2, 0], ["pallet", 31.2, 36.4, 0], ["locker", 38.4, 32.4, "shells"], ["locker", 39.4, 32.4],
+]
+
+# the rolling mill west of the halls: down past the ingots, over the slag, and up again to the middle floor
+legend.update({
+    "α": {"floor": 3, "ceil": 7, "light": [0.85, 0.62, 0.48], "wall": "wall_girder", "floor_tex": "floor_iron", "riser": "riser"},
+    "β": {"stairs": {"dir": "z-", "from": 1.5, "to": 3}, "ceil": 7, "light": [0.9, 0.62, 0.45], "wall": "wall_girder", "riser": "riser"},
+    "γ": {"floor": 1.5, "ceil": 7, "light": [0.9, 0.6, 0.42], "wall": "wall_basalt", "floor_tex": "floor_iron", "riser": "wall_hazard"},
+    "δ": {"floor": 1.0, "ceil": 7, "light": [1.5, 0.7, 0.3], "fx": "pulse", "wall": "wall_basalt", "floor_tex": "slag", "hurt": 18, "riser": "wall_basalt"},
+    "ε": {"floor": 1.5, "ceil": 4.3, "light": [0.8, 0.6, 0.5], "wall": "wall_girder", "floor_tex": "floor_grate"},
+    "ζ": {"floor": 1.5, "door": {"to": 4.1, "speed": 4, "wait": 3.5}, "light": 0.8, "wall": "wall_metal", "header": "wall_door", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"},
+    "η": {"floor": 1.5, "door": {"to": 4.0, "speed": 2.5, "wait": 1e9, "secret": True}, "light": 0.8, "wall": "wall_metal", "header": "wall_basalt", "floor_tex": "floor_slab"},
+    "θ": {"floor": 1.5, "ceil": 4.1, "light": [0.75, 1.15, 0.9], "wall": "wall_metal", "floor_tex": "floor_lift"},
+})
+rect("d", 11, 21, 11, 22)
+rect("k", 10, 21, 10, 22)
+rect("α", 3, 20, 9, 30)
+rect("β", 3, 31, 9, 33)
+rect("γ", 3, 34, 22, 39)
+rect("δ", 12, 34, 13, 39)
+rect("γ", 12, 37, 13, 38)
+rect("F", 7, 37, 8, 38)
+rect("F", 17, 36, 18, 37)
+rect("ε", 20, 27, 21, 33)
+rect("ζ", 20, 26, 21, 26)
+rect("η", 5, 40, 6, 40)
+rect("θ", 4, 41, 9, 44)
+things += [
+    ["checkpoint", 20.9, 32.6, -90],
+    ["pallet", 3.55, 20.55, 0], ["pallet", 3.6, 21.6, 90], ["pallet", 8.6, 26.4, 90], ["pallet", 8.4, 28.0, 0], ["cart", 5.6, 25.2, 90], ["barrel", 3.6, 27.6], ["barrel", 4.3, 28.2], ["hung", 7.0, 23.6], ["locker", 7.4, 20.4, "shells"], ["locker", 8.4, 20.4, "armor"], ["med", 3.4, 29.8],
+    ["cart", 10.2, 35.2, 0], ["cart", 15.8, 39.4, 0], ["generator", 4.0, 39.4, 0], ["generator", 21.8, 38.6, 90], ["brazier", 10.6, 39.5], ["brazier", 15.2, 34.8], ["hung", 10.4, 38.8], ["hung", 19.8, 38.4], ["ammo", 22.4, 35.4], ["bones", 9.8, 36.8], ["bones", 16.0, 38.4], ["bones", 6.0, 24.0],
+    ["crawler", 6.4, 27.6, -90], ["crawler", 7.8, 24.6, -90, "23"], ["shooter", 5.6, 29.4, -90, "23"], ["hunter", 5.2, 35.6, -90], ["shooter", 16.0, 36.0, 180], ["shooter", 19.4, 39.2, 180, "23"], ["brute", 19.6, 35.4, 180, "23"], ["moth", 15.2, 39.2, 180], ["burster", 9.6, 38.8, 180, "23"], ["hunter", 20.9, 29.6, 90], ["warder", 21.4, 37.4, 180, "3"],
+    ["medkit", 3.8, 38.6], ["medkit", 9.2, 30.4], ["shells", 3.8, 36.6], ["bullets", 14.4, 38.4], ["cells", 22.4, 36.6], ["medkit", 18.4, 39.6], ["grenades", 8.4, 39.6],
+    ["armor_big", 7.8, 43.6], ["cells", 5.0, 43.8], ["grenades", 8.8, 41.8], ["fuel", 4.6, 42.2],
+]
+lights += [
+    {"at": [6.4, 6.2, 25.0], "color": "a08cff", "power": 8, "reach": 11, "halo": 2.2}, {"at": [5.6, 6.2, 37.0], "color": "ff8f30", "power": 9, "reach": 11, "fx": "fire", "halo": 2.4},
+    {"at": [13.0, 2.6, 35.6], "color": "ff4a10", "power": 8, "reach": 9, "fx": "pulse"}, {"at": [13.0, 2.6, 39.2], "color": "ff4a10", "power": 8, "reach": 9, "fx": "pulse"}, {"at": [19.4, 6.2, 38.4], "color": "a08cff", "power": 9, "reach": 11, "shadow": True, "halo": 2.4},
+]
+props += [stain(5, 9.6, 1.5, 36.4, 1.6), stain(5, 15.8, 1.5, 38.6, 1.8), *trail((6.0, 24.2), (6.4, 27.0), (5.8, 30.4), y=3), stain(3, 19.4, 1.5, 38.8, 1.2), cable([3.1, 6.2, 24.0], [9.9, 5.8, 27.0], 1.0), cable([14.0, 6.9, 36.0], [22.9, 6.2, 39.0], 1.2)]
+
+m.save("forge", "Сектор Ноль: ядро", "forge", [4.2, 13.9, 0], legend, things, lights=lights, props=props, par=500,
        after=["Ядро погасло, но под ним бьётся сердце.", "Клеть идёт глубже: там кто-то молится."])

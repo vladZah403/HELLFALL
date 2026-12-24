@@ -42,6 +42,9 @@ case "$what" in
 import)
 	"$GODOT" --headless --path . --import 2>&1 | grep -i "error" | head -20
 	;;
+pockets)  # places between things where the player could get stuck
+	python -X utf8 tools/check/pockets.py
+	;;
 checks)
 	timeout ${LONG:-100} "$GODOT" --headless --path . -s res://tools/check/level_check.gd > "$LOGS/level.txt" 2>&1 &
 	for i in 1 2 3 4 5 6; do timeout ${LONG:-100} "$GODOT" --headless --path . -s res://tools/check/game_check.gd -- --part=$i > "$LOGS/part$i.txt" 2>&1 & done

@@ -5,7 +5,7 @@ coolant; the bridge to it is raised from the balcony behind the blue door.
 """
 from level_kit import AMBER, DRAG, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
 
-m = Map(72, 62)
+m = Map(76, 74)
 rect = m.rect
 
 COLD = [0.82, 0.94, 1.0]
@@ -203,7 +203,7 @@ things = [
     ["med", 2.8, 28.4], ["box", 6.4, 31.4, "shells"], ["bones", 3.6, 30.0],
     ["tank", 19.0, 25.0], ["tank", 19.0, 36.4], ["tank", 45.0, 28.0], ["tank", 45.0, 34.4], ["barrel", 24.0, 22.4], ["barrel", 39.6, 38.8], ["box", 44.8, 40.6, "cells"], ["ammo", 19.0, 38.6],
     ["box", 5.0, 9.4, "bullets"], ["barrel", 10.8, 18.2], ["hung", 10.6, 13.6], ["tank", 23.0, 14.8], ["tank", 40.8, 17.4],
-    ["med", 49.4, 44.4], ["box", 14.8, 45.4, "shells"], ["tank", 16.0, 47.8], ["bones", 19.6, 54.4], ["hung", 45.0, 48.4], ["tank", 39.8, 50.0], ["tank", 49.2, 50.0],
+    ["med", 49.6, 45.6], ["box", 14.8, 45.4, "shells"], ["tank", 16.0, 47.8], ["bones", 19.6, 54.4], ["hung", 45.0, 48.4], ["tank", 39.8, 50.0], ["tank", 49.2, 50.0],
     ["tank", 3.2, 48.4], ["tank", 6.0, 48.4], ["tank", 8.8, 48.4], ["tank", 3.2, 54.6], ["tank", 6.0, 54.6], ["tank", 8.8, 54.6],
     ["tank", 2.0, 51.4], ["post", 11.8, 47.8], ["ammo", 11.9, 54.4], ["bones", 7.6, 52.4], ["bones", 4.4, 57.0], ["hung", 6.6, 50.8], ["barrel", 11.8, 59.6],
     ["burster", 4.4, 51.6, 0, "a"], ["crawler", 10.6, 58.6, -90, "a"], ["crawler", 2.4, 56.4, 0, "23a"], ["shooter", 4.4, 59.2, -45], ["hunter", 11.0, 48.6, 90, "3a"],
@@ -286,5 +286,70 @@ props = [
     cable([52.1, 5.6, 28.0], [59.0, 6.4, 30.0], 0.9), cable([58.0, 6.4, 40.0], [65.9, 5.4, 44.0], 1.0),
 ]
 
+# under the laboratories: where they cut, where the machines think, and what grew from it. A ring from the
+# the rooms that were there before: what belongs into them
+things += [
+    ["locker", 2.5, 26.6, "bullets"], ["bed", 21.4, 39.6, 0], ["bed", 43.0, 21.4, 0],
+    ["bed", 23.0, 49.0, 90], ["bed", 16.0, 55.8, 0], ["bed", 31.4, 47.8, 0], ["generator", 53.4, 27.6, 90], ["rack", 65.4, 42.8], ["cocoon", 2.4, 50.0], ["cocoon", 10.6, 57.8],
+]
+
+# gallery of specimens back into the third laboratory
+legend.update({
+    "α": {"floor": 0, "ceil": 4.6, "light": [0.7, 0.85, 0.9], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab", "riser": "riser"},
+    "β": {"floor": 0, "ceil": 4.6, "light": [1.0, 1.15, 1.2], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp", "riser": "riser"},
+    "γ": {"floor": 0.5, "ceil": 4.6, "light": [0.7, 0.85, 0.9], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab", "riser": "wall_hazard"},
+    "δ": {"floor": 0, "ceil": 5, "light": [0.45, 0.62, 0.95], "wall": "wall_lab_dark", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
+    "ε": {"floor": 0, "ceil": 4.4, "light": [0.85, 0.45, 0.38], "fx": "pulse", "wall": "wall_flesh", "floor_tex": "floor_tile", "ceil_tex": "wall_flesh"},
+    "ζ": {"floor": -0.5, "ceil": 4.4, "light": [0.95, 0.35, 0.28], "wall": "wall_flesh", "floor_tex": "ichor", "ceil_tex": "wall_flesh", "hurt": 10, "riser": "wall_flesh"},
+})
+rect("d", 41, 57, 42, 57)
+rect("m", 41, 58, 42, 58)
+rect("α", 37, 59, 50, 69)
+for x in (40, 46):
+    rect("β", x, 63, x + 1, 64)
+rect("γ", 37, 68, 50, 69)
+rect("m", 51, 63, 53, 64)
+rect("δ", 54, 57, 68, 69)
+for x in (57, 62):
+    rect("K", x, 59, x + 1, 62)
+    rect("K", x, 65, x + 1, 67)
+rect("!", 69, 63, 69, 64)
+rect("o", 70, 61, 73, 65)
+rect("d", 10, 60, 11, 60)
+rect("m", 10, 61, 11, 61)
+rect("ε", 3, 62, 24, 71)
+rect("ζ", 12, 66, 15, 69)
+rect("C", 8, 65, 9, 66)
+rect("C", 19, 64, 20, 65)
+rect("m", 25, 65, 36, 66)
+things += [
+    ["checkpoint", 52.4, 64.0, 0],
+    # where they cut
+    ["bed", 40.6, 62.0, 0], ["bed", 46.8, 62.0, 0], ["bed", 40.6, 66.0, 0], ["bed", 46.8, 66.0, 0], ["med", 37.4, 61.4], ["bottle", 50.4, 60.0], ["bottle", 50.4, 66.6], ["console", 44.0, 69.5],
+    ["locker", 38.0, 59.4, "medkit"], ["locker", 39.0, 59.4], ["locker", 45.4, 59.4, "cells"], ["tank", 38.0, 69.2], ["tank", 50.0, 69.2], ["hung", 44.0, 64.2], ["bones", 43.4, 66.8],
+    ["shooter", 41.0, 68.6, -90], ["shooter", 47.4, 68.6, -90, "23"], ["crawler", 38.6, 64.4, -90], ["crawler", 49.2, 64.0, 180], ["burster", 44.0, 66.2, -90], ["hunter", 49.0, 61.0, 180, "23"], ["shells", 37.8, 66.8], ["bullets", 49.8, 67.0],
+    # where the machines think
+    ["rack", 55.4, 57.4], ["rack", 56.4, 57.4], ["rack", 60.6, 57.4], ["rack", 61.6, 57.4], ["rack", 66.0, 57.4], ["rack", 67.0, 57.4], ["rack", 55.4, 69.5], ["rack", 60.4, 69.5], ["rack", 61.4, 69.5], ["generator", 66.6, 67.8, 0],
+    ["console", 68.4, 59.4], ["ammo", 54.4, 60.4], ["box", 54.6, 69.2, "grenades"],
+    ["hunter", 60.4, 60.4, 180], ["hunter", 66.0, 64.0, 180], ["crawler", 55.6, 66.4, 180], ["shooter", 66.8, 60.2, 180], ["moth", 60.4, 66.8, 180, "23"], ["brute", 66.4, 62.2, 180, "3"], ["medkit", 60.4, 58.6], ["cells", 66.0, 69.2], ["armor", 55.0, 58.6],
+    ["armor_big", 72.4, 61.8], ["grenades", 72.6, 64.8], ["fuel", 71.0, 65.2], ["medkit", 71.2, 61.8],
+    # and what grew from it
+    ["cocoon", 5.2, 64.0], ["cocoon", 4.6, 69.6], ["cocoon", 10.4, 70.4], ["cocoon", 17.4, 70.0], ["cocoon", 22.6, 69.8], ["cocoon", 16.6, 63.2], ["cocoon", 22.8, 63.0], ["bones", 7.0, 68.0], ["bones", 18.0, 67.0], ["bones", 21.4, 67.4],
+    ["bed", 6.6, 62.8, 0], ["hung", 7.0, 70.0], ["hung", 21.6, 65.8], ["crawler", 6.4, 66.8, -90], ["crawler", 21.6, 70.6, -90], ["burster", 17.2, 65.6, -90, "23"], ["stalker", 23.6, 66.6, 180, "23"], ["crawler", 30.6, 65.9, 180],
+    ["medkit", 3.8, 66.6], ["shells", 13.4, 63.0], ["cells", 13.6, 71.0], ["armor", 24.0, 71.2],
+]
+lights += [
+    {"at": [40.6, 3.8, 62.4], "to": [40.6, 0, 62.5], "cone": 46, "color": "d8f4ff", "power": 18, "reach": 7, "halo": 2.0, "shadow": True, "beam": [0.3, 2.0, 0.16, 3.7, 0.0]},
+    {"at": [46.8, 3.8, 65.6], "to": [46.8, 0, 65.7], "cone": 46, "color": "d8f4ff", "power": 16, "reach": 7, "halo": 2.0, "fx": "flicker", "beam": [0.3, 2.0, 0.16, 3.7, 0.0]},
+    {"at": [44.0, 3.9, 68.0], "color": COLD_LAMP, "power": 5, "reach": 9, "halo": 1.6}, {"at": [49.0, 3.9, 61.0], "color": COLD_LAMP, "power": 5, "reach": 8, "halo": 1.6}, {"at": [38.6, 3.9, 64.6], "color": COLD_LAMP, "power": 4, "reach": 8, "halo": 1.6},
+    {"at": [60.4, 4.4, 60.0], "color": "4a8cff", "power": 7, "reach": 9, "halo": 1.8}, {"at": [66.0, 4.4, 64.0], "color": "4a8cff", "power": 7, "reach": 10, "halo": 1.8}, {"at": [55.6, 4.4, 66.6], "color": "30ff90", "power": 5, "reach": 9, "fx": "pulse", "halo": 1.6},
+    {"at": [5.6, 3.6, 66.0], "color": "ff4a2a", "power": 6, "reach": 9, "fx": "pulse", "halo": 1.8}, {"at": [13.8, 1.0, 67.8], "color": "ff2a18", "power": 6, "reach": 8, "fx": "pulse"}, {"at": [22.0, 3.6, 67.0], "color": "ff7a3a", "power": 6, "reach": 9, "halo": 1.8},
+]
+props += [
+    stain(POOL, 41.4, 0, 63.4, 1.7), *trail((42.0, 63.6), (44.0, 65.2), (46.0, 66.8)), stain(SPLAT2, 47.6, 0, 63.2, 1.1), stain(HAND, 37.0, 1.35, 65.0, 0.62, out=[1, 0, 0], turn=0),
+    *trail((36.0, 65.6), (31.0, 65.4), (26.0, 65.8), (21.0, 66.4)), stain(POOL, 7.2, 0, 64.2, 1.8), stain(SPLAT3, 11.0, 0, 64.4, 1.4), stain(POOL, 20.2, 0, 69.0, 1.8), stain(SPLAT, 16.8, 0, 61.9 + 2.4, 1.2),
+    cable([54.1, 4.4, 64.0], [60.0, 4.9, 64.2], 0.8), cable([60.4, 4.9, 64.0], [68.9, 4.3, 65.4], 1.0), *torn([64.6, 4.95, 68.6], [64.8, 2.4, 68.4]),
+]
+
 m.save("lab", "Сектор Ноль: лаборатории", "lab", [3.2, 28.9, 0], legend, things, lights=lights, props=props,
-       par=420, after=["Приказ один: погасить ядро. Шахта к нему", "начинается наверху, на другом краю плато."])
+       par=520, after=["Приказ один: погасить ядро. Шахта к нему", "начинается наверху, на другом краю плато."])

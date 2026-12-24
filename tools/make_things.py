@@ -506,6 +506,178 @@ def bones(c):
     c.ball((-0.05, 0.04, 0.03), (0.17, 0.035, 0.1), "meat")
 
 
+def locker(c, full):
+    """A steel locker for two; opened, the doors stand out and it is dark inside."""
+    c.box((0, 0.06, 0), (0.34, 0.06, 0.22), "gun", edge=0.01)
+    c.box((0, 0.95, -0.17), (0.34, 0.86, 0.03), "teal", edge=0.01)
+    for s in (-1, 1):
+        c.box((s * 0.32, 0.95, 0), (0.025, 0.86, 0.2), "teal", edge=0.01)
+    for y in (0.11, 1.8):
+        c.box((0, y, 0), (0.345, 0.03, 0.21), "gun", edge=0.01)
+    c.box((0, 0.95, -0.02), (0.015, 0.84, 0.17), "gun", edge=0.005)
+    if full:
+        for s in (-1, 1):
+            c.box((s * 0.162, 0.95, 0.185), (0.145, 0.82, 0.016), "teal", edge=0.008)
+            for k in range(4):
+                c.box((s * 0.162, 1.62 - k * 0.055, 0.204), (0.085, 0.011, 0.006), "dark", "paint", edge=0)
+            c.box((s * 0.05, 0.95, 0.212), (0.014, 0.07, 0.014), "steel", edge=0.004)
+        c.box((-0.162, 1.3, 0.205), (0.06, 0.04, 0.006), "yellow", "paint", edge=0)
+        c.box((0.05, 1.09, 0.212), (0.016, 0.02, 0.01), "green", edge=0.003)
+        return
+    c.box((0, 1.4, -0.02), (0.3, 0.012, 0.15), "steel", edge=0.004)
+    for s in (-1, 1):
+        with c.put(turn("y", s * 72), (s * 0.33, 0.95, 0.2)):
+            c.box((s * 0.14, 0, 0), (0.14, 0.82, 0.016), "teal", edge=0.008)
+    c.limb((-0.17, 1.33, -0.05), (-0.17, 0.8, -0.02), 0.07, 0.1, "cloth")
+
+
+def generator(c, hot):
+    """A machine that still runs: two coils over an engine, too much current in it."""
+    c.box((0, 0.07, 0), (0.56, 0.07, 0.36), "gun", edge=0.02)
+    c.box((0, 0.42, -0.02), (0.48, 0.3, 0.28), "yellow", edge=0.04)
+    c.box((0, 0.42, 0.262), (0.3, 0.2, 0.012), "dark", edge=0.004)
+    for k in range(5):
+        c.box((-0.2 + k * 0.1, 0.42, 0.276), (0.018, 0.17, 0.01), "steel", edge=0.004)
+    for s in (-1, 1):
+        c.tube((s * 0.26, 0.7, 0), (s * 0.26, 1.2, 0), 0.1, "coal" if hot else "plasma")
+        for k in range(5):
+            c.tube((s * 0.26, 0.74 + k * 0.1, 0), (s * 0.26, 0.785 + k * 0.1, 0), 0.155, "brass")
+        c.ball((s * 0.26, 1.27, 0), (0.12, 0.09, 0.12), "steel", "hard")
+        c.limb((s * 0.47, 0.5, 0.1), (s * 0.54, 0.12, 0.2), 0.035, 0.035, "rubber", "hard")
+        for z in (-1, 1):
+            c.box((s * 0.47, 0.36, z * 0.26), (0.05, 0.3, 0.04), "gun", edge=0.01)
+    c.limb((-0.2, 1.27, 0), (0.2, 1.27, 0), 0.022, 0.022, "gun", "hard")
+    c.box((0, 0.84, 0.08), (0.1, 0.12, 0.08), "gun", edge=0.02)
+    c.ball((0, 0.86, 0.16), (0.05, 0.05, 0.02), "ruby" if hot else "green", "hard")
+
+
+def pallet(c):
+    """A stack of crates on a pallet, held by a net: it stops shots until it falls apart."""
+    for x in (-0.42, 0, 0.42):
+        c.box((x, 0.05, 0), (0.05, 0.05, 0.46), "wood", edge=0.01)
+    for z in (-0.38, -0.13, 0.13, 0.38):
+        c.box((0, 0.115, z), (0.5, 0.018, 0.09), "wood", edge=0.006)
+    for x, y, z, w, h, d, t, m in ((-0.23, 0.36, 0.02, 0.21, 0.22, 0.38, 2, "wood"), (0.23, 0.34, 0.0, 0.22, 0.2, 0.4, -2, "olive"),
+                                   (-0.1, 0.75, -0.02, 0.3, 0.17, 0.32, 5, "olive"), (0.32, 0.67, 0.05, 0.12, 0.12, 0.2, -9, "wood"), (-0.06, 1.06, 0.0, 0.2, 0.14, 0.22, -12, "wood")):
+        with c.put(turn("y", t), (x, y, z)):
+            c.box((0, 0, 0), (w, h, d), m, edge=0.012)
+            for s in (-1, 1):
+                c.box((s * w * 0.72, 0, 0), (0.028, h + 0.012, d + 0.012), "gun", edge=0.005)
+            c.box((0, 0, d + 0.004), (w * 0.35, h * 0.4, 0.005), "yellow" if m == "olive" else "dark", "paint", edge=0)
+    c.limb((-0.46, 0.14, 0.42), (-0.2, 0.94, 0.33), 0.012, 0.012, "rubber", "hard")
+    c.limb((0.46, 0.14, 0.42), (0.12, 0.94, 0.33), 0.012, 0.012, "rubber", "hard")
+
+
+def bed(c):
+    """An operating table with its straps open and what was left on it."""
+    c.tube((0, 0.0, 0), (0, 0.06, 0), 0.24, "gun")
+    c.tube((0, 0.06, 0), (0, 0.6, 0), 0.07, "steel")
+    c.box((0, 0.68, 0), (0.82, 0.05, 0.32), "steel", edge=0.02)
+    c.box((0, 0.755, 0), (0.79, 0.04, 0.29), "white", edge=0.03)
+    c.box((-0.62, 0.82, 0), (0.13, 0.04, 0.2), "white", edge=0.035)
+    for x in (-0.3, 0.12, 0.52):
+        c.box((x, 0.757, 0), (0.035, 0.044, 0.297), "rubber", edge=0.01)
+        c.limb((x, 0.72, 0.31), (x + 0.03, 0.42, 0.35), 0.022, 0.018, "rubber", "hard")
+        c.box((x + 0.03, 0.42, 0.352), (0.026, 0.02, 0.012), "brass", edge=0.004)
+    for x, z, r in ((-0.1, 0.05, 0.17), (0.16, -0.07, 0.12), (0.34, 0.1, 0.09), (-0.34, 0.12, 0.08)):
+        c.ball((x, 0.785, z), (r, 0.022, r * 0.8), "meat", "hard")
+    c.limb((0.05, 0.75, 0.31), (0.06, 0.5, 0.325), 0.03, 0.008, "meat")
+    c.limb((-0.7, 0.7, -0.26), (-0.7, 1.55, -0.26), 0.016, 0.016, "steel", "hard")
+    c.limb((-0.7, 1.55, -0.26), (-0.5, 1.55, -0.26), 0.012, 0.012, "steel", "hard")
+    c.box((-0.52, 1.42, -0.26), (0.06, 0.1, 0.025), "red", edge=0.02)
+
+
+def rack(c, whole):
+    """A cabinet of the machines that think; broken it is dark and its wires hang out."""
+    c.box((0, 0.98, -0.06), (0.36, 0.95, 0.26), "gun", edge=0.02)
+    c.box((0, 0.98, 0.19), (0.31, 0.88, 0.02), "dark", edge=0.006)
+    c.box((0, 0.04, 0), (0.38, 0.04, 0.3), "gun", edge=0.01)
+    for k in range(9):
+        y = 0.24 + k * 0.185
+        out = 0.03 if not whole and k in (2, 5) else 0.0
+        c.box((0, y, 0.212 + out), (0.29, 0.07, 0.014 + out), "cloth" if k % 3 else "steel", edge=0.005)
+        for i in range(6):
+            lit = (i * 3 + k * 5) % 7
+            c.box((-0.23 + i * 0.05, y + 0.02, 0.232 + out * 2), (0.012, 0.011, 0.005), ("green" if lit < 4 else "amber" if lit < 6 else "ruby") if whole else "dark", edge=0.002)
+        c.box((0.17, y, 0.232 + out * 2), (0.08, 0.03, 0.005), "sapphire" if whole and k % 4 == 1 else "gun", edge=0.002)
+    if not whole:
+        for i in range(6):
+            c.limb((-0.2 + i * 0.075, 1.2 - 0.09 * (i % 3), 0.25), (-0.24 + i * 0.09, 0.62 + 0.08 * (i % 2), 0.31), 0.012, 0.009, "red" if i % 2 else "yellow", "hard")
+
+
+def cart(c):
+    """A mine cart full of ore, blue ice shines between the stones."""
+    for x in (-0.3, 0.3):
+        for z in (-0.3, 0.3):
+            c.tube((x, 0.13, z - 0.035), (x, 0.13, z + 0.035), 0.13, "steel")
+            c.tube((x, 0.13, z - 0.045), (x, 0.13, z + 0.045), 0.045, "gun")
+    c.box((0, 0.24, 0), (0.52, 0.045, 0.24), "gun", edge=0.01)
+    for s in (-1, 1):
+        c.box((0, 0.55, s * 0.33), (0.5, 0.28, 0.025), "rust", edge=0.008, rot=turn("x", s * 12))
+        c.box((s * 0.5, 0.55, 0), (0.025, 0.28, 0.32), "rust", edge=0.008, rot=turn("z", s * -10))
+        for x in (-0.42, 0, 0.42):
+            c.box((x, 0.55, s * 0.355), (0.025, 0.28, 0.02), "gun", edge=0.006, rot=turn("x", s * 12))
+        c.box((0, 0.82, s * 0.39), (0.56, 0.028, 0.03), "gun", edge=0.01)
+        c.box((s * 0.55, 0.82, 0), (0.028, 0.028, 0.4), "gun", edge=0.01)
+        c.box((s * 0.62, 0.25, 0), (0.08, 0.03, 0.05), "steel", edge=0.01)
+    for i in range(13):
+        a, r = i * 2.4, 0.09 * np.sqrt(i)
+        c.ball((np.cos(a) * r * 1.3, 0.76 + 0.09 * (1 - r / 0.33) + 0.02 * (i % 3), np.sin(a) * r * 0.8), (0.11, 0.085, 0.1), "ice" if i % 4 == 1 else "stone", "hard")
+    c.limb((0.1, 0.84, 0.02), (0.16, 1.04, 0.05), 0.05, 0.01, "frost", "hard")
+    c.limb((-0.22, 0.8, -0.08), (-0.3, 0.98, -0.1), 0.045, 0.01, "frost", "hard")
+
+
+def coffin(c, whole):
+    """A coffin of stone with somebody carved on the lid; broken, the lid lies in pieces."""
+    c.box((0, 0.06, 0), (0.92, 0.06, 0.44), "stone", edge=0.02)
+    for s in (-1, 1):
+        c.box((0, 0.36, s * 0.33), (0.84, 0.26, 0.05), "stone", edge=0.015)
+        c.box((s * 0.79, 0.36, 0), (0.05, 0.26, 0.36), "stone", edge=0.015)
+        for x in (-0.6, -0.2, 0.2, 0.6):
+            c.box((x, 0.36, s * 0.383), (0.035, 0.2, 0.014), "stone", edge=0.006)
+            if x < 0.5:
+                c.box((x + 0.2, 0.38, s * 0.383), (0.05, 0.05, 0.008), "gold", edge=0.004)
+    if whole:
+        c.box((0, 0.66, 0), (0.89, 0.05, 0.42), "stone", edge=0.02)
+        c.limb((-0.3, 0.74, 0), (0.62, 0.72, 0), 0.15, 0.07, "stone")
+        c.ball((-0.55, 0.78, 0), (0.12, 0.1, 0.1), "stone")
+        for s in (-1, 1):
+            c.limb((-0.34, 0.8, s * 0.15), (0.0, 0.84, s * 0.03), 0.05, 0.035, "stone")
+        c.limb((-0.05, 0.87, 0), (0.45, 0.82, 0), 0.02, 0.012, "gold", "hard")
+        c.limb((0.0, 0.87, -0.09), (0.0, 0.87, 0.09), 0.016, 0.016, "gold", "hard")
+        return
+    c.box((0, 0.2, 0), (0.76, 0.04, 0.3), "dark", edge=0.01)
+    c.box((0.42, 0.56, 0.1), (0.4, 0.045, 0.38), "stone", edge=0.02, rot=turn("z", -14) @ turn("y", 12))
+    c.box((-0.6, 0.12, 0.46), (0.22, 0.05, 0.16), "stone", edge=0.03, rot=turn("y", 30))
+    for i in range(5):
+        c.limb((-0.5 + i * 0.12, 0.27, -0.12), (-0.44 + i * 0.1, 0.3, 0.14), 0.022, 0.018, "bone")
+
+
+def cocoon(c, whole):
+    """A sack of skin on threads, something moves in it; torn open it is only wet rags."""
+    for i in range(9):
+        a = i * 2 * np.pi / 9
+        x, z = np.cos(a), np.sin(a)
+        c.limb((x * 0.42, 0.02, z * 0.4), (x * 0.2, 0.3, z * 0.2), 0.035, 0.07, "meat")
+    if not whole:
+        for i in range(9):
+            a = i * 2 * np.pi / 9
+            x, z = np.cos(a), np.sin(a)
+            c.limb((x * 0.24, 0.18, z * 0.24), (x * (0.34 + 0.05 * (i % 3)), 0.4 + 0.12 * (i % 2), z * 0.34), 0.06, 0.018, "flesh")
+        c.ball((0, 0.12, 0), (0.24, 0.07, 0.24), "meat")
+        return
+    c.ball((0, 0.6, 0), (0.33, 0.46, 0.31), "flesh")
+    c.ball((0.03, 0.98, 0), (0.2, 0.26, 0.19), "flesh")
+    c.limb((0.03, 1.1, 0), (0.0, 1.36, 0), 0.1, 0.03, "meat")
+    for i in range(10):  # veins
+        a = i * 2 * np.pi / 10
+        x, z = np.cos(a), np.sin(a)
+        c.limb((x * 0.26, 0.24, z * 0.25), (np.cos(a + 0.3) * 0.33, 0.62, np.sin(a + 0.3) * 0.31), 0.022, 0.018, "meat", "hard")
+        c.limb((np.cos(a + 0.3) * 0.33, 0.62, np.sin(a + 0.3) * 0.31), (x * 0.17, 1.08, z * 0.16), 0.018, 0.01, "meat", "hard")
+    for x, y, z, r in ((0.08, 0.68, 0.28, 0.07), (-0.12, 0.52, 0.27, 0.055), (0.02, 0.92, 0.18, 0.045), (-0.24, 0.7, -0.17, 0.06), (0.26, 0.5, -0.14, 0.06)):
+        c.ball((x, y, z), (r, r * 1.2, r * 0.6), "coal", "hard")
+
+
 THINGS = {  # the canvas in pixels, then the frames: what to build with which word
     "medkit_small": ((48, 36), [(medkit, False)]), "medkit": ((54, 42), [(medkit, True)]), "armor": ((60, 51), [(armor, "teal")]),
     "armor_big": ((60, 51), [(armor, "gold")]), "shells": ((48, 36), [(shells,)]), "bullets": ((44, 38), [(bullets,)]), "cells": ((30, 42), [(cells,)]),
@@ -516,6 +688,9 @@ THINGS = {  # the canvas in pixels, then the frames: what to build with which wo
     "brazier": ((54, 72), [(brazier,)]), "post": ((56, 156), [(post, True), (post, False)]), "hung": ((48, 222), [(hung,)]),
     "med": ((44, 104), [(station, "green", True), (station, "green", False)]), "ammo": ((44, 104), [(station, "amber", True), (station, "amber", False)]), "bones": ((60, 32), [(bones,)]),
     "console": ((72, 100), [(console, True), (console, False)]), "terminal": ((72, 100), [(console, True, "green")]), "shop": ((72, 100), [(console, True, "amber")]), "bottle": ((56, 96), [(bottle, True), (bottle, False)]), "statue": ((80, 154), [(statue, True), (statue, False)]), "crystal": ((78, 124), [(crystal, True), (crystal, False)]),
+    "locker": ((88, 140), [(locker, True), (locker, False)]), "generator": ((92, 112), [(generator, False), (generator, True)]), "pallet": ((88, 98), [(pallet,)]),
+    "bed": ((130, 124), [(bed,)]), "rack": ((64, 148), [(rack, True), (rack, False)]), "cart": ((112, 90), [(cart,)]), "coffin": ((144, 82), [(coffin, True), (coffin, False)]),
+    "cocoon": ((76, 108), [(cocoon, True), (cocoon, False)]),
 }
 
 
@@ -525,7 +700,8 @@ def thing(name):
     for f, *word in frames:
         c = Clay(PAINT)
         f(c, *word)
-        up = name in ("charge", "canister", "barrel", "tank", "post", "hung", "med", "ammo", "console", "terminal", "shop", "bottle", "statue", "crystal")
+        up = name in ("charge", "canister", "barrel", "tank", "post", "hung", "med", "ammo", "console", "terminal", "shop", "bottle", "statue", "crystal",
+                      "locker", "generator", "pallet", "bed", "rack", "cart", "coffin", "cocoon")
         img = c.stand(w, h, PPM, 25.0 if name == "charge" else 33.0 if name == "box" else 0.0 if up else 18.0, foot=9 if name == "box" else 3, pitch=8 if up else 16, grain=0.03, lit=True)
         done.append((outline(img), rim(c.relief, img)))
     return name, sheet([d[0] for d in done]), sheet([d[1].convert("RGBA") for d in done]).convert("RGB")

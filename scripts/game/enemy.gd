@@ -769,12 +769,16 @@ func _settle(dt: float) -> void:
 func _keep_apart(dt: float) -> void:
 	var level := _battle.level
 	var apart := Vector2.ZERO
-	for e in _battle.living:  # they do not stand in each other
-		if e != self and absf(e.position.x - position.x) < 2.0 and e.alive():
-			var d := Vector2(position.x - e.position.x, position.z - e.position.z)
-			var gap := d.length() - radius - e.radius
-			if gap < 0.0 and d.length() > 0.001 and absf(e.position.y - position.y) < 1.5:
-				apart -= d.normalized() * gap * 0.4
+	var at := Vector2i(floori(position.x / 2.0), floori(position.z / 2.0))
+	for dz in [-1, 0, 1]:  # they do not stand in each other
+		for dx in [-1, 0, 1]:
+			for e: Enemy in _battle.crowd.get(at + Vector2i(dx, dz), []):
+				if e == self or not e.alive():
+					continue
+				var d := Vector2(position.x - e.position.x, position.z - e.position.z)
+				var gap := d.length() - radius - e.radius
+				if gap < 0.0 and d.length() > 0.001 and absf(e.position.y - position.y) < 1.5:
+					apart -= d.normalized() * gap * 0.4
 	apart = apart.limit_length(4.0 * dt)
 	var p := _battle.player
 	var off := Vector2(position.x - p.pos.x, position.z - p.pos.z)

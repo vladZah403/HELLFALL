@@ -3,7 +3,8 @@ extends Canister
 ## What stands about in a level and answers when it is shot or used: data/objects.json. `hp`: it breaks then, `fuse`:
 ## it burns so many seconds before it blows up, `burns`: and leaves a fire for as long, `breaks`: a crate, what is in it
 ## falls out, `dies`: it stays there broken, `stump`: only so high; `shards`: [how far they fly, how much they hurt],
-## `steams`: so many seconds hot gas comes out. `hangs`: from the ceiling, it sways. `gives`: once, to who presses "use".
+## `steams`: so many seconds hot gas comes out. `hangs`: from the ceiling, it sways. `gives`: once, to who presses "use",
+## `opens`: then what is in it falls out. `hatches`: who comes out when the player is near; shot before that, nobody does.
 
 const REACH := 1.5  # of a hand
 
@@ -29,7 +30,7 @@ static func knows(which: String) -> bool:
 	return _all.has(which)
 
 
-static func make(which: String, at: Vector3, b: Battle, holds := "") -> Thing:
+static func make(which: String, at: Vector3, b: Battle, holds := "", degrees := NAN) -> Thing:
 	knows(which)
 	var t := Thing.new()
 	t._b = b
@@ -37,7 +38,7 @@ static func make(which: String, at: Vector3, b: Battle, holds := "") -> Thing:
 	t.def = _all[which]
 	t.inside = holds
 	t.setup("res://assets/sprites/%s.png" % which, int(t.def.get("frames", 1)), Pickup.FINE)
-	t.embody(which, t._turned(at))
+	t.embody(which, t._turned(at) if is_nan(degrees) else deg_to_rad(degrees))
 	t.glowing(float(t.def.get("glow", 0.0)))
 	if which == "tank" and t.solid:
 		t._glaze()
@@ -45,6 +46,8 @@ static func make(which: String, at: Vector3, b: Battle, holds := "") -> Thing:
 	t.height = t.def.get("height", 0.0)
 	t.hp = t.def.get("hp", INF)
 	t.position = at
+	if t.def.has("hatches"):
+		t._drip = 0.1
 	if t.def.has("hangs"):
 		t.position.y = b.level.ceil_h[b.level.cell(at.x, at.z)] - 3.0
 		t._hook = t.position
@@ -124,6 +127,17 @@ func tick(dt: float, view: LevelView) -> bool:
 		var l: Array = def["light"]
 		_lamp = view.lamps.small(position + Vector3.UP * minf(height, 1.9), Color(l[0], l[1], l[2]), l[3], l[4], l[5], view.level.room[view.level.cell(position.x, position.z)])
 	view.shine_on(self, position + Vector3.UP * 0.5)
+	if def.has("hatches") and not spent and fuse < 0.0:
+		_drip -= dt
+		if solid:  # it breathes, faster when somebody comes
+			var near := _b.far(position) < 7.0
+			var k := sin(view.time * (9.0 if near else 2.2) + position.x) * (0.05 if near else 0.025)
+			solid.scale = Vector3(1.0 + k, 1.0 - k * 0.6, 1.0 + k)
+		if _drip <= 0.0:
+			_drip = 0.2
+			if _b.player.alive and _b.far(position) < 3.0 and view.level.sees(_b.player.eye(), position + Vector3.UP):
+				_b.hatch(self)
+				return false
 	if _flame:
 		_flame.show_frame(int(view.time * 11.0 + _hook.x) % 8)
 	if fuse < 0.0:

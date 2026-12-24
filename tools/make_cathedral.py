@@ -127,6 +127,7 @@ for x in (67, 75):
     rect("m", x - 1, 14, x + 2, 17)
     rect(")", x, 47, x + 1, 47)
     rect("m", x - 1, 48, x + 2, 51)
+
 # secrets: by the start, off the tower, off the crypt, off the sacristy
 rect("!", 6, 27, 7, 27)
 rect("o", 4, 23, 9, 26)
@@ -236,6 +237,53 @@ props = [
         (62.4, 12.4, 29.0, 6.0), (66.8, 13.0, 36.0, 5.0), (69.0, 12.2, 27.0, 4.4), (74.6, 13.0, 31.0, 5.6), (75.0, 12.2, 39.2, 4.6), (80.2, 12.6, 35.6, 6.2), (82.6, 11.6, 27.0, 5.0))],
 ]
 
+# the rooms that were there before: what belongs into them
+things += [
+    ["coffin", 4.6, 29.0, 0], ["coffin", 4.6, 36.6, 0], ["coffin", 18.0, 57.8, 90], ["coffin", 18.0, 60.0, 90], ["coffin", 43.6, 57.0, 90], ["coffin", 30.4, 62.8, 0], ["cocoon", 26.4, 54.0], ["cocoon", 37.0, 62.6],
+    ["coffin", 53.0, 28.0, 0], ["coffin", 53.0, 36.6, 0],
+]
+
+# the chapel of the dead between nave and crypt, and the library
+legend.update({
+    "α": {"floor": 0, "ceil": 8, "light": [0.62, 0.55, 0.72], "wall": "wall_nave", "floor_tex": "floor_nave", "riser": "wall_nave"},
+    "β": {"stairs": {"dir": "x-", "from": -3, "to": 0}, "ceil": 3, "light": 0.7, "wall": "wall_flesh", "riser": "riser"},
+    "γ": {"floor": 0.5, "ceil": 8, "light": [0.95, 0.6, 0.45], "wall": "wall_flesh", "floor_tex": "floor_nave", "riser": "wall_flesh"},
+    "δ": {"floor": 0, "ceil": 6, "light": [0.75, 0.62, 0.5], "wall": "wall_nave", "floor_tex": "floor_nave"},
+    "ε": {"solid": True, "wall": "wall_nave"},
+})
+rect("d", 13, 41, 13, 42)
+rect("α", 2, 39, 12, 51)
+rect("α", 2, 52, 9, 56)
+rect("γ", 5, 39, 8, 40)
+rect("β", 10, 54, 15, 55)
+rect("d", 44, 19, 45, 19)
+rect("δ", 44, 18, 45, 18)
+rect("δ", 43, 14, 47, 17)
+rect("δ", 48, 3, 57, 18)
+for x in (50, 54):
+    rect("ε", x, 6, x + 1, 9)
+    rect("ε", x, 12, x + 1, 15)
+rect("!", 58, 10, 58, 11)
+rect("o", 59, 8, 63, 13)
+things += [
+    ["checkpoint", 8.6, 53.4, 0],
+    # the chapel: they lie in rows, and not all of them lie still
+    ["coffin", 4.0, 43.4, 0], ["coffin", 4.0, 45.8, 0], ["coffin", 4.0, 48.2, 0], ["coffin", 9.8, 43.4, 0], ["coffin", 9.8, 45.8, 0], ["coffin", 9.8, 48.2, 0], ["statue", 6.0, 39.6], ["statue", 8.0, 39.6], ["brazier", 4.4, 40.6], ["brazier", 9.6, 40.6], ["brazier", 2.7, 55.8], ["hung", 7.0, 50.4], ["bones", 7.0, 44.6], ["bones", 6.8, 47.4], ["bones", 4.6, 54.0], ["cocoon", 2.8, 51.0], ["cocoon", 12.0, 50.8], ["cocoon", 8.6, 56.0],
+    ["warder", 7.0, 41.9, 0], ["crawler", 7.0, 46.0, 0], ["hunter", 11.4, 46.8, 0], ["caller", 5.4, 52.6, -90], ["hunter", 3.0, 53.6, -90, "23"], ["crawler", 7.4, 54.4, -90, "23"], ["stalker", 11.6, 40.0, 90, "3"],
+    ["medkit", 2.8, 41.4], ["shells", 12.2, 44.6], ["cells", 2.8, 47.0], ["armor", 7.0, 40.4], ["grenades", 4.4, 56.2], ["bullets", 12.2, 49.4],
+    # the library: long rows, short sight
+    ["statue", 48.6, 3.7], ["statue", 57.2, 3.7], ["brazier", 53.0, 4.0], ["brazier", 53.0, 17.6], ["coffin", 53.0, 10.9, 0], ["med", 48.4, 10.8], ["ammo", 57.5, 15.4], ["bones", 49.0, 8.0], ["bones", 53.0, 14.0], ["box", 57.2, 17.8, "cells"], ["hung", 53.0, 7.6],
+    ["shooter", 53.0, 5.6, 90], ["crawler", 48.9, 12.8, 90], ["crawler", 57.0, 13.6, 90], ["hunter", 56.8, 6.4, 90], ["warder", 53.0, 9.2, 90, "23"], ["moth", 49.0, 5.0, 90], ["hunter", 45.4, 15.4, 90, "23"], ["brute", 56.8, 9.0, 90, "3"],
+    ["shells", 48.8, 17.4], ["fuel", 57.0, 4.8], ["medkit", 51.4, 4.0], ["bullets", 43.8, 14.8], ["cells", 54.6, 4.0],
+    ["armor_big", 62.4, 10.6], ["double", 61.0, 9.0], ["grenades", 61.0, 12.4], ["fuel", 62.6, 12.6],
+]
+lights += [
+    {"at": [6.9, 6.6, 45.0], "to": [6.9, 0, 45.1], "cone": 46, "color": "8c9cff", "power": 34, "reach": 11, "shadow": True, "halo": 3, "beam": [0.6, 3.0, 0.16, 6.4, 0.0]},
+    {"at": [6.9, 2.4, 40.4], "color": "ff7a30", "power": 6, "reach": 8, "fx": "fire"}, {"at": [5.6, 3.4, 54.0], "color": "ff4a20", "power": 7, "reach": 9, "fx": "pulse"}, {"at": [10.6, 5.0, 49.6], "color": "8c7cff", "power": 6, "reach": 9},
+    {"at": [53.0, 5.0, 10.8], "color": "ffb060", "power": 9, "reach": 11, "halo": 2.6}, {"at": [49.0, 4.6, 6.0], "color": "8c7cff", "power": 5, "reach": 9}, {"at": [56.8, 4.6, 15.6], "color": "8c7cff", "power": 5, "reach": 9}, {"at": [45.4, 4.6, 15.8], "color": "ff8f30", "power": 5, "reach": 8, "fx": "fire"},
+]
+props += [stain(5, 7.0, 0, 46.8, 1.8), *trail((7.0, 47.6), (6.6, 51.0), (8.8, 54.4)), stain(3, 11.2, 0, 42.4, 1.2), stain(5, 53.0, 0, 13.2, 1.7), *trail((53.0, 12.4), (53.0, 9.6), (52.8, 6.4)), stain(17, 58.0, 1.35, 7.4, 0.62, out=[-1, 0, 0], turn=0)]
+
 if __name__ == "__main__":
-    m.save("cathedral", "Собор плоти", "forge", [4.4, 32.9, 0], legend, things, lights=lights, props=props, par=480, air="embers",
+    m.save("cathedral", "Собор плоти", "forge", [4.4, 32.9, 0], legend, things, lights=lights, props=props, par=570, air="embers",
            after=["Собор умолк. Под алтарём открылся ход.", "Оттуда тянет холодом: там лёд и старая шахта."])

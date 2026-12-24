@@ -133,6 +133,7 @@ for x in (67, 75):
     rect("m", x - 1, 11, x + 2, 14)
     rect(")", x, 50, x + 1, 50)
     rect("m", x - 1, 51, x + 2, 54)
+
 # secrets: by the start, off the sea, off the ossuary, off the hall between the gates
 rect("!", 6, 27, 7, 27)
 rect("o", 4, 23, 9, 26)
@@ -210,5 +211,42 @@ props = [
     *[{"what": "chain", "at": [x, y, z], "long": n, "hook": True} for x, y, z, n in ((24.0, 1.2, 56.6, 1.4), (35.6, 1.2, 61.0, 1.4), (51.2, 5.4, 31.0, 1.6), (53.6, 5.4, 36.0, 2.2))],
 ]
 
+# the rooms that were there before: what belongs into them
+things += [
+    ["cocoon", 4.2, 29.0], ["cocoon", 8.6, 37.2], ["coffin", 17.0, 60.2, 90], ["coffin", 43.6, 60.0, 90], ["coffin", 30.0, 63.8, 0], ["cocoon", 22.0, 54.2], ["cocoon", 38.0, 54.2], ["cocoon", 19.0, 12.6],
+    ["cocoon", 42.8, 5.0], ["cocoon", 49.5, 27.5], ["cocoon", 56.0, 36.8],
+]
+
+# the brood beside the cliffs: down through it one comes out by the sea of fire
+legend.update({
+    "α": {"floor": 3, "ceil": 9, "light": [0.85, 0.42, 0.36], "fx": "pulse", "wall": "wall_flesh", "floor_tex": "floor_hell", "ceil_tex": "wall_flesh", "riser": "wall_flesh"},
+    "β": {"stairs": {"dir": "z-", "from": 0, "to": 3}, "ceil": 9, "light": [0.85, 0.4, 0.34], "wall": "wall_flesh", "floor_tex": "floor_hell", "ceil_tex": "wall_flesh", "riser": "wall_flesh"},
+    "γ": {"floor": 0, "ceil": 7, "light": [0.85, 0.42, 0.36], "wall": "wall_flesh", "floor_tex": "floor_hell", "ceil_tex": "wall_flesh", "riser": "wall_flesh"},
+    "δ": {"floor": -0.5, "ceil": 7, "light": [1.0, 0.35, 0.3], "fx": "pulse", "wall": "wall_flesh", "floor_tex": "ichor", "ceil_tex": "wall_flesh", "hurt": 12, "riser": "wall_flesh"},
+    "ε": {"floor": 2.5, "ceil": 9, "light": [1.0, 0.35, 0.3], "fx": "pulse", "wall": "wall_flesh", "floor_tex": "ichor", "ceil_tex": "wall_flesh", "hurt": 12, "riser": "wall_flesh"},
+})
+rect("α", 2, 2, 15, 9)
+rect("α", 16, 7, 17, 9)
+rect("ε", 7, 4, 10, 6)
+rect("β", 5, 10, 9, 15)
+rect("γ", 2, 16, 17, 18)
+rect("γ", 2, 19, 10, 21)
+rect("δ", 3, 19, 5, 20)
+rect("S", 14, 19, 17, 21)
+rect("!", 18, 16, 18, 17)
+rect("o", 19, 15, 24, 18)
+things += [
+    ["checkpoint", 16.0, 17.6, 90],
+    ["cocoon", 3.4, 3.2], ["cocoon", 6.0, 2.8], ["cocoon", 12.2, 2.8], ["cocoon", 14.8, 4.4], ["cocoon", 3.2, 8.4], ["cocoon", 11.8, 8.8], ["cocoon", 2.5, 16.5], ["cocoon", 9.6, 20.8], ["cocoon", 11.6, 16.8], ["coffin", 14.0, 8.4, 0], ["coffin", 7.4, 20.6, 0], ["bones", 5.2, 6.6], ["bones", 12.4, 5.6], ["bones", 7.6, 17.2], ["bones", 13.0, 17.8], ["hung", 5.0, 4.8], ["hung", 12.6, 7.0], ["hung", 9.0, 17.0], ["brazier", 16.4, 16.7], ["brazier", 15.4, 2.7],
+    ["hunter", 12.6, 4.6, 0], ["caller", 4.4, 7.4, 0], ["burster", 13.4, 7.2, 0], ["stalker", 7.4, 8.4, 0], ["hunter", 5.4, 17.4, -90], ["warder", 9.4, 18.4, -90], ["shooter", 3.2, 21.0, -90, "23"], ["burster", 14.0, 17.0, 180, "23"], ["brute", 7.2, 18.0, -90, "3"],
+    ["medkit", 14.8, 2.8], ["shells", 9.4, 2.8], ["cells", 2.8, 5.8], ["armor", 2.8, 21.4], ["medkit", 10.4, 19.6], ["grenades", 13.0, 16.6], ["fuel", 6.0, 21.4], ["bullets", 15.6, 18.4],
+    ["armor_big", 23.4, 17.4], ["rage", 21.4, 15.8], ["cells", 23.6, 15.8], ["grenades", 20.4, 18.2],
+]
+lights += [
+    {"at": [8.9, 4.0, 5.4], "color": "ff2a18", "power": 9, "reach": 10, "fx": "pulse", "halo": 2.4}, {"at": [13.6, 6.6, 6.2], "color": "ff7a3a", "power": 8, "reach": 10, "halo": 2.2}, {"at": [3.8, 6.6, 7.0], "color": "b05cff", "power": 7, "reach": 9, "halo": 2.0},
+    {"at": [7.0, 4.6, 17.4], "color": "ff5a2a", "power": 9, "reach": 11, "shadow": True, "halo": 2.4}, {"at": [4.6, 1.0, 20.0], "color": "ff2a18", "power": 5, "reach": 7, "fx": "pulse"}, {"at": [14.4, 4.4, 17.6], "color": "b05cff", "power": 7, "reach": 9, "halo": 2.0},
+]
+props += [stain(5, 12.2, 3, 5.4, 1.8), *trail((12.0, 6.4), (9.0, 8.4), (7.2, 10.0), y=3), stain(5, 8.0, 0, 17.4, 1.8), stain(3, 12.6, 0, 17.4, 1.2)]
+
 if __name__ == "__main__":
-    m.save("hell", "Ад: за дверью", "hell", [4.4, 33.0, 0], legend, things, lights=lights, props=props, par=540, air="hell")
+    m.save("hell", "Ад: за дверью", "hell", [4.4, 33.0, 0], legend, things, lights=lights, props=props, par=610, air="hell")

@@ -121,6 +121,7 @@ rect("(", 57, 47, 58, 47)
 rect("b", 56, 48, 59, 51)
 rect("(", 69, 47, 70, 47)
 rect("b", 68, 48, 71, 51)
+
 # secrets: south and west of the field, off the pumps, off the hall
 rect("!", 22, 46, 23, 46)
 rect("o", 20, 47, 25, 49)
@@ -191,5 +192,45 @@ props = [
     {"what": "steam", "at": [40.4, 0.1, 47.5], "way": [0.4, 1.0, 0.1], "on": 1.6, "off": 3.0, "power": 3.2}, {"what": "steam", "at": [49.6, 0.1, 43.0], "way": [-0.4, 1.0, 0.1], "on": 1.4, "off": 3.6, "power": 3.2},
 ]
 
+# the rooms that were there before: what belongs into them
+things += [
+    ["locker", 3.5, 29.6, "bullets"], ["locker", 3.5, 28.7, "armor"], ["cart", 13.4, 27.6, 90], ["cart", 26.4, 36.4, 0], ["pallet", 33.6, 24.8, 90], ["cart", 44.0, 35.6, 0], ["pallet", 38.2, 36.4, 0],
+    ["generator", 37.2, 47.4, 90], ["generator", 51.6, 41.0, 90], ["rack", 38.6, 38.5], ["rack", 39.6, 38.5], ["pallet", 38.0, 52.6, 0], ["cart", 57.6, 37.0, 90],
+]
+
+# the old gallery under the ice: rails, carts, a cold lake. It joins the field, the ridge and the frozen lake
+legend.update({
+    "α": {"floor": 0, "ceil": 5, "light": [0.55, 0.72, 0.95], "wall": "wall_ice", "floor_tex": "floor_slab", "ceil_tex": "wall_ice", "riser": "riser"},
+    "β": {"stairs": {"dir": "z+", "from": 0, "to": 2.8}, "ceil": 6, "light": [0.6, 0.75, 0.95], "wall": "wall_ice", "floor_tex": "floor_snow", "ceil_tex": "wall_ice", "riser": "wall_ice"},
+    "γ": {"floor": -0.5, "ceil": 5, "light": [0.4, 0.9, 1.2], "fx": "pulse", "wall": "wall_ice", "floor_tex": "coolant", "ceil_tex": "wall_ice", "hurt": 16, "riser": "wall_ice"},
+    "δ": {"floor": 0, "ceil": 3.4, "light": [0.5, 0.6, 0.8], "wall": "wall_ice", "floor_tex": "floor_grate", "ceil_tex": "wall_ice"},
+})
+rect("δ", 13, 16, 14, 17)
+rect("α", 3, 9, 16, 15)
+rect("δ", 8, 7, 10, 8)
+rect("α", 4, 2, 15, 6)
+rect("δ", 17, 11, 20, 13)
+rect("α", 21, 6, 33, 14)
+rect("γ", 24, 9, 27, 11)
+rect("β", 30, 12, 31, 17)
+rect("δ", 34, 8, 35, 9)
+rect("H", 7, 11, 8, 12)
+rect("H", 22, 7, 22, 8)
+rect("!", 27, 5, 28, 5)
+rect("o", 25, 2, 30, 4)
+things += [
+    ["checkpoint", 19.0, 12.4, 0],
+    ["cart", 12.4, 12.4, 0], ["cart", 14.2, 12.4, 0], ["cart", 18.6, 11.5, 0], ["cart", 28.8, 13.2, 0], ["cart", 6.0, 4.0, 90], ["pallet", 4.0, 14.6, 0], ["pallet", 5.4, 14.7, 0], ["generator", 4.0, 10.0, 90], ["pallet", 14.6, 3.0, 90], ["locker", 11.0, 2.4, "shells"], ["locker", 12.0, 2.4, "medkit"], ["bed", 8.6, 3.0, 0],
+    ["crystal", 32.4, 7.0], ["crystal", 22.0, 13.6], ["crystal", 29.0, 8.4], ["crystal", 15.8, 9.8], ["crystal", 4.8, 6.0], ["barrel", 9.6, 14.8], ["barrel", 10.4, 15.2], ["post", 16.4, 14.6], ["post", 21.6, 10.6], ["post", 32.8, 11.0], ["bones", 10.4, 10.4], ["bones", 24.6, 7.6], ["bones", 13.0, 5.2], ["ammo", 33.4, 13.4],
+    ["crawler", 11.0, 13.4, 90], ["crawler", 5.6, 12.6, 0], ["shooter", 10.0, 9.8, 90], ["hunter", 12.4, 4.6, 180], ["brute", 7.6, 5.4, 90], ["stalker", 23.4, 12.6, 180], ["shooter", 31.4, 9.0, 180], ["hunter", 28.6, 7.2, 180], ["crawler", 25.6, 13.2, 180, "23"], ["warder", 32.6, 8.6, 180, "3"], ["moth", 26.0, 12.8, 180, "23"],
+    ["shells", 3.8, 12.0], ["cells", 15.4, 10.6], ["medkit", 14.6, 5.6], ["armor", 4.6, 2.8], ["bullets", 23.6, 6.8], ["medkit", 33.0, 6.8], ["grenades", 21.8, 12.0], ["fuel", 9.8, 6.2],
+    ["armor_big", 29.6, 3.4], ["double", 26.0, 3.0], ["cells", 27.8, 2.6], ["grenades", 25.8, 4.2],
+]
+lights += [
+    {"at": [11.0, 4.2, 12.4], "color": "ffb060", "power": 8, "reach": 10, "halo": 2.2}, {"at": [5.0, 3.8, 10.6], "color": "5cc8ff", "power": 5, "reach": 8, "fx": "pulse"}, {"at": [10.0, 4.2, 4.0], "color": "ffb060", "power": 7, "reach": 9, "fx": "flicker", "halo": 2.0},
+    {"at": [25.9, 0.9, 10.4], "color": "3ac8ff", "power": 7, "reach": 9, "fx": "pulse"}, {"at": [30.6, 4.2, 9.4], "color": "ffb060", "power": 8, "reach": 10, "halo": 2.2}, {"at": [22.6, 3.8, 11.0], "color": "6a9cff", "power": 4, "reach": 7},
+]
+props += [stain(5, 10.8, 0, 10.8, 1.7), *trail((11.2, 11.0), (14.6, 11.2), (18.4, 12.6), (22.4, 12.4)), stain(5, 24.8, 0, 7.4, 1.6), stain(3, 13.2, 0, 5.6, 1.1), cable([3.1, 4.3, 12.0], [11.0, 4.9, 12.6], 0.9), cable([21.1, 4.4, 9.0], [30.0, 4.9, 9.6], 1.0)]
+
 if __name__ == "__main__":
-    m.save("mine", "Ледяная шахта", "ice", [4.6, 32.0, 0], legend, things, lights=lights, props=props, par=420, air="snow")
+    m.save("mine", "Ледяная шахта", "ice", [4.6, 32.0, 0], legend, things, lights=lights, props=props, par=510, air="snow")
