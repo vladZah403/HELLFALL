@@ -51,7 +51,7 @@ things += [["med", 19.8, 6.8], ["ammo", 26.2, 33.2]]
 lights = [{"at": [x, 3.4, z], "color": AMBER, "power": 15, "reach": 12, "fx": "fire", "halo": 1.8} for x, z in ((10.0, 11.0), (36.0, 11.0), (10.0, 28.6), (36.0, 28.6))]
 lights += [{"at": [23.0, 8.6, 20.0], "color": "ff7a4a", "power": 30, "reach": 16, "halo": 2.6}]
 lights += [{"at": [x, 3.0, z], "color": "8a6cff", "power": 12, "reach": 12, "halo": 1.6} for x, z in ((23.0, 9.0), (23.0, 31.0), (8.0, 20.0), (38.0, 20.0))]
-props = [vault([13, 11, 33, 29], 6.6, 10.8, [13, 19.5, 26.5, 33])]
+props = [vault([6, 6, 40, 34], 6.9, 10.8, [6, 12.5, 19, 27, 33.5, 40])]  # from wall to wall, its ribs rest on the pillars
 
 if __name__ == "__main__":
     m.save("arena_flesh", "Арена: алтарь", "forge", [23.0, 25.0 - 1.4, -90], legend, things, lights=lights, props=props, air="embers")
