@@ -1203,6 +1203,11 @@ func targets() -> Array[Target]:
 func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 	var wall := level.ray(from, dir, w.reach)
 	var end: float = wall.get("t", w.reach)
+	if w.ignites > 0.0:  # burning grains: they glow on their way and lick what they meet
+		if randf() < 0.7:
+			litter.toss(Litter.EMBER, from + dir * minf(end * 0.5, randf_range(0.8, 2.5)), dir * randf_range(9.0, 16.0), 0.45, 1.0, 1.0)
+		if wall.has("normal") and end < 14.0:
+			scorch(wall)
 	var met := []
 	for t in targets():
 		var at := t.ray_hit(from, dir)
@@ -1234,6 +1239,8 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 		t.hit(hurt)
 		if t is Enemy:
 			(t as Enemy).rock(dir, hurt)
+			if w.ignites > 0.0 and (t as Enemy).alive():
+				(t as Enemy).kindle(w.ignites)
 			if not _thud:
 				_thud = true
 				noise((t as Enemy).def.get("skin", "thud"), at, 0.5, randf_range(0.88, 1.14))

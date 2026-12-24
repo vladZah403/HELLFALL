@@ -28,7 +28,7 @@ FLOOR = ("medkit", "medkit_small", "shells", "bullets")  # seen more from above
 SIDEWAYS = {"box": 33.0}
 CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bullets": (44, 38), "barrel": (52, 80), "gurney": (152, 84), "bench": (124, 140)}
 
-GUNS = {n: 2 for n in ("pistol", "shotgun", "rifle", "lance", "launcher", "burner")}  # plain and modified
+GUNS = {n: g["levels"] + 1 for n, g in json.loads((ROOT / "tools/blender/guns.json").read_text(encoding="utf-8")).items()}  # plain and with every part
 
 
 def srgb(a):

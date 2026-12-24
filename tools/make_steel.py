@@ -212,8 +212,9 @@ def main(args):
                 arms.sheet([done[i][part] for i in range(len(g["frames"]))]).save(arms.OUT / f"{name}{level or ''}{end}.png")
         shot = guns.Pose(*g["frames"][1][:2], g["butt"])
         spots = {"muzzle": g["muzzle"], "flash": shot.to(g["muzzle"]), "window": shot.to(g["window"])}
-        if "muzzle1" in STEEL[name]:  # the first part makes it longer
-            spots["flash1"] = shot.to(STEEL[name]["muzzle1"])
+        for n in range(1, STEEL[name]["levels"] + 1):  # some parts make it longer
+            if f"muzzle{n}" in STEEL[name]:
+                spots[f"flash{n}"] = shot.to(STEEL[name][f"muzzle{n}"])
         dx, dy = view.shift
         where[name] = {"canvas": [view.left + dx, view.top + dy, view.w, view.h], **{k: [round(float(q + d), 1) for q, d in zip(view.seen(p), (dx, dy))] for k, p in spots.items()}}
     where = json.loads(points.read_text(encoding="utf-8")) | where  # read late: weapons may be made side by side

@@ -39,6 +39,7 @@ var sticks := false  # what it throws stays where it lands, blinks and goes off
 var heats := 0.0  # so much warmer with every shot; at 1 it must cool down
 var cools := 0.0  # and so much cooler in a second of rest
 var burns := 0.0  # blows burning oil; a charge of it leaves a fire for so many seconds
+var ignites := 0.0  # whom its shot meets burns for so many seconds
 var up: Array = []  # the parts that can be screwed on: what each of them changes
 var parts := 0  # which of them is on it: 0 none, 1 the first; only one at a time
 var alt := {}  # its second way to fire: what is different then

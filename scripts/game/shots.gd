@@ -354,7 +354,7 @@ func _measure(name: String) -> void:
 
 func _arm() -> void:
 	for w: String in ["shotgun", "rifle", "lance", "launcher", "burner"]:
-		g.battle.arsenal.take_weapon(w, 1 if OS.get_cmdline_user_args().has("--improved") else 0)
+		g.battle.arsenal.take_weapon(w, 1 if OS.get_cmdline_user_args().has("--improved") else int(_option("--part=", "0")))
 	for a: String in g.battle.arsenal.ammo:
 		g.battle.arsenal.ammo[a] = 12 if a == "grenades" else 40
 

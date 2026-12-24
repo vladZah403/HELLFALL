@@ -35,7 +35,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _pool, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _tales, _shop, _feats, _heat, _lord],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _shotguns, _tales, _shop, _feats, _heat, _lord],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -425,16 +425,17 @@ func _bench() -> void:
 			check(not w.build(kind), "%s, %s: nothing for nothing" % [id, kind])
 			b.arsenal.scrap = 470
 			b.arsenal.parts = 1
-			if kind == "part1":
-				check(w.build(kind) and w.gun().parts == 1 and b.arsenal.parts == 0 and b.arsenal.scrap == 470, "%s: the part goes on" % id)
-				check(w.build(kind) and w.gun().parts == 0 and w.build(kind) and w.gun().parts == 1 and b.arsenal.scrap == 470, "%s: it comes off and goes on again for nothing" % id)
+			if kind.begins_with("part"):
+				var no := Workshop.part_of(kind)
+				check(w.build(kind) and w.gun().parts == no and b.arsenal.parts == 0 and b.arsenal.scrap == 470, "%s: the part goes on" % id)
+				check(w.build(kind) and w.gun().parts == 0 and w.build(kind) and w.gun().parts == no and b.arsenal.scrap == 470, "%s: it comes off and goes on again for nothing" % id)
 				b.arsenal.mods.erase(id)
 				b.arsenal.rebuild(id, 0)
-				check(w.price(kind) == 320 and w.build(kind) and w.gun().parts == 1 and b.arsenal.scrap == 150, "%s: or it is paid with scrap" % id)
+				check(w.price(kind) == 320 and w.build(kind) and w.gun().parts == no and b.arsenal.scrap == 150, "%s: or it is paid with scrap" % id)
 				b.arsenal.mods.erase(id)
 				b.arsenal.rebuild(id, 0)
 				check(not w.build(kind) and b.arsenal.scrap == 150, "%s: not for less" % id)
-				b.arsenal.own(id, 1)
+				b.arsenal.own(id, no)
 				b.arsenal.rebuild(id, 1)
 				continue
 			var was := [w.gun()._own.duplicate(true), b.arsenal.most(w.gun().ammo) if w.gun().ammo != "" else 0]
@@ -446,6 +447,7 @@ func _bench() -> void:
 	b.arsenal = Arsenal.new()
 	b.unpack(kept)
 	gun = b.arsenal.weapons[1]
+	check(gun.up.size() == 3, "three parts for the shotgun")
 	check(absf(gun.damage - 9.0 * 1.36) < 0.01 and gun.parts == 1 and b.arsenal.owns("rifle", 1) and b.arsenal.level_of("rifle", "cools") == 3, "all of it goes along to the next level")
 	b.unpack({"weapons": ["pistol", "shotgun"], "tuned": {"shotgun": {"damage": 99, "nonsense": 2}}, "current": "pistol"})
 	check(b.arsenal.level_of("shotgun", "damage") == 3 and not b.arsenal.tuned["shotgun"].has("nonsense"), "a broken save gives nothing more")
@@ -474,6 +476,25 @@ func _bench() -> void:
 	w.handle(key)
 	check(not w.visible, "E leaves it")
 	g.carry = {}
+
+
+## The shotgun with a drum fires on, the one with the dragon's breath sets on fire.
+func _shotguns() -> void:
+	for part in 4:
+		fresh(20.0, 28.0, 0)
+		b.arsenal.take_weapon("shotgun", part)
+		b.arsenal.hold("shotgun")
+		b.arsenal.ammo["shells"] = 40
+		run(1.0)
+		var e := add("brute", 24.0, 28.0, 180)
+		e.hp = 5000.0
+		var burnt := false
+		for i in 30:
+			run(0.1, true)
+			burnt = burnt or e.burning > 0.0
+		var fired: int = 40 - b.arsenal.ammo["shells"]
+		check(burnt == (part == 3), "shotgun %d: sets on fire: %s" % [part, burnt])
+		check(fired >= 7 if part == 2 else fired <= 8, "shotgun %d: %d shells in 3 seconds, %.0f damage" % [part, fired, 5000.0 - e.hp])
 
 
 func _elites() -> void:
