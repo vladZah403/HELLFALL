@@ -1,0 +1,77 @@
+"""The things of the game as real models, built and baked in Blender: python tools/make_models.py [NAME ...]
+
+tools/things/things.py says what they are made of. From each come assets/things/NAME.glb (a mesh for every frame), NAME.png
+(its paint), NAME_n.png (red, green: where a texel faces, blue: it glows) and the flat pictures assets/sprites/NAME(_n).png
+that stand in for it far away. scripts/world/solid.gd shows them. BLENDER names the program, as in make_steel.py."""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from make_art import outline, rim, sheet  # noqa: E402
+from make_steel import BLENDER  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT, FLAT = ROOT / "assets/things", ROOT / "assets/sprites"
+PER = 72  # pixels to the metre in the flat pictures
+SIZE = {"medkit_small": 512, "gurney": 1024, "barrel": 1024}  # of the paint; 512 for the rest
+FLOOR = ("medkit", "medkit_small", "shells", "bullets")  # seen more from above
+SIDEWAYS = {"box": 33.0}
+CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bullets": (44, 38), "barrel": (52, 80), "gurney": (152, 84)}
+
+
+def srgb(a):
+    a = np.clip(a, 0, 1)
+    return np.where(a < 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
+
+
+def flat(got, i, w, h):
+    """What the camera saw, in the pixels of the game."""
+    part = lambda a: a.reshape(h, 6, w, 6, -1)  # noqa: E731
+    on = part((got[f"A{i}"][..., :1] > 0.5).astype(float))
+    mean = lambda a: (part(a) * on).sum((1, 3)) / np.maximum(on.sum((1, 3)), 1)  # noqa: E731
+    there = on.mean((1, 3))[..., 0] > 0.45
+    colour = srgb(mean(got[f"C{i}"][..., :3]))
+    n = mean(got[f"N{i}"][..., :3]) @ got["rot"]
+    n /= np.maximum(np.linalg.norm(n, axis=2), 1e-6)[..., None]
+    glows = mean(got[f"I{i}"][..., :1])[..., 0] > 1.5
+    img = np.dstack([colour, there]) * there[..., None]
+    face = np.dstack([n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, glows])
+    face[~there] = (0.5, 0.5, 0)
+    img, face = (Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("uint8")) for q in (img, face))
+    return outline(img), rim(face, img)
+
+
+def make(name):
+    size, (w, h) = SIZE.get(name, 512), CANVAS[name]
+    low = name in FLOOR
+    view = {"per": PER, "w": w, "h": h, "foot": 3, "turned": SIDEWAYS.get(name, 18.0 if low else 0.0), "pitch": 16 if low else 8}
+    with tempfile.TemporaryDirectory() as folder:
+        run = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(ROOT / "tools/things/bake.py"), "--", name, str(size), folder, json.dumps(view)],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if run.returncode:
+            return f"{name} FAILED\n" + (run.stdout + run.stderr)[-1800:]
+        a = dict(np.load(f"{folder}/baked.npz"))
+        Image.fromarray((srgb(a["colour"]) * 255 + 0.5).astype("uint8")).save(OUT / f"{name}.png")
+        Image.fromarray((np.clip(np.dstack([a["faces"][..., :2], a["shine"]]), 0, 1) * 255 + 0.5).astype("uint8")).save(OUT / f"{name}_n.png")
+        got = dict(np.load(f"{folder}/seen.npz"))
+        both = [flat(got, i, w, h) for i in range(sum(q.startswith("C") for q in got))]
+        sheet([b[0] for b in both]).save(FLAT / f"{name}.png")
+        sheet([b[1].convert("RGBA") for b in both]).convert("RGB").save(FLAT / f"{name}_n.png")
+        shutil.copy(f"{folder}/model.glb", OUT / f"{name}.glb")
+        return re.search(r"thing: .*", run.stdout).group(0)
+
+
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(3) as pool:
+        for said in pool.map(make, sys.argv[1:] or list(CANVAS)):
+            print(said, flush=True)

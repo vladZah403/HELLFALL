@@ -1,6 +1,7 @@
 class_name Solid
 extends MeshInstance3D
-## The body of a thing near the player: small cubes, from tools/make_solids.py. Far away the flat picture is enough.
+## The body of a thing near the player: a model from tools/make_models.py, or small cubes from tools/make_solids.py for
+## what has none yet. Far away the flat picture is enough.
 
 const NEAR := 13.0  # metres; beyond them the picture
 
@@ -11,16 +12,25 @@ var _frames: Array
 
 
 static func knows(which: String) -> bool:
-	return which in _made or FileAccess.file_exists("res://data/solids/%s.bin" % which)
+	return which in _made or _modelled(which) or FileAccess.file_exists("res://data/solids/%s.bin" % which)
+
+
+static func _modelled(which: String) -> bool:
+	return ResourceLoader.exists("res://assets/things/%s.glb" % which) and not "--cubes" in OS.get_cmdline_user_args()
 
 
 static func make(which: String) -> Solid:
 	var s := Solid.new()
 	if not which in _made:
-		_made[which] = _load(which)
+		_made[which] = _model(which) if _modelled(which) else _load(which)
 	s._frames = _made[which]
 	s.mesh = s._frames[0]
-	s.mat.shader = preload("res://shaders/solid.gdshader")
+	if _modelled(which):
+		s.mat.shader = preload("res://shaders/model.gdshader")
+		s.mat.set_shader_parameter("tex", load("res://assets/things/%s.png" % which))
+		s.mat.set_shader_parameter("relief", load("res://assets/things/%s_n.png" % which))
+	else:
+		s.mat.shader = preload("res://shaders/solid.gdshader")
 	s.material_override = s.mat
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # it has its round shadow, see Litter
 	s.visibility_range_end = NEAR
@@ -31,6 +41,16 @@ func show_frame(i: int) -> void:
 	var one: Mesh = _frames[clampi(i, 0, _frames.size() - 1)]
 	if mesh != one:
 		mesh = one
+
+
+## The meshes f0, f1 ... of its scene.
+static func _model(which: String) -> Array:
+	var scene: Node = (load("res://assets/things/%s.glb" % which) as PackedScene).instantiate()
+	var done := []
+	while scene.find_child("f%d" % done.size(), true, false):
+		done.append((scene.find_child("f%d" % done.size(), true, false) as MeshInstance3D).mesh)
+	scene.free()
+	return done
 
 
 static func _load(which: String) -> Array:
