@@ -194,7 +194,7 @@ rect("M", 13, 30, 14, 31)
 rect("k", 13, 32, 15, 45)
 rect("P", 60, 60, 60, 65)
 # the store behind the red door: aisles, a hill of crates in the middle
-rect("R", 60, 48, 60, 50)
+rect("R", 60, 48, 60, 51)
 rect("k", 61, 46, 66, 52)
 rect("w", 67, 34, 98, 65)
 for x, z in ((70, 40), (70, 57), (87, 40), (87, 57), (94, 48), (75, 48)):
@@ -261,7 +261,7 @@ rect("ε", 76, 17, 82, 21)
 for x, z in ((72, 16), (86, 16), (72, 24), (86, 24)):
     rect("H", x, z, x, z)
 rect("k", 76, 28, 79, 32)
-rect("D", 77, 33, 78, 33)
+rect("D", 76, 33, 79, 33)
 rect("D", 92, 20, 92, 21)
 rect("k", 93, 19, 95, 22)
 rect("η", 96, 8, 111, 29)
@@ -272,7 +272,7 @@ for x in (100, 104, 108):
 rect("D", 103, 30, 104, 30)
 rect("k", 102, 31, 105, 45)
 rect("k", 100, 42, 101, 45)
-rect("D", 99, 43, 99, 44)
+rect("D", 99, 42, 99, 45)
 # secrets: by the start, behind the pipes, behind the screens of the gallery, in the store, in the quarters
 rect("!", 5, 44, 6, 44)
 rect("o", 3, 39, 8, 43)

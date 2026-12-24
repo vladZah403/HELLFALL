@@ -60,6 +60,8 @@ class Mover:
 	var found := false
 	var shown := false  # a gate that is no secret: the wall goes on above it
 	var trap := ""  # opens by itself when this thing is taken
+	var box := Rect2()  # of a door on the map, see before()
+	var along_x := false
 	var crack := false  # thin ice: it goes down under whoever stands on it, and freezes again
 
 
@@ -389,6 +391,23 @@ func facing(p: Vector3, angle: float) -> Mover:
 		if regions[region[c]].mover:
 			return regions[region[c]].mover
 	return null
+
+
+## An ordinary door: neither a secret nor a trap. It opens for whoever comes near.
+static func opens(m: Mover) -> bool:
+	return m.door and not m.secret and m.trap == ""
+
+
+## Whether someone stands before this door or in it, not only on the other side of a wall.
+func before(m: Mover, p: Vector3, far: float) -> bool:
+	var cells := regions[m.region].cells
+	if not m.box.has_area():
+		m.box = Rect2(cells[0] % w, cells[0] / w, 1, 1)
+		for c: int in cells:
+			m.box = m.box.expand(Vector2(c % w, c / w)).expand(Vector2(c % w + 1, c / w + 1))
+		m.along_x = region[cells[0] - 1] >= 0 and region[cells[0] - 1] != m.region  # one walks through it along x
+	var off := Vector2(maxf(m.box.position.x - p.x, p.x - m.box.end.x), maxf(m.box.position.y - p.z, p.z - m.box.end.y))
+	return absf(p.y - m.home) < 1.2 and (off.x < far and off.y < 0.3 if m.along_x else off.y < far and off.x < 0.3)
 
 
 ## The ice has given way here: cold water.

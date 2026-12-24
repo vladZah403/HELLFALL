@@ -392,15 +392,19 @@ func _frame(m: Level.Mover) -> void:
 		var lo := maxf(m.home, level.floor_h[first])
 		var top := minf(m.far, level.ceil_h[first])
 		var room := level.ceil_h[first] - top
-		for u: Array in [[-0.34, 0.0], [float(count), count + 0.34]]:
-			_box(t, Vector3(u[0], lo, 0), Vector3(u[1], top, 0.24), "trim", own, 0.6)
-			_box(t, Vector3(u[0] - 0.05, lo, 0), Vector3(u[1] + 0.05, lo + 0.3, 0.3), "trim", own, 0.6)
+		var gate := count >= LevelView.GATE
+		for u: Array in [[-0.46 if gate else -0.34, 0.0], [float(count), count + (0.46 if gate else 0.34)]]:
+			_box(t, Vector3(u[0], lo, 0), Vector3(u[1], top, 0.32 if gate else 0.24), "trim", own, 0.6)
+			if gate:  # a bar of light on each post
+				var on: float = (u[0] + u[1]) / 2
+				_box(t, Vector3(on - 0.05, lo + 0.9, 0.32), Vector3(on + 0.05, minf(top - 0.3, lo + 2.1), 0.35), "#" + String(view._tex(cells[0], "lamp", {"red": "ff2a10", "blue": "2f6cff"}.get(m.key, "ffa040"))), own)
+			_box(t, Vector3(u[0] - 0.05, lo, 0), Vector3(u[1] + 0.05, lo + 0.3, 0.38 if gate else 0.3), "trim", own, 0.6)
 		if room > 0.1:
 			var high := minf(0.42, room)
-			_box(t, Vector3(-0.42, top, 0), Vector3(count + 0.42, top + high, 0.32), "trim", own)
+			_box(t, Vector3(-0.54 if gate else -0.42, top, 0), Vector3(count + (0.54 if gate else 0.42), top + high, 0.4 if gate else 0.32), "trim", own)
 			var lamp: String = view._tex(cells[0], "lamp", {"red": "ff2a10", "blue": "2f6cff"}.get(m.key, "ffa040"))
 			var how := lamp.get_slice("~", 1) if "~" in lamp else ""
-			var mid := Vector3(count / 2.0, top + high / 2, 0.32)
+			var mid := Vector3(count / 2.0, top + high / 2, 0.4 if gate else 0.32)
 			if how == "":
 				_box(t, mid - Vector3(0.2, high * 0.22, 0), mid + Vector3(0.2, high * 0.22, 0.04), "#" + lamp, own)
 			else:

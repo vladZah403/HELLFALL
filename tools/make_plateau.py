@@ -97,6 +97,10 @@ for letter in "yXwgsj":
 legend["k"]["ceil"] = legend["2"]["ceil"] = legend["3"]["ceil"] = 5
 legend["v"]["ceil"] = legend["V"]["ceil"] = 4.4
 legend["&"]["header"] = "wall_tech"
+legend["U"]["door"]["to"] = legend["N"]["door"]["to"] = 3.2
+# gates of four metres
+legend["Γ"] = {**legend["D"], "door": {"to": 3.4, "speed": 4, "wait": 3.5}}
+legend["Ε"] = {**legend["E"], "door": {"to": 6.2, "speed": 4, "wait": 3.5}}
 STONE = {**SAND, "ceil": 10}
 legend.update({
     # low dunes, so that no field is flat
@@ -215,7 +219,7 @@ legend["ω"]["floor"] = 4.2
 legend["Ω"] = {**legend["ω"], "floor": 6.4}
 rect("Ω", 88, 10, 89, 11)
 rect("K", 101, 8, 101, 22)
-rect("E", 101, 14, 101, 15)
+rect("Ε", 101, 13, 101, 16)
 rect("α", 102, 7, 121, 23)
 for x, z in ((106, 11), (106, 18), (116, 11), (116, 18)):
     rect("β", x, z, x + 1, z + 1)
@@ -226,9 +230,9 @@ rect("O", 114, 25, 120, 29)
 # down to the store
 rect("ζ", 80, 27, 83, 34)
 rect("K", 72, 35, 90, 35)
-rect("D", 81, 35, 82, 35)
+rect("Γ", 80, 35, 83, 35)
 rect("K", 71, 36, 71, 51)
-rect("D", 71, 42, 71, 43)
+rect("Γ", 71, 41, 71, 44)
 rect("k", 72, 36, 90, 51)
 rect("K", 77, 40, 77, 40)
 rect("K", 86, 40, 86, 40)
@@ -240,7 +244,7 @@ rect("?", 91, 43, 91, 44)
 rect("o", 92, 41, 96, 46)
 # the bunker: the switch of the gate
 rect("K", 38, 75, 58, 75)
-rect("U", 46, 75, 47, 75)
+rect("U", 45, 75, 48, 75)
 rect("v", 34, 76, 62, 92)
 for x, z in ((39, 80), (46, 82), (55, 80), (39, 88), (55, 88)):
     rect("V", x, z, x + 1, z + 1)
@@ -297,7 +301,7 @@ dune(117, 66, 2, 3, "y")
 dune(102, 47, 1.8, 3, "y")
 rect("M", 112, 31, 112, 31)
 rect("K", 121, 53, 121, 60)
-rect("N", 121, 56, 121, 57)
+rect("N", 121, 55, 121, 58)
 rect("z", 122, 53, 128, 60)
 rect("e", 125, 55, 128, 58)
 rect("]", 97, 76, 97, 77)
@@ -443,7 +447,7 @@ props += [
     # what they wrote
     words("no_ship", 9.0, 1.9, 50.0, OUT_S, 0.9), words("storm_wait", 16.4, 1.9, 49.0, OUT_S), words("from_above", 23.6, 1.8, 49.0, OUT_S, 0.8), words("hollow", 16.9, 1.8, 59.0, OUT_N, 0.8),
     words("forty", 17.6, 4.9, 24.0, OUT_N, 0.9), words("counted", 9.4, 4.9, 12.0, OUT_S, 0.8), words("not_ours", 104.6, 4.9, 24.0, OUT_N, 0.9), words("sky_looks", 113.4, 5.0, 24.0, OUT_N, 0.8), words("hears", 122.0, 4.9, 16.4, OUT_W, 0.9),
-    words("orders", 72.0, 1.9, 45.0, OUT_E, 0.9), words("draught", 91.0, 1.9, 41.6, OUT_W, 0.9), words("save_us", 80.0, 1.9, 52.0, OUT_N, 0.9), words("alone", 34.0, 1.9, 82.6, OUT_E, 0.9), words("no_down", 50.4, 1.9, 93.0, OUT_N, 0.8), words("days", 60.0, 1.9, 93.0, OUT_N, 0.9), words("saw_door", 63.0, 1.8, 78.4, OUT_W, 0.8),
+    words("orders", 72.0, 1.9, 47.0, OUT_E, 0.9), words("draught", 91.0, 1.9, 41.6, OUT_W, 0.9), words("save_us", 80.0, 1.9, 52.0, OUT_N, 0.9), words("alone", 34.0, 1.9, 82.6, OUT_E, 0.9), words("no_down", 50.4, 1.9, 93.0, OUT_N, 0.8), words("days", 60.0, 1.9, 93.0, OUT_N, 0.9), words("saw_door", 63.0, 1.8, 78.4, OUT_W, 0.8),
     words("eye", 46.6, 1.1, 48.4, (0, 1, 0)), words("run", 122.0, 1.9, 54.6, OUT_E, 0.8),
 ]
 props += bled(things, height)

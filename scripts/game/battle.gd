@@ -13,6 +13,7 @@ signal shook(power: float)
 signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
 signal remembered  # the checkpoint is reached, see `reached`
 
+const DOOR_NEAR := 2.6  # metres at which a door opens by itself
 const FOV := 64.0  # degrees the eye sees up and down
 const AIM := 0.075  # how far beside the crosshair a shot still finds its height
 const SKILLS := ["НОВОБРАНЕЦ", "БОЕЦ", "ВЕТЕРАН"]
@@ -57,6 +58,7 @@ var crowd := {}  # the same by squares of two metres: who can stand in whose way
 var pickups: Array[Pickup] = []
 var kills := 0
 var _gust_in := 0.0
+var _refused: Level.Mover = null  # the locked door the player stands at
 var _warned := 0  # of a squall
 var streak := 0  # killed one right after the other
 var streak_for := 0.0  # seconds until that is over
@@ -345,6 +347,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 			_ice(n[0], n[1])
 			continue
 		noise("mover_" + n[1], _middle(n[0]))
+	_doors()
 	player.tick(dt, go * (float(_saw["walk"]) if sawing() else 1.0), slow, solids)
 	flow.update(player.pos, dt)
 	if living.any(func(e: Enemy) -> bool: return e is Flyer):  # those asleep, too: a shot must know at once who hears it
@@ -552,6 +555,26 @@ func _squall(dt: float) -> void:
 		smoke.puff(at, Vector3(9.0, -0.2, 3.0), 1.6, 1.0, 3.0, 0.24 * thick, Color(0.62, 0.4, 0.28), Color(0.1, 0.06, 0.04))
 
 
+## Doors open for a player who comes near and stay open while they are there; one with a lock needs its card.
+func _doors() -> void:
+	if not player.alive:
+		return
+	for m in level.movers:
+		if not Level.opens(m) or not level.before(m, player.pos, DOOR_NEAR):
+			if m == _refused and not level.before(m, player.pos, DOOR_NEAR + 1.5):
+				_refused = null
+			continue
+		if m.key != "" and not m.key in arsenal.keys:
+			if _refused != m:
+				_refused = m
+				sounds.play("locked")
+				said.emit("НУЖНА %s КАРТА" % KEY_NAMES[m.key], 2.0)
+		elif m.state == Level.Mover.AWAY:
+			m.timer = maxf(m.timer, 0.8)
+		elif m.state != Level.Mover.GOING:
+			level.launch(m)
+
+
 ## Under the open sky the thunder comes a second after the lightning.
 func _thunder(dt: float) -> void:
 	if level.haze == "sand" and fmod(time, Level.STORM) >= 5.1 and fmod(time - dt, Level.STORM) < 5.1:
@@ -626,6 +649,8 @@ func use() -> void:
 		said.emit(lever["say"], 2.5)
 		_spring(lever["id"])
 		return
+	if m and Level.opens(m) and m.state != Level.Mover.REST and (m.key == "" or m.key in arsenal.keys):
+		return  # it is open or on its way: it does so by itself
 	if m and m.key != "" and not m.key in arsenal.keys:
 		sounds.play("locked")
 		said.emit("НУЖНА %s КАРТА" % KEY_NAMES[m.key], 2.0)

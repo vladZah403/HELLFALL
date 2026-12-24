@@ -3,6 +3,7 @@ extends Node3D
 ## The level as meshes: what stays in pieces of 8 x 8 m, one for each lift and door. Its lamps are in Lamps.
 
 const WALL_DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+const GATE := 3.0  # metres from which a door is a gate
 const M_PER_TEX := 2.0  # metres to one on the pictures; larger surfaces have their own `size`
 const MAX_FLASHES := 8
 const HAZE := Color(0.34, 0.1, 0.06)  # what hangs in the air under the open sky
@@ -378,7 +379,12 @@ func _wall(faces: Faces, c: int, n: int, d: int) -> void:
 		var from := maxf(ce, lo)
 		if m and m.door:  # one picture for the whole door, the wall goes on above it
 			var top := minf(m.far, hi)
-			_strip(faces, _tex(n, "header", wall), c, d, from, top, ce, _edge(m.region, d), m.far - m.home, 1.0 if m.secret or (m.trap != "" and not m.shown) else _wings(m.region, d))
+			var hidden := m.secret or (m.trap != "" and not m.shown)
+			var picture := _tex(n, "header", wall)
+			if not hidden and picture.begins_with("wall_door") and _wide(m.region, d) >= GATE:  # one picture of twice the size
+				_strip(faces, picture.replace("wall_door", "wall_gate"), c, d, from, top, ce, _edge(m.region, d), (m.far - m.home) / 2.0, M_PER_TEX * 2.0 / _wide(m.region, d))
+			else:
+				_strip(faces, picture, c, d, from, top, ce, _edge(m.region, d), m.far - m.home, 1.0 if hidden else _wings(m.region, d))
 			_strip(faces, _tex(n, "header", wall) if m.secret or (m.trap != "" and not m.shown) else wall, c, d, maxf(top, lo), hi, 0.0)
 		else:
 			_strip(faces, _tex(n, "header", wall), c, d, from, hi, 0.0)
@@ -392,12 +398,16 @@ func _edge(r: int, d: int) -> float:
 	return least
 
 
-## How much of its picture a metre of a door shows: only whole pairs of wings, a little wider when the door is three metres wide.
-func _wings(r: int, d: int) -> float:
+func _wide(r: int, d: int) -> float:
 	var most := -INF
 	for c in level.regions[r].cells:
 		most = maxf(most, float(c % level.w if d % 2 == 0 else c / level.w))
-	var wide := most + 1.0 - _edge(r, d)
+	return most + 1.0 - _edge(r, d)
+
+
+## How much of its picture a metre of a door shows: only whole pairs of wings, a little wider when the door is three metres wide.
+func _wings(r: int, d: int) -> float:
+	var wide := _wide(r, d)
 	return maxf(1.0, floorf(wide / M_PER_TEX)) * M_PER_TEX / wide
 
 

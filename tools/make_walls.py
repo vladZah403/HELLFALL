@@ -529,6 +529,47 @@ def wall_door_blue():
     return door("1d4486", "1a56b3", "4a8cff")
 
 
+def gate(color, lamp, lit):
+    """Two heavy leaves for a passage of three metres and more, one picture for the whole gate."""
+    s = Sheet(4, 4, "2d343b", 0.5, 0.42, 161)
+    s.up(s.box(0.03, 0.03, 3.97, 3.97, 4), 1.6, 1.2)
+    for x0, x1, way in ((0.14, 1.86, 1), (2.14, 3.86, -1)):
+        s.up(s.box(x0, 0.16, x1, 3.2, 6), 1.4, 1.4)
+        well = s.box(x0 + 0.16, 0.34, x1 - 0.16, 3.02, 6)
+        s.up(well, -2.0, 1.4)
+        if color:
+            s.paint(step(0.3, -0.3, well) * 0.85, color, 0.5, 0.12)
+        a, b = (x0 + 0.2, x1 - 0.2) if way > 0 else (x1 - 0.2, x0 + 0.2)
+        for y0, y1 in ((0.4, 1.66), (2.96, 1.7)):  # the braces meet at the lock
+            s.up(s.line(a, y0, b, y1, 7), 2.6, 1.2)
+        for y in (0.98, 2.42):
+            s.up(s.box(x0 + 0.02, y - 0.09, x1 - 0.02, y + 0.09, 3), 2.2, 1.0)
+        rivets(s, around(x0, 0.16, x1, 3.2, 0.08, 0.31), 1.6, 0.6)
+        grille(s, x0 + 0.5, 0.42, x1 - 0.5, 0.72)
+    s.up(s.line(2.0, 0, 2.0, 4, 1.8), -3.0, 1.0)
+    stripes(s, s.box(0.1, 3.34, 3.9, 3.84))
+    s.weather(wear=0.75, rusty=0.5, dirt=0.65, runs=0.5)
+    wheel = s.box(1.42, 1.3, 2.58, 2.06, 5)
+    s.up(wheel, 3.0, 1.2).paint(step(0.3, -0.3, wheel), "1a1c20", 0.45, 0.35)
+    rivets(s, around(1.42, 1.3, 2.58, 2.06, 0.07, 0.2), 1.2, 0.5)
+    d = s.box(1.6, 1.5, 2.4, 1.86, 3)
+    s.paint(step(0.3, -0.3, d), lamp, 0.3, 0.0)
+    s.shine(step(0.4, -1.0, d), lit)
+    return s
+
+
+def wall_gate():
+    return gate("", "7d4a14", "ffa63c")
+
+
+def wall_gate_red():
+    return gate("8c2014", "b3211a", "ff4a2c")
+
+
+def wall_gate_blue():
+    return gate("1d4486", "1a56b3", "4a8cff")
+
+
 def wall_tech():
     """Machines behind panels: screens, lamps, cables."""
     s = Sheet(4, 4, "333a44", 0.5, 0.3, 111)
@@ -840,7 +881,7 @@ def floor_hell():
 
 
 SURFACES = [trim, pipe, cable, wall_metal, wall_pipes, wall_hazard, wall_block, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, crate, container_red, container_blue, container_green, riser, lift_side,
-            wall_door, wall_door_red, wall_door_blue, wall_tech, wall_nave, wall_flesh, floor_nave, ichor, acid, exit_pad, floor_pad, wall_ice, floor_snow, floor_ice, floor_thin, wall_hell, floor_hell]
+            wall_door, wall_door_red, wall_door_blue, wall_gate, wall_gate_red, wall_gate_blue, wall_tech, wall_nave, wall_flesh, floor_nave, ichor, acid, exit_pad, floor_pad, wall_ice, floor_snow, floor_ice, floor_thin, wall_hell, floor_hell]
 
 
 def main(names):
