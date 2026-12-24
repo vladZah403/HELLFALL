@@ -700,6 +700,34 @@ func _thing(id: String, x: float, z: float, holds := "") -> Thing:
 	return t
 
 
+## The dead: searched once, walked over, shot to pieces; the dying say one thing.
+func _dead() -> void:
+	fresh(20.0, 28.0, 0)
+	var one := _thing("soldier_back", 21.0, 28.0, "shells+scrap+note:note_guard")
+	var before := b.pickups.size()
+	var scrap: int = b.arsenal.scrap
+	b.use()
+	check(b.pickups.size() == before + 1 and b.arsenal.scrap == scrap + Battle.SCRAP_ON_BODY, "a dead soldier has shells and parts")
+	check(g.story.visible and b.pages.is_empty(), "and a note, which is no terminal")
+	g.story._t = 1000.0
+	g.story.press()
+	b.use()
+	check(b.pickups.size() == before + 1, "he is searched once")
+	run(1.0, false, Vector2(0, 1))
+	check(p.pos.x > 21.5, "one walks over him, x %.1f" % p.pos.x)
+	one.hit(200.0)
+	run(0.2)
+	check(one.spent, "shots tear him apart")
+	fresh(20.0, 28.0, 0)
+	_thing("doctor_dying", 21.0, 28.0, "last_bridge")
+	b.use()
+	check(g.story.visible, "the dying one speaks")
+	g.story._t = 1000.0
+	g.story.press()
+	b.use()
+	check(not g.story.visible, "and then no more")
+
+
 ## Barrels, crates, stations, plates that throw, the locked container.
 func _tales() -> void:
 	for i in g.LEVELS.size():
@@ -713,7 +741,16 @@ func _tales() -> void:
 		var crates := b.canisters.filter(func(c: Canister) -> bool: return c is Thing and (c as Thing).id == "box" and (c as Thing).inside != "").size()
 		var meant: int = b.level.things.filter(func(t: Array) -> bool: return t[0] == "box" and t.size() > 3).size()
 		check(crates == meant, "all %d full crates are there" % meant)
+		var notes := b.canisters.filter(func(c: Canister) -> bool: return c is Thing and ((c as Thing).inside.contains("note:") or (c as Thing).def.has("talks")))
+		for c: Thing in notes:
+			for what in c.inside.split("+"):
+				if what.begins_with("note:") or c.def.has("talks"):
+					check(Story.has_log(what.trim_prefix("note:")), "%s: the dead at %.1f, %.1f have something to tell" % [g.LEVELS[i], c.position.x, c.position.z])
+		var meant_words: int = b.level.props.filter(func(q: Dictionary) -> bool: return q["what"] == "words").size()
+		var written := b.litter.get_children().filter(func(n: Node) -> bool: return n.has_meta("words")).size()
+		check(written == meant_words, "%s: all %d writings found room" % [g.LEVELS[i], meant_words])
 	g.level_no = 0
+	_dead()
 	fresh(20.0, 28.0, 0)
 	_thing("terminal", 21.0, 28.0, "dock1")
 	b.use()

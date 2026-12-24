@@ -67,6 +67,9 @@ func setup(view: LevelView) -> void:
 	for p: Dictionary in old:  # what was there before the player came
 		var out: Array = p.get("out", [0, 1, 0])
 		mark(int(p["frame"]), Vector3(p["at"][0], p["at"][1], p["at"][2]), Vector3(out[0], out[1], out[2]), p["size"], 1.0, deg_to_rad(float(p["turn"])) if p.has("turn") else randf() * TAU)
+	for p: Dictionary in level.props:
+		if p["what"] == "words":
+			write(p, flat)
 	for i in old.size():  # these are not used again
 		_marks.pop_front()
 	_next_mark = 0
@@ -129,6 +132,35 @@ func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0, 
 			return true
 		size *= 0.6
 	return false
+
+
+## Somebody wrote on the wall (or on the floor): the picture assets/words/ID.png, 64 pixels to the metre. False: there is no room for it.
+func write(p: Dictionary, like: ShaderMaterial) -> bool:
+	var tex: Texture2D = load("res://assets/words/%s.png" % p["id"])
+	var out: Array = p.get("out", [0, 1, 0])
+	var normal := Vector3(out[0], out[1], out[2])
+	var at := Vector3(p["at"][0], p["at"][1], p["at"][2])
+	var side := (Vector3.UP.cross(normal) if absf(normal.y) < 0.5 else Vector3.RIGHT).rotated(normal, deg_to_rad(float(p.get("turn", 0.0))))
+	var up := normal.cross(side)
+	var size := Vector2(tex.get_size()) / 64.0 * float(p.get("size", 1.0))
+	if not _fits(at, normal, side * size.x * 0.47, up * size.y * 0.47) or not _fits(at, normal, side * size.x * 0.2, up * size.y * 0.2):
+		push_warning("no room for the words %s" % p["id"])
+		return false
+	var m: ShaderMaterial = like.duplicate()
+	m.set_shader_parameter("tex", tex)
+	m.set_shader_parameter("cells", Vector2.ONE)
+	m.set_shader_parameter("bloody", 1.0)
+	var node := MeshInstance3D.new()
+	node.mesh = QuadMesh.new()
+	node.material_override = m
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.transform = Transform3D(Basis(side * size.x, up * size.y, normal), at + normal * 0.011)
+	var c := level.cell(at.x + normal.x * 0.1, at.z + normal.z * 0.1)
+	add_child(node)
+	node.set_instance_shader_parameter("region", float(level.region[c]))
+	node.layers = _view.layer_of(c)
+	node.set_meta("words", p["id"])
+	return true
 
 
 func runs() -> int:

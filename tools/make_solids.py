@@ -16,7 +16,8 @@ from clay import BAYER, Clay, turn
 
 OUT = things.OUT.parent.parent / "data/solids"
 FINE = {"tank": 48, "hung": 56, "post": 64, "barrel": 64, "box": 56, "canister": 72, "brazier": 64, "med": 72, "ammo": 72, "console": 64, "terminal": 64, "shop": 64, "bottle": 64, "statue": 52, "crystal": 52,
-        "locker": 48, "generator": 48, "pallet": 44, "bed": 48, "rack": 48, "cart": 48, "coffin": 44, "cocoon": 48}  # cubes to the metre, 88 for the rest
+        "locker": 48, "generator": 48, "pallet": 44, "bed": 48, "rack": 48, "cart": 48, "coffin": 44, "cocoon": 48, "gurney": 52, "overturned": 44, "vendor": 48, "jars": 56, "extinguisher": 72, "body_bag": 50,
+        **{n: 58 for n in things.THINGS if n.startswith(("soldier_", "doctor_"))}}  # cubes to the metre, 88 for the rest
 KEY = np.array((-0.45, 0.8, 0.4)) / np.linalg.norm((-0.45, 0.8, 0.4))
 SIDES = [((1, 0, 0), ((1, 0, 0), (1, 0, 1), (1, 1, 1), (1, 1, 0))), ((-1, 0, 0), ((0, 0, 1), (0, 0, 0), (0, 1, 0), (0, 1, 1))),
          ((0, 1, 0), ((0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1))), ((0, -1, 0), ((0, 0, 1), (1, 0, 1), (1, 0, 0), (0, 0, 0))),

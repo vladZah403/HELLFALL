@@ -22,7 +22,7 @@ PPM = 72
 PAINT = {
     "gun": "08090b 191d21 2c3237 434c52 5f6a71 828f95 a9b5b8", "dark": "050506 0e1012 1a1d20 2a2e32 3e4449",
     "steel": "1c2024 343c41 525d64 74828a 9aa8ad c2cfd1 e8f0ee", "brass": "2c1a06 5f3c0e 96661a c8942a f0c860",
-    "olive": "0b0f06 1f2912 38481f 566a2e 7a8f46 a3b56c", "red": "200606 4c100c 821f16 b8382a e0694a",
+    "olive": "0b0f06 1f2912 38481f 566a2e 7a8f46 a3b56c", "drab": "0a0d08 1a2114 2c3622 424e32 5c6946 7c8862", "red": "200606 4c100c 821f16 b8382a e0694a",
     "yellow": "2e2004 5e420a 96700e c89a1c ecc244 fff0a0", "white": "23211f 55524c 8f8b82 c2beb2 ecebe2",
     "wood": "140a06 301a0e 55301a 7c4c2a a06c40", "teal": "0c1618 1c3438 2f585e 4a838a 74b0b4 aadcdc",
     "gold": "1c0c06 4a2410 8a4a18 c07a24 e8a83c ffdc80", "rubber": "070809 101214 1b1f22 292e32 3b4247",
@@ -678,6 +678,271 @@ def cocoon(c, whole):
         c.ball((x, y, z), (r, r * 1.2, r * 0.6), "coal", "hard")
 
 
+# ---------- the dead, and what stood about before ----------
+
+def person(c, kit, at, front, head_to=None, armless=(), legless=False):
+    """Somebody who does not get up again. `at`: where the joints are; `front`: which way the chest looks. `kit`: "soldier" or "doctor"."""
+    v = {k: np.array(p, float) for k, p in at.items()}
+    front = np.array(front, float) / np.linalg.norm(front)
+    spine = v["chest"] - v["hips"]
+    spine /= np.linalg.norm(spine)
+    side = np.cross(spine, front)
+    frame = np.stack([side, spine, front], 1)  # own x, y, z -> the world
+    war = kit == "soldier"
+    body, sleeve, leg = ("cloth", "cloth", "cloth") if war else ("white", "white", "dark")
+    with c.put(frame, v["hips"]):
+        long = np.linalg.norm(v["chest"] - v["hips"])
+        c.ball((0, 0, 0), (0.15, 0.12, 0.1), leg)
+        c.limb((0, 0.03, 0), (0, long * 0.6, 0.0), 0.115, 0.13, body)
+        c.ball((0, long, 0), (0.185, 0.17, 0.115), body)
+        if war:
+            c.box((0, long * 0.98, 0.075), (0.15, 0.13, 0.05), "drab", edge=0.03)
+            c.box((0, long * 0.98, -0.085), (0.14, 0.15, 0.045), "drab", edge=0.03)
+            for x in (-0.1, 0, 0.1):
+                c.box((x, long * 0.52, 0.12), (0.04, 0.055, 0.028), "drab", edge=0.012)
+            c.box((0, 0.05, 0), (0.158, 0.026, 0.112), "rubber", edge=0.01)
+            c.box((0, 0.05, 0.112), (0.03, 0.026, 0.01), "brass", edge=0.004)
+        else:
+            c.box((0, long * 0.95, 0.105), (0.035, 0.12, 0.022), "teal", edge=0.01)  # the shirt under the coat
+            c.box((0, long * 0.9, 0.122), (0.014, 0.1, 0.012), "red", edge=0.005)
+            if abs(spine[1]) < 0.5 or front[1] == 0:  # its tails; sitting, they lie under
+                for x in (-1, 1):
+                    c.box((x * 0.1, -0.13, 0.01), (0.08, 0.17, 0.095), "white", edge=0.03, rot=turn("z", x * 9))
+            c.box((0.09, long * 0.85, 0.118), (0.032, 0.022, 0.008), "steel", edge=0.003)
+    c.limb(v["chest"] + spine * 0.12, v["neck"], 0.062, 0.05, "flesh")
+    look = front if head_to is None else np.array(head_to, float) / np.linalg.norm(head_to)
+    up = v["head"] - v["neck"]
+    up -= look * (up @ look)
+    up /= np.linalg.norm(up)
+    with c.put(np.stack([np.cross(up, look), up, look], 1), v["head"]):
+        c.ball((0, 0, 0), (0.078, 0.108, 0.092), "flesh")
+        c.ball((0, -0.012, 0.092), (0.016, 0.026, 0.022), "flesh")
+        c.ball((0, -0.056, 0.078), (0.03, 0.018, 0.02), "dark", "paint")
+        for x in (-0.03, 0.03):
+            c.ball((x, 0.016, 0.084), (0.015, 0.011, 0.014), "dark", "paint")
+        if war:
+            c.ball((0, 0.035, -0.012), (0.1, 0.098, 0.112), "drab", "hard")
+            c.box((0, 0.045, 0.092), (0.075, 0.014, 0.026), "drab", edge=0.01)
+        else:
+            c.ball((0, 0.045, -0.025), (0.084, 0.082, 0.088), "wood")
+            for x in (-0.032, 0.032):
+                c.box((x, 0.016, 0.1), (0.025, 0.018, 0.004), "steel", edge=0.003)
+    for i, k in enumerate("LR"):
+        joint = v["chest"] + side * (0.19 if k == "L" else -0.19) + spine * 0.06
+        c.ball(joint, 0.075, "drab" if war else sleeve)
+        if k in armless:
+            c.limb(joint, joint + (v["elbow" + k] - joint) * 0.4, 0.06, 0.055, sleeve)
+            c.ball(joint + (v["elbow" + k] - joint) * 0.45, 0.056, "meat")
+            c.limb(joint + (v["elbow" + k] - joint) * 0.4, joint + (v["elbow" + k] - joint) * 0.72, 0.016, 0.013, "bone", "hard")
+        else:
+            c.limb(joint, v["elbow" + k], 0.06, 0.05, sleeve)
+            c.limb(v["elbow" + k], v["hand" + k], 0.048, 0.036, sleeve)
+            way = v["hand" + k] - v["elbow" + k]
+            way /= np.linalg.norm(way)
+            c.ball(v["hand" + k] + way * 0.045, 0.043, "rubber" if war else "flesh")
+            for q in (-0.028, 0.0, 0.028):
+                c.limb(v["hand" + k] + way * 0.07 + side * q, v["hand" + k] + way * 0.125 + side * q * 1.4, 0.014, 0.011, "rubber" if war else "flesh")
+        joint = v["hips"] + side * (0.085 if k == "L" else -0.085)
+        if legless:
+            continue
+        c.limb(joint, v["knee" + k], 0.085, 0.064, leg)
+        c.limb(v["knee" + k], v["foot" + k], 0.06, 0.045, leg)
+        way = v["toe" + k] - v["foot" + k]
+        c.limb(v["foot" + k], v["foot" + k] + way, 0.052, 0.044, "dark")
+        if war:
+            c.ball(v["knee" + k] + front * 0.03, 0.062, "gun")
+
+
+def torn_open(c, p, r, way=(0, 1, 0), ribs=True):
+    p, way = np.array(p, float), np.array(way, float)
+    c.ball(p, r, "meat")
+    c.ball(p + way * r * 0.25, r * 0.94, "meat", "paint")
+    if ribs:
+        for i in range(3):
+            q = p + way * r * 0.7 + np.array((0, 0, (i - 1) * r * 0.55))
+            c.limb(q + np.array((-r * 0.8, 0, 0)), q + np.array((r * 0.8, 0.01, 0)), 0.012, 0.01, "bone", "hard")
+
+
+def remains(c):
+    """What a shot leaves of the dead."""
+    for i in range(16):
+        a, r = i * 2.4, 0.1 + 0.032 * i
+        c.ball((np.cos(a) * r, 0.03, np.sin(a) * r), (0.1 - 0.003 * i, 0.045, 0.09 - 0.002 * i), "meat")
+    for i in range(6):
+        a = i * 1.9
+        c.limb((np.cos(a) * 0.1, 0.05, np.sin(a) * 0.14), (np.cos(a + 0.5) * 0.34, 0.09, np.sin(a + 0.5) * 0.36), 0.02, 0.015, "bone")
+    for a in (0.6, 3.4, 5.0):
+        c.ball((np.cos(a) * 0.36, 0.05, np.sin(a) * 0.36), (0.09, 0.045, 0.07), "cloth")
+
+
+def on_back(c, kit):
+    if kit == "remains":
+        return remains(c)
+    person(c, kit, {"hips": (0, 0.12, 0.05), "chest": (0.02, 0.14, -0.37), "neck": (0.03, 0.13, -0.58), "head": (0.06, 0.13, -0.71),
+                    "elbowL": (0.46, 0.06, -0.3), "handL": (0.6, 0.05, -0.54), "elbowR": (-0.35, 0.07, -0.22), "handR": (-0.13, 0.25, -0.08),
+                    "kneeL": (0.2, 0.09, 0.46), "footL": (0.24, 0.06, 0.86), "toeL": (0.31, 0.13, 0.94), "kneeR": (-0.2, 0.36, 0.34), "footR": (-0.24, 0.07, 0.6), "toeR": (-0.27, 0.05, 0.72)},
+           (0, 1, 0), (0.5, 1, 0.1))
+    torn_open(c, (0.0, 0.2, -0.14), 0.09)
+
+
+def on_face(c, kit):
+    if kit == "remains":
+        return remains(c)
+    person(c, kit, {"hips": (0, 0.12, 0.1), "chest": (-0.02, 0.13, -0.32), "neck": (-0.02, 0.11, -0.54), "head": (0.02, 0.1, -0.67),
+                    "elbowL": (-0.32, 0.06, -0.68), "handL": (-0.26, 0.05, -0.98), "elbowR": (0.4, 0.06, -0.16), "handR": (0.42, 0.05, 0.14),
+                    "kneeL": (-0.14, 0.07, 0.5), "footL": (-0.12, 0.06, 0.9), "toeL": (-0.16, 0.04, 1.02), "kneeR": (0.34, 0.08, 0.38), "footR": (0.22, 0.06, 0.74), "toeR": (0.28, 0.04, 0.86)},
+           (0, -1, 0), (0.9, -0.35, -0.2))
+    for x, z, r in ((0.05, -0.28, 0.06), (-0.08, -0.12, 0.05), (0.02, 0.02, 0.045)):
+        torn_open(c, (x, 0.24, z), r, ribs=False)
+
+
+def sitting(c, kit, alive=False):
+    """Against a wall, which is behind."""
+    if kit == "remains":
+        return remains(c)
+    head, look = ((0.0, 0.84, -0.03), (0.15, 0.1, 1)) if alive else ((0.05, 0.79, 0.04), (0.3, -0.8, 1))
+    person(c, kit, {"hips": (0, 0.13, 0.02), "chest": (0.01, 0.52, -0.1), "neck": (0.02, 0.71, -0.09), "head": head,
+                    "elbowL": (0.33, 0.33, -0.04), "handL": (0.42, 0.06, 0.12), "elbowR": (-0.28, 0.33, 0.06), "handR": (-0.05, 0.3, 0.16),
+                    "kneeL": (0.18, 0.36, 0.36), "footL": (0.2, 0.06, 0.62), "toeL": (0.23, 0.05, 0.75), "kneeR": (-0.17, 0.11, 0.48), "footR": (-0.24, 0.07, 0.9), "toeR": (-0.3, 0.17, 0.94)},
+           (0, 0.12, 1), look)
+    torn_open(c, (-0.02, 0.33, 0.1), 0.07, (0, 0.2, 1), ribs=not alive)
+    if not alive and kit == "soldier":  # the last magazine lies beside
+        c.box((0.5, 0.03, 0.26), (0.03, 0.025, 0.08), "gun", edge=0.008)
+
+
+def torn_half(c, kit):
+    """Pulled out from under his own legs."""
+    if kit == "remains":
+        return remains(c)
+    person(c, kit, {"hips": (0, 0.1, 0.1), "chest": (0, 0.13, -0.28), "neck": (0, 0.12, -0.5), "head": (0.02, 0.12, -0.63),
+                    "elbowL": (-0.32, 0.06, -0.56), "handL": (-0.2, 0.05, -0.86), "elbowR": (0.36, 0.06, -0.44), "handR": (0.4, 0.05, -0.74),
+                    "kneeL": (0, 0, 0.3), "footL": (0, 0, 0.3), "toeL": (0, 0, 0.3), "kneeR": (0, 0, 0.3), "footR": (0, 0, 0.3), "toeR": (0, 0, 0.3)},
+           (0, -1, 0), (0.3, 0.2, -1), legless=True)
+    c.ball((0, 0.09, 0.16), (0.14, 0.085, 0.1), "meat")
+    for i in range(5):
+        c.ball((np.sin(i * 1.7) * 0.03, 0.09, 0.2 + i * 0.05), 0.026, "bone")
+    for k, x in enumerate((-0.09, 0.02, 0.1)):
+        pts = [(x + 0.06 * np.sin(j * 1.3 + k), 0.035, 0.2 + j * 0.1) for j in range(5)]
+        for a, b in zip(pts, pts[1:]):
+            c.limb(a, b, 0.028, 0.026, "meat")
+
+
+def nailed(c, kit):
+    """On a wall, the arms spread. The wall is behind."""
+    if kit == "remains":
+        return remains(c)
+    person(c, kit, {"hips": (0, 1.12, -0.02), "chest": (0, 1.54, -0.03), "neck": (0.0, 1.75, 0.0), "head": (0.05, 1.82, 0.08),
+                    "elbowL": (0.45, 1.78, -0.08), "handL": (0.72, 1.98, -0.1), "elbowR": (-0.45, 1.76, -0.08), "handR": (-0.73, 1.94, -0.1),
+                    "kneeL": (0.1, 0.72, 0.04), "footL": (0.05, 0.36, -0.04), "toeL": (0.06, 0.24, 0.03), "kneeR": (-0.08, 0.7, 0.05), "footR": (-0.03, 0.34, -0.02), "toeR": (-0.04, 0.22, 0.05)},
+           (0, 0, 1), (0.25, -0.9, 0.8))
+    torn_open(c, (0, 1.32, 0.09), 0.09, (0, 0, 1), ribs=False)
+    for x, y in ((0.75, 2.0), (-0.76, 1.96)):
+        c.limb((x, y, -0.14), (x, y, 0.02), 0.018, 0.026, "rust", "hard")
+    for x, y, long in ((0.0, 1.22, 0.4), (0.05, 1.25, 0.24), (-0.05, 1.24, 0.3)):
+        c.limb((x, y, 0.12), (x * 1.5, y - long, 0.1), 0.022, 0.012, "meat")
+
+
+def gurney(c, whole):
+    """A stretcher on wheels, somebody under the sheet."""
+    for x in (-0.68, 0.68):
+        for z in (-0.24, 0.24):
+            c.limb((x, 0.09, z), (x * 0.8, 0.6, z), 0.016, 0.016, "steel", "hard")
+            c.tube((x, 0.07, z - 0.018), (x, 0.07, z + 0.018), 0.068, "rubber")
+    c.box((0, 0.28, 0), (0.56, 0.014, 0.22), "steel", edge=0.005)
+    c.box((0, 0.63, 0), (0.86, 0.03, 0.29), "steel", edge=0.012)
+    c.box((0, 0.69, 0), (0.83, 0.035, 0.26), "teal", edge=0.03)
+    if whole:
+        c.ball((-0.62, 0.79, 0), (0.12, 0.11, 0.11), "white")
+        c.limb((-0.45, 0.76, 0), (0.05, 0.76, 0), 0.17, 0.14, "white")
+        for s in (-1, 1):
+            c.limb((0.0, 0.75, s * 0.07), (0.66, 0.74, s * 0.08), 0.1, 0.07, "white")
+            c.ball((0.71, 0.81, s * 0.08), (0.05, 0.085, 0.05), "white")
+        c.box((-0.05, 0.71, 0), (0.78, 0.02, 0.29), "white", edge=0.02)
+        for x, r in ((-0.3, 0.12), (-0.1, 0.07), (-0.62, 0.06)):
+            c.ball((x, 0.9 if x > -0.5 else 0.86, 0.02), (r, 0.07, r * 0.9), "meat", "paint")
+        c.limb((-0.2, 0.71, 0.27), (-0.16, 0.42, 0.33), 0.036, 0.03, "flesh")  # an arm hangs out
+        c.ball((-0.155, 0.37, 0.335), (0.033, 0.055, 0.025), "flesh")
+    else:
+        for x, z, r in ((-0.3, 0.02, 0.2), (0.1, -0.05, 0.16), (0.45, 0.05, 0.12)):
+            c.ball((x, 0.73, z), (r, 0.03, r * 0.8), "meat")
+
+
+def body_bag(c, kit):
+    if kit == "remains":
+        return remains(c)
+    c.limb((0, 0.1, -0.72), (0, 0.13, -0.3), 0.12, 0.19, "dark")
+    c.limb((0, 0.13, -0.3), (0, 0.1, 0.3), 0.19, 0.15, "dark")
+    c.limb((0, 0.1, 0.3), (0, 0.1, 0.84), 0.15, 0.1, "dark")
+    c.box((0, 0.265, -0.05), (0.012, 0.03, 0.62), "brass", "paint", edge=0)
+    for z in (-0.55, 0.62):
+        c.box((0, 0.13, z), (0.19, 0.12, 0.02), "olive", "paint", edge=0)
+    c.box((0.06, 0.3, -0.3), (0.05, 0.02, 0.035), "yellow", "paint", edge=0)
+
+
+def overturned(c, whole):
+    """A steel table on its side: somebody hid behind it."""
+    if whole:
+        c.box((0, 0.42, 0), (0.86, 0.4, 0.028), "steel", edge=0.012)
+        c.box((0, 0.42, 0.03), (0.8, 0.34, 0.01), "gun", edge=0.005)
+        for x in (-0.76, 0.76):
+            for y in (0.12, 0.72):
+                c.limb((x, y, -0.02), (x, y, -0.66), 0.022, 0.022, "gun", "hard")
+        for x, y in ((-0.3, 0.5), (0.12, 0.62), (0.4, 0.36), (-0.55, 0.3), (0.22, 0.24)):
+            c.ball((x, y, 0.04), (0.032, 0.032, 0.02), "dark", "paint")
+        return
+    c.box((-0.4, 0.05, 0.05), (0.42, 0.028, 0.36), "steel", edge=0.01, rot=turn("y", 14) @ turn("x", 5))
+    c.box((0.48, 0.08, -0.06), (0.36, 0.028, 0.33), "gun", edge=0.01, rot=turn("y", -24) @ turn("z", 9))
+    for a in (0.4, 2.2, 4.0):
+        c.limb((np.cos(a) * 0.3, 0.09, np.sin(a) * 0.3), (np.cos(a + 0.4) * 0.8, 0.05, np.sin(a + 0.4) * 0.4), 0.02, 0.02, "gun", "hard")
+
+
+def vendor(c, lit):
+    """It still sells food."""
+    c.box((0, 0.95, 0), (0.44, 0.95, 0.32), "red", edge=0.03)
+    c.box((0, 0.04, 0), (0.43, 0.05, 0.3), "dark", edge=0.01)
+    c.box((-0.1, 1.15, 0.32), (0.28, 0.56, 0.012), "dark", edge=0.01)
+    for r in range(4):
+        c.box((-0.1, 0.76 + r * 0.26, 0.325), (0.27, 0.012, 0.012), "steel", edge=0.002)
+        for k in range(5):
+            if lit or (r + k) % 3 == 0:
+                c.box((-0.3 + k * 0.1, 0.84 + r * 0.26, 0.33), (0.034, 0.06, 0.012), ("yellow", "teal", "olive", "gold")[(r * 2 + k) % 4], edge=0.006)
+    c.box((-0.1, 1.79, 0.325), (0.29, 0.06, 0.012), "amber" if lit else "dark", edge=0.006)
+    c.box((0.31, 1.3, 0.325), (0.08, 0.13, 0.012), "gun", edge=0.005)
+    c.box((0.31, 1.36, 0.338), (0.055, 0.03, 0.006), "green" if lit else "dark", edge=0.003)
+    c.box((-0.1, 0.38, 0.325), (0.26, 0.1, 0.014), "gun", edge=0.01)
+
+
+def jars(c, whole):
+    """A shelf of what they kept in glasses."""
+    for x in (-0.48, 0.48):
+        c.box((x, 0.8, 0), (0.02, 0.8, 0.16), "gun", edge=0.005)
+    for y in (0.2, 0.68, 1.16, 1.58):
+        c.box((0, y, 0), (0.48, 0.018, 0.16), "steel", edge=0.004)
+    for r, y in enumerate((0.22, 0.7, 1.18)):
+        for k in range(4):
+            x = -0.34 + k * 0.225
+            if whole:
+                c.tube((x, y, 0), (x, y + 0.27, 0), 0.078, "brine")
+                c.tube((x, y + 0.27, 0), (x, y + 0.31, 0), 0.082, "gun")
+                c.ball((x, y + 0.13, 0.055), (0.035, 0.05 + 0.012 * ((r + k) % 3), 0.035), "flesh" if (r + k) % 2 else "meat", "paint")
+            elif (r * 3 + k) % 4 == 0:
+                c.tube((x, y, 0), (x, y + 0.08, 0), 0.078, "teal")
+    if not whole:
+        for i in range(7):
+            c.ball((-0.4 + i * 0.13, 0.02, 0.2 + 0.05 * (i % 3)), (0.06, 0.02, 0.05), "meat" if i % 2 else "teal")
+
+
+def extinguisher(c, whole):
+    c.tube((0, 0.04, 0), (0, 0.46, 0), 0.085, "red")
+    c.ball((0, 0.46, 0), (0.085, 0.06, 0.085), "red", "hard")
+    c.box((0, 0.27, 0.083), (0.045, 0.07, 0.008), "white", "paint", edge=0)
+    if whole:
+        c.limb((0, 0.5, 0), (0, 0.57, 0), 0.025, 0.02, "steel", "hard")
+        c.box((0.03, 0.59, 0), (0.07, 0.012, 0.018), "dark", edge=0.004)
+        c.limb((0.03, 0.55, 0.02), (0.11, 0.42, 0.05), 0.014, 0.014, "rubber", "hard")
+        c.limb((0.11, 0.42, 0.05), (0.1, 0.2, 0.06), 0.014, 0.022, "rubber", "hard")
+
+
 THINGS = {  # the canvas in pixels, then the frames: what to build with which word
     "medkit_small": ((48, 36), [(medkit, False)]), "medkit": ((54, 42), [(medkit, True)]), "armor": ((60, 51), [(armor, "teal")]),
     "armor_big": ((60, 51), [(armor, "gold")]), "shells": ((48, 36), [(shells,)]), "bullets": ((44, 38), [(bullets,)]), "cells": ((30, 42), [(cells,)]),
@@ -691,7 +956,16 @@ THINGS = {  # the canvas in pixels, then the frames: what to build with which wo
     "locker": ((88, 140), [(locker, True), (locker, False)]), "generator": ((92, 112), [(generator, False), (generator, True)]), "pallet": ((88, 98), [(pallet,)]),
     "bed": ((130, 124), [(bed,)]), "rack": ((64, 148), [(rack, True), (rack, False)]), "cart": ((112, 90), [(cart,)]), "coffin": ((144, 82), [(coffin, True), (coffin, False)]),
     "cocoon": ((76, 108), [(cocoon, True), (cocoon, False)]),
+    "soldier_back": ((120, 60), [(on_back, "soldier"), (on_back, "remains")]), "soldier_face": ((120, 60), [(on_face, "soldier"), (on_face, "remains")]),
+    "soldier_sits": ((90, 84), [(sitting, "soldier"), (sitting, "remains")]), "soldier_half": ((110, 50), [(torn_half, "soldier"), (torn_half, "remains")]),
+    "doctor_back": ((120, 60), [(on_back, "doctor"), (on_back, "remains")]), "doctor_face": ((120, 60), [(on_face, "doctor"), (on_face, "remains")]),
+    "doctor_sits": ((90, 84), [(sitting, "doctor"), (sitting, "remains")]), "doctor_nailed": ((128, 160), [(nailed, "doctor"), (nailed, "remains")]),
+    "doctor_dying": ((90, 84), [(sitting, "doctor", True), (sitting, "doctor")]), "soldier_dying": ((90, 84), [(sitting, "soldier", True), (sitting, "soldier")]),
+    "body_bag": ((130, 44), [(body_bag, "whole"), (body_bag, "remains")]), "gurney": ((136, 78), [(gurney, True), (gurney, False)]),
+    "overturned": ((140, 76), [(overturned, True), (overturned, False)]), "vendor": ((72, 146), [(vendor, True), (vendor, False)]),
+    "jars": ((80, 122), [(jars, True), (jars, False)]), "extinguisher": ((30, 50), [(extinguisher, True), (extinguisher, False)]),
 }
+DEAD = ("soldier_", "doctor_", "body_bag")
 
 
 def thing(name):
@@ -701,7 +975,7 @@ def thing(name):
         c = Clay(PAINT)
         f(c, *word)
         up = name in ("charge", "canister", "barrel", "tank", "post", "hung", "med", "ammo", "console", "terminal", "shop", "bottle", "statue", "crystal",
-                      "locker", "generator", "pallet", "bed", "rack", "cart", "coffin", "cocoon")
+                      "locker", "generator", "pallet", "bed", "rack", "cart", "coffin", "cocoon", "gurney", "overturned", "vendor", "jars", "extinguisher") or name.startswith(DEAD)
         img = c.stand(w, h, PPM, 25.0 if name == "charge" else 33.0 if name == "box" else 0.0 if up else 18.0, foot=9 if name == "box" else 3, pitch=8 if up else 16, grain=0.03, lit=True)
         done.append((outline(img), rim(c.relief, img)))
     return name, sheet([d[0] for d in done]), sheet([d[1].convert("RGBA") for d in done]).convert("RGB")

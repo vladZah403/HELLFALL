@@ -4,7 +4,7 @@ extends Canister
 ## it burns so many seconds before it blows up, `burns`: and leaves a fire for as long, `breaks`: a crate, what is in it
 ## falls out, `dies`: it stays there broken, `stump`: only so high; `shards`: [how far they fly, how much they hurt],
 ## `steams`: so many seconds hot gas comes out. `hangs`: from the ceiling, it sways. `gives`: once, to who presses "use",
-## `opens`: then what is in it falls out. `hatches`: who comes out when the player is near; shot before that, nobody does.
+## `opens`: then what is in it falls out. `body`: somebody dead; one walks over it, it can be searched and shot to pieces, `talks`: not yet dead. `hatches`: who comes out when the player is near; shot before that, nobody does.
 
 const REACH := 1.5  # of a hand
 
@@ -14,6 +14,7 @@ var id := ""
 var def := {}
 var inside := ""  # what a crate holds
 var spent := false
+var searched := false
 var greeted := false  # the player has been told what it is
 var _b: Battle
 var _swing := Vector2.ZERO  # how far the feet of the hanging one are from their place
@@ -63,7 +64,7 @@ func _turned(at: Vector3) -> float:
 	if def.has("sells"):  # it faces who comes from the start
 		return atan2(_b.level.start.x - at.x, _b.level.start.z - at.z)
 	var chance := fmod(absf(at.x * 7.3 + at.z * 3.1), 1.0)
-	if not (def.has("gives") or def.has("wall") or id == "post"):
+	if not (def.has("gives") or def.has("wall") or def.has("back") or id == "post"):
 		return (chance - 0.5) * 0.5 if id == "box" else chance * TAU
 	var best := 0.0
 	var most := -1.0
@@ -110,6 +111,9 @@ func hit(damage: float, delay := 0.0) -> void:
 		return
 	if is_inf(hp) or spent:
 		return
+	if def.has("body"):
+		var from := Vector3(position.x - _b.player.pos.x, 0, position.z - _b.player.pos.z).normalized()
+		_b.gore(position + Vector3(0, minf(height, 1.3) * 0.8, 0), from, 3)
 	hp -= damage
 	flash_white()
 	if hp <= 0.0 and fuse < 0.0:

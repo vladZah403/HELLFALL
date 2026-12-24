@@ -7,7 +7,7 @@ Two rings: hall - labs - hall, and labs - surgery - machines - corridor - labs.
 Room to fight: halls 16 m and wider, a clear way round everything in them, ways
 of 4 m and more, two ways out of every hall, something to climb in most.
 """
-from level_kit import AMBER, DRAG, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
+from level_kit import bled, words, AMBER, DRAG, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
 
 m = Map(113, 109)
 rect = m.rect
@@ -382,7 +382,7 @@ props = [
     # girders with pipes across the big rooms
     {"what": "chain", "at": [40.0, 10.0, 46.0], "long": 3.4, "hook": True}, {"what": "chain", "at": [54.4, 10.0, 43.4], "long": 4.2, "hook": True}, {"what": "chain", "at": [84.6, 8.0, 40.0], "long": 2.6, "hook": True}, {"what": "chain", "at": [16.0, 6.4, 16.0], "long": 1.8, "hook": True},
     # the way in: somebody got out here and did not get far
-    stain(POOL, 5.4, 0, 43.2, 1.6), *trail((5.6, 43.4), (9.4, 43.8)), stain(SPLAT2, 6.4, 0, 46.0, 0.9), *trail((11.4, 43.8), (15.6, 46.6), (24.4, 45.0)), stain(POOL, 25.6, 0, 44.6, 1.5), stain(HAND, 17.6, 1.35, 36.0, 0.62, out=[0, 0, 1], turn=0),
+    stain(POOL, 5.4, 0, 43.2, 1.6), *trail((5.6, 43.4), (9.4, 43.8)), stain(SPLAT2, 6.4, 0, 46.0, 0.9), *trail((11.4, 43.8), (15.6, 46.6), (24.4, 45.0)), stain(POOL, 25.6, 0, 44.6, 1.5),
     stain(STEPS, 12.2, 0, 42.8, 0.75, turn=90), stain(STEPS, 13.6, 0, 42.9, 0.75, turn=90), stain(STEPS, 15.0, 0, 42.7, 0.75, turn=90),
     *torn([5.4, 3.55, 40.5], [5.6, 2.1, 40.8]), cable([2.1, 3.4, 41.4], [9.0, 3.55, 46.6], 0.4), *torn([19.0, 4.35, 50.4], [19.2, 2.4, 50.2]),
     # the cryo hall
@@ -412,6 +412,60 @@ props = [
     stain(POOL, 44.0, 0, 101.0, 1.8), stain(POOL, 6.2, 0, 97.8, 1.8), stain(SPLAT3, 17.4, 0, 95.2, 1.4), stain(POOL, 22.2, 0, 102.0, 1.8), stain(SPLAT, 11.8, 0, 103.4, 1.2),
     cable([32.1, 4.4, 99.0], [43.0, 4.9, 101.0], 0.8), cable([45.0, 4.9, 101.0], [54.9, 4.4, 104.0], 0.8), cable([84.1, 5.0, 97.0], [94.0, 5.5, 97.4], 0.9), cable([95.0, 5.5, 97.0], [105.9, 4.8, 99.0], 1.1), *torn([97.4, 5.55, 95.8], [97.6, 2.4, 96.0]),
     {"what": "steam", "at": [32.15, 0.5, 101.0], "way": [1.0, 0.4, 0.0], "on": 2.0, "off": 3.0, "power": 2.4},
+]
+
+# those who were here, and what they tried: each scene says what happened in that room
+E, W, S, N = 90, -90, 0, 180  # where one looks
+things += [
+    # the reception: the guards turned the tables over and shot towards the cryo hall
+    ["doctor_face", 6.6, 45.7, "scrap", -80], ["overturned", 20.4, 40.3, E], ["overturned", 20.4, 47.0, E], ["soldier_sits", 16.72, 43.6, "shells+note:note_guard", W], ["soldier_face", 21.2, 45.4, "", -70],
+    ["doctor_back", 13.4, 47.6, "", 40], ["vendor", 15.2, 51.6, N], ["extinguisher", 24.75, 41.4, W],
+    # the cryo hall: bags in a row, one who still breathes
+    ["soldier_half", 29.4, 44.4, "scrap", W], ["soldier_back", 33.2, 50.2, "", 130], ["soldier_face", 47.6, 57.0, "bullets", 10], ["doctor_dying", 26.3, 50.9, "last_bridge", E], ["doctor_back", 61.0, 37.4, "scrap", -30],
+    ["gurney", 57.0, 34.6, 20], ["body_bag", 29.4, 57.6, "", E], ["body_bag", 29.4, 58.9, "", E], ["body_bag", 29.5, 60.2, "scrap", 82], ["extinguisher", 67.7, 57.6, W],
+    # machines: he followed the draught
+    ["soldier_sits", 12.3, 10.0, "bullets", E], ["doctor_face", 16.2, 21.8, "note:note_air", 200], ["soldier_half", 22.8, 13.8, "", 60], ["extinguisher", 25.7, 9.0, W],
+    ["doctor_nailed", 51.9, 13.17, "scrap", S], ["soldier_back", 40.6, 22.6, "", 60], ["soldier_sits", 59.7, 20.5, "scrap", W], ["overturned", 37.0, 21.8, W],
+    # the concourse: a barricade that did not hold
+    ["overturned", 60.8, 66.4, W], ["overturned", 60.8, 69.3, W], ["soldier_sits", 61.9, 70.7, "shells", N], ["soldier_face", 63.4, 67.6, "", -80], ["soldier_half", 54.2, 67.4, "scrap", 100], ["doctor_sits", 23.8, 65.3, "", S], ["vendor", 48.0, 65.4, S],
+    # the laboratories
+    ["doctor_back", 31.2, 81.6, "", 200], ["doctor_sits", 37.7, 73.8, "medkit_small", W], ["jars", 33.5, 87.7, N], ["jars", 27.5, 87.7, N], ["extinguisher", 20.3, 81.8, E],
+    ["doctor_face", 43.4, 79.6, "note:note_sample", W], ["doctor_back", 52.4, 80.4, "scrap", 80], ["soldier_sits", 57.3, 76.6, "bullets", E], ["jars", 54.5, 87.7, N], ["extinguisher", 58.7, 77.4, W],
+    ["doctor_nailed", 79.82, 73.6, "", W], ["gurney", 66.0, 80.6, 75], ["soldier_back", 74.6, 83.0, "scrap", -40], ["jars", 63.8, 87.7, N],
+    # the gallery: they came to feed them
+    ["doctor_sits", 18.7, 85.0, "scrap", W], ["doctor_face", 12.4, 79.4, "", -60], ["jars", 11.9, 71.35, S], ["jars", 14.8, 71.35, S],
+    # he locked himself in
+    ["doctor_sits", 46.3, 91.0, "note:note_alone", E],
+    # where they cut
+    ["gurney", 62.8, 101.4, 90], ["gurney", 69.0, 92.6, 10], ["body_bag", 73.6, 91.2, "", E], ["doctor_sits", 79.7, 94.4, "medkit_small", W], ["soldier_back", 69.8, 102.4, "", 100], ["jars", 67.4, 90.35, S],
+    # the cold ones: more bags than shelves
+    ["body_bag", 47.6, 95.1, "", S], ["body_bag", 48.8, 95.1, "", S], ["body_bag", 50.0, 95.2, "scrap", 8], ["body_bag", 35.2, 105.8, "", S], ["body_bag", 36.4, 105.8, "", -6], ["doctor_sits", 39.2, 106.7, "note:note_cold", N], ["jars", 36.3, 94.35, S],
+    # where the machines think
+    ["soldier_dying", 87.7, 92.2, "last_wall", W], ["soldier_face", 94.8, 98.4, "cells", 110], ["soldier_half", 87.0, 98.4, "", W], ["extinguisher", 84.3, 95.8, E],
+    # what grew takes them in
+    ["soldier_half", 19.2, 101.6, "scrap", E], ["soldier_back", 24.8, 95.8, "", -50], ["doctor_face", 7.4, 101.4, "", 60], ["doctor_nailed", 13.5, 107.82, "scrap", N], ["soldier_sits", 26.7, 102.9, "grenades", W],
+    # the last hall: the squad that nearly made it
+    ["overturned", 86.6, 43.6, N], ["overturned", 90.2, 45.2, 165], ["soldier_sits", 81.7, 37.0, "scrap", W], ["soldier_back", 85.4, 41.2, "shells", 30], ["soldier_face", 88.6, 50.4, "", 190], ["soldier_half", 94.8, 55.2, "scrap", E],
+    ["soldier_dying", 76.3, 39.8, "last_platform", E], ["soldier_back", 83.6, 58.6, "bullets", -100],
+]
+
+
+def height(x, z):
+    kind = legend[m.grid[int(z)][int(x)]]
+    return kind.get("floor", 0)
+
+
+props += bled(things, height)
+OUT_S, OUT_N, OUT_E, OUT_W = (0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0)
+props += [
+    words("no_exit", 2.0, 1.9, 44.0, OUT_E), words("hollow", 18.0, 1.9, 36.0, OUT_S), words("days", 11.0, 1.8, 50.5, OUT_E, 0.9),
+    words("bridge_up", 31.8, 2.1, 28.0, OUT_S), words("under_water", 26.0, 2.1, 51.9, OUT_E, 0.88),
+    words("draught", 7.0, 2.0, 10.5, OUT_E), words("save_us", 37.9, 5.0, 13.0, OUT_S, 0.9),
+    words("run", 56.6, 2.0, 65.0, OUT_S), words("no_sleep", 38.0, 2.0, 77.1, OUT_W, 0.85), words("saw_door", 45.5, 1.9, 88.0, OUT_N), words("dont_open", 76.0, 1.9, 88.0, OUT_N, 0.8),
+    words("nine", 2.0, 2.0, 78.5, OUT_E, 0.95), words("feed", 11.9, 2.5, 71.0, OUT_S, 0.95), words("alone", 46.0, 1.9, 91.0, OUT_E),
+    words("no_down", 90.0, 2.0, 83.7, OUT_W), words("still_alive", 60.0, 1.9, 91.8, OUT_E), words("hears", 39.2, 2.0, 94.0, OUT_S), words("behind_them", 106.0, 1.9, 99.4, OUT_W),
+    words("root", 16.5, 2.0, 108.0, OUT_N), words("eye", 23.6, 0, 98.6, (0, 1, 0)), words("god_below", 82.0, 2.2, 63.0, OUT_N), words("sorry", 73.8, 3.2, 20.0, OUT_N),
+    *trail((29.6, 44.4), (32.8, 44.8)), *trail((54.4, 67.4), (50.6, 67.9)), *trail((87.4, 98.4), (92.0, 98.8)), *trail((95.2, 55.2), (98.4, 55.6)), *trail((7.4, 101.4), (9.6, 99.6)), *trail((19.4, 101.6), (17.4, 100.4)),
 ]
 
 m.save("lab", "Сектор Ноль: лаборатории", "lab", [4.0, 43.9, 0], legend, things, lights=lights, props=props,

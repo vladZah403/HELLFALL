@@ -48,7 +48,7 @@ def look(name, objects):
         full = empty.copy()
         for t in d["things"]:
             r = 0.28 if t[0] == "canister" else objects.get(t[0], {}).get("radius", 0)
-            if r and not objects.get(t[0], {}).get("hangs") and abs(floor[int(t[2]), int(t[1])] - y) < 0.01:
+            if r and not objects.get(t[0], {}).get("hangs") and not objects.get(t[0], {}).get("body") and abs(floor[int(t[2]), int(t[1])] - y) < 0.01:
                 full &= (xx - t[1]) ** 2 + (zz - t[2]) ** 2 > (r + R - 0.02) ** 2
         _, before = cv2.connectedComponents(empty.astype("uint8"), connectivity=4)
         n, now, stats, mid = cv2.connectedComponentsWithStats(full.astype("uint8"), connectivity=4)

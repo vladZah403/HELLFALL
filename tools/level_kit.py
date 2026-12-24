@@ -1,7 +1,7 @@
 """What the level builders share: a map painted with rectangles of letters, one
 per cell of 1 m, saved as data/levels/NAME.json."""
 import json
-from math import atan2, degrees, hypot
+from math import atan2, cos, degrees, hypot, radians, sin
 from pathlib import Path
 
 # the light: every room has a main colour and one against it
@@ -24,6 +24,23 @@ def trail(*way, y=0, frame=DRAG, size=1.15, step=0.7):
         n = max(1, round(hypot(x1 - x0, z1 - z0) / step))
         turn = round(degrees(atan2(x0 - x1, z0 - z1)))
         out += [stain(frame, round(x0 + (x1 - x0) * (i + 0.5) / n, 2), y, round(z0 + (z1 - z0) * (i + 0.5) / n, 2), size, turn=turn) for i in range(n)]
+    return out
+
+
+def words(which, x, y, z, out, size=1.0, **more):
+    """Written in blood, see tools/make_words.py."""
+    return {"what": "words", "id": which, "at": [x, y, z], "out": list(out), "size": size, **more}
+
+
+def bled(things, height):
+    """A pool under each of the dead; height(x, z): of the floor there."""
+    out = []
+    for t in things:
+        if not t[0].startswith(("soldier_", "doctor_")) or t[0] == "doctor_nailed":
+            continue
+        a, far = radians(t[-1]), 0.55 if t[0].endswith(("sits", "dying")) else 0.0
+        x, z = round(t[1] + sin(a) * far, 2), round(t[2] + cos(a) * far, 2)
+        out.append(stain(POOL, x, height(x, z), z, 1.5 if far else 1.9, turn=round(t[1] * 77) % 360))
     return out
 
 

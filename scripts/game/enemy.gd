@@ -669,7 +669,7 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 	var across := Vector2(-ahead.y, ahead.x) * _side
 	if not foe and prey().y - position.y > 0.3:  # out of a pit first, and nobody waits on the stairs
 		var out := paths().way(position)
-		if out.is_empty() and prey().y - position.y > 1.3:
+		if out.is_empty():  # not to the player, but out of the pit
 			_battle.lost = true
 			out = _battle.siege.way(position)
 		if not out.is_empty() and _climbs(out):

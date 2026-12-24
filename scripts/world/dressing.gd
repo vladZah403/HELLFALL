@@ -613,6 +613,10 @@ func _stain(_p: Dictionary) -> void:
 	pass
 
 
+func _words(_p: Dictionary) -> void:
+	pass
+
+
 func _sparks(_p: Dictionary) -> void:
 	pass
 

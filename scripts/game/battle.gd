@@ -47,6 +47,8 @@ var lost := false  # there is one of these now
 var player := Player.new()
 var arsenal := Arsenal.new()
 var sounds: Sounds
+const SCRAP_ON_BODY := 6
+
 var canisters: Array[Canister] = []  # and other things that can be shot, see Thing
 var scenery: Array[Thing] = []  # and those that cannot
 var enemies: Array[Enemy] = []
@@ -163,7 +165,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 			canisters.append(Canister.new().place(at))
 			world.add_child(canisters[-1])
 		elif Thing.knows(t[0]):
-			var one := Thing.make(t[0], at, self, t[3] if t.size() > 3 and t[3] is String else "", t[3] if t.size() > 3 and not t[3] is String else NAN)
+			var one := Thing.make(t[0], at, self, t[3] if t.size() > 3 and t[3] is String else "", float(t[-1]) if t.size() > 3 and not t[-1] is String else NAN)
 			world.add_child(one)
 			if one.def.has("scenery"):
 				scenery.append(one)
@@ -324,7 +326,8 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	living.clear()
 	crowd.clear()
 	for c in canisters:
-		solids.append([c.position, c.radius, c.height])
+		if not (c is Thing and (c as Thing).def.has("body")):
+			solids.append([c.position, c.radius, c.height])
 	for e in enemies:
 		if e.alive():
 			living.append(e)
@@ -584,6 +587,12 @@ func use() -> void:
 		sounds.play("switch")
 		opened.emit(post.inside)
 		return
+	if post and post.def.has("talks"):  # the last words
+		post.searched = true
+		post.show_frame(1)
+		noise("gurgle", post.position, 0.35, 0.7)
+		opened.emit(post.inside)
+		return
 	if post and post.def.has("opens"):
 		_open_up(post)
 		return
@@ -618,7 +627,7 @@ func use() -> void:
 ## The station in front of the player that still has something, or null.
 func _station() -> Thing:
 	for c in canisters:
-		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("reads") or (c as Thing).def.has("opens")) and not (c as Thing).spent and absf(c.position.y - player.pos.y) < 1.0:
+		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("reads") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
 			var d := Vector2(c.position.x - player.pos.x, c.position.z - player.pos.z)
 			if d.length() < Thing.REACH and d.normalized().dot(player.forward()) > 0.5:
 				return c
@@ -634,6 +643,9 @@ func _greet() -> void:
 
 ## What is in a locker falls out at the feet of who opens it.
 func _open_up(post: Thing) -> void:
+	if post.def.has("body"):
+		_search(post)
+		return
 	post.put_down(view)
 	noise("switch", post.position, 0.6, 0.7)
 	if post.inside == "":
@@ -641,6 +653,25 @@ func _open_up(post: Thing) -> void:
 		return
 	var way := Vector3(player.pos.x - post.position.x, 0, player.pos.z - post.position.z).normalized()
 	_put(post.inside, post.position + way * 0.6)
+
+
+## Whoever lies there needs it no more: something to take, a few parts ("scrap"), a page to read ("note:ID"), one or more with "+" between them.
+func _search(post: Thing) -> void:
+	post.searched = true
+	noise("pickup", post.position, 0.5, 0.6)
+	var found := post.inside.split("+", false)
+	if found.is_empty():
+		said.emit("ПУСТО", 1.5)
+	var way := Vector3(player.pos.x - post.position.x, 0, player.pos.z - post.position.z).normalized()
+	for what in found:
+		if what.begins_with("note:"):
+			opened.emit(what.trim_prefix("note:"))
+		elif what == "scrap":
+			arsenal.scrap += SCRAP_ON_BODY
+			gained += SCRAP_ON_BODY
+			said.emit("+%d ДЕТАЛЕЙ" % SCRAP_ON_BODY, 1.5)
+		else:
+			_put(what, post.position + way * 0.7)
 
 
 ## It tears by itself, and somebody is in it.

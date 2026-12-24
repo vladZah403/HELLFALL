@@ -178,7 +178,8 @@ func begin() -> void:
 		shop.open(battle))
 	battle.opened.connect(func(page: String) -> void:
 		touch.release_all()
-		feats.read(page)
+		if page in battle.pages:  # of a terminal; what the dead wrote does not count
+			feats.read(page)
 		story.open_log(page))
 	battle.struck.connect(hud.struck)
 	battle.geared.connect(func() -> void: arms.get_ready(battle))
