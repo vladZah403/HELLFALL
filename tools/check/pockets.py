@@ -39,6 +39,9 @@ def look(name, objects):
     floor = heights(d)
     big = np.kron(floor, np.ones((N, N)))
     zz, xx = np.mgrid[0:big.shape[0], 0:big.shape[1]] / N + 0.5 / N
+    for x, z, ax, az, bx, bz, *_ in d.get("slants", []):  # the part of a cell inside a slanting wall
+        part = np.s_[z * N:(z + 1) * N, x * N:(x + 1) * N]
+        big[part][(az - bz) * (xx[part] - ax) + (bx - ax) * (zz[part] - az) < 0] = np.nan
     bad = 0
     for y in np.unique(np.round(floor[~np.isnan(floor)], 3) + 0.0):  # what stands on one level floor
         here = (np.abs(big - y) < 0.01)

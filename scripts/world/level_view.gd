@@ -108,8 +108,12 @@ func _still_faces(switches: bool) -> Faces:
 		if level.region[c] >= 0 and not _mover(c):
 			if not switches:
 				_flat(faces, c)
+				if level.cut[c] >= 0:
+					_slant(faces, level.slants[level.cut[c]])
 			for d in 4:
 				var n := _next(c, d)
+				if level.buried(c, d):
+					continue
 				if (n < 0 or not _mover(n)) and switches == _switch(n):
 					_wall(faces, c, n, d)
 	return faces
@@ -122,7 +126,7 @@ func _process(dt: float) -> void:
 			_reshape(m)
 	_turn = fmod(_turn + dt * 0.16, 1.0)
 	for fan: Node3D in dressing.fans:
-		fan.transform = fan.get_meta("at") * Transform3D(Basis(Vector3.BACK, _turn * TAU), Vector3.ZERO)
+		fan.transform = fan.get_meta("at") * Transform3D(Basis(Vector3.BACK, _turn * TAU * int(fan.get_meta("speed", 1)) + float(fan.get_meta("phase", 0.0))), Vector3.ZERO)
 	for s in dressing.swings:
 		var much: float = s.get_meta("much")
 		var at: float = s.get_meta("phase")
@@ -388,6 +392,33 @@ func _wall(faces: Faces, c: int, n: int, d: int) -> void:
 			_strip(faces, _tex(n, "header", wall) if m.secret or (m.trap != "" and not m.shown) else wall, c, d, maxf(top, lo), hi, 0.0)
 		else:
 			_strip(faces, _tex(n, "header", wall), c, d, from, hi, 0.0)
+
+
+## A wall that runs through a cell, darker at its foot and under the ceiling like the others.
+func _slant(faces: Faces, s: Level.Slant) -> void:
+	var c := s.cell
+	var lo := level.floor_h[c]
+	var hi := level.ceil_h[c]
+	var tex := s.wall if s.wall != "" else _tex(c, "wall", "wall_block")
+	var cuts: Array[float] = [lo, hi]
+	if hi - lo > CONTACT * 2.0:
+		cuts = [lo, lo + CONTACT, hi - CONTACT, hi]
+	var fire := tex == "wall_furnace" and hi - lo > 4.0  # it burns only below
+	if fire:
+		cuts.insert(2, lo + M_PER_TEX)
+	var na := Vector3(s.na.x, 0, s.na.y)
+	var nb := Vector3(s.nb.x, 0, s.nb.y)
+	for i in cuts.size() - 1:
+		var y0 := cuts[i]
+		var y1 := cuts[i + 1]
+		var k0 := 0.45 if i == 0 else 1.0
+		var k1 := 0.55 if i == cuts.size() - 2 and not level.sky_over(c) else 1.0
+		var at: Array[Vector3] = [Vector3(s.a.x, y1, s.a.y), Vector3(s.b.x, y1, s.b.y), Vector3(s.b.x, y0, s.b.y), Vector3(s.a.x, y0, s.a.y)]
+		var uv: Array[Vector2] = [Vector2(s.ua, -y1) / M_PER_TEX, Vector2(s.ub, -y1) / M_PER_TEX, Vector2(s.ub, -y0) / M_PER_TEX, Vector2(s.ua, -y0) / M_PER_TEX]
+		if fire and i < 2:  # the picture begins at the foot
+			for k in 4:
+				uv[k].y += lo / M_PER_TEX
+		faces.bent("wall_girder" if fire and i >= 2 else tex, at, uv, [na, nb, nb, na], Vector3(s.b.x - s.a.x, 0, s.b.y - s.a.y).normalized() * signf(s.ub - s.ua), _own(c), [k1, k1, k0, k0])
 
 
 ## Where a door begins along its wall: its picture starts there, not at a whole metre of the map.

@@ -252,7 +252,42 @@ func _order_lab() -> void:
 
 
 ## The red card, the armoury, the warden, the way out.
+## Walls that run aslant: nobody gets into them, no shot goes through, no gap is left between two pieces.
+func _slants() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell"]:
+		var l := Level.load_file("res://data/levels/%s.json" % id)
+		if l.slants.is_empty():
+			continue
+		var through := 0
+		var inside := 0
+		var shots := 0
+		for n in 6000:
+			var s := l.slants[dice.randi() % l.slants.size()]
+			var mid := (s.a + s.b) / 2 + s.out * dice.randf_range(0.36, 1.6)
+			var c := l.cell(mid.x, mid.y)
+			if c < 0 or l.region[c] < 0:
+				continue
+			var from := Vector3(mid.x, l.floor_h[c] + 0.9, mid.y)
+			if not l.is_open(from):
+				continue
+			var hit := l.ray(from, Vector3(-s.out.x + dice.randf_range(-0.9, 0.9), dice.randf_range(-0.2, 0.2), -s.out.y + dice.randf_range(-0.9, 0.9)).normalized(), 90.0)
+			shots += 1
+			if hit.is_empty() or not l.is_open(hit["pos"] + hit["normal"] * 0.01) or l.is_open(hit["pos"] - hit["normal"] * 0.01):
+				through += 1
+			var p := l.slide(Vector3(from.x, l.floor_h[c], from.z), Vector2.ZERO, 0.35, 1.7, 0.56)
+			if not l.is_open(p + Vector3(0, 0.1, 0)):
+				continue
+			for k in 12:  # straight at the wall, along it as chance has it
+				p = l.slide(p, (-s.out + Vector2(dice.randf_range(-1.2, 1.2), dice.randf_range(-1.2, 1.2))) * 0.12, 0.35, 1.7, 0.56)
+				inside += 1 if l.in_slant(p.x, p.z) else 0
+		check(shots > 3000 and through <= shots / 1000, "%s: of %d shots at slanting walls %d went wrong" % [id, shots, through])
+		check(inside == 0, "%s: nobody walks into them: %d" % [id, inside])
+
+
 func _order_forge() -> void:
+	_slants()
 	var l := Level.load_file("res://data/levels/forge.json")
 	var at := _spots(l)
 	var hall := l.cell(62.5, 78.0)

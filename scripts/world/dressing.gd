@@ -51,6 +51,8 @@ func build() -> Faces:
 	for run in _runs():
 		_dress(run)
 	_pillars()
+	for s in level.slants:
+		_bands(s)
 	_beams()
 	for m in level.movers:
 		if m.door and not _hidden(m):
@@ -69,7 +71,7 @@ func _hidden(m: Level.Mover) -> bool:
 
 ## A wall from the floor to the ceiling on this side of a cell; a hidden door looks like one.
 func _bare(c: int, d: int) -> bool:
-	if c < 0 or level.region[c] < 0 or view._mover(c) or level.sky_over(c):
+	if c < 0 or level.region[c] < 0 or view._mover(c) or level.sky_over(c) or level.cut[c] >= 0:
 		return false
 	var n := view._next(c, d)
 	if n < 0 or level.region[n] < 0:
@@ -281,6 +283,45 @@ func on_door(into: Faces, m: Level.Mover) -> void:
 					_pipes_on(_on_wall(n, back), 0.0, 1.0, m.pos, m.pos + 4.0, view._own(n))
 
 
+## Plinth, belt and cornice of a wall that runs aslant, as high and as deep as on the straight ones; a furnace gets hoops.
+func _bands(s: Level.Slant) -> void:
+	var c := s.cell
+	var picture := s.wall if s.wall != "" else view._tex(c, "wall", "wall_block")
+	var lo := level.floor_h[c]
+	var hi := level.ceil_h[c]
+	if picture in NATURAL or level.sky_over(c) or hi - lo < 2.0:
+		return
+	var tex := "wall_pipes" if picture in STONE else "trim"
+	if s.wall != "":
+		for band: Array in [[lo, lo + 0.45, 0.2], [lo + 2.1, lo + 2.32, 0.1], [lo + 4.3, lo + 4.52, 0.1], [lo + 6.5, lo + 6.72, 0.1], [hi - 0.6, hi, 0.24]]:
+			if band[1] <= hi and (band[1] == hi or band[1] < hi - 0.7):
+				_band(s, band[0], band[1], band[2], "trim")
+	elif hi - lo >= ARCHED:
+		_band(s, lo, lo + 0.42, 0.135, tex)
+		_band(s, lo + 3.2, lo + 3.45, 0.15, "trim")
+		_band(s, hi - 0.55, hi, 0.24, tex)
+	else:
+		_band(s, lo, lo + 0.22, 0.0675, tex)
+		_band(s, hi - 0.24, hi, 0.12, tex)
+
+
+func _band(s: Level.Slant, lo: float, hi: float, deep: float, tex: String) -> void:
+	var na := Vector3(s.na.x, 0, s.na.y)
+	var nb := Vector3(s.nb.x, 0, s.nb.y)
+	var a := Vector3(s.a.x, 0, s.a.y)
+	var b := Vector3(s.b.x, 0, s.b.y)
+	var way := (b - a).normalized() * signf(s.ub - s.ua)
+	var fa := a + na * deep
+	var fb := b + nb * deep
+	var up := Vector3.UP
+	var own := view._own(s.cell)
+	var uv := func(y0: float, y1: float) -> Array[Vector2]:
+		return [Vector2(s.ua, -y1) / 2, Vector2(s.ub, -y1) / 2, Vector2(s.ub, -y0) / 2, Vector2(s.ua, -y0) / 2] as Array[Vector2]
+	faces.bent(tex, [fa + up * hi, fb + up * hi, fb + up * lo, fa + up * lo], uv.call(lo, hi), [na, nb, nb, na], way, own, [1.0, 1.0, 0.8, 0.8])
+	faces.quad(tex, [a + up * hi, b + up * hi, fb + up * hi, fa + up * hi], uv.call(0.0, deep), Vector3.UP, way, own, [0.7, 0.7, 1.0, 1.0])
+	faces.quad(tex, [fa + up * lo, fb + up * lo, b + up * lo, a + up * lo], uv.call(0.0, deep), Vector3.DOWN, way, own, [1.0, 1.0, 0.7, 0.7])
+
+
 # ---------- columns, beams, doors, edges ----------
 
 ## A block of the map that stands alone is a column: it gets a foot, a head and bands.
@@ -291,7 +332,7 @@ func _pillars() -> void:
 		var alone := true
 		for d in 4:
 			var n := view._next(c, d)
-			alone = alone and n >= 0 and level.region[n] >= 0 and not view._mover(n) and not level.sky_over(n)
+			alone = alone and n >= 0 and level.region[n] >= 0 and not view._mover(n) and not level.sky_over(n) and level.cut[n] < 0
 		if not alone:
 			continue
 		var n := view._next(c, 0)
@@ -596,6 +637,96 @@ func _chain(p: Dictionary) -> void:
 				var a := PI * 0.5 - k * PI * 1.35 / 8.0
 				path.append(Vector3(cos(a) * 0.13, -n * 0.13 - 0.16 + sin(a) * 0.13, 0))
 			_tube(Transform3D.IDENTITY, path, 0.022, 6, "trim", own, true))
+
+
+## A cog on a wall that turns; "at": its middle, "out": away from the wall, "speed": whole, against its neighbour the other way,
+## "phase": in teeth.
+func _gear(p: Dictionary) -> void:
+	var out := _v(p["out"])
+	var own := _inside(p)
+	var r: float = p["r"]
+	var teeth: int = p["teeth"]
+	var t := Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), _v(p["at"]))
+	_tube(t, [Vector3(0, 0, -0.6), Vector3(0, 0, 0.34)], 0.2, 12, "trim", own, true)
+	var was := faces
+	faces = Faces.new(true)
+	var tip := r + 1.1 * PI * r / teeth * 0.5
+	var root := r - 1.1 * PI * r / teeth * 0.5
+	var inner := root * 0.8
+	var deep := 0.13
+	for k in teeth:
+		var at: Array[Vector2] = []  # the outline of a tooth and the gap after it
+		for q: Array in [[0.0, root], [0.14, tip], [0.38, tip], [0.52, root], [1.0, root]]:
+			at.append(Vector2.from_angle(TAU * (k + float(q[0]) - 0.26) / teeth) * float(q[1]))
+		for i in 4:
+			var a := at[i]
+			var b := at[i + 1]
+			var ia := a.normalized() * inner
+			var ib := b.normalized() * inner
+			var side := (b - a).normalized()
+			_face(Transform3D.IDENTITY, [Vector3(a.x, a.y, deep), Vector3(b.x, b.y, deep), Vector3(ib.x, ib.y, deep), Vector3(ia.x, ia.y, deep)], Vector3.BACK, Vector3.RIGHT, Vector3.UP, "trim", own)
+			_face(Transform3D.IDENTITY, [Vector3(a.x, a.y, -deep), Vector3(b.x, b.y, -deep), Vector3(b.x, b.y, deep), Vector3(a.x, a.y, deep)], Vector3(side.y, -side.x, 0), Vector3(side.x, side.y, 0), Vector3.BACK, "trim", own)
+			_curve(Transform3D.IDENTITY, ia, ib, deep, -deep, true, "trim", own)
+	for k in 5:
+		_box(Transform3D(Basis(Vector3.BACK, TAU * k / 5), Vector3.ZERO), Vector3(0.2, -r * 0.07, -0.07), Vector3(inner + 0.03, r * 0.07, 0.07), "trim", own, 1.0, true)
+	_tube(Transform3D.IDENTITY, [Vector3(0, 0, -0.16), Vector3(0, 0, 0.2)], r * 0.2, 14, "trim", own, true)
+	var node := MeshInstance3D.new()
+	node.mesh = faces.meshes(view._material)[0][0]
+	node.layers = LevelView.layer(own.y)
+	node.set_meta("at", t)
+	node.set_meta("speed", int(p.get("speed", 1)))
+	node.set_meta("phase", float(p.get("phase", 0.0)) * TAU / teeth)
+	node.transform = t
+	view.add_child(node)
+	fans.append(node)
+	faces = was
+
+
+## Something turned: `outline` goes from its foot to its top, [radius, height] each.
+func _lathe(t: Transform3D, outline: Array, sides: int, tex: String, own: Vector2i, inward := false) -> void:
+	var k := -1.0 if inward else 1.0
+	for i in outline.size() - 1:
+		var p: Vector2 = outline[i]
+		var q: Vector2 = outline[i + 1]
+		var n := Vector2(q.y - p.y, p.x - q.x).normalized() * k
+		for j in sides:
+			var a := Vector2.from_angle(TAU * j / sides)
+			var b := Vector2.from_angle(TAU * (j + 1) / sides)
+			var na := Vector3(a.x * n.x, n.y, a.y * n.x)
+			var nb := Vector3(b.x * n.x, n.y, b.y * n.x)
+			var wide := maxf(p.x, q.x) * TAU / sides
+			var long := p.distance_to(q)
+			var at: Array[Vector3] = [t * Vector3(a.x * q.x, q.y, a.y * q.x), t * Vector3(b.x * q.x, q.y, b.y * q.x), t * Vector3(b.x * p.x, p.y, b.y * p.x), t * Vector3(a.x * p.x, p.y, a.y * p.x)]
+			var uv: Array[Vector2] = [Vector2(j * wide, -long) / 2, Vector2((j + 1) * wide, -long) / 2, Vector2((j + 1) * wide, 0) / 2, Vector2(j * wide, 0) / 2]
+			faces.bent(tex, at, uv, [t.basis * na, t.basis * nb, t.basis * nb, t.basis * na], (t.basis * Vector3(b.x - a.x, 0, b.y - a.y)).normalized(), own, [1.0, 1.0, 1.0, 1.0])
+
+
+## A ladle on a crane, tipped, that pours; "at": the middle of its foot, "top": where its chains end, "down": the slag below it.
+func _ladle(p: Dictionary) -> void:
+	var own := _inside(p)
+	var r: float = p.get("r", 1.5)
+	var foot := _v(p["at"])
+	var high := r * 1.9
+	var turned := Basis(Vector3.UP, deg_to_rad(float(p.get("turn", 0.0))))
+	var axis := foot + Vector3(0, high * 0.6, 0)
+	var t := Transform3D(turned * Basis(Vector3.BACK, -0.42), axis) * Transform3D(Basis.IDENTITY, Vector3(0, -high * 0.6, 0))
+	_lathe(t, [Vector2(0.0, 0), Vector2(r * 0.62, 0), Vector2(r * 0.78, 0.18), Vector2(r * 0.97, high * 0.55)], 24, "wall_furnace", own)
+	_lathe(t, [Vector2(r * 0.97, high * 0.55), Vector2(r * 1.1, high * 0.56), Vector2(r * 1.1, high * 0.68), Vector2(r * 0.99, high * 0.7), Vector2(r * 1.04, high * 0.94), Vector2(r * 1.13, high * 0.95), Vector2(r * 1.13, high), Vector2(r * 0.94, high)], 24, "trim", own)
+	_lathe(t, [Vector2(r * 0.94, high), Vector2(r * 0.9, high * 0.7)], 24, "trim", own, true)
+	_lathe(t, [Vector2(r * 0.93, high * 0.86), Vector2(0.0, high * 0.86)], 24, "#ff8a24~fire", own)
+	var side := turned * Vector3.BACK
+	for k: float in [-1.0, 1.0]:  # the arms it hangs by
+		_tube(Transform3D.IDENTITY, [axis + side * k * r * 0.95, axis + side * k * (r * 1.32)], 0.16, 10, "trim", own, true)
+		_bar(Transform3D.IDENTITY, axis + side * k * r * 1.25, axis + side * k * r * 1.25 + Vector3(0, high * 0.75, 0), 0.09, own)
+		_bar(Transform3D.IDENTITY, axis + side * k * r * 1.25 + Vector3(0, high * 0.75, 0), Vector3(axis.x, p["top"], axis.z), 0.04, own)
+	_bar(Transform3D.IDENTITY, axis - side * r * 1.35 + Vector3(0, high * 0.75, 0), axis + side * r * 1.35 + Vector3(0, high * 0.75, 0), 0.13, own)
+	var lip := t * Vector3(r * 1.1, high * 0.98, 0)
+	var ahead := turned * Vector3.RIGHT
+	var path := []
+	for i in 9:  # it falls in a bow
+		var fall := i / 8.0
+		path.append(Vector3(lip.x, lerpf(lip.y, p["down"], fall * fall), lip.z) + ahead * (fall * 0.7 - 0.12))
+	_tube(Transform3D.IDENTITY, path, 0.17, 10, "#ffa038~fire", own)
 
 
 func _curve(t: Transform3D, a: Vector2, b: Vector2, w0: float, w1: float, inward: bool, tex: String, own: Vector2i) -> void:

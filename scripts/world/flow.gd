@@ -73,7 +73,8 @@ func _spread(most: int) -> void:
 						_shore.append(a)
 					elif ways & bit or passes(b, a):
 						_new[b] = far
-						_todo.append(b)
+						if level.tight[b] == 0:  # one may stand there, but not walk through
+							_todo.append(b)
 				bit *= 2
 		if _wade:
 			break
@@ -147,11 +148,13 @@ func _next(c: int, wet: bool) -> int:
 	for dz in [-1, 0, 1]:
 		for dx in [-1, 0, 1]:
 			var n: int = c + dx + dz * level.w
-			if n < 0 or n >= steps.size() or steps[n] >= best or (_hurts(n) and not wet):
+			if n < 0 or n >= steps.size() or steps[n] >= best or (_hurts(n) and not wet) or (level.tight[n] == 1 and n != _from):
 				continue
 			if dx == 0 or dz == 0:
 				if not passes(c, n):
 					continue
+			elif level.tight[c + dx] + level.tight[c + dz * level.w] > 0:
+				continue
 			elif not (passes(c, c + dx) and passes(c, c + dz * level.w) and passes(c + dx, n) and passes(c + dz * level.w, n)):
 				continue
 			best = steps[n]

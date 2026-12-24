@@ -89,6 +89,13 @@ func _paint_cell(l: Level, c: int, up: float) -> void:
 		if line.a > 0.0:
 			var from := at * CELL + Vector2i(CELL - 1 if d.x > 0 else 0, CELL - 1 if d.y > 0 else 0)
 			_picture.fill_rect(Rect2i(from, Vector2i(1 if d.x != 0 else CELL, 1 if d.y != 0 else CELL)), line)
+	if l.cut[c] >= 0:
+		var s := l.slants[l.cut[c]]
+		for y in CELL:
+			for x in CELL:
+				var off := s.out.dot(Vector2(at) + (Vector2(x, y) + Vector2(0.5, 0.5)) / CELL - s.a)
+				if off < 0.15:
+					_picture.set_pixelv(at * CELL + Vector2i(x, y), WALL if off > -0.15 else Color.TRANSPARENT)
 
 
 func _draw() -> void:

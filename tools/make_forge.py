@@ -6,7 +6,9 @@ shambles, and the cage that goes down to the warden.
 The trick is the heat: plates over the furnaces glow every 22 seconds (Level.heat) and burn
 whoever stands on them, monsters too.
 """
-from level_kit import words, bled, ALARM, AMBER, COLD, DOWN, FIRE, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
+from math import cos, pi, sin
+
+from level_kit import words, bled, rounded, ALARM, AMBER, COLD, DOWN, FIRE, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
 
 m = Map(112, 107)
 rect = m.rect
@@ -116,6 +118,8 @@ for kind in legend.values():
     elif kind.get("ceil") == 3.5:
         kind["ceil"] = 4.5
 legend["r"]["ceil"] = legend["V"]["ceil"] = 1.8
+for letter in "SyYh12":  # over the warden's hall rises a vault
+    legend[letter]["ceil"] = 5
 GLOW = {"heat": 14, "fx": "heat", "light": [0.62, 0.2, 0.09], "wall": "wall_basalt", "riser": "wall_hazard", "floor_tex": "floor_grate"}
 legend.update({
     # plates over the furnaces
@@ -123,7 +127,7 @@ legend.update({
     "λ": {"floor": 1.5, "ceil": 12, **GLOW},
     "μ": {"floor": 1.5, "ceil": 8, **GLOW},
     "ν": {"floor": 0, "ceil": 10, **GLOW},
-    "ξ": {"floor": -6.5, "ceil": 2, "heat": 14, "fx": "heat", "light": [0.62, 0.2, 0.09], "wall": "wall_basalt", "floor_tex": "floor_grate", "header": "wall_basalt"},
+    "ξ": {"floor": -6.5, "ceil": 5, "heat": 14, "fx": "heat", "light": [0.62, 0.2, 0.09], "wall": "wall_basalt", "floor_tex": "floor_grate", "header": "wall_basalt"},
     # ingots and crates to climb
     "π": {"floor": 2.2, "ceil": 12, "light": [0.95, 0.7, 0.55], "riser": "crate", "floor_tex": "crate"},
     "σ": {"floor": 0.7, "ceil": 10, "light": [0.95, 0.8, 0.7], "riser": "crate", "floor_tex": "crate"},
@@ -147,12 +151,10 @@ rect("t", 46, 44, 48, 47)
 rect("f", 55, 14, 58, 50)
 rect("j", 55, 19, 58, 21)
 rect("j", 55, 41, 58, 43)
-for x, z in ((24, 26), (24, 37), (36, 23), (36, 40), (50, 20), (50, 38), (64, 22), (64, 42)):
-    rect("F", x, z, x + 2, z + 2)
 rect("κ", 50, 29, 54, 35)
 rect("κ", 60, 28, 66, 36)
 rect("λ", 38, 30, 43, 35)
-for x0, z0, x1, z1, letter in ((62, 17, 64, 17, "c"), (68, 46, 69, 48, "c"), (47, 34, 47, 36, "c"), (52, 48, 53, 48, "c"), (66, 38, 67, 38, "c"), (34, 16, 35, 16, "π"), (42, 26, 42, 28, "π"), (34, 48, 34, 49, "π")):
+for x0, z0, x1, z1, letter in ((62, 17, 64, 17, "c"), (66, 47, 67, 48, "c"), (47, 34, 47, 36, "c"), (52, 48, 53, 48, "c"), (66, 38, 67, 38, "c"), (34, 16, 35, 16, "π"), (42, 26, 42, 28, "π"), (34, 48, 34, 49, "π")):
     rect(letter, x0, z0, x1, z1)
 # the cooling chamber: a ring above, the card in the middle of the slag
 rect("Δ", 70, 30, 70, 33)
@@ -168,8 +170,6 @@ rect("N", 90, 31, 97, 33)
 rect("L", 71, 19, 73, 21)
 rect("ν", 78, 44, 82, 47)
 rect("ν", 73, 34, 76, 39)
-for x, z in ((76, 22), (95, 43)):
-    rect("H", x, z, x + 1, z + 1)
 for x0, z0, x1, z1 in ((88, 47, 89, 48), (74, 48, 75, 48)):
     rect("σ", x0, z0, x1, z1)
 # the armoury and the cage
@@ -178,14 +178,12 @@ rect("v", 61, 52, 64, 56)
 rect("r", 50, 57, 76, 68)
 for x, z in ((54, 60), (54, 65), (70, 60), (70, 65)):
     rect("V", x, z, x + 1, z + 1)
-for x, z in ((58, 62), (67, 62)):
-    rect("H", x, z, x, z + 1)
 rect("Q", 62, 69, 63, 70)
 rect("u", 62, 71, 63, 73)
 # the shambles
 rect("z", 77, 61, 77, 64)
-rect("J", 78, 57, 108, 74)
-rect("i", 84, 57, 102, 74)
+rect("J", 78, 57, 108, 72)
+rect("i", 84, 57, 102, 72)
 for x0, z0, x1, z1 in ((86, 61, 88, 63), (91, 64, 93, 66), (90, 58, 91, 59), (96, 61, 98, 63), (86, 69, 87, 71), (92, 70, 94, 72), (98, 68, 100, 69)):
     rect("6", x0, z0, x1, z1)
 rect("*", 105, 62, 106, 63)
@@ -194,8 +192,6 @@ rect("W", 104, 57, 108, 60)
 rect("y", 43, 74, 82, 99)
 for x, z in ((47, 76), (77, 76), (47, 96), (77, 96), (62, 79), (62, 90)):
     rect("Y", x, z, x + 1, z + 1)
-for x, z in ((54, 79), (70, 79), (54, 89), (70, 89)):
-    rect("H", x, z, x + 1, z + 1)
 rect("h", 60, 83, 65, 86)
 rect("1", 49, 83, 52, 86)
 rect("2", 50, 84, 51, 85)
@@ -215,7 +211,7 @@ rect("[", 90, 50, 91, 50)
 rect("m", 88, 51, 93, 54)
 rect("{", 104, 24, 104, 25)
 rect("n", 105, 22, 109, 28)
-for door, z in (("(", 77), (")", 91)):
+for door, z in (("(", 81), (")", 88)):
     rect(door, 42, z, 42, z + 1)
     rect("b", 38, z - 1, 41, z + 2)
     rect(door, 83, z, 83, z + 1)
@@ -228,8 +224,6 @@ rect("γ", 4, 66, 34, 82)
 rect("δ", 17, 66, 20, 82)
 rect("γ", 17, 72, 20, 75)
 rect("μ", 24, 69, 31, 78)
-for x, z in ((9, 70), (9, 77), (22, 80)):
-    rect("F", x, z, x + 1, z + 1)
 rect("ε", 31, 52, 34, 65)
 rect("ζ", 31, 51, 34, 51)
 # secrets: by the start, off the upper terrace, under the ring, by the armoury, in the mill
@@ -243,6 +237,27 @@ rect("%", 49, 62, 49, 63)
 rect("0", 43, 60, 48, 65)
 rect("η", 12, 83, 13, 83)
 rect("θ", 8, 84, 15, 88)
+
+# ---------- round and slanting walls ----------
+
+
+def room(x0, z0, x1, z1, *radii, flat=False):
+    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
+
+
+room(3, 30, 11, 39, 2, 2, 2, 2, flat=True)
+room(17, 14, 69, 50, 5, 6, 5, 5)
+room(71, 14, 103, 49, 5, 9, 9, 5)
+room(50, 57, 76, 68, 3, 3, 3, 3, flat=True)
+room(78, 57, 108, 72, 3, 5, 6, 5)
+room(43, 74, 82, 99, 7, 7, 7, 7)
+room(10, 52, 27, 62, 2, 2, 2, 2, flat=True)
+room(4, 66, 34, 82, 5, 0, 5, 5)
+FURNACES = ((51.5, 21.5, 1.7, 0), (51.5, 39.5, 1.7, 0), (65.5, 23.5, 2.2, 0), (65.5, 43.5, 2.2, 0))
+for x, z, r in ((25.5, 27.5, 1.5), (25.5, 38.5, 1.5), (37.5, 24.5, 1.5), (37.5, 41.5, 1.5), *[f[:3] for f in FURNACES], (10, 71, 1.3), (10, 78, 1.3), (23, 79, 1.3)):
+    m.column(x, z, r, legend, "F", "wall_furnace")
+for x, z, r in ((77, 23, 1.2), (96, 44, 1.2), (58.5, 63, 1.1), (67.5, 63, 1.1), (55, 80, 1.4), (71, 80, 1.4), (55, 90, 1.4), (71, 90, 1.4)):
+    m.column(x, z, r, legend, "H", "wall_girder")
 
 E, W, S, N = 90, -90, 0, 180  # where the dead look
 
@@ -283,18 +298,21 @@ things = [
     ["soldier_sits", 58.5, 64.31, "note:note_cage", S], ["soldier_back", 63.0, 60.0, "scrap", 200], ["soldier_face", 71.6, 62.6, "", 100], ["overturned", 60.0, 64.0, 100], ["overturned", 66.0, 61.0, 250],
     ["double", 44.0, 64.4], ["armor_big", 44.4, 61.4], ["medkit", 46.0, 61.0], ["bullets", 47.4, 64.6], ["cells", 45.6, 64.6],
     # the shambles
-    ["hung", 82.6, 59.4], ["hung", 82.4, 71.0], ["hung", 87.4, 62.4], ["hung", 92.4, 65.4], ["hung", 97.4, 62.4], ["hung", 93.4, 71.4], ["hung", 105.0, 65.0], ["brazier", 78.8, 57.8], ["brazier", 78.8, 73.4], ["brazier", 107.8, 66.0], ["bones", 81.0, 62.0], ["bones", 104.6, 68.4], ["barrel", 79.4, 68.6], ["barrel", 107.6, 70.4], ["box", 80.0, 73.6, "shells"], ["gurney", 81.0, 67.0, 90], ["gurney", 105.4, 72.6, 0],
+    ["hung", 82.6, 59.4], ["hung", 82.4, 71.0], ["hung", 87.4, 62.4], ["hung", 92.4, 65.4], ["hung", 97.4, 62.4], ["hung", 93.4, 71.4], ["hung", 105.0, 65.0], ["brazier", 78.8, 57.8], ["brazier", 79.2, 71.2], ["brazier", 107.8, 66.0], ["bones", 81.0, 62.0], ["bones", 104.6, 68.4], ["barrel", 79.4, 68.6], ["barrel", 107.6, 70.4], ["box", 80.6, 71.6, "shells"], ["gurney", 81.0, 67.0, 90], ["gurney", 104.4, 70.4, 0],
     ["burster", 105.0, 69.6, 180], ["warder", 99.0, 68.6, 180, "23"], ["crawler", 81.0, 70.6, 180, "a"], ["shooter", 106.4, 58.6, 180], ["moth", 90.0, 67.0, 180], ["crawler", 106.6, 71.0, 180, "3"], ["crawler", 82.0, 58.6, 180],
     ["armor_big", 107.6, 57.8], ["medkit", 105.0, 57.8], ["grenades", 107.6, 60.0], ["cells", 97.6, 61.8], ["bullets", 92.6, 71.0], ["shells", 90.9, 58.9],
-    ["doctor_nailed", 83.2, 57.18, "", S], ["soldier_sits", 78.29, 66.6, "note:note_shambles", E], ["soldier_half", 80.6, 64.4, "", 80], ["body_bag", 81.6, 72.6, "", S], ["body_bag", 82.7, 72.6, "scrap", S], ["body_bag", 104.6, 74.2, "", E], ["doctor_back", 105.6, 67.2, "", 120], ["soldier_back", 87.0, 70.0, "bullets", 30],
+    ["doctor_nailed", 83.2, 57.18, "", S], ["soldier_sits", 78.29, 66.6, "note:note_shambles", E], ["soldier_half", 80.6, 64.4, "", 80], ["body_bag", 81.6, 72.6, "", S], ["body_bag", 82.7, 72.6, "scrap", S], ["body_bag", 104.6, 71.6, "", E], ["doctor_back", 105.6, 67.2, "", 120], ["soldier_back", 87.0, 70.0, "bullets", 30],
     # the warden and those it calls
     ["checkpoint", 63.0, 75.4, 90], ["warden", 62.5, 91.6, -90],
-    ["crawler", 39.6, 77.6, 0], ["crawler", 40.4, 78.6, 0], ["crawler", 85.6, 77.6, 180], ["crawler", 86.4, 78.6, 180, "23"], ["shooter", 39.0, 78.6, 0, "3"], ["lurker", 40.4, 91.6, 0], ["hunter", 85.4, 91.6, 180, "23"], ["crawler", 39.4, 92.6, 0, "23"], ["crawler", 86.4, 92.4, 180], ["shooter", 86.6, 91.2, 180, "3"],
-    ["medkit", 50.9, 84.9], ["medkit", 74.9, 84.9], ["shells", 44.0, 75.0], ["shells", 81.8, 98.8], ["bullets", 81.8, 75.0], ["bullets", 44.0, 98.8], ["cells", 57.6, 98.6], ["cells", 68.4, 98.6], ["medkit", 81.6, 81.4, "12"], ["medkit", 44.0, 85.4, "1"], ["shells", 62.9, 80.6], ["grenades", 44.0, 81.4], ["grenades", 81.6, 85.4], ["bullets", 62.9, 89.6], ["medkit", 38.8, 77.2], ["medkit", 86.8, 93.6],
-    ["barrel", 46.0, 79.0], ["barrel", 79.6, 78.0], ["barrel", 46.0, 94.6], ["barrel", 79.6, 94.6], ["brazier", 58.6, 81.6], ["brazier", 67.4, 81.6], ["brazier", 58.6, 88.4], ["brazier", 67.4, 88.4], ["ammo", 43.8, 84.0], ["ammo", 82.2, 84.0], ["bones", 55.0, 85.4], ["bones", 70.4, 85.0], ["bones", 62.4, 93.4], ["bottle", 72.5, 98.5], ["bottle", 45.5, 98.5],
+    ["crawler", 39.6, 81.6, 0], ["crawler", 40.4, 82.6, 0], ["crawler", 85.6, 81.6, 180], ["crawler", 86.4, 82.6, 180, "23"], ["shooter", 39.0, 82.6, 0, "3"], ["lurker", 40.4, 88.6, 0], ["hunter", 85.4, 88.6, 180, "23"], ["crawler", 39.4, 89.6, 0, "23"], ["crawler", 86.4, 89.4, 180], ["shooter", 86.6, 88.2, 180, "3"],
+    ["medkit", 50.9, 84.9], ["medkit", 74.9, 84.9], ["shells", 44.0, 75.0], ["shells", 81.8, 98.8], ["bullets", 81.8, 75.0], ["bullets", 44.0, 98.8], ["cells", 57.6, 98.6], ["cells", 68.4, 98.6], ["medkit", 81.6, 81.4, "12"], ["medkit", 44.0, 85.4, "1"], ["shells", 62.9, 80.6], ["grenades", 44.0, 81.4], ["grenades", 81.6, 85.4], ["bullets", 62.9, 89.6], ["medkit", 38.8, 81.0], ["medkit", 86.8, 90.6],
+    ["barrel", 46.0, 79.0], ["barrel", 79.6, 78.0], ["barrel", 46.0, 94.6], ["barrel", 79.6, 94.6], ["brazier", 58.6, 81.6], ["brazier", 67.4, 81.6], ["brazier", 58.6, 88.4], ["brazier", 67.4, 88.4], ["ammo", 43.8, 84.0], ["ammo", 82.2, 84.0], ["bones", 55.0, 85.4], ["bones", 70.4, 85.0], ["bones", 62.4, 93.4], ["bottle", 72.5, 98.5], ["bottle", 49.5, 97.6],
     ["canister", 49.0, 80.0], ["canister", 76.0, 80.4], ["canister", 49.0, 94.4], ["canister", 76.0, 94.4], ["canister", 56.4, 76.0], ["canister", 69.6, 76.0],
     ["soldier_back", 60.0, 78.4, "scrap", 40], ["soldier_sits", 54.9, 81.31, "shells", S], ["soldier_sits", 71.0, 88.71, "", N], ["soldier_face", 69.0, 94.0, "bullets", 130], ["soldier_half", 53.6, 96.0, "", 200], ["doctor_nailed", 57.0, 74.18, "", S], ["doctor_nailed", 69.0, 74.18, "", S],
 ]
+
+
+m.settle(things, large=("hunter", "shooter", "brute", "crawler", "lurker", "caller", "warder", "burster", "moth"))
 
 
 def height(x, z):
@@ -317,6 +335,17 @@ def shaded(x, y, z, floor, color, power, reach=11, rod=1.0, shadow=False, **more
     return {"at": [x, y, z], "to": [x, floor, z + 0.1], "color": color, "power": power, "reach": reach, "beam": [0.35, 2.9, 0.15, y - floor - 0.6, 0.0], "shadow": shadow, **DOWN, **more}
 
 
+def collar(x, z, r, y):
+    """The pipe that blows air into a furnace: round it, down into it, and up to the ceiling."""
+    far, beside = r + 0.55, [x + r + 0.55, z]
+    ring = [[round(x + cos(a * pi / 12) * far, 3), y + 5.4, round(z + sin(a * pi / 12) * far, 3)] for a in range(25)]
+    out = [{"what": "pipe", "path": ring, "r": 0.27, "in": beside}, {"what": "pipe", "path": [[x + far, y + 5.4, z], [x + far, y + 12, z]], "r": 0.24, "in": beside}]
+    for k in range(6):
+        c, s = cos(k * pi / 3 + 0.5), sin(k * pi / 3 + 0.5)
+        out.append({"what": "pipe", "path": [[x + c * far, y + 5.3, z + s * far], [x + c * (r + 0.4), y + 4.4, z + s * (r + 0.4)], [x + c * (r - 0.1), y + 3.7, z + s * (r - 0.1)]], "r": 0.12, "in": beside})
+    return out
+
+
 OUT_S, OUT_N, OUT_E, OUT_W = (0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0)
 props = []
 # The slag, the furnaces and the lamps under the ceilings are found by Lamps.
@@ -327,6 +356,7 @@ lights = [
     # the casting hall
     shaded(23.0, 8.0, 21.0, 3, AMBER, 24, 11, 3.8, shadow=True), shaded(23.0, 8.0, 32.4, 3, AMBER, 22, 11, 3.8, fx="flicker"), shaded(23.0, 8.0, 44.0, 3, AMBER, 22, 11, 3.8), shaded(41.0, 7.4, 20.6, 1.5, AMBER, 24, 12, 4.4), shaded(41.0, 7.4, 45.6, 1.5, AMBER, 24, 12, 4.4, shadow=True), shaded(35.0, 7.4, 33.0, 1.5, AMBER, 20, 11, 4.4),
     {"at": [50.0, 9.6, 20.0], "color": COLD, "power": 13, "reach": 17, "halo": 2.4}, {"at": [66.0, 9.6, 33.0], "color": COLD, "power": 14, "reach": 18, "halo": 2.4, "shadow": True}, {"at": [50.0, 9.6, 44.0], "color": COLD, "power": 12, "reach": 16, "halo": 2.4, "fx": "flicker"},
+    {"at": [58.0, 1.4, 32.0], "color": "ff8a2a", "power": 20, "reach": 13, "fx": "fire", "halo": 2.6}, {"at": [56.0, 9.6, 32.0], "color": "ff7a22", "power": 9, "reach": 9, "fx": "fire"},
     # the cooling chamber
     {"at": [75.0, 8.0, 32.0], "color": COLD, "power": 13, "reach": 16, "halo": 2.4}, {"at": [87.0, 8.6, 32.0], "color": "ffc27a", "power": 16, "reach": 14, "halo": 2.6, "shadow": True}, {"at": [101.0, 8.0, 24.0], "color": COLD, "power": 10, "reach": 14, "halo": 2.2}, {"at": [101.0, 8.0, 42.0], "color": COLD, "power": 10, "reach": 14, "halo": 2.2, "fx": "flicker"}, {"at": [84.0, 7.4, 46.0], "color": COLD, "power": 10, "reach": 14, "halo": 2.2}, {"at": [84.0, 7.4, 16.6], "color": AMBER, "power": 8, "reach": 12, "halo": 2.0},
     # the armoury, the fire of the cage falls into it
@@ -361,13 +391,20 @@ props += [
     # the shambles
     *[{"what": "shade", "at": [x, 3.5, z], "rod": 0.95, "color": COLD, "swing": 0.5} for x, z in ((87.6, 63.0), (92.6, 70.0), (98.0, 63.6))],
     *[{"what": "chain", "at": [x, 4.45, z], "long": n, "hook": True} for x, z, n in ((82.0, 61.0, 2.8), (84.6, 66.0, 3.4), (89.4, 60.6, 2.4), (90.4, 68.0, 3.6), (95.0, 67.0, 3.2), (95.6, 59.0, 2.2), (101.0, 65.0, 3.0), (103.4, 71.0, 2.6), (80.0, 72.0, 2.2))],
-    *on(trail((80.8, 64.6), (78.6, 63.0))), spot(SPLAT3, 106.0, 64.6, 1.4), spot(POOL, 81.6, 68.4, 1.8), {"what": "steam", "at": [84.3, -2.6, 73.4], "way": [0.6, 1.0, -0.2], "on": 1.5, "off": 3.0, "power": 3.4}, cable([78.1, 3.6, 70.0], [93.0, 4.4, 66.0], 1.0), cable([93.4, 4.4, 66.0], [108.9, 3.6, 68.0], 1.1),
+    *on(trail((80.8, 64.6), (78.6, 63.0))), spot(SPLAT3, 106.0, 64.6, 1.4), spot(POOL, 81.6, 68.4, 1.8), {"what": "steam", "at": [84.3, -2.6, 72.4], "way": [0.6, 1.0, -0.2], "on": 1.5, "off": 3.0, "power": 3.4}, cable([78.1, 3.6, 70.0], [93.0, 4.4, 66.0], 1.0), cable([93.4, 4.4, 66.0], [108.9, 3.6, 68.0], 1.1),
     # the warden's hall: many came here, nobody left
     *on(trail((62.9, 75.4), (62.2, 78.6), (59.4, 80.2))), spot(SPLAT3, 56.6, 87.6, 1.5), *[spot(SOOT, x, z, size) for x, z, size in ((66.6, 89.4, 2.6), (58.4, 90.2, 2.2), (71.6, 83.6, 2.2), (48.6, 88.8, 2.4), (77.2, 90.0, 2.4))], *on(trail((62.6, 92.8), (66.0, 90.0))), cable([43.1, -0.4, 80.0], [55.0, 1.8, 79.5], 1.2), cable([71.0, 1.8, 90.0], [82.9, -0.6, 87.0], 1.2),
     *[{"what": "chain", "at": [x, 1.95, z], "long": 3.4, "hook": True} for x, z in ((52.0, 81.0), (74.0, 81.0), (52.0, 92.0), (74.0, 92.0))],
+    {"what": "vault", "box": [43, 74, 83, 100], "spring": -1.0, "top": 4.6, "ribs": [43, 51, 59, 67, 75, 83], "tex": "wall_basalt"},
+    # what turns and pours
+    {"what": "gear", "at": [69.45, 7.7, 29.2], "out": OUT_W, "r": 2.6, "teeth": 18}, {"what": "gear", "at": [69.45, 7.7, 34.4], "out": OUT_W, "r": 2.6, "teeth": 18, "speed": -1, "phase": 0.5},
+    {"what": "gear", "at": [38.4, 8.0, 14.55], "out": OUT_S, "r": 2.6, "teeth": 20}, {"what": "gear", "at": [42.3, 8.0, 14.55], "out": OUT_S, "r": 1.3, "teeth": 10, "speed": -2, "phase": 0.5},
+    {"what": "gear", "at": [4.55, 5.3, 73.4], "out": OUT_E, "r": 1.9, "teeth": 16}, {"what": "gear", "at": [4.55, 5.3, 76.25], "out": OUT_E, "r": 0.95, "teeth": 8, "speed": -2, "phase": 0.5},
+    {"what": "ladle", "at": [55.5, 5.6, 32.0], "top": 12.0, "down": -0.5},
+    *[pipe for x, z, r, y in FURNACES for pipe in collar(x, z, r, y)],
     # what they wrote
-    words("hot_plates", 12.0, 4.8, 37.6, OUT_W, 0.8), words("feed_fire", 17.0, 4.9, 30.6, OUT_E), words("days", 24.8, 4.9, 51.0, OUT_N), words("draught", 27.6, 4.9, 14.0, OUT_S, 0.9), words("no_exit", 40.0, 3.4, 51.0, OUT_N), words("more_heat", 50.6, 1.9, 14.0, OUT_S), words("no_down", 67.2, 1.9, 51.0, OUT_N, 0.9),
-    words("god_below", 80.6, 5.2, 14.0, OUT_S, 0.9), words("hears", 71.0, 1.9, 26.6, OUT_E), words("hollow", 84.0, 1.9, 50.0, OUT_N, 0.9), words("ort", 57.6, -0.7, 57.0, OUT_S, 0.8), words("orders", 77.0, -0.7, 59.0, OUT_W, 0.8), words("feed", 80.2, -0.5, 57.0, OUT_S, 0.8), words("save_us", 109.0, -0.5, 63.6, OUT_W, 0.9),
+    words("hot_plates", 12.0, 4.8, 37.6, OUT_W, 0.8), words("feed_fire", 17.0, 4.9, 30.6, OUT_E), words("days", 24.8, 4.9, 51.0, OUT_N), words("draught", 27.6, 4.9, 14.0, OUT_S, 0.9), words("no_exit", 40.0, 3.4, 51.0, OUT_N), words("more_heat", 50.6, 1.9, 14.0, OUT_S), words("no_down", 52.0, 1.9, 51.0, OUT_N, 0.9),
+    words("god_below", 80.6, 5.2, 14.0, OUT_S, 0.9), words("hears", 71.0, 1.9, 26.6, OUT_E), words("hollow", 84.0, 1.9, 50.0, OUT_N, 0.9), words("ort", 57.6, -0.7, 57.0, OUT_S, 0.8), words("orders", 68.6, -0.7, 57.0, OUT_S, 0.8), words("feed", 78.0, -0.5, 66.6, OUT_E, 0.8), words("save_us", 109.0, -0.5, 63.6, OUT_W, 0.9),
     words("saw_door", 9.0, 3.4, 83.0, OUT_N, 0.9), words("behind_them", 8.0, 4.9, 30.0, OUT_S, 0.8), words("dont_wake", 58.0, -4.4, 100.0, OUT_N), words("run", 68.4, -4.4, 100.0, OUT_N), words("eye", 63.0, -6.5, 96.0, (0, 1, 0), 1.1),
 ]
 props += bled(things, height)

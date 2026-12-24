@@ -49,7 +49,7 @@ func _work(most: int) -> void:
 			return
 		for x in w:
 			var c := _row * w + x
-			if level.region[c] >= 0 and not _hurts(c):
+			if level.region[c] >= 0 and not _hurts(c) and level.tight[c] == 0:
 				_put(c, int(2.0 * _at.distance_to(Vector2(x + 0.5, _row + 0.5))) + int(PIT * maxf(0.0, _high - level.floor_h[c] - 0.2)))
 		_row += 1
 		most -= w / 3
@@ -63,6 +63,8 @@ func _work(most: int) -> void:
 			if _new[a] < _count or (_new[a] == _count and not _out):
 				continue
 			_new[a] = _count
+			if level.tight[a] == 1:
+				continue
 			var ways := _ways[a]
 			var bit := 1
 			for b: int in [a - 1, a + 1, a - w, a + w]:

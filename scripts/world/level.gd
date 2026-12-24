@@ -29,6 +29,36 @@ var after: Array = []  # the lines shown when it is done
 var haze := "dust"  # what hangs in the air
 var pressed: Array[String] = []  # switches
 var seen := PackedByteArray()  # cells the player has seen, for the map
+var slants: Array[Slant] = []  # walls that run aslant through open cells: cut corners, round halls, columns
+var cut := PackedInt32Array()  # the slant of a cell or -1
+var tight := PackedByteArray()  # cells with too much wall in them to walk through
+
+
+## A straight piece of wall from `a` to `b` through one cell, from its floor to its ceiling. Neighbouring pieces meet
+## at the borders of the cells, see Map.carve in tools/level_kit.py.
+class Slant:
+	var cell := 0
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	var out := Vector2.ZERO  # away from the wall
+	var na := Vector2.ZERO  # the same at each end, for the light on something round
+	var nb := Vector2.ZERO
+	var ua := 0.0  # metres along the whole wall
+	var ub := 0.0
+	var wall := ""  # a look of its own
+	var solid := PackedVector2Array()  # the part of the cell inside the wall
+
+	func holds(p: Vector2) -> bool:
+		return out.dot(p - a) < 0.0
+
+	## From the nearest point of the wall to `p`; inside it the way out.
+	func away(p: Vector2) -> Vector2:
+		var best := Vector2(INF, INF)
+		for i in solid.size():
+			var d := p - Geometry2D.get_closest_point_to_segment(p, solid[i], solid[(i + 1) % solid.size()])
+			if d.length_squared() < best.length_squared():
+				best = d
+		return best
 
 
 class Region:
@@ -102,6 +132,7 @@ func _parse(data: Dictionary) -> void:
 			region[c] = SOLID if legend[k].get("solid", false) else -2
 	_find_regions()
 	_find_rooms()
+	_find_slants(data.get("slants", []))
 	lights = data.get("lights", [])
 	props = data.get("props", [])
 	var s: Array = data["start"]
@@ -131,6 +162,54 @@ func _find_regions() -> void:
 		regions.append(r)
 		_set_up(r, id)
 	assert(regions.size() <= MAX_REGIONS, "too many regions")
+
+
+func _find_slants(list: Array) -> void:
+	cut.resize(w * h)
+	cut.fill(-1)
+	tight.resize(w * h)
+	for d: Array in list:
+		var s := Slant.new()
+		s.cell = int(d[1]) * w + int(d[0])
+		s.a = Vector2(d[2], d[3])
+		s.b = Vector2(d[4], d[5])
+		s.na = Vector2(d[6], d[7])
+		s.nb = Vector2(d[8], d[9])
+		s.ua = d[10]
+		s.ub = d[11]
+		s.wall = d[12]
+		s.out = (s.b - s.a).orthogonal().normalized()
+		s.out *= signf(s.out.dot(s.na + s.nb))
+		var corner := Vector2(d[0], d[1])
+		var box := [corner, corner + Vector2(1, 0), corner + Vector2(1, 1), corner + Vector2(0, 1)]
+		for i in 4:  # the cell without its open side
+			var p: Vector2 = box[i]
+			var q: Vector2 = box[(i + 1) % 4]
+			var hp := s.out.dot(p - s.a)
+			var hq := s.out.dot(q - s.a)
+			if hp <= 0.0:
+				s.solid.append(p)
+			if hp * hq < 0.0:
+				s.solid.append(p.lerp(q, hp / (hp - hq)))
+		cut[s.cell] = slants.size()
+		tight[s.cell] = 1 if s.out.dot(corner + Vector2(0.5, 0.5) - s.a) < 0.3 else 0
+		slants.append(s)
+
+
+func in_slant(x: float, z: float) -> bool:
+	var c := cell(x, z)
+	return c >= 0 and cut[c] >= 0 and slants[cut[c]].holds(Vector2(x, z))
+
+
+## This side of a cell lies wholly inside its slanting wall: nobody sees it.
+func buried(c: int, d: int) -> bool:
+	if cut[c] < 0:
+		return false
+	var s := slants[cut[c]]
+	var p := Vector2(c % w, c / w)
+	var a: Vector2 = p + [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)][d]
+	var b: Vector2 = p + [Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(0, 0)][d]
+	return s.out.dot(a - s.a) < 0.002 and s.out.dot(b - s.a) < 0.002
 
 
 ## The level between its doors, also cut where the ceiling comes down.
@@ -221,7 +300,7 @@ func note(x: float, z: float) -> void:
 ## In the air of the level: not in a wall, under a floor or above a ceiling.
 func is_open(p: Vector3) -> bool:
 	var c := cell(p.x, p.z)
-	return c >= 0 and region[c] >= 0 and p.y > floor_h[c] and p.y < ceil_h[c]
+	return c >= 0 and region[c] >= 0 and p.y > floor_h[c] and p.y < ceil_h[c] and not (cut[c] >= 0 and slants[cut[c]].holds(Vector2(p.x, p.z)))
 
 
 func sky_over(c: int) -> bool:
@@ -268,6 +347,8 @@ func slide(p: Vector3, by: Vector2, radius: float, tall: float, step: float) -> 
 		p = _push_out(p, radius, tall, step)
 		if _blocks(floori(p.x), floori(p.z), p.y, tall, step) and not _blocks(floori(was.x), floori(was.z), was.y, tall, step):
 			return was
+		if in_slant(p.x, p.z) and not in_slant(was.x, was.z):
+			return was
 	return p
 
 
@@ -278,6 +359,17 @@ func _push_out(p: Vector3, radius: float, tall: float, step: float) -> Vector3:
 		for iz in range(floori(p.z - radius), floori(p.z + radius) + 1):
 			for ix in range(floori(p.x - radius), floori(p.x + radius) + 1):
 				if not _blocks(ix, iz, p.y, tall, step):
+					if cut[iz * w + ix] >= 0:
+						var s := slants[cut[iz * w + ix]]
+						var at := Vector2(p.x, p.z)
+						var off := s.away(at)
+						var near := off.length()
+						if floori(p.x) == ix and floori(p.z) == iz and s.holds(at):  # inside: straight out
+							near = s.out.dot(at - s.a)
+							off = s.out * near
+						if radius - near > deepest and absf(near) > 0.00001:
+							deepest = radius - near
+							push = off / near * deepest
 					continue
 				var d := Vector2(p.x - clampf(p.x, ix, ix + 1), p.z - clampf(p.z, iz, iz + 1))
 				var far := d.length()
@@ -331,6 +423,7 @@ func ray(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
 	var dtz := absf(1.0 / dir.z) if absf(dir.z) > 1e-6 else INF
 	var tx := (ix + (1 if sx > 0 else 0) - from.x) / dir.x if dtx < INF else INF
 	var tz := (iz + (1 if sz > 0 else 0) - from.z) / dir.z if dtz < INF else INF
+	var enter := 0.0
 	while true:
 		if ix < 0 or iz < 0 or ix >= w or iz >= h:
 			return {}
@@ -339,6 +432,15 @@ func ray(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
 			return {}
 		var leave := minf(minf(tx, tz), reach)
 		var y := from.y + dir.y * leave
+		if cut[c] >= 0:
+			var s := slants[cut[c]]
+			var toward := s.out.x * dir.x + s.out.y * dir.z
+			var off := s.out.x * (from.x - s.a.x) + s.out.y * (from.z - s.a.y)
+			var t := enter if off + toward * enter < -0.0005 else (-off / toward if toward < -1e-7 else INF)
+			if t <= leave:
+				var there := from.y + dir.y * t
+				if there >= floor_h[c] and there <= ceil_h[c]:
+					return _hit(from, dir, t, Vector3(s.out.x, 0, s.out.y), "wall", c)
 		if y < floor_h[c] and dir.y < 0:
 			var t := (floor_h[c] - from.y) / dir.y
 			return _hit(from, dir, t, Vector3.UP, "floor", c)
@@ -356,6 +458,7 @@ func ray(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
 			iz += sz
 			tz += dtz
 			normal.z = -sz
+		enter = leave
 		var n := iz * w + ix
 		if ix < 0 or iz < 0 or ix >= w or iz >= h or region[n] < 0 or y < floor_h[n] or y > ceil_h[n]:
 			return _hit(from, dir, leave, normal, "wall", n)

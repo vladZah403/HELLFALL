@@ -1,7 +1,7 @@
 """What the level builders share: a map painted with rectangles of letters, one
 per cell of 1 m, saved as data/levels/NAME.json."""
 import json
-from math import atan2, cos, degrees, hypot, radians, sin
+from math import atan2, cos, degrees, hypot, inf, radians, sin
 from pathlib import Path
 
 # the light: every room has a main colour and one against it
@@ -60,10 +60,37 @@ def alarm(at, out, reach=9, power=7):
             {"what": "alarm", "at": list(at), "out": list(out), "color": ALARM + "~blink"}]
 
 
+# ---------- shapes: how far (x, z) is outside of them, below 0 inside ----------
+
+def rounded(x0, z0, x1, z1, *radii, flat=False):
+    """A room with round corners, radii: north-west, north-east, south-east, south-west; flat: cut at 45 degrees instead."""
+    def far(x, z):
+        out = max(x0 - x, x - x1, z0 - z, z - z1)
+        for r, cx, cz, sx, sz in zip(radii, (x0, x1, x1, x0), (z0, z0, z1, z1), (1, -1, -1, 1), (1, 1, -1, -1)):
+            u, v = (x - cx) * sx, (z - cz) * sz
+            if flat:
+                out = max(out, (r - u - v) / 2 ** 0.5)
+            elif r and u < r and v < r:
+                out = max(out, hypot(r - u, r - v) - r)
+        return out
+    return far
+
+
+def disc(cx, cz, r):
+    return lambda x, z: hypot(x - cx, z - cz) - r
+
+
+def but(shape):
+    """Everything outside of it."""
+    return lambda x, z: -shape(x, z)
+
+
 class Map:
     def __init__(self, w, h):
         self.w, self.h = w, h
         self.grid = [["#"] * w for _ in range(h)]
+        self.slants = {}  # cell -> its slanting wall, see Level.Slant
+        self.shapes = []
 
     def rect(self, letter, x0, z0, x1, z1):
         """Both corners included."""
@@ -72,12 +99,94 @@ class Map:
             for x in range(x0, x1 + 1):
                 self.grid[z][x] = letter
 
+    def carve(self, shape, box, legend, solid="#", wall=""):
+        """Cuts the cells of a box along the edge of a shape. What is outside becomes wall, letter `solid`, what the edge goes
+        through gets a slanting wall; wall: its picture. Neighbours meet: both find the same crossing of their border."""
+        x0, z0, x1, z1 = box
+        edge = 1e-4
+        outside = {(x, z): shape(x, z) > edge for x in range(x0, x1 + 2) for z in range(z0, z1 + 2)}
+
+        def crossing(p, q):
+            if outside[p]:
+                p, q = q, p
+            lo, hi = 0.0, 1.0
+            for _ in range(24):
+                mid = (lo + hi) / 2
+                lo, hi = (lo, mid) if shape(p[0] + (q[0] - p[0]) * mid, p[1] + (q[1] - p[1]) * mid) > edge else (mid, hi)
+            return round(p[0] + (q[0] - p[0]) * lo, 4), round(p[1] + (q[1] - p[1]) * lo, 4)
+
+        def away(p):
+            e = 0.01
+            gx, gz = shape(p[0] + e, p[1]) - shape(p[0] - e, p[1]), shape(p[0], p[1] + e) - shape(p[0], p[1] - e)
+            n = hypot(gx, gz) or 1
+            return -gx / n, -gz / n
+
+        new = {}
+        for z in range(z0, z1 + 1):
+            for x in range(x0, x1 + 1):
+                if self.grid[z][x] == "#":
+                    continue
+                ring = [(x, z), (x + 1, z), (x + 1, z + 1), (x, z + 1)]
+                n = sum(outside[p] for p in ring)
+                if n == 0:
+                    continue
+                assert not {"door", "lift", "stairs"} & set(legend[self.grid[z][x]]), f"a door or a lift in the way at {x},{z}"
+                if n == 4:
+                    self.grid[z][x] = solid
+                    continue
+                ends = [crossing(p, q) for p, q in zip(ring, ring[1:] + ring[:1]) if outside[p] != outside[q]]
+                assert len(ends) == 2, f"too fine a shape for the cell {x},{z}"
+                a, b = ends
+                assert (x, z) not in self.slants, f"two walls in {x},{z}"
+                if hypot(a[0] - b[0], a[1] - b[1]) < 0.002:
+                    continue
+                mid = away(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+                if (b[0] - a[0]) * mid[1] - (b[1] - a[1]) * mid[0] < 0:  # the open side always on the same hand
+                    a, b = b, a
+                new[a] = (x, z, a, b)
+        starts = [a for a in new if a not in {s[3] for s in new.values()}] + list(new)
+        done = set()
+        for a in starts:  # along the wall, for its picture
+            far = 0.0
+            while a in new and a not in done:
+                done.add(a)
+                x, z, _, b = new[a]
+                long = hypot(b[0] - a[0], b[1] - a[1])
+                line = (b[1] - a[1]) / -long, (b[0] - a[0]) / long  # straight away from this piece
+                ends = [n if n[0] * line[0] + n[1] * line[1] > 0.8 else line for n in (away(a), away(b))]
+                self.slants[x, z] = [x, z, *a, *b, *(round(v, 4) for n in ends for v in n), round(far, 3), round(far + long, 3), wall]
+                far += long
+                a = b
+        self.shapes.append((shape, box))
+
+    def column(self, x, z, r, legend, solid, wall):
+        """A round column on whatever floor there is; it needs a radius of more than a metre."""
+        self.carve(but(disc(x, z, r)), (int(x - r) - 1, int(z - r) - 1, int(x + r) + 1, int(z + r) + 1), legend, solid, wall)
+
+    def settle(self, things, margin=0.45, big=0.8, large=()):
+        """Moves what would stand in a wall that was cut out of the way."""
+        for t in things:
+            x, z = t[1], t[2]
+            keep = big if t[0] in large else margin
+            for _ in range(40):
+                far, shape = max(((s(x, z), s) for s, (x0, z0, x1, z1) in self.shapes if x0 - 1 <= x <= x1 + 2 and z0 - 1 <= z <= z1 + 2), key=lambda v: v[0], default=(-inf, None))
+                near = any((int(x) + i, int(z) + j) in self.slants for i in (-1, 0, 1) for j in (-1, 0, 1)) or self.grid[int(z)][int(x)] in "#F"
+                if far <= -keep or not near:
+                    break
+                e = 0.01
+                gx, gz = shape(x + e, z) - shape(x - e, z), shape(x, z + e) - shape(x, z - e)
+                n = hypot(gx, gz) or 1
+                x, z = x - gx / n * 0.1, z - gz / n * 0.1
+            if (x, z) != (t[1], t[2]):
+                print(f"moved: {t[0]} {t[1]}, {t[2]} -> {x:.1f}, {z:.1f}")
+                t[1], t[2] = round(x, 2), round(z, 2)
+
     def save(self, name, title, music, start, legend, things, **more):
         """more: air="sand" and so on, "after": the lines shown when the level is done."""
         rows = ["".join(r) for r in self.grid]
         missing = {c for r in rows for c in r} - set(legend)
         assert not missing, f"not in the legend: {missing}"
-        text = json.dumps({"title": title, "music": music, "start": start, **more}, ensure_ascii=False)[:-1]
+        text = json.dumps({"title": title, "music": music, "start": start, **({"slants": list(self.slants.values())} if self.slants else {}), **more}, ensure_ascii=False)[:-1]
         text += ',\n"legend": {\n' + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in legend.items()) + "\n},\n"
         text += '"rows": [\n' + ",\n".join("  " + json.dumps(r) for r in rows) + "\n],\n"
         text += '"things": [\n' + ",\n".join("  " + json.dumps(t) for t in things) + "\n]}\n"
