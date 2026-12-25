@@ -39,11 +39,11 @@ def together(one, wanted):
         quiet.unlink()
 
 
-def shoot(godot, work, wanted):
+def shoot(godot, work, wanted, script="trailer"):
     def one(w):
         level, _, only = w.partition(":")
         avi, marks = work / f"{level}.avi", work / f"{level}.json"
-        film(godot, "trailer", avi, f"--level={level}", f"--marks={marks}", f"--only={only}")
+        film(godot, script, avi, f"--level={level}", f"--marks={marks}", f"--only={only}")
         split(avi, json.loads(marks.read_text()), work)
         avi.unlink()
     together(one, wanted or LEVELS)

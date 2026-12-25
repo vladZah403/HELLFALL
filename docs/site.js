@@ -1,77 +1,68 @@
-// The site of HELLFALL. Everything can be read without it; it moves the picture of the menu, the cage, and shows the clips.
+// The site of HELLFALL. All of it can be read without this; it holds the torch, turns the reel and lays out the weapons.
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (q, all) => all ? [...document.querySelectorAll(q)] : document.querySelector(q);
 
-// the layers of the first picture, as in the menu of the game: the nearer, the farther they move
-const hero = $(".hero"), layers = $(".stage img", true);
-if (!still) {
-  let to = [0, 0], at = [0, 0], shown = true;
-  const canvas = $("#embers"), pen = canvas.getContext("2d");
-  const embers = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), v: .04 + Math.random() * .11, s: 2 + Math.random() * 3 | 0, p: Math.random() * 6 }));
-  addEventListener("pointermove", e => { to = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }, { passive: true });
-  const fit = () => { canvas.width = hero.clientWidth; canvas.height = hero.clientHeight; };
-  addEventListener("resize", fit); fit();
-  let was = performance.now();
+// The torch follows the hand. Somebody stands in the cell; once the light has been on her for a moment it fails, and she is gone.
+const cell = $(".cell"), torch = $(".torch"), wall = $("#wall");
+{
+  let to = [.3, .42], at = [.3, .42], held = false, seen = 0, shown = true, was = performance.now(), begun = was;
+  const HER = [+getComputedStyle(cell).getPropertyValue("--her-x") || .5, .5];
+  const alone = () => { cell.classList.add("alone"); wall.textContent = wall.dataset.told; };
+  const fail = async () => {
+    for (const [out, ms] of [[1, 90], [0, 70], [1, 60], [0, 130], [1, 620]]) {
+      cell.classList.toggle("out", !!out);
+      if (out && ms > 500) alone();
+      await new Promise(r => setTimeout(r, ms));
+    }
+    cell.classList.remove("out");
+  };
   const step = now => {
     if (!shown) return;
-    const dt = Math.min(.05, (now - was) / 1000); was = now;
-    at = at.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-dt * 5)));
-    for (const l of layers) {
-      const k = l.dataset.deep * innerWidth / 1920;
-      l.style.setProperty("--x", -at[0] * k + "px");
-      l.style.setProperty("--y", -at[1] * k * .5 + "px");
-    }
-    pen.clearRect(0, 0, canvas.width, canvas.height);
-    for (const e of embers) {
-      e.y = (e.y - e.v * dt + 1) % 1;
-      pen.fillStyle = `rgba(255,${140 + e.s * 14},60,${.35 + .5 * Math.abs(Math.sin(now / 400 + e.p))})`;
-      pen.fillRect(e.x * canvas.width + Math.sin(now / 900 + e.p) * 16, e.y * canvas.height, e.s, e.s);
+    const dt = Math.min(.05, (now - was) / 1000), t = (now - begun) / 1000; was = now;
+    if (!held) to = [.5 + Math.cos(t * .55 + 2.6) * .3, .45 + Math.sin(t * .9) * .07]; // nobody holds it: it looks about by itself
+    at = at.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-dt * 7)));
+    torch.style.setProperty("--at", `${at[0] * 100}% ${at[1] * 100}%`);
+    if (seen >= 0) {
+      const near = Math.abs(at[0] - HER[0]) * innerWidth < Math.max(110, innerWidth * .07) && Math.abs(at[1] - HER[1]) < .2;
+      seen = near ? seen + dt : Math.max(0, seen - dt * .5);
+      if (seen > .75 && t > 1.5) { seen = -1; fail(); }
     }
     requestAnimationFrame(step);
   };
-  new IntersectionObserver(([e]) => { const before = shown; shown = e.isIntersecting; if (shown && !before) { was = performance.now(); requestAnimationFrame(step); } }).observe(hero);
-  requestAnimationFrame(step);
+  const hold = e => { const r = cell.getBoundingClientRect(); held = true; to = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  if (still) { torch.style.webkitMaskImage = torch.style.maskImage = "none"; }
+  else {
+    cell.addEventListener("pointermove", hold, { passive: true });
+    cell.addEventListener("pointerdown", hold, { passive: true });
+    cell.addEventListener("pointerleave", () => { held = false; });
+    new IntersectionObserver(([e]) => { const before = shown; shown = e.isIntersecting; if (shown && !before) { was = performance.now(); requestAnimationFrame(step); } }).observe(cell);
+    requestAnimationFrame(step);
+  }
 }
 
-// the trailer: "watch" also starts it
-const trailer = $(".film video");
-$('a[href="#trailer"]').addEventListener("click", () => trailer.play().catch(() => {}));
+// the trailer: "watch" also starts it, the reel under it jumps
+const trailer = $(".film video"), reel = $(".reel button", true);
+$('a[href="#trailer"].plate').addEventListener("click", () => trailer.play().catch(() => {}));
+const jump = b => {
+  const go = () => { trailer.currentTime = +b.dataset.at; trailer.play().catch(() => {}); };
+  if (trailer.readyState > 0) go(); else { trailer.addEventListener("loadedmetadata", go, { once: true }); trailer.preload = "metadata"; trailer.load(); }
+};
+reel.forEach(b => b.addEventListener("click", () => jump(b)));
+trailer.addEventListener("timeupdate", () => {
+  const now = reel.findLast(b => trailer.currentTime >= +b.dataset.at - .05);
+  reel.forEach(b => b.setAttribute("aria-current", b === now));
+});
 
-// what one can do in a fight
-const clip = $("#move"), told = $("#told"), moves = $(".moves button", true);
+// the workbench
+const shot = $("#shot"), guns = $(".rack button", true), parts = $("#parts > div", true);
 let near = false;
-const choose = b => {
-  moves.forEach(m => m.setAttribute("aria-pressed", m === b));
-  told.textContent = b.dataset.told;
-  clip.poster = `media/${b.dataset.clip}.jpg`;
-  clip.src = `media/${b.dataset.clip}.mp4`;
-  if (near && !still) clip.play().catch(() => {});
+const take = b => {
+  guns.forEach(g => g.setAttribute("aria-pressed", g === b));
+  parts.forEach(p => { p.hidden = p.dataset.of !== b.dataset.gun; });
+  shot.poster = `media/${b.dataset.gun}.jpg`;
+  shot.src = `media/${b.dataset.gun}.mp4`;
+  if (near && !still) shot.play().catch(() => {});
 };
-moves.forEach(b => b.addEventListener("click", () => { choose(b); if (still) clip.controls = true; }));
-choose(moves[0]);
-new IntersectionObserver(([e]) => { near = e.isIntersecting; if (still) clip.controls = true; else near ? clip.play().catch(() => {}) : clip.pause(); }, { threshold: .25 }).observe(clip);
-
-// who waits below
-const who = $("#who"), foes = $(".line button", true);
-const show = b => {
-  foes.forEach(f => f.setAttribute("aria-pressed", f === b));
-  const name = document.createElement("b");
-  name.textContent = b.dataset.name;
-  who.replaceChildren(name, b.dataset.told);
-};
-foes.forEach(b => { b.addEventListener("click", () => show(b)); b.addEventListener("pointerenter", e => e.pointerType === "mouse" && show(b)); });
-show(foes[1]);
-
-// how deep the cage is
-const deep = $("#deep"), stops = $(".level", true);
-const sink = () => {
-  const mid = innerHeight / 2;
-  let m = 0;
-  for (const s of stops) {
-    const r = s.getBoundingClientRect(), k = Math.min(1, Math.max(0, (mid - r.top) / r.height));
-    if (k > 0) m = +s.dataset.from + (s.dataset.to - s.dataset.from) * k;
-  }
-  deep.textContent = `${m > 0 ? "−" : ""}${Math.round(Math.abs(m))} ${deep.dataset.unit}`;
-};
-addEventListener("scroll", sink, { passive: true });
-sink();
+guns.forEach(b => b.addEventListener("click", () => take(b)));
+take(guns[1]);
+new IntersectionObserver(([e]) => { near = e.isIntersecting; if (still) shot.controls = true; else near ? shot.play().catch(() => {}) : shot.pause(); }, { threshold: .25 }).observe(shot);

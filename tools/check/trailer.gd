@@ -2,7 +2,7 @@ extends SceneTree
 ## Plays the staged scenes of the trailer for a camera that is led by hand; tools/trailer.py films, cuts and sets them to music.
 ## --level=dock: only the scenes of that level (a film has one level); --marks=FILE: where each scene begins, as JSON.
 ## A scene: at (x, z, degrees), beats, gun ("" = no weapon in the picture, a camera flies), foes [id, ahead, aside, share of health],
-## go (x aside, y ahead), and what is told in _scene.
+## part: what is mounted on it, go (x aside, y ahead), and what is told in _scene.
 
 const BEAT := 0.428571
 const DT := 1.0 / 60.0
@@ -88,6 +88,8 @@ func _initialize() -> void:
 	g.playing = false
 	g.set_process(false)
 	g.menu.values["skill"] = 1.0
+	g.menu.values["sharp"] = 2.0  # every pixel of the film is one of the picture
+	g._fit()
 	g.menu.close()
 	for s: Dictionary in SCENES:
 		if s["lv"] == _option("--level=") and (_option("--only=") == "" or s["id"] in _option("--only=").split(",")):
@@ -122,6 +124,9 @@ func _scene(s: Dictionary) -> void:
 		for id in ["shotgun", "rifle", "lance", "launcher", "burner"]:
 			b.arsenal.take_weapon(id)
 		b.arsenal.hold(s["gun"])
+		if s.has("part"):
+			b.arsenal.own(s["gun"], s["part"])
+			b.arsenal.rebuild(s["gun"], s["part"])
 	g.arms.visible = armed
 	for t: Array in s.get("things", []):
 		var where := Vector2(p.pos.x, p.pos.z) + f * float(t[1]) + side * float(t[2])
