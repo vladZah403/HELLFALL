@@ -423,5 +423,7 @@ props += bled(things, height)
 for t in things:  # nothing stands in a wall
     assert not legend[m.grid[int(t[2])][int(t[1])]].get("solid"), f"in a wall: {t}"
 
+m.furnish(things, legend, [["anvil", 6, "open"], ["ingots", 8, "open"]], (4.4, 34.9), props)
+
 m.save("forge", "Сектор Ноль: ядро", "forge", [4.4, 34.9, 0], legend, things, lights=lights, props=props, par=720,
        after=["Ядро погасло, но под ним бьётся сердце.", "Клеть идёт глубже: там кто-то молится."])

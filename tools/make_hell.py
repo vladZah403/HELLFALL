@@ -307,5 +307,7 @@ lights += [
 ]
 m.settle(things, large=("brute", "lord", "coffin"))
 
+m.furnish(things, legend, [["cage", 6, "open"], ["cauldron", 5, "open"], ["skulls", 7, "open"]], (X(4.4), Z(33.0)), props)
+
 if __name__ == "__main__":
     m.save("hell", "Ад: за дверью", "hell", [X(4.4), Z(33.0), 0], legend, things, lights=lights, props=props, par=610, air="hell")

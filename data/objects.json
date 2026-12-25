@@ -38,5 +38,20 @@
   "overturned": {"frames": 2, "radius": 0.55, "height": 0.82, "hp": 70, "dies": "boards", "stump": 0.14},
   "vendor": {"frames": 2, "radius": 0.46, "height": 1.9, "glow": 0.8, "light": [1.0, 0.7, 0.3, 1.8, 4.5, ""], "gives": {"hp": 20}, "name": "АВТОМАТ С ЕДОЙ", "full": "ТЫ НЕ ГОЛОДЕН"},
   "jars": {"frames": 2, "radius": 0.36, "height": 1.6, "hp": 12, "glow": 0.5, "light": [0.25, 1.0, 0.42, 0.9, 2.8, ""], "dies": "glass", "wall": true},
-  "extinguisher": {"frames": 2, "radius": 0.12, "height": 0.6, "hp": 6, "dies": "steam", "steams": 2.5, "wall": true}
+  "extinguisher": {"frames": 2, "radius": 0.12, "height": 0.6, "hp": 6, "dies": "steam", "steams": 2.5, "wall": true},
+  "forklift": {"frames": 2, "radius": 0.72, "height": 2.05, "hp": 70, "fuse": 1.8, "blast": 5.0, "power": 90, "burns": 6, "glow": 0.8, "light": [1.0, 0.86, 0.6, 1.4, 4.5, ""]},
+  "reel": {"frames": 2, "radius": 0.52, "height": 1.12, "hp": 45, "dies": "boards", "stump": 0.3},
+  "scanner": {"frames": 2, "radius": 0.85, "height": 1.95, "hp": 60, "glow": 0.9, "light": [0.3, 0.75, 1.0, 2.0, 5.0, "pulse"], "dies": "sparks", "wall": true},
+  "desk": {"frames": 2, "radius": 0.55, "height": 0.95, "hp": 14, "glow": 0.9, "light": [0.4, 1.0, 0.6, 1.0, 3.2, ""], "dies": "glass", "wall": true},
+  "sandbags": {"radius": 0.7, "height": 0.8},
+  "dish": {"frames": 2, "radius": 0.5, "height": 1.9, "hp": 30, "glow": 0.9, "light": [1.0, 0.25, 0.15, 0.3, 3.0, "blink"], "dies": "sparks", "stump": 1.2},
+  "anvil": {"radius": 0.38, "height": 0.85, "glow": 0.9, "light": [1.0, 0.5, 0.15, 0.35, 3.0, ""]},
+  "ingots": {"radius": 0.5, "height": 0.5, "glow": 1.0, "light": [1.0, 0.5, 0.15, 2.0, 4.5, "fire"]},
+  "organ": {"radius": 0.75, "height": 2.7, "glow": 0.9, "light": [1.0, 0.6, 0.25, 0.8, 5.5, "fire"], "wall": true},
+  "candles": {"frames": 2, "radius": 0.24, "height": 1.4, "hp": 10, "glow": 1.0, "light": [1.0, 0.62, 0.26, 2.0, 5.0, "fire"], "dies": "sparks", "wall": true},
+  "minecart": {"radius": 0.6, "height": 1.1, "glow": 0.8, "light": [0.3, 0.75, 1.0, 1.0, 3.4, "pulse"]},
+  "drill": {"frames": 2, "radius": 0.5, "height": 2.1, "hp": 40, "glow": 0.8, "light": [0.4, 0.8, 1.0, 0.9, 3.0, ""], "dies": "sparks"},
+  "cage": {"radius": 0.46, "height": 2.0},
+  "cauldron": {"frames": 2, "radius": 0.46, "height": 0.85, "hp": 40, "glow": 0.9, "light": [0.3, 1.0, 0.4, 1.8, 4.5, "pulse"], "dies": "steam", "steams": 5.0},
+  "skulls": {"frames": 2, "radius": 0.4, "height": 0.6, "hp": 24, "glow": 0.9, "light": [1.0, 0.6, 0.25, 0.45, 3.4, "fire"], "dies": "stone", "stump": 0.2, "shards": [1.2, 10]}
 }

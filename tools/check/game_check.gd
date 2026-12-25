@@ -938,8 +938,28 @@ func _dead() -> void:
 	check(not g.story.visible, "and then no more")
 
 
+## What each level has for itself: a body near by, a picture far away, and it breaks as it is told.
+func _belongings() -> void:
+	for id in ["forklift", "reel", "scanner", "desk", "sandbags", "dish", "anvil", "ingots", "organ", "candles", "minecart", "drill", "cage", "cauldron", "skulls"]:
+		fresh(20.0, 28.0, 0)
+		var one := _thing(id, 25.0, 28.0)
+		run(0.1)
+		var there := one.solid != null and one.radius > 0.0
+		one.hit(300.0)
+		run(0.4)
+		if one.def.has("fuse"):
+			check(there and one.fuse > 0.0, "%s burns" % id)
+			run(2.0)
+			check(not one in b.canisters, "and blows up")
+		elif one.def.has("hp"):
+			check(there and one.spent and one in b.canisters, "%s breaks and stays there broken" % id)
+		else:
+			check(there and not one.spent, "%s holds" % id)
+
+
 ## Barrels, crates, stations, plates that throw, the locked container.
 func _tales() -> void:
+	_belongings()
 	for i in g.LEVELS.size():
 		g.level_no = i
 		g.begin()

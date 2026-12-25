@@ -287,5 +287,7 @@ lights += [
 ]
 m.settle(things, large=("brute",))
 
+m.furnish(things, legend, [["minecart", 6, "open"], ["drill", 5, "open"]], (X(4.6), Z(32.0)), props)
+
 if __name__ == "__main__":
     m.save("mine", "Ледяная шахта", "ice", [X(4.6), Z(32.0), 0], legend, things, lights=lights, props=props, par=510, air="snow")

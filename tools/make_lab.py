@@ -502,5 +502,7 @@ lights += [{"at": [47.5, 14.0, 46.0], "to": [47.5, 0.0, 46.1], "color": "8effdc"
     *[{"at": [47.5 + 5.0 * x, 11.0, 46.0 + 5.0 * z], "color": "5ad8c0", "power": 8, "reach": 8} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))]]
 m.settle(things)
 
+m.furnish(things, legend, [["scanner", 4, "wall"], ["desk", 9, "wall"]], (4.0, 43.9), props)
+
 m.save("lab", "Сектор Ноль: лаборатории", "lab", [4.0, 43.9, 0], legend, things, lights=lights, props=props,
        par=640, after=["Приказ один: погасить ядро. Шахта к нему", "начинается наверху, на другом краю плато."])

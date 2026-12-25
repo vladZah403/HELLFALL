@@ -235,6 +235,68 @@ class Map:
                 print(f"moved: {t[0]} {t[1]}, {t[2]} -> {x:.1f}, {z:.1f}")
                 t[1], t[2] = round(x, 2), round(z, 2)
 
+    def furnish(self, things, legend, wants, start, props=(), clear=1.35):
+        """Finds room for more objects, far from each other: wants = [name, how many, "wall" or "open"]. The floor round each is
+        flat, whoever walks past has `clear` metres; doors, lifts, stairs, exits and switches stay free."""
+        known = json.loads((Path(__file__).resolve().parent.parent / "data/objects.json").read_text(encoding="utf-8"))
+        width, high = len(self.grid[0]), len(self.grid)
+
+        def plain(i, j, floor=None):
+            if not (0 <= i < width and 0 <= j < high) or (i, j) in self.slants:
+                return None
+            q = legend[self.grid[j][i]]
+            if any(k in q for k in ("solid", "door", "lift", "hurt", "stairs", "exit", "switch", "throw", "heat", "cold")) or "floor" not in q:
+                return None
+            return q["floor"] if floor is None or q["floor"] == floor else None
+
+        keep_off = [(i + 0.5, j + 0.5) for j in range(high) for i in range(width) if any(k in legend[self.grid[j][i]] for k in ("door", "lift", "exit", "switch", "stairs"))]
+        stand = [(t[1], t[2], known.get(t[0], {}).get("radius", 0.45)) for t in things] + [(start[0], start[1], 2.0)]
+        stand += [(p["at"][0], p["at"][2], 0.5) for p in props if "at" in p and p["what"] not in ("dome", "kerb")]
+        new = []
+        for name, count, how in wants:
+            r = known[name]["radius"]
+            for _ in range(count):
+                best = None
+                for a in range(2, 2 * width - 2):
+                    for b in range(2, 2 * high - 2):
+                        x, z = a / 2, b / 2
+                        floor = plain(int(x), int(z))
+                        if floor is None:
+                            continue
+                        way = None
+                        if how == "wall":  # its back to a straight wall, room before it
+                            for dx, dz in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+                                back = [legend[self.grid[int(z - dz * 1.0 + s * dx)][int(x - dx * 1.0 + s * dz)]].get("solid") and (int(x - dx * 1.0 + s * dz), int(z - dz * 1.0 + s * dx)) not in self.slants for s in (-1, 0, 1)]
+                                if all(back) and (x if dx else z) % 1 == 0.5:
+                                    way = (dx, dz)
+                            if not way:
+                                continue
+                            px, pz = x + way[0] * (r + 0.04 - 0.5), z + way[1] * (r + 0.04 - 0.5)
+                            reach = r + clear
+                            cells = {(int(px + way[0] * u + way[1] * s), int(pz + way[1] * u + way[0] * s)) for u in (0, 0.5, 1.0, 1.5, 2.0, reach) for s in (-1.4, -0.7, 0, 0.7, 1.4)}
+                        else:
+                            px, pz = x, z
+                            reach = r + clear
+                            cells = {(int(px + reach * cos(radians(q))), int(pz + reach * sin(radians(q)))) for q in range(0, 360, 20)} | {(int(px + i), int(pz + j)) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+                        if any(plain(i, j, floor) is None for i, j in cells):
+                            continue
+                        if any(hypot(px - i, pz - j) < 3.0 + r for i, j in keep_off) or any(hypot(px - i, pz - j) < r + q + 0.75 for i, j, q in stand):
+                            continue
+                        lonely = min((hypot(px - i, pz - j) for n, i, j in new), default=30.0)
+                        same = min((hypot(px - i, pz - j) for n, i, j in new if n == name), default=60.0)
+                        score = min(lonely, 14.0) + 0.5 * min(same, 60.0) + ((a * 7919 + b * 104729) % 101) / 40.0
+                        if best is None or score > best[0]:
+                            best = (score, px, pz, way)
+                if best is None:
+                    print(f"no room for {name}")
+                    continue
+                _, x, z, way = best
+                turn = round(degrees(atan2(*way))) if way else (int(x * 53 + z * 97) % 8) * 45 + 12
+                things.append([name, round(x, 2), round(z, 2), turn])
+                new.append((name, x, z))
+                stand.append((x, z, r))
+                print(f"new: {name} {x:.1f}, {z:.1f}, {turn}")
+
     def save(self, name, title, music, start, legend, things, **more):
         """more: air="sand" and so on, "after": the lines shown when the level is done."""
         rows = ["".join(r) for r in self.grid]

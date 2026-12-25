@@ -460,5 +460,7 @@ lights += [{"at": [83.0, legend["w"]["ceil"] + 4.0, 49.5], "to": [83.0, 0.0, 49.
     *[{"at": [83.0 + 4.6 * x, legend["w"]["ceil"] + 1.0, 49.5 + 4.6 * z], "color": BLUE, "power": 8, "reach": 8} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))]]
 m.settle(things)
 
+m.furnish(things, legend, [["forklift", 5, "open"], ["reel", 7, "open"]], (3.5, 49.5), props)
+
 m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 49.5, 0], legend, things,
        lights=lights, props=props, par=640, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])

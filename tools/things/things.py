@@ -4,6 +4,7 @@ import math
 from goods import GOODS
 from kit import STAINS
 from mathutils import Vector as V
+from more import PLACES as MORE
 from stuff import PLACES
 
 
@@ -541,4 +542,4 @@ THINGS = {  # the frames: what to build with which word
     "soldier_half": [(torn_half, "soldier"), (remains,)], "doctor_nailed": [(nailed, "doctor"), (remains,)], "body_bag": [(body_bag,), (remains,)],
     "doctor_dying": [(sitting, "doctor", True), (sitting, "doctor")], "soldier_dying": [(sitting, "soldier", True), (sitting, "soldier")],
 }
-THINGS.update(GOODS | PLACES)
+THINGS.update(GOODS | PLACES | MORE)

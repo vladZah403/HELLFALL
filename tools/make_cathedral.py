@@ -362,6 +362,8 @@ lights += [
 ]
 m.settle(things, large=("brute", "bishop", "coffin"))
 
+m.furnish(things, legend, [["organ", 2, "wall"], ["candles", 9, "wall"]], (X(4.4), Z(32.9)), props)
+
 if __name__ == "__main__":
     m.save("cathedral", "Собор плоти", "forge", [X(4.4), Z(32.9), 0], legend, things, lights=lights, props=props, par=570, air="embers",
            after=["Собор умолк. Под алтарём открылся ход.", "Оттуда тянет холодом: там лёд и старая шахта."])
