@@ -179,11 +179,11 @@ rect("τ", 30, 52, 31, 63)
 rect("τ", 32, 62, 44, 63)
 rect("υ", 45, 62, 47, 63)
 rect("φ", 40, 64, 41, 66)
-# the lander
-rect("μ", 57, 60, 66, 66)
+# the lander: its tail is torn off, so that one looks through the hull at the eastern gate behind it
+rect("μ", 57, 60, 67, 66)
 rect("λ", 57, 59, 64, 59)
 rect("λ", 58, 67, 66, 67)
-rect("Λ", 67, 61, 67, 65)
+rect("Λ", 67, 66, 67, 66)
 rect("λ", 62, 60, 62, 61)
 rect("λ", 61, 65, 61, 66)
 rect("p", 66, 59, 66, 60)
@@ -409,6 +409,8 @@ def shaded(x, y, z, floor, color, power, reach=10, rod=0.7, shadow=False, **more
 OUT_S, OUT_N, OUT_E, OUT_W = (0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0)
 # the lamps at the corners of the landing pad still wait for somebody
 corners = [alarm([x, 1.1, z], [0, 1, 0], reach=8, power=6) for x, z in ((40.3, 44.3), (53.7, 44.3), (40.3, 55.7), (53.7, 55.7))]
+# and at the eastern gate red ones warn: it is the way on, seen from the whole field
+corners += [alarm([70.95, 3.3, z], [-1, 0, 0], reach=9, power=9) for z in (61.4, 66.6)]
 props = [c[1] for c in corners]
 lights = [c[0] for c in corners] + [
     {"at": [6.0, 2.8, 53.6], "color": COLD, "power": 4, "reach": 9, "fx": "flicker", "halo": 1.8},
@@ -434,7 +436,7 @@ props += [
     *[spot(SOOT, x, z, size) for x, z, size in ((46.0, 46.4, 3.2), (49.6, 50.0, 2.6), (43.0, 51.6, 2.2), (55.6, 60.6, 3.0), (60.0, 62.6, 2.6), (64.0, 64.4, 3.0), (52.0, 58.8, 2.4), (34.4, 48.6, 2.0), (62.4, 43.4, 2.2), (81.0, 64.6, 2.4), (105.0, 58.6, 2.2), (115.0, 57.0, 2.4))],
     *on(trail((50.4, 52.0), (54.4, 53.0), (57.0, 56.0))), *on(trail((43.4, 47.6), (41.0, 50.4))), *on(trail((35.0, 55.8), (34.0, 60.0))), spot(SPLAT, 47.0, 53.8, 1.2), spot(SPLAT3, 31.0, 57.0, 1.0), spot(SPLAT2, 60.0, 45.0, 1.2),
     *torn([60.0, 2.6, 60.06], [60.3, 0.9, 60.4]), cable([57.4, 2.7, 59.5], [58.6, 2.7, 67.4], 0.9), cable([63.6, 2.7, 59.5], [65.0, 2.7, 67.4], 0.7),
-    {"what": "steam", "at": [66.9, 0.9, 62.4], "way": [-1.0, 0.5, 0.2], "on": 1.8, "off": 2.6, "power": 3.6},
+    {"what": "steam", "at": [63.6, 0.9, 60.1], "way": [0.2, 0.5, 1.0], "on": 1.8, "off": 2.6, "power": 3.6},
     # the hut, the camp, the radio house
     *on(trail((11.4, 18.6), (15.6, 18.0), (20.6, 17.8), (25.0, 18.0))), cable([7.1, 5.6, 14.0], [20.9, 5.4, 16.0], 0.7),
     *on(trail((86.4, 19.6), (87.6, 14.0), (87.0, 10.4))), spot(SPLAT3, 90.0, 21.4, 1.2), cable([88.5, 6.4, 11.0], [101.0, 7.0, 13.0], 1.0),
