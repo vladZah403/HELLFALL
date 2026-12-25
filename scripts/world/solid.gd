@@ -6,10 +6,14 @@ extends MeshInstance3D
 const GUN := 1.45
 const NEAR := 45.0  # metres; beyond them the picture: so far that nobody sees one become the other
 
+const LINED := ["rider"]  # drawn with a dark line round them, as the monsters are
+
 static var _made := {}  # name -> the meshes of its frames
+static var _rims := {}  # the same with all corners joined: what the line is made of
 
 var mat := ShaderMaterial.new()
 var _frames: Array
+var _rim: MeshInstance3D
 
 
 static func knows(which: String) -> bool:
@@ -40,13 +44,37 @@ static func make(which: String) -> Solid:
 	s.material_override = s.mat
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # it has its round shadow, see Litter
 	s.visibility_range_end = NEAR
+	if which in LINED:
+		if not which in _rims:
+			_rims[which] = s._frames.map(_joined)
+		s._rim = MeshInstance3D.new()
+		s._rim.mesh = _rims[which][0]
+		s._rim.material_override = ShaderMaterial.new()
+		s._rim.material_override.shader = preload("res://shaders/beast_line.gdshader")
+		s._rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s.add_child(s._rim)
 	return s
+
+
+## Its corners without what tells them apart, so that each has one way out.
+static func _joined(one: Mesh) -> Mesh:
+	var from := one.surface_get_arrays(0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	for i: int in from[Mesh.ARRAY_INDEX]:
+		st.add_vertex(from[Mesh.ARRAY_VERTEX][i])
+	st.index()
+	st.generate_normals()
+	return st.commit()
 
 
 func show_frame(i: int) -> void:
 	var one: Mesh = _frames[clampi(i, 0, _frames.size() - 1)]
 	if mesh != one:
 		mesh = one
+		if _rim:
+			_rim.mesh = _rims[_rims.find_key(_rims.values().filter(func(all: Array) -> bool: return _rim.mesh in all)[0])][_frames.find(one)]
 
 
 ## The same, loaded only once.

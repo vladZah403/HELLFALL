@@ -1,7 +1,7 @@
 """What is seen only between two levels: the cage and who rides in it (inside Blender): see things.py, scripts/ui/ride.gd."""
 import math
 
-import hero
+import trooper
 
 
 def hoist(k):
@@ -55,21 +55,21 @@ def hoist(k):
 def rider(k):
     """The player, the shotgun before him. Looks along +z."""
     b, c = k.box, k.cyl
-    hero.hero(k)
+    trooper.trooper(k)
     # the shotgun, from his right hip up to the left
     first = len(k.parts)
-    c((0, 0.02, 0.1), (0, 0.02, 0.62), 0.017, "gun", n=12)
-    c((0, -0.018, 0.1), (0, -0.018, 0.56), 0.015, "gun", n=12)
-    b((0, 0.0, 0.0), (0.024, 0.036, 0.13), "steel", 0.008)
-    b((0, -0.02, 0.33), (0.03, 0.028, 0.1), "wood", 0.012)
-    b((0, -0.045, -0.24), (0.021, 0.042, 0.14), "wood", 0.014, turned=(-10, 0, 0))
+    c((0, 0.022, 0.1), (0, 0.022, 0.62), 0.024, "iron", n=12)
+    c((0, -0.024, 0.1), (0, -0.024, 0.56), 0.02, "iron", n=12)
+    b((0, 0.0, 0.0), (0.031, 0.046, 0.14), "black", 0.008)
+    b((0, -0.02, 0.33), (0.04, 0.036, 0.1), "timber", 0.012)
+    b((0, -0.045, -0.24), (0.027, 0.05, 0.15), "timber", 0.014, turned=(-10, 0, 0))
     for i in range(5):
-        c((0.028, 0.0, -0.08 + i * 0.036), (0.05, 0.0, -0.08 + i * 0.036), 0.011, "red", n=8)
+        c((0.028, 0.0, -0.08 + i * 0.036), (0.05, 0.0, -0.08 + i * 0.036), 0.011, "crimson", n=8)
     yaw, up = math.radians(48), math.radians(14)
     way = (math.sin(yaw) * math.cos(up), math.sin(up), math.cos(yaw) * math.cos(up))
     side = (math.cos(yaw), 0.0, -math.sin(yaw))
     over = tuple(way[(i + 1) % 3] * side[(i + 2) % 3] - way[(i + 2) % 3] * side[(i + 1) % 3] for i in range(3))
-    k.put(first, (side, over, way), (-0.12, 1.02, 0.23))
+    k.put(first, (side, over, way), (-0.155, 1.0, 0.26))
 
 
 PLACES = {"hoist": [(hoist,)], "rider": [(rider,)]}

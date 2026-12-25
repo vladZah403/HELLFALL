@@ -32,6 +32,15 @@ STUFF = {
     "green": ("2fc878", "2fc878", 0, 0, "glow"), "coal": ("ff8a24", "ff8a24", 0, 0, "glow"), "amber": ("ffb02e", "ffb02e", 0, 0, "glow"),
 }
 BLOOD = rgb("4a0806")
+# paint in five steps, from the seam to the edge that catches the light: whom Vlad drew
+TOON = {
+    "green": ("10170a", "27380f", "42591c", "587527", "86a344"), "tar": ("07070a", "14151b", "22242d", "323542", "4c5162"), "black": ("0a0b0f", "1d1f27", "30333f", "434857", "6a7182"),
+    "steel": ("23262f", "565c6b", "8b92a2", "b9c0cc", "f0f4f8"), "iron": ("111319", "2c303a", "474d5b", "626a7a", "949cac"), "orange": ("4a2206", "9c540e", "d98216", "f3a52a", "ffd878"), "crimson": ("320606", "78100f", "b01a18", "d6302a", "f47a66"),
+    "face": ("42200f", "8c5034", "bf7f57", "d99c72", "f3c7a0"), "brow": ("090605", "150e0b", "231812", "33241b", "4a372a"), "eyeball": ("8c8f98", "c4c8d0", "e6e9ee", "f4f6f8", "ffffff"), "iris": ("0a1a38", "12336c", "1f55a8", "2f74d4", "7ab4ff"),
+    "brassy": ("4a3208", "8e6614", "c8962a", "e8bc4a", "fff0a8"), "timber": ("24120a", "4e2a16", "7c4624", "9c6034", "c88e58"),
+    "white5": ("4c4e66", "8a8da6", "bcc0d2", "dde0ea", "ffffff"), "brown5": ("15100c", "332921", "4e4136", "665748", "8c7a66"), "hair5": ("20222b", "454954", "6a707d", "8f96a3", "c4cad4"),
+}
+STUFF |= {n: (c, "", 0, 0, "toon") for n, c in TOON.items()} | {"lampglass": ("ffc23a", "ffc23a", 0, 0, "glow")}
 
 
 class Nodes:
@@ -67,6 +76,47 @@ class Nodes:
         return self.new("TexNoise", Vector=where, Scale=scale, Detail=detail, Roughness=rough)
 
 
+def toon(m, n, name, where, steps):
+    """Flat colours with hard borders: which of the five is told by the seams, the edges and a few large strokes."""
+    soft = n.new("Bevel", own={"samples": 16}, Radius=0.011 * FINE)
+    face = n.new("NewGeometry", out=3)
+    edge = n.do("SUBTRACT", 1.0, n.new("VectorMath", out=1, own={"operation": "DOT_PRODUCT"}, _0=soft, _1=face))
+    shut = n.do("SUBTRACT", 1.0, n.new("AmbientOcclusion", out=1, own={"samples": 16}, Distance=0.05 * FINE))
+    sides = n.t.nodes.new("ShaderNodeSeparateXYZ")
+    n.t.links.new(face, sides.inputs[0])
+    lit = n.do("ADD", n.do("MULTIPLY", sides.outputs[1], 0.26), n.do("ADD", n.do("MULTIPLY", n.do("ABSOLUTE", sides.outputs[0]), -0.2), n.do("MULTIPLY", sides.outputs[0], -0.05)))  # from above; every side has a tone of its own
+    strokes = n.do("MULTIPLY", n.do("SUBTRACT", n.noise(where, 6.0 / FINE, 1.0, 0.4), 0.5), 0.3)
+    chips = n.step(n.noise(where, 46.0 / FINE, 2.0, 0.6), 0.74, 0.76, 0.0, 0.25)
+    v = n.do("ADD", n.do("ADD", 0.6, lit), strokes)
+    v = n.do("ADD", v, n.do("MULTIPLY", n.step(edge, 0.03, 0.05), n.step(shut, 0.5, 0.35, 0.0, 0.27)))  # an edge that stands out is light
+    v = n.do("SUBTRACT", v, n.step(shut, 0.4, 0.62, 0.0, 0.75))  # a seam is dark
+    v = n.do("SUBTRACT", v, chips)
+    c = ramp(n, v, steps)
+    for at, r in STAINS.get(name, ()):
+        far = n.new("VectorMath", out=1, own={"operation": "DISTANCE"}, _0=where, _1=at)
+        wet = n.do("SUBTRACT", 1.0, n.do("ADD", n.do("DIVIDE", far, r), n.step(n.noise(where, 14.0), 0.3, 0.7, -0.45, 0.45)))
+        c = n.mix(n.step(wet, 0.0, 0.03), c, ramp(n, v, ("200304", "4c0707", "7c0e0c", "a01812", "d23a2c")))
+    out = n.t.nodes.new("ShaderNodeOutputMaterial")
+    n.t.links.new(n.new("Emission", Color=c), out.inputs[0])
+    n.t.nodes[-1].name = "paint"
+    n.new("Emission", Color=(0.0, 0.0, 0.0))
+    n.t.nodes[-1].name = "shine"
+    n.new("BsdfDiffuse", Normal=n.new("Bevel", own={"samples": 8}, Radius=0.004 * FINE))
+    n.t.nodes[-1].name = "plain"
+    return m
+
+
+def ramp(n, v, steps):
+    r = n.t.nodes.new("ShaderNodeValToRGB")
+    r.color_ramp.interpolation = "CONSTANT"
+    while len(r.color_ramp.elements) < 5:
+        r.color_ramp.elements.new(0.5)
+    for e, at, c in zip(r.color_ramp.elements, (0.0, 0.2, 0.42, 0.6, 0.82), steps):
+        e.position, e.color = at, (*rgb(c), 1.0)
+    n.t.links.new(v, r.inputs[0])
+    return r.outputs[0]
+
+
 def material(name, colour, bare, worn, dirty, kind=""):
     m = bpy.data.materials.get(name)
     if m:
@@ -77,6 +127,8 @@ def material(name, colour, bare, worn, dirty, kind=""):
     n = Nodes(m.node_tree)
     where = n.new("TexCoord", out=3)
     glow = kind == "glow"
+    if kind == "toon":
+        return toon(m, n, name, where, colour)
     c = rgb(colour)
     soft = n.new("Bevel", own={"samples": 8}, Radius=0.009 * FINE)
     if not glow:
