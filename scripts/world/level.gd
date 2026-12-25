@@ -31,6 +31,8 @@ var pressed: Array[String] = []  # switches
 var seen := PackedByteArray()  # cells the player has seen, for the map
 var slants: Array[Slant] = []  # walls that run aslant through open cells: cut corners, round halls, columns
 var cut := PackedInt32Array()  # the slant of a cell or -1
+var pools: Array[Pool] = []  # round pits with a liquid
+var rim := PackedInt32Array()  # the pool whose edge runs through a cell or -1
 var tight := PackedByteArray()  # cells with too much wall in them to walk through
 
 
@@ -59,6 +61,19 @@ class Slant:
 			if d.length_squared() < best.length_squared():
 				best = d
 		return best
+
+
+## A round hole in the floor. The cells wholly inside are of the liquid, those at its edge of the floor around.
+class Pool:
+	var at := Vector2.ZERO
+	var r := 1.0
+	var floor_h := 0.0
+	var region := 0
+	var kind := 0
+	var ring := PackedVector2Array()  # its edge as it is drawn
+
+	func holds(x: float, z: float) -> bool:
+		return Vector2(x, z).distance_squared_to(at) < r * r
 
 
 class Region:
@@ -133,6 +148,7 @@ func _parse(data: Dictionary) -> void:
 	_find_regions()
 	_find_rooms()
 	_find_slants(data.get("slants", []))
+	_find_pools(data.get("pools", []), index)
 	lights = data.get("lights", [])
 	props = data.get("props", [])
 	var s: Array = data["start"]
@@ -194,6 +210,33 @@ func _find_slants(list: Array) -> void:
 		cut[s.cell] = slants.size()
 		tight[s.cell] = 1 if s.out.dot(corner + Vector2(0.5, 0.5) - s.a) < 0.3 else 0
 		slants.append(s)
+
+
+func _find_pools(list: Array, index: Dictionary) -> void:
+	rim.resize(w * h)
+	rim.fill(-1)
+	for d: Array in list:
+		var p := Pool.new()
+		p.at = Vector2(d[0], d[1])
+		p.r = d[2]
+		p.kind = index[d[3]]
+		var inside := cell(p.at.x + float(d[5]), p.at.y + float(d[6]))
+		p.region = region[inside]
+		p.floor_h = floor_h[inside]
+		var n := ceili(p.r * TAU / 0.45)
+		for i in n:
+			p.ring.append(p.at + Vector2.from_angle(TAU * i / n) * p.r)
+		for c: Array in d[4]:
+			rim[int(c[1]) * w + int(c[0])] = pools.size()
+		pools.append(p)
+
+
+## The pool that lies under this place, though its cell is of dry floor.
+func pool_at(x: float, z: float) -> Pool:
+	var c := cell(x, z)
+	if c < 0 or rim[c] < 0 or not pools[rim[c]].holds(x, z):
+		return null
+	return pools[rim[c]]
 
 
 func in_slant(x: float, z: float) -> bool:
@@ -322,6 +365,9 @@ func region_at(p: Vector3) -> Region:
 
 
 func def_at(p: Vector3) -> Dictionary:
+	var wet := pool_at(p.x, p.z)
+	if wet:
+		return legend[wet.kind]
 	var r := region_at(p)
 	return legend[r.kind] if r else {}
 
@@ -389,13 +435,20 @@ func _push_out(p: Vector3, radius: float, tall: float, step: float) -> Vector3:
 func ground(p: Vector3, radius: float, tall: float, step: float) -> float:
 	var c := cell(p.x, p.z)
 	var best := floor_h[c] if c >= 0 and region[c] >= 0 else p.y
+	var wet := pool_at(p.x, p.z)
+	if wet:
+		best = wet.floor_h
 	var r := radius * 0.95
 	for iz in range(floori(p.z - r), floori(p.z + r) + 1):
 		for ix in range(floori(p.x - r), floori(p.x + r) + 1):
 			if _blocks(ix, iz, p.y, tall, step):
 				continue
 			var d := Vector2(p.x - clampf(p.x, ix, ix + 1), p.z - clampf(p.z, iz, iz + 1))
-			if d.length() < r:
+			var far := d.length()
+			var on := rim[iz * w + ix]
+			if on >= 0:  # only what is left of the floor holds
+				far = maxf(far, pools[on].r - Vector2(p.x, p.z).distance_to(pools[on].at))
+			if far < r:
 				best = maxf(best, floor_h[iz * w + ix])
 	return best
 
@@ -443,7 +496,12 @@ func ray(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
 					return _hit(from, dir, t, Vector3(s.out.x, 0, s.out.y), "wall", c)
 		if y < floor_h[c] and dir.y < 0:
 			var t := (floor_h[c] - from.y) / dir.y
-			return _hit(from, dir, t, Vector3.UP, "floor", c)
+			var wet := pool_at(from.x + dir.x * t, from.z + dir.z * t) if rim[c] >= 0 else null
+			if not wet:
+				return _hit(from, dir, t, Vector3.UP, "floor", c)
+			t = (wet.floor_h - from.y) / dir.y
+			if t <= leave:
+				return _hit(from, dir, t, Vector3.UP, "floor", c)
 		if y > ceil_h[c] and dir.y > 0:
 			var t := (ceil_h[c] - from.y) / dir.y
 			return _hit(from, dir, t, Vector3.DOWN, "ceil", c)

@@ -205,7 +205,7 @@ func _floor_hurts(dt: float) -> void:
 	var rate: float = level.def_at(pos).get("hurt", 0.0)
 	if level.broken_ice(pos):
 		rate = level.def_at(pos).get("cold", 0.0)
-	if rate <= 0.0 or not alive or pos.y > level.floor_h[c] + 0.05:
+	if rate <= 0.0 or not alive or pos.y > (level.pools[level.rim[c]].floor_h if level.pool_at(pos.x, pos.z) else level.floor_h[c]) + 0.05:
 		_burn = 0.3  # the first bite comes soon
 		return
 	_burn -= dt

@@ -19,6 +19,7 @@ var fans: Array[Node3D] = []
 var swings: Array[Node3D] = []  # what hangs and moves in the draught
 var posts: Array = []  # what stands before the walls, [its foot, half its width, its top]: nobody writes there
 var door_lamps: Array = []  # [where, colour, how it shines, room]
+var domes: Array[Dictionary] = []  # {at, r, spring, ring}: here the ceiling is open
 var spots: Array = []  # where a lamp can hang on a wall: [its frame, own]
 
 
@@ -36,6 +37,12 @@ func _init(v: LevelView) -> void:
 	view = v
 	level = v.level
 	for p: Dictionary in level.props:
+		if p["what"] == "dome":
+			var ring := PackedVector2Array()
+			var n := int(p.get("ribs", 12)) * 3
+			for i in n:
+				ring.append(Vector2(p["at"][0], p["at"][2]) + Vector2.from_angle(TAU * i / n) * float(p["r"]))
+			domes.append({"at": Vector2(p["at"][0], p["at"][2]), "r": float(p["r"]), "spring": float(p["spring"]), "ring": ring})
 		if p["what"] == "fan":
 			var at := Vector3(p["at"][0], p["at"][1], p["at"][2])
 			var d: int = p["side"]
@@ -391,7 +398,7 @@ func _beams() -> void:
 			for k in across + 1:
 				var x := floori(at) if along else box.position.x + k
 				var z := box.position.y + k if along else floori(at)
-				var open := k < across and cells.has(z * level.w + x)
+				var open := k < across and cells.has(z * level.w + x) and dome_over(x + 0.5, z + 0.5, 0.0).is_empty()
 				if open and from < 0:
 					from = k
 				elif not open and from >= 0:
@@ -593,6 +600,107 @@ func _vault(p: Dictionary) -> void:
 		var mid: Vector3 = on.call((a + b) / 2, 0.5, 0.3)  # a boss where they meet
 		_tube(Transform3D.IDENTITY, [mid, mid + Vector3(0, 0.3, 0)], 0.42, 8, "trim", _under(mid.x, mid.z), true)
 	_rib(func(k: float) -> Vector3: return on.call(lerpf(x0, x1, k), 0.5, 0.02), 0.15)
+
+
+## The dome whose edge or inside is over this cell.
+func dome_over(x: float, z: float, more := 0.75) -> Dictionary:
+	for d in domes:
+		if d["at"].distance_to(Vector2(x, z)) < d["r"] + more and absf(level.ceil_h[level.cell(x, z)] - d["spring"]) < 0.01:
+			return d
+	return {}
+
+
+## A round dome over a hole in the ceiling: "at" [x, z], "r", from "spring" (the ceiling) to "top"; coffers between
+## "ribs", in its crown a fan before a light ("sky": its colour).
+func _dome(p: Dictionary) -> void:
+	var middle := Vector2(p["at"][0], p["at"][2])
+	var r: float = p["r"]
+	var spring: float = p["spring"]
+	var rise: float = float(p["top"]) - spring
+	var ribs := int(p.get("ribs", 12))
+	var tex: String = p.get("tex", "wall_basalt")
+	var crown := 0.2  # of its width is open
+	var last := acos(crown)
+	var on := func(a: float, k: float, lower := 0.0) -> Vector3:
+		var f := last * k
+		var way := Vector2.from_angle(a)
+		return Vector3(middle.x + way.x * (r * cos(f) - lower * cos(f)), spring + rise * sin(f) / sin(last) - lower * sin(f), middle.y + way.y * (r * cos(f) - lower * cos(f)))
+	var n := ribs * 3
+	var rows := 7
+	for i in n:
+		var a := TAU * i / n
+		var b := TAU * (i + 1) / n
+		for j in rows:
+			var k := float(j) / rows
+			var l := float(j + 1) / rows
+			var deep := -0.22 if i % 3 == 1 and j % 2 == 1 else 0.0  # a coffer goes in
+			var at: Array[Vector3] = [on.call(a, l, deep), on.call(b, l, deep), on.call(b, k, deep), on.call(a, k, deep)]
+			var normals: Array[Vector3] = []
+			for q in at:
+				normals.append(Vector3((middle.x - q.x) / (r * r), (spring - q.y) / (rise * rise) - 0.02, (middle.y - q.z) / (r * r)).normalized())
+			var u := r * TAU / n / 2.0
+			var uv: Array[Vector2] = [Vector2(i * u, -l * r * 0.7), Vector2((i + 1) * u, -l * r * 0.7), Vector2((i + 1) * u, -k * r * 0.7), Vector2(i * u, -k * r * 0.7)]
+			var mid := (at[0] + at[2]) / 2
+			var low := 0.6 if j == 0 else 1.0
+			var own := _under(mid.x, mid.z)
+			faces.bent(tex if deep == 0.0 else "wall_metal", at, uv, normals, (at[1] - at[0]).normalized(), own, [1.0, 1.0, low, low])
+			if deep != 0.0:
+				var rim: Array[Vector3] = [on.call(a, l), on.call(b, l), on.call(b, k), on.call(a, k)]
+				for e in 4:
+					var g := (e + 1) % 4
+					var inner := (at[e] + at[g]) / 2
+					faces.quad("trim", [rim[e], rim[g], at[g], at[e]], [Vector2(0, 0), Vector2(0.5, 0), Vector2(0.5, 0.11), Vector2(0, 0.11)], (mid - inner).normalized(), (rim[g] - rim[e]).normalized(), own, [1.0, 1.0, 0.6, 0.6])
+	for i in ribs:
+		_rib(func(k: float) -> Vector3: return on.call(TAU * i / ribs, k, 0.05), 0.2)
+	for ring: Array in [[0.0, 0.3], [0.43, 0.13], [1.0, 0.26]]:
+		for i in ribs:
+			var path := []
+			for j in 4:
+				path.append(on.call(TAU * (i + j / 3.0) / ribs, ring[0], 0.05))
+			_tube(Transform3D.IDENTITY, path, ring[1], 7, "trim", _under(path[1].x, path[1].z))
+	# the crown: a light, before it a fan that turns
+	var hole := r * crown
+	var up := Vector3(middle.x, p["top"], middle.y)
+	var own := _under(up.x, up.z)
+	for i in 24:
+		var a := Vector2.from_angle(TAU * i / 24) * hole
+		var b := Vector2.from_angle(TAU * (i + 1) / 24) * hole
+		_face(Transform3D.IDENTITY, [up + Vector3(a.x, 0, a.y), up + Vector3(b.x, 0, b.y), up + Vector3(b.x, 0.9, b.y), up + Vector3(a.x, 0.9, a.y)], Vector3(-a.x, 0, -a.y).normalized(), Vector3(b.x - a.x, 0, b.y - a.y).normalized(), Vector3.UP, "trim", own)
+		_face(Transform3D.IDENTITY, [up + Vector3(0, 0.9, 0), up + Vector3(a.x, 0.9, a.y), up + Vector3(b.x, 0.9, b.y), up + Vector3(0, 0.9, 0)], Vector3.DOWN, Vector3.RIGHT, Vector3.FORWARD, String(p.get("sky", "#ff8a34")), own)
+	var was := faces
+	faces = Faces.new(true)
+	for k in 5:
+		var blade := Transform3D(Basis(Vector3.BACK, TAU * k / 5) * Basis(Vector3.RIGHT, 0.4), Vector3.ZERO)
+		_box(blade, Vector3(0.14, -hole * 0.2, -0.02), Vector3(hole - 0.05, hole * 0.2, 0.02), "trim", own, 1.0, true)
+	_tube(Transform3D.IDENTITY, [Vector3(0, 0, -0.2), Vector3(0, 0, 0.2)], 0.24, 12, "trim", own, true)
+	var node := MeshInstance3D.new()
+	node.mesh = faces.meshes(view._material)[0][0]
+	node.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), up + Vector3(0, 0.35, 0))
+	node.layers = LevelView.layer(own.y)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.set_meta("at", node.transform)
+	view.add_child(node)
+	fans.append(node)
+	faces = was
+
+
+## A kerb of iron round a pool, broken where another liquid or a wall meets it.
+func _kerb(p: Dictionary) -> void:
+	for pool in level.pools:
+		if pool.at.distance_to(Vector2(p["at"][0], p["at"][2])) > 0.1:
+			continue
+		var n := pool.ring.size()
+		for i in n:
+			var a := pool.ring[i]
+			var b := pool.ring[(i + 1) % n]
+			var c := level.cell((a.x + b.x) / 2, (a.y + b.y) / 2)
+			if c < 0 or level.rim[c] < 0:
+				continue
+			var y := level.floor_h[c] + 0.02
+			_tube(Transform3D.IDENTITY, [Vector3(a.x, y, a.y), Vector3(b.x, y, b.y)], 0.12, 6, "trim", view._own(c))
+			if i % 4 == 0:  # bolts
+				var out := (a - pool.at).normalized() * 0.2
+				_tube(Transform3D.IDENTITY, [Vector3(a.x + out.x, y - 0.02, a.y + out.y), Vector3(a.x + out.x, y + 0.05, a.y + out.y)], 0.06, 6, "trim", view._own(c), true)
 
 
 func _under(x: float, z: float) -> Vector2i:

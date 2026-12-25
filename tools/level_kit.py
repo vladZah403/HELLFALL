@@ -91,6 +91,7 @@ class Map:
         self.grid = [["#"] * w for _ in range(h)]
         self.slants = {}  # cell -> its slanting wall, see Level.Slant
         self.shapes = []
+        self.pools = []
 
     def rect(self, letter, x0, z0, x1, z1):
         """Both corners included."""
@@ -163,6 +164,27 @@ class Map:
         """A round column on whatever floor there is; it needs a radius of more than a metre."""
         self.carve(but(disc(x, z, r)), (int(x - r) - 1, int(z - r) - 1, int(x + r) + 1, int(z + r) + 1), legend, solid, wall)
 
+    def pool(self, x, z, r, wet, dry):
+        """A round pool: cells of the letters `dry` that lie wholly inside get the letter `wet`, those at the edge are cut (Level.Pool)."""
+        rim, inside = [], None
+        for j in range(int(z - r) - 1, int(z + r) + 2):
+            for i in range(int(x - r) - 1, int(x + r) + 2):
+                far = [hypot(a - x, b - z) for a in (i, i + 1) for b in (j, j + 1)]
+                near = hypot(x - min(max(x, i), i + 1), z - min(max(z, j), j + 1))
+                here = self.grid[j][i]
+                if here == wet and max(far) < r:
+                    inside = inside or (i + 0.5 - x, j + 0.5 - z)
+                if here not in dry or near >= r - 0.01:
+                    continue
+                if max(far) <= r:
+                    self.grid[j][i] = wet
+                    inside = inside or (i + 0.5 - x, j + 0.5 - z)
+                else:
+                    assert (i, j) not in self.slants, f"a pool runs into a wall at {i},{j}"
+                    rim.append([i, j])
+        self.pools.append([x, z, r, wet, rim, *inside])
+        self.dry = getattr(self, "dry", []) + [(x, z, r, wet, {tuple(q) for q in rim})]
+
     def settle(self, things, margin=0.45, big=0.8, large=()):
         """Moves what would stand in a wall that was cut out of the way."""
         for t in things:
@@ -177,6 +199,10 @@ class Map:
                 gx, gz = shape(x + e, z) - shape(x - e, z), shape(x, z + e) - shape(x, z - e)
                 n = hypot(gx, gz) or 1
                 x, z = x - gx / n * 0.1, z - gz / n * 0.1
+            for px, pz, r, wet, rim in getattr(self, "dry", []):  # nor in a pool
+                far = hypot(x - px, z - pz) or 1
+                if t[0] != "moth" and far < r + 0.55 and (self.grid[int(z)][int(x)] == wet or (int(x), int(z)) in rim):
+                    x, z = px + (x - px) / far * (r + 0.55), pz + (z - pz) / far * (r + 0.55)
             if (x, z) != (t[1], t[2]):
                 print(f"moved: {t[0]} {t[1]}, {t[2]} -> {x:.1f}, {z:.1f}")
                 t[1], t[2] = round(x, 2), round(z, 2)
@@ -186,7 +212,7 @@ class Map:
         rows = ["".join(r) for r in self.grid]
         missing = {c for r in rows for c in r} - set(legend)
         assert not missing, f"not in the legend: {missing}"
-        text = json.dumps({"title": title, "music": music, "start": start, **({"slants": list(self.slants.values())} if self.slants else {}), **more}, ensure_ascii=False)[:-1]
+        text = json.dumps({"title": title, "music": music, "start": start, **({"slants": list(self.slants.values())} if self.slants else {}), **({"pools": self.pools} if self.pools else {}), **more}, ensure_ascii=False)[:-1]
         text += ',\n"legend": {\n' + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in legend.items()) + "\n},\n"
         text += '"rows": [\n' + ",\n".join("  " + json.dumps(r) for r in rows) + "\n],\n"
         text += '"things": [\n' + ",\n".join("  " + json.dumps(t) for t in things) + "\n]}\n"

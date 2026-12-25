@@ -50,6 +50,7 @@ class Lamp:
 	var beam: Array = []  # its light in the dust, see Glare
 	var blades := 0  # of the fan before it
 	var swing := 0.0  # it hangs loose
+	var spin := 0.0  # turns a second of the pattern it throws
 	var rest := Basis.IDENTITY
 
 
@@ -243,6 +244,10 @@ func _listed(d: Dictionary) -> Lamp:
 	lamp.blades = d.get("blades", 0)
 	lamp.swing = d.get("swing", 0.0)
 	lamp.rest = lamp.node.basis
+	lamp.spin = d.get("spin", 0.0)
+	if d.has("pattern"):  # drawn only while it throws shadows
+		lamp.node.light_projector = load("res://assets/patterns/%s.png" % d["pattern"])
+		lamp.shadow = true
 	return lamp
 
 
@@ -316,13 +321,15 @@ func tick(time: float, eye: Vector3, flashes: Array) -> void:
 		_seen_from = eye
 	for i in all.size():
 		var lamp := all[i]
-		if not whole and lamp.fx == "" and lamp.swing == 0.0 and (i + _turn) % 6 != 0:  # it shines as it did
+		if not whole and lamp.fx == "" and lamp.swing == 0.0 and lamp.spin == 0.0 and (i + _turn) % 6 != 0:  # it shines as it did
 			continue
 		var near := eye.distance_to(lamp.at) < FAR
 		if lamp.node.visible != near:
 			lamp.node.visible = near
 		if lamp.swing > 0.0 and near:
 			lamp.node.basis = Basis(Vector3.RIGHT, sin(time * 1.3 + lamp.phase) * 0.16 * lamp.swing) * Basis(Vector3.BACK, cos(time * 1.05 + lamp.phase) * 0.16 * lamp.swing) * lamp.rest
+		if lamp.spin != 0.0 and near:
+			lamp.node.basis = lamp.rest * Basis(Vector3.BACK, fmod(time * lamp.spin, 1.0) * TAU)
 		var now := lamp.power * Level.beat(lamp.fx, lamp.phase, time) * k
 		if lamp.fx != "" or absf(lamp.node.light_energy - now) > 0.001:
 			lamp.node.light_energy = now

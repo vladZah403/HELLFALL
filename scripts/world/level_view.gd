@@ -319,8 +319,83 @@ func _flat(faces: Faces, c: int) -> void:
 		uv.append(p / M_PER_TEX)
 	var m := level.regions[level.region[c]].mover
 	var under := "coolant" if m and m.crack and m.pos < m.home - 0.15 else _tex(c, "floor_tex", "floor_slab")
-	faces.quad(under, fl, uv, Vector3.UP, Vector3.RIGHT, _own(c), _corners(c, true))
-	faces.quad(_tex(c, "ceil_tex", "ceil_panel"), ce, uv, Vector3.DOWN, Vector3.RIGHT, _own(c), _corners(c, false))
+	var over := _tex(c, "ceil_tex", "ceil_panel")
+	if level.rim[c] >= 0:
+		_shore(faces, c, under)
+	else:
+		faces.quad(under, fl, uv, Vector3.UP, Vector3.RIGHT, _own(c), _corners(c, true))
+	var dome := dressing.dome_over(x + 0.5, z + 0.5) if _shapes else {}
+	if not dome.is_empty():
+		_pierced(faces, over, c, level.ceil_h[c], dome["ring"], Vector3.DOWN)
+	else:
+		faces.quad(over, ce, uv, Vector3.DOWN, Vector3.RIGHT, _own(c), _corners(c, false))
+
+
+## A floor or a ceiling at `y` without what lies inside `ring`.
+func _pierced(faces: Faces, tex: String, c: int, y: float, ring: PackedVector2Array, normal: Vector3) -> void:
+	var x := float(c % level.w)
+	var z := float(c / level.w)
+	var box := PackedVector2Array([Vector2(x, z), Vector2(x + 1, z), Vector2(x + 1, z + 1), Vector2(x, z + 1)])
+	for part in Geometry2D.clip_polygons(box, ring):
+		var order := Geometry2D.triangulate_polygon(part)
+		for i in range(0, order.size(), 3):
+			var p: Array[Vector2] = [part[order[i]], part[order[i + 1]], part[order[i + 2]]]
+			p.append((p[0] + p[2]) / 2)
+			var at: Array[Vector3] = []
+			var uv: Array[Vector2] = []
+			for q in p:
+				at.append(Vector3(q.x, y, q.y))
+				uv.append(q / M_PER_TEX)
+			faces.quad(tex, at, uv, normal, Vector3.RIGHT, _own(c), [1.0, 1.0, 1.0, 1.0])
+
+
+## A cell at the edge of a round pool: what is left of its floor, the wall below it, the liquid.
+func _shore(faces: Faces, c: int, tex: String) -> void:
+	var pool := level.pools[level.rim[c]]
+	var x := float(c % level.w)
+	var z := float(c / level.w)
+	_pierced(faces, tex, c, level.floor_h[c], pool.ring, Vector3.UP)
+	var wet := Vector2i(pool.region, level.room[c])
+	var at: Array[Vector3] = []
+	var uv: Array[Vector2] = []
+	var box := PackedVector2Array([Vector2(x, z), Vector2(x + 1, z), Vector2(x + 1, z + 1), Vector2(x, z + 1)])
+	for p in box:
+		at.append(Vector3(p.x, pool.floor_h, p.y))
+		uv.append(p / M_PER_TEX)
+	faces.quad(level.legend[pool.kind].get("floor_tex", "slag"), at, uv, Vector3.UP, Vector3.RIGHT, wet, [1.0, 1.0, 1.0, 1.0])
+	var riser: String = level.legend[level.kind[c]].get("riser", "wall_basalt")
+	var n := pool.ring.size()
+	for i in n:
+		for piece in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([pool.ring[i], pool.ring[(i + 1) % n]]), box):
+			var a := piece[0]
+			var b := piece[piece.size() - 1]
+			if a.distance_to(b) < 0.002:
+				continue
+			var na := (pool.at - a).normalized()
+			var nb := (pool.at - b).normalized()
+			var ua := (a - pool.at).angle() * pool.r / M_PER_TEX
+			var ub := ua + a.distance_to(b) / M_PER_TEX * signf((a - pool.at).cross(b - pool.at))
+			var hi := level.floor_h[c]
+			faces.bent(riser, [Vector3(a.x, hi, a.y), Vector3(b.x, hi, b.y), Vector3(b.x, pool.floor_h, b.y), Vector3(a.x, pool.floor_h, a.y)],
+					[Vector2(ua, 0), Vector2(ub, 0), Vector2(ub, (hi - pool.floor_h) / M_PER_TEX), Vector2(ua, (hi - pool.floor_h) / M_PER_TEX)],
+					[Vector3(na.x, 0, na.y), Vector3(nb.x, 0, nb.y), Vector3(nb.x, 0, nb.y), Vector3(na.x, 0, na.y)], Vector3(b.x - a.x, 0, b.y - a.y).normalized(), wet, [1.0, 1.0, 1.0, 1.0])
+
+
+## The straight step from a liquid up to a cell with a round shore: only where the pool does not reach.
+func _bank(faces: Faces, c: int, n: int, d: int) -> void:
+	var x := float(c % level.w)
+	var z := float(c / level.w)
+	var ends: Array = [[Vector2(x, z), Vector2(x + 1, z)], [Vector2(x + 1, z), Vector2(x + 1, z + 1)], [Vector2(x + 1, z + 1), Vector2(x, z + 1)], [Vector2(x, z + 1), Vector2(x, z)]][d]
+	var lo := level.floor_h[c]
+	var hi := level.floor_h[n]
+	var out := Vector3(-WALL_DIRS[d].x, 0, -WALL_DIRS[d].y)
+	for piece in Geometry2D.clip_polyline_with_polygon(PackedVector2Array(ends), level.pools[level.rim[n]].ring):
+		var a := piece[0]
+		var b := piece[piece.size() - 1]
+		var ua := (a.x if d % 2 == 0 else a.y) / M_PER_TEX * (1.0 if d < 2 else -1.0)
+		var ub := (b.x if d % 2 == 0 else b.y) / M_PER_TEX * (1.0 if d < 2 else -1.0)
+		faces.quad(_tex(n, "riser", "wall_basalt"), [Vector3(a.x, hi, a.y), Vector3(b.x, hi, b.y), Vector3(b.x, lo, b.y), Vector3(a.x, lo, a.y)],
+				[Vector2(ua, 0), Vector2(ub, 0), Vector2(ub, (hi - lo) / M_PER_TEX), Vector2(ua, (hi - lo) / M_PER_TEX)], out, Vector3(b.x - a.x, 0, b.y - a.y).normalized(), _own(c), [1.0, 1.0, 1.0, 1.0])
 
 
 ## Corners are darker: how light each corner of a floor or a ceiling is.
@@ -374,7 +449,11 @@ func _wall(faces: Faces, c: int, n: int, d: int) -> void:
 	var fl := level.floor_h[n]
 	var ce := level.ceil_h[n]
 	var m := level.regions[level.region[n]].mover
-	if fl > lo:
+	if level.rim[c] >= 0 and level.rim[n] < 0 and fl > lo:
+		lo = level.pools[level.rim[c]].floor_h
+	if fl > lo and level.rim[n] >= 0 and level.floor_h[n] - lo < 1.0:
+		_bank(faces, c, n, d)
+	elif fl > lo:
 		var peg := fl if m and not m.door else 0.0  # the side of a lift moves with it
 		_strip(faces, _tex(n, "riser", wall), c, d, lo, minf(fl, hi), peg)
 	if ce < hi and level.sky_over(c) and level.sky_over(n):
@@ -533,6 +612,10 @@ func _material(tex: String) -> Material:
 			m.set_shader_parameter("cold", 1.0 if level.haze == "snow" else 0.0)
 			m.set_shader_parameter("hell", 1.0 if level.haze == "hell" else 0.0)
 			m.set_shader_parameter("ridge", load("res://assets/sprites/ridge.png"))
+			return m
+		if tex == "slag":
+			m.shader = preload("res://shaders/lava.gdshader")
+			m.set_shader_parameter("tex", load("res://assets/surfaces/slag.png"))
 			return m
 		var path := "res://assets/surfaces/%s" % tex
 		var picture: Texture2D = load(path + ".png")
