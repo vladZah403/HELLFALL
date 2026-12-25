@@ -362,7 +362,14 @@ lights += [
 ]
 m.settle(things, large=("brute", "bishop", "coffin"))
 
-m.furnish(things, legend, [["organ", 2, "wall"], ["candles", 9, "wall"]], (X(4.4), Z(32.9)), props)
+m.place(things, legend, [
+    # the only organ, on the altar of the nave, candles at its sides and across the door
+    ["organ", 53.2, 34.5, 270], ["candles", 53.5, 32.7, 270], ["candles", 53.5, 36.4, 270], ["candles", 53.5, 42.6, 270],
+    # at the dead: the crypt's shrine, the coffins of the sacristy and the chapel
+    ["candles", 7.0, 48.5, 0], ["candles", 57.7, 43.4, 0], ["candles", 60.3, 43.4, 0], ["candles", 57.6, 10.9, 0], ["candles", 60.4, 10.9, 0],
+    # both sides of the last door
+    ["candles", 97.5, 36.2, 270], ["candles", 97.5, 41.8, 270],
+])
 
 if __name__ == "__main__":
     m.save("cathedral", "Собор плоти", "forge", [X(4.4), Z(32.9), 0], legend, things, lights=lights, props=props, par=570, air="embers",

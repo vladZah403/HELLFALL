@@ -24,7 +24,7 @@
 	{"box": [64, 47, 83, 55], "near": [74, 38], "foes": ["lurker", "crawler"], "say": "ИЗ-ПОДО ЛЬДА!"}
 ],
 "hell": [
-	{"box": [36, 6, 47, 14], "near": [28, 11], "foes": ["moth", "moth", "hunter"], "say": "СВЕРХУ!"},
+	{"box": [36, 6, 47, 14], "near": [29, 15], "foes": ["moth", "moth", "hunter"], "say": "СВЕРХУ!"},
 	{"box": [38, 63, 49, 76], "near": [27, 74], "foes": ["stalker", "stalker", "crawler"], "dark": 7, "say": "КОСТИ ШЕВЕЛЯТСЯ"}
 ]
 }

@@ -423,7 +423,14 @@ props += bled(things, height)
 for t in things:  # nothing stands in a wall
     assert not legend[m.grid[int(t[2])][int(t[1])]].get("solid"), f"in a wall: {t}"
 
-m.furnish(things, legend, [["anvil", 6, "open"], ["ingots", 8, "open"], ["pillar", 6, "open", (46, 77, 79, 96)]], (4.4, 34.9), props)
+m.place(things, legend, [
+    # two smithies: a fire, an anvil, iron beside it
+    ["anvil", 19.7, 24.4, 100], ["ingots", 18.3, 21.6, 90], ["anvil", 13.8, 77.2, 60], ["ingots", 15.3, 78.6, 90],
+    # cast at the channel, and stacked with the goods
+    ["ingots", 53.8, 16.2, 90], ["ingots", 53.8, 17.6, 90], ["ingots", 59.9, 47.6, 90], ["ingots", 82.5, 48.8, 0], ["ingots", 26.6, 58.8, 0],
+    # the warden runs into these, see Boss
+    ["pillar", 65.5, 77.0, 192], ["pillar", 48.0, 96.0, 12], ["pillar", 67.5, 96.0, 57], ["pillar", 79.0, 85.0, 12], ["pillar", 46.0, 85.0, 147], ["pillar", 58.0, 77.0, 327],
+])
 
 m.save("forge", "Сектор Ноль: ядро", "forge", [4.4, 34.9, 0], legend, things, lights=lights, props=props, par=720,
        after=["Ядро погасло, но под ним бьётся сердце.", "Клеть идёт глубже: там кто-то молится."])

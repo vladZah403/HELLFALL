@@ -309,7 +309,14 @@ m.settle(things, large=("brute", "lord", "coffin"))
 
 legend["∆"] = {**legend["y"], "lift": {"to": -0.5, "speed": 1.4, "wait": 8.0, "trap": "floor"}}
 m.plates("∆", "y", (71, 19, 93, 57))
-m.furnish(things, legend, [["cage", 6, "open"], ["cauldron", 5, "open"], ["skulls", 7, "open"]], (X(4.4), Z(33.0)), props)
+m.place(things, legend, [
+    # prisoners shown at both gates of the sea
+    ["cage", 12.9, 35.6, 90], ["cage", 12.9, 43.2, 90], ["cage", 52.9, 35.4, 270], ["cage", 52.9, 43.6, 270],
+    # at the fire, under the hanged
+    ["cauldron", 9.4, 7.9, 0], ["cauldron", 43.3, 69.4, 0],
+    # among the coffins, and both sides of the throne
+    ["skulls", 31.4, 62.8, 0], ["skulls", 31.7, 76.1, 180], ["skulls", 36.1, 76.0, 180], ["skulls", 99.2, 35.6, 270], ["skulls", 99.2, 42.2, 270],
+])
 
 if __name__ == "__main__":
     m.save("hell", "Ад: за дверью", "hell", [X(4.4), Z(33.0), 0], legend, things, lights=lights, props=props, par=610, air="hell")

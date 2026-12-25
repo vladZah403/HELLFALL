@@ -472,7 +472,12 @@ m.settle(things)
 for t in things:  # nothing stands in a rock
     assert not legend[m.grid[int(t[2])][int(t[1])]].get("solid"), f"in a wall: {t}"
 
-m.furnish(things, legend, [["sandbags", 7, "open"], ["dish", 4, "open"]], (4.8, 53.9), props)
+m.place(things, legend, [
+    # nests look at the way the enemy comes: out of the gully, both sides of the camp's gate, the door of the radio, of the bunker, before the exit
+    ["sandbags", 24.2, 57.4, 90], ["sandbags", 77.4, 16.4, 270], ["sandbags", 77.6, 20.8, 270], ["sandbags", 105.6, 15.2, 270], ["sandbags", 46.9, 81.4, 180], ["sandbags", 116.9, 56.9, 270],
+    # dishes under the open sky, beside a generator or the hut
+    ["dish", 24.0, 15.4, 30], ["dish", 94.2, 11.0, 320], ["dish", 63.9, 68.9, 330], ["dish", 114.4, 69.6, 30],
+])
 
 m.save("plateau", "Сектор Ноль: плато", "plateau", [4.8, 53.9, 0], legend, things, lights=lights, props=props, air="sand", par=680,
        after=["Шахта дышит жаром. Внизу ядро", "и тот, кто его сторожит."])

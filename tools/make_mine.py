@@ -287,7 +287,12 @@ lights += [
 ]
 m.settle(things, large=("brute",))
 
-m.furnish(things, legend, [["minecart", 6, "open"], ["drill", 5, "open"]], (X(4.6), Z(32.0)), props)
+m.place(things, legend, [
+    # at the crystals they were filled with, and one left in the drift
+    ["minecart", 12.9, 43.2, 0], ["minecart", 24.1, 50.8, 0], ["minecart", 42.2, 17.2, 0], ["minecart", 12.4, 6.2, 90],
+    # at the rock they bore into
+    ["drill", 28.4, 22.9, 0], ["drill", 54.2, 26.9, 180], ["drill", 4.6, 14.2, 90],
+])
 
 if __name__ == "__main__":
     m.save("mine", "Ледяная шахта", "ice", [X(4.6), Z(32.0), 0], legend, things, lights=lights, props=props, par=510, air="snow")

@@ -460,7 +460,12 @@ lights += [{"at": [83.0, legend["w"]["ceil"] + 4.0, 49.5], "to": [83.0, 0.0, 49.
     *[{"at": [83.0 + 4.6 * x, legend["w"]["ceil"] + 1.0, 49.5 + 4.6 * z], "color": BLUE, "power": 8, "reach": 8} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))]]
 m.settle(things)
 
-m.furnish(things, legend, [["forklift", 5, "open"], ["reel", 7, "open"]], (3.5, 49.5), props)
+m.place(things, legend, [
+    # a truck stands with its forks before a pallet
+    ["forklift", 36.3, 31.4, 270], ["forklift", 89.8, 36.4, 270], ["forklift", 84.4, 24.9, 0], ["forklift", 92.8, 99.6, 90],
+    # cable where the current is: at the generators, and the stock of the workshop and the yard
+    ["reel", 58.6, 58.0, 90], ["reel", 24.8, 92.1, 90], ["reel", 71.0, 26.9, 0], ["reel", 72.1, 27.2, 20], ["reel", 64.5, 100.2, 0],
+])
 
 m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 49.5, 0], legend, things,
        lights=lights, props=props, par=640, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])
