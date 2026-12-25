@@ -1,8 +1,7 @@
 """What is seen only between two levels: the cage and who rides in it (inside Blender): see things.py, scripts/ui/ride.gd."""
 import math
 
-import things
-
+import hero
 
 
 def hoist(k):
@@ -54,22 +53,9 @@ def hoist(k):
 
 
 def rider(k):
-    """He stands, the shotgun before him, two bottles of air on his back. Looks along +z."""
-    things.person(k, "soldier", {"hips": (0, 0.98, 0), "chest": (0, 1.38, 0.01), "neck": (0, 1.58, 0.0), "head": (0, 1.71, 0.03),
-                                 "elbowL": (0.33, 1.15, 0.02), "handL": (0.17, 1.1, 0.29), "elbowR": (-0.33, 1.13, -0.05), "handR": (-0.13, 1.0, 0.2),
-                                 "kneeL": (0.15, 0.53, 0.04), "footL": (0.18, 0.09, -0.02), "toeL": (0.22, 0.05, 0.12),
-                                 "kneeR": (-0.14, 0.53, 0.03), "footR": (-0.18, 0.09, -0.04), "toeR": (-0.23, 0.05, 0.1)}, (0, 0, 1), (0, -0.12, 1), eyes_open=True)
+    """The player, the shotgun before him. Looks along +z."""
     b, c = k.box, k.cyl
-    for s in (-1, 1):  # shoulders and knees of plate
-        k.grown([((s * 0.2, 1.46, 0.0), (s * 0.27, 1.36, 0.0), 0.098, 0.085)], "olive", voxel=0.012, faces=500, soft=2)
-        b((s * 0.262, 1.43, 0.0), (0.075, 0.01, 0.092), "drab", 0.006, turned=(0, 0, s * -38))
-        c((s * 0.085, 1.15, -0.2), (s * 0.085, 1.5, -0.2), 0.062, "steel", n=18, bevel=0.012)
-        c((s * 0.085, 1.5, -0.2), (s * 0.085, 1.56, -0.2), 0.03, "gun", n=12)
-        for y in (1.22, 1.42):
-            c((s * 0.085, y, -0.2), (s * 0.085, y + 0.035, -0.2), 0.066, "red" if y > 1.3 else "gun", n=18)
-        k.tube([(s * 0.085, 1.56, -0.2), (s * 0.13, 1.62, -0.16), (s * 0.14, 1.55, -0.02), (s * 0.1, 1.45, 0.13)], 0.012, "rubber", n=6)
-    b((0, 1.33, -0.145), (0.15, 0.17, 0.03), "drab", 0.02)
-    b((0, 1.1, -0.16), (0.14, 0.05, 0.05), "olive", 0.015)
+    hero.hero(k)
     # the shotgun, from his right hip up to the left
     first = len(k.parts)
     c((0, 0.02, 0.1), (0, 0.02, 0.62), 0.017, "gun", n=12)

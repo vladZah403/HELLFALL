@@ -8,7 +8,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "assets/words"
 SHADES = [(70, 6, 5), (128, 12, 10), (172, 18, 14), (206, 30, 22)]
@@ -38,6 +38,7 @@ WORDS = {  # id: (the lines, how high a letter is in metres)
     "no_exit": ("ВЫХОДА\nНЕТ", 0.42), "save_us": ("СПАСИ НАС", 0.4), "alone": ("Я ОДИН", 0.36),
 }
 SIGNS = {"eye": 3.2}  # drawn below: a circle with an eye, on a floor
+SKULLS = {"skull": 1.5, "skull_big": 2.7}  # the horned skull on the banners of Hell: the monsters paint it where they were
 PPM = 64
 
 
@@ -142,9 +143,35 @@ def sign(name):
     return picture(paint([curve(s) for s in strokes], int(m * PPM), int(m * PPM), 2.6, rng, 0.0), rng)
 
 
+def skull(name):
+    """Traced from the banner in the menu, smeared on with a paw."""
+    m, rng = SKULLS[name], np.random.default_rng(zlib.crc32(name.encode()))
+    big, size = 4, int(m * PPM)
+    im = Image.new("L", (size * big, size * big))
+    d = ImageDraw.Draw(im)
+    s = size * big / 560
+    at = lambda pts, flip: [((280 + (x - 228) * (-1 if flip else 1)) * s, (y - 95) * s) for x, y in pts]  # noqa: E731
+    d.ellipse((*at([(150, 238)], False)[0], *at([(306, 390)], False)[0]), fill=255)
+    d.polygon(at([(196, 330), (260, 330), (252, 440), (204, 440)], False), fill=255)  # the bridge of its nose
+    for flip in (False, True):
+        for pts in ([(105, 118), (62, 156), (40, 204), (52, 262), (98, 306), (152, 326), (168, 282), (118, 244), (92, 198), (96, 154)], [(80, 372), (108, 338), (134, 348), (152, 384), (204, 372), (228, 470), (170, 462), (150, 440), (130, 462), (112, 440), (92, 424)],
+                    [(166, 430), (228, 430), (228, 505), (190, 502), (188, 580), (176, 572), (162, 580)], [(212, 480), (228, 480), (228, 622), (216, 606)]):
+            d.polygon(at(pts, flip), fill=255)
+        d.polygon(at([(138, 352), (204, 392), (208, 420), (168, 410), (146, 388)], flip), fill=0)
+        d.polygon(at([(228, 432), (217, 462), (228, 458)], flip), fill=0)
+    solid = np.asarray(im.resize((size, size), Image.LANCZOS)).astype(float) / 255
+    yy, xx = np.mgrid[0:size, 0:size]
+    smear = 0.8 + 0.2 * np.sin(yy * 0.9 + 3 * np.sin(xx * 0.05 + yy * 0.02)) * np.sin(xx * 0.31 + yy * 0.12)  # the fingers show
+    thin = np.asarray(Image.fromarray((rng.random((size // 10 + 2, size // 10 + 2)) * 255).astype("uint8")).resize((size, size), Image.BICUBIC)).astype(float) / 255
+    wet = solid * smear * np.clip(1.35 - 0.95 * np.clip(thin - 0.45, 0, 1) * 2, 0, 1.2)
+    lows = [(x, y) for x, y in at([(176, 575), (228, 615), (112, 440), (60, 262)], False) + at([(176, 575), (112, 440), (60, 262)], True)]
+    runs = [np.array([(x / big / PPM, y / big / PPM), (x / big / PPM + 0.004, y / big / PPM + rng.uniform(0.06, 0.2) * m / 1.5)]) for x, y in lows]
+    return picture(np.maximum(wet, paint([curve(q) for q in runs], size, size, 1.5 * m / 1.5, rng, 0.0)), rng)
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    done = {**{n: words(n) for n in WORDS}, **{n: sign(n) for n in SIGNS}}
+    done = {**{n: words(n) for n in WORDS}, **{n: sign(n) for n in SIGNS}, **{n: skull(n) for n in SKULLS}}
     for n, im in done.items():
         im.save(OUT / f"{n}.png")
     if sys.argv[1:2] == ["look"]:

@@ -27,7 +27,7 @@ SIZE = {**dict.fromkeys(("canister", "box", "tank", "hung", "med", "ammo", "cons
 FLOOR = ("medkit", "medkit_small", "shells", "bullets", "armor", "armor_big", "cells", "fuel", "grenades", "rage", "shield", "double", "part")  # seen more from above
 SIDEWAYS = {"box": 33.0, "forklift": 35.0, "minecart": 30.0, "ingots": 30.0, "reel": 60.0}
 CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bullets": (44, 38), "barrel": (52, 80), "gurney": (152, 84), "bench": (124, 140), "soldier_back": (120, 60), "doctor_back": (120, 60), "soldier_face": (120, 60), "doctor_face": (120, 60),
-          "soldier_sits": (90, 84), "doctor_sits": (90, 84), "soldier_half": (110, 50), "doctor_nailed": (128, 160), "body_bag": (130, 44), "doctor_dying": (90, 84), "soldier_dying": (90, 84),
+          "soldier_sits": (90, 84), "doctor_sits": (90, 84), "soldier_half": (110, 50), "soldier_headless": (120, 60), "gore_arm": (40, 24), "gore_leg": (50, 30), "gore_head": (34, 30), "gore_sleeve": (40, 24), "doctor_nailed": (128, 160), "body_bag": (130, 44), "doctor_dying": (90, 84), "soldier_dying": (90, 84),
           "armor": (60, 51), "armor_big": (60, 51), "cells": (30, 46), "fuel": (36, 45), "grenades": (48, 36), "charge": (24, 28), "key_red": (36, 48), "key_blue": (36, 48),
           "rage": (48, 46), "shield": (44, 44), "double": (46, 44), "part": (44, 46), "canister": (50, 86),
           "box": (78, 74), "tank": (68, 172), "brazier": (54, 72), "post": (56, 156), "hung": (52, 222), "med": (44, 104), "ammo": (44, 104), "bones": (60, 32), "console": (72, 100), "terminal": (72, 100), "shop": (72, 100),

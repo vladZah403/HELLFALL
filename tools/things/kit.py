@@ -26,6 +26,7 @@ STUFF = {
     "sheet": ("b9b5a6", "d6d3c6", 0.0, 0.5), "skin": ("a5826c", "b4917a", 0.0, 0.5), "meat": ("5a100c", "96241c", 0.3, 0.6), "stencil": ("d8d2b8", "77736a", 0.6, 0.6),
     "cloth": ("39434b", "56626b", 0.15, 0.6), "coat": ("bdb9aa", "d6d3c6", 0.0, 0.6), "hair": ("2c1c12", "4a3322", 0.5, 0.4), "bone": ("c9bd9c", "e4dcc4", 0.4, 0.8),
     "gold": ("c08a22", "f4d070", 0.7, 0.6), "stone": ("6f6a62", "9a948a", 0.5, 0.9), "flesh": ("8a5a4a", "b07a66", 0.3, 0.6), "ore": ("4a4238", "6e6455", 0.4, 0.8), "web": ("8a7a5e", "c4b48c", 0.3, 0.8),
+    "armor": ("4e5e24", "8f9a50", 0.55, 0.6), "suit": ("2b2936", "474456", 0.25, 0.4), "tan": ("b0691c", "dca04c", 0.5, 0.5), "vest": ("24262c", "50545c", 0.5, 0.4), "grey": ("66686f", "9a9ca4", 0.4, 0.4), "trousers": ("43362c", "65564a", 0.25, 0.5), "shoe": ("2f2f38", "565664", 0.4, 0.5), "wings": ("b01c22", "d8484a", 0.2, 0.2), "fatigue": ("333d20", "56633a", 0.25, 0.5), "orange": ("d8701a", "8a6a4a", 0.6, 0.4),  # the player, see hero.py
     "ice": ("3f86b0", "c4ecff", 0.9, 0.15), "frost": ("bfeaff", "ffffff", 0.2, 0.0), "brine": ("1f7a3c", "1f7a3c", 0, 0, "glow"), "plasma": ("1f9fd8", "1f9fd8", 0, 0, "glow"), "hot": ("d4f6ff", "d4f6ff", 0, 0, "glow"),
     "ruby": ("ff3020", "ff3020", 0, 0, "glow"), "sapphire": ("2f78ff", "2f78ff", 0, 0, "glow"), "violet": ("c050ff", "c050ff", 0, 0, "glow"), "lit": ("fff0c0", "fff0c0", 0, 0, "glow"),
     "green": ("2fc878", "2fc878", 0, 0, "glow"), "coal": ("ff8a24", "ff8a24", 0, 0, "glow"), "amber": ("ffb02e", "ffb02e", 0, 0, "glow"),

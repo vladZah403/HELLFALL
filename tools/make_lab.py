@@ -431,7 +431,7 @@ things += [
     # the laboratories
     ["doctor_back", 31.2, 81.6, "", 200], ["doctor_sits", 37.7, 73.8, "medkit_small", W], ["jars", 33.5, 87.7, N], ["jars", 27.5, 87.7, N], ["extinguisher", 20.3, 81.8, E],
     ["doctor_face", 43.4, 79.6, "note:note_sample", W], ["doctor_back", 52.4, 80.4, "scrap", 80], ["soldier_sits", 56.3, 76.6, "bullets", E], ["jars", 54.5, 87.7, N], ["extinguisher", 58.7, 77.4, W],
-    ["doctor_nailed", 79.82, 73.6, "", W], ["gurney", 66.0, 80.6, 75], ["soldier_back", 74.6, 83.0, "scrap", -40], ["jars", 63.8, 87.7, N],
+    ["doctor_nailed", 79.82, 73.6, "", W], ["gurney", 66.0, 80.6, 75], ["soldier_headless", 74.6, 83.0, "scrap", -40], ["jars", 63.8, 87.7, N],
     # the gallery: they came to feed them
     ["doctor_sits", 18.7, 85.0, "scrap", W], ["doctor_face", 12.4, 79.4, "", -60], ["jars", 11.9, 71.35, S], ["jars", 14.8, 71.35, S],
     # he locked himself in

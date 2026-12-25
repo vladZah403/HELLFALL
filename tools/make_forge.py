@@ -311,7 +311,7 @@ things = [
     ["medkit", 50.9, 84.9], ["medkit", 74.9, 84.9], ["shells", 44.0, 75.0], ["shells", 81.8, 98.8], ["bullets", 81.8, 75.0], ["bullets", 44.0, 98.8], ["cells", 57.6, 98.6], ["cells", 68.4, 98.6], ["medkit", 81.6, 81.4, "12"], ["medkit", 44.0, 85.4, "1"], ["shells", 62.9, 80.6], ["grenades", 44.0, 81.4], ["grenades", 81.6, 85.4], ["bullets", 62.9, 89.6], ["medkit", 38.8, 81.0], ["medkit", 86.8, 90.6],
     ["barrel", 46.0, 79.0], ["barrel", 79.6, 78.0], ["barrel", 46.0, 94.6], ["barrel", 79.6, 94.6], ["brazier", 58.6, 81.6], ["brazier", 67.4, 81.6], ["brazier", 58.6, 88.4], ["brazier", 67.4, 88.4], ["ammo", 43.8, 84.0], ["ammo", 82.2, 84.0], ["bones", 55.0, 85.4], ["bones", 70.4, 85.0], ["bones", 62.4, 93.4], ["bottle", 72.5, 98.5], ["bottle", 49.5, 97.6],
     ["canister", 49.0, 80.0], ["canister", 76.0, 80.4], ["canister", 49.0, 94.4], ["canister", 76.0, 94.4], ["canister", 56.4, 76.0], ["canister", 69.6, 76.0],
-    ["soldier_back", 60.0, 78.4, "scrap", 40], ["soldier_sits", 54.9, 81.31, "shells", S], ["soldier_sits", 71.0, 88.71, "", N], ["soldier_face", 69.0, 94.0, "bullets", 130], ["soldier_half", 53.6, 96.0, "", 200], ["doctor_nailed", 57.0, 74.18, "", S], ["doctor_nailed", 69.0, 74.18, "", S],
+    ["soldier_headless", 60.0, 78.4, "scrap", 40], ["soldier_sits", 54.9, 81.31, "shells", S], ["soldier_sits", 71.0, 88.71, "", N], ["soldier_face", 69.0, 94.0, "bullets", 130], ["soldier_half", 53.6, 96.0, "", 200], ["doctor_nailed", 57.0, 74.18, "", S], ["doctor_nailed", 69.0, 74.18, "", S],
 ]
 
 

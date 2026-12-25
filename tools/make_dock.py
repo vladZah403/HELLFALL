@@ -332,7 +332,7 @@ things = [
     ["medkit", 26.0, 78.0], ["medkit", 51.0, 78.0], ["bullets", 25.4, 84.0], ["cells", 52.0, 84.0], ["medkit_small", 38.5, 82.6, "12"], ["armor", 24.6, 94.6], ["shells", 52.0, 90.0],
     ["barrel", 30.4, 79.6], ["barrel", 46.6, 79.6], ["brazier", 32.4, 92.6], ["brazier", 44.6, 92.6], ["hung", 27.0, 88.6], ["hung", 50.0, 88.6], ["ammo", 22.8, 77.8], ["generator", 25.0, 90.6, 0], ["pallet", 53.0, 77.8, 0],
     ["canister", 26.6, 93.2], ["canister", 27.4, 93.8], ["canister", 48.4, 93.6], ["canister", 33.4, 84.0],
-    ["soldier_sits", 34.6, 81.4, "", S], ["soldier_sits", 41.4, 81.4, "shells", S], ["soldier_back", 38.0, 90.8, "", 80], ["soldier_half", 43.0, 84.2, "scrap", -60], ["overturned", 36.4, 83.6, N], ["soldier_face", 40.6, 96.0, "", N], ["doctor_nailed", 52.0, 77.18, "", S],
+    ["soldier_sits", 34.6, 81.4, "", S], ["soldier_sits", 41.4, 81.4, "shells", S], ["soldier_headless", 38.0, 90.8, "", 80], ["soldier_half", 43.0, 84.2, "scrap", -60], ["overturned", 36.4, 83.6, N], ["soldier_face", 40.6, 96.0, "", N], ["doctor_nailed", 52.0, 77.18, "", S],
     # the yard of containers
     ["med", 57.6, 85.6], ["barrel", 70.0, 93.6], ["barrel", 70.6, 94.4], ["box", 57.8, 100.4, "cells"], ["box", 58.8, 100.5], ["post", 58.0, 92.0], ["barrel", 86.0, 94.8], ["barrel", 79.4, 87.0], ["hung", 74.8, 93.6], ["hung", 88.4, 88.0], ["bones", 79.0, 100.0], ["bones", 94.0, 86.0],
     ["shooter", 84.0, 91.8, 180], ["crawler", 69.6, 91.0, 180], ["hunter", 88.0, 94.4, 180], ["crawler", 92.6, 97.0, 180, "23"], ["brute", 93.6, 92.0, 180, "3"], ["crawler", 60.6, 94.4, 180], ["shells", 87.0, 85.0], ["bullets", 86.0, 97.8], ["medkit", 82.0, 92.0],

@@ -269,8 +269,65 @@ class Map:
                 print(f"BAD SPOT: {name} {x}, {z}: {', '.join(sorted(wrong))}")
             things.append([name, x, z, turn])
 
+    def _plain(self, legend, x, z):
+        """The floor there, or None where nothing can lie."""
+        i, j = int(x), int(z)
+        q = legend[self.grid[j][i]]
+        return None if (i, j) in self.slants or q.get("solid") or any(k in q for k in ("door", "lift", "hurt", "stairs", "exit", "switch", "throw")) else q["floor"]
+
+    def strew(self, things, legend):
+        """Beside every second of the dead lies what was torn off somebody."""
+        dead = [t for t in things if t[0].startswith(("soldier_", "doctor_", "body_bag"))]
+        for n, t in enumerate(dead[::2]):
+            floor = legend[self.grid[int(t[2])][int(t[1])]].get("floor")
+            for i in range(14):
+                a, far = radians(n * 77 + i * 101), 1.25 + 0.12 * i
+                x, z = t[1] + cos(a) * far, t[2] + sin(a) * far
+                if all(self._plain(legend, x + u, z + v) == floor for u in (-0.4, 0, 0.4) for v in (-0.4, 0, 0.4)) and all(hypot(o[1] - x, o[2] - z) > 0.85 for o in things):
+                    things.append([("gore_sleeve", "gore_arm", "gore_leg")[n % 3] if t[0].startswith("doctor_") else ("gore_leg", "gore_arm", "gore_head", "gore_arm", "gore_leg")[n % 5], round(x, 2), round(z, 2), (n * 137) % 360])
+                    break
+
+    def signs(self, things, legend, props, big=4):
+        """The horned skull in blood: over who sits or hangs at a wall, and large where a long wall is bare."""
+        said = [p["at"] for p in props if p["what"] == "words"]
+        solid = lambda i, j: bool(legend[self.grid[j][i]].get("solid")) and (i, j) not in self.slants  # noqa: E731
+
+        def put(which, x, y, z, out, size, apart):
+            if all(hypot(x - p[0], z - p[2]) > apart for p in said):
+                said.append([x, y, z])
+                props.append(words(which, round(x, 2), round(y, 2), round(z, 2), out, size))
+                return True
+
+        small = 0
+        for t in things:
+            if small < 5 and t[0].endswith(("sits", "nailed")):
+                out = (round(sin(radians(t[-1]))), 0, round(cos(radians(t[-1]))))
+                q = legend[self.grid[int(t[2])][int(t[1])]]
+                x, z = (t[1], int(t[2]) + (out[2] < 0)) if out[2] else (int(t[1]) + (out[0] < 0), t[2])
+                high = 3.0 if t[0].endswith("nailed") else 2.1
+                if q.get("ceil", 0) - q.get("floor", 0) > high + 1.0 and all(solid(int(x - out[0] * 0.5 + u * abs(out[2])), int(z - out[2] * 0.5 + u * abs(out[0]))) for u in (-0.6, 0, 0.6)):
+                    small += bool(put("skull", x, q["floor"] + high, z, out, 0.9 if high > 2.5 else 1.0, 4.0))
+        best = []
+        for j in range(3, self.h - 3):
+            for i in range(3, self.w - 3):
+                floor = self._plain(legend, i + 0.5, j + 0.5)
+                q = legend[self.grid[j][i]]
+                if floor is None or q.get("ceil", 0) - floor < 4.4 or q.get("ceil_tex") == "sky" and (i + j) % 2:
+                    continue
+                for dx, dz in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                    if all(solid(i - dx + u * abs(dz), j - dz + u * abs(dx)) and self._plain(legend, i + 0.5 + u * abs(dz), j + 0.5 + u * abs(dx)) == floor for u in range(-3, 4)) and all(self._plain(legend, i + 0.5 + dx * u, j + 0.5 + dz * u) is not None for u in range(6)):
+                        best.append(((i * 7919 + j * 104729) % 997, i + 0.5 - dx * 0.5, floor + 2.5, j + 0.5 - dz * 0.5, (dx, 0, dz)))
+        large = 0
+        for _, x, y, z, out in sorted(best):
+            if large < big:
+                large += bool(put("skull_big", x, y, z, out, 1.0, 11.0))
+        print(f"signs: {small} small, {large} large; {sum(t[0].startswith('gore_') for t in things)} parts of bodies")
+
     def save(self, name, title, music, start, legend, things, **more):
         """more: air="sand" and so on, "after": the lines shown when the level is done."""
+        if not name.startswith("arena"):
+            self.strew(things, legend)
+            self.signs(things, legend, more["props"], 7 if name in ("cathedral", "hell") else 4)
         rows = ["".join(r) for r in self.grid]
         missing = {c for r in rows for c in r} - set(legend)
         assert not missing, f"not in the legend: {missing}"

@@ -3,6 +3,7 @@ import math
 
 from goods import GOODS
 from kit import STAINS
+from mathutils import Matrix
 from mathutils import Vector as V
 from more import PLACES as MORE
 from stuff import PLACES
@@ -285,8 +286,8 @@ def bench(k):
 
 # ---------- the dead ----------
 
-def head(k, war, eyes_open=False):
-    """Round 0, the face looks along z."""
+def face(k, eyes_open=False):
+    """Round 0, it looks along z."""
     k.grown([((0, 0.022, -0.012), (0, 0.03, 0.0), 0.083, 0.08), ((0, -0.03, 0.022), (0, -0.062, 0.05), 0.058, 0.034), ((0, 0.022, 0.06), (0, 0.022, 0.062), 0.034, 0.034),
              ((-0.03, 0.036, 0.074), (0.03, 0.036, 0.074), 0.0125, 0.0125), ((0, 0.026, 0.084), (0, -0.012, 0.102), 0.009, 0.0145), ((-0.012, -0.013, 0.092), (0.012, -0.013, 0.092), 0.0095, 0.0095),
              ((-0.04, -0.012, 0.066), (-0.036, -0.02, 0.068), 0.017, 0.016), ((0.04, -0.012, 0.066), (0.036, -0.02, 0.068), 0.017, 0.016),
@@ -298,6 +299,11 @@ def head(k, war, eyes_open=False):
             k.box((x, 0.017, 0.087), (0.0045, 0.005, 0.0016), "dark", 0.001)
         k.box((x, 0.041, 0.0855), (0.0165, 0.0035, 0.004), "hair", 0.002, turned=(0, 0, -8 if x < 0 else 8))
     k.box((0, -0.057, 0.086), (0.0145, 0.002, 0.003), "dark", 0.001)
+
+
+def head(k, war, eyes_open=False):
+    """Round 0, the face looks along z."""
+    face(k, eyes_open)
     if war:
         first = len(k.parts)
         k.lathe((0, 0, 0), [(0.028, 0.098), (0.022, 0.114), (0.03, 0.118), (0.06, 0.114), (0.095, 0.094), (0.118, 0.064), (0.13, 0.026), (0.131, 0.001), (0.119, 0.001), (0.119, 0.026), (0.106, 0.06), (0.085, 0.086), (0.055, 0.1), (0.028, 0.098)], "drab", n=28)
@@ -330,121 +336,44 @@ def hand(k, wrist, way, flat, mat):
     k.grown(limbs, mat, voxel=0.006, faces=500, soft=2)
 
 
-def person(k, kit, at, front, head_to=None, legless=False, eyes_open=False, wound=None):
-    """Somebody who does not get up again. `at`: where the joints are; `front`: which way the chest looks. `kit`: "soldier" or "doctor".
-    `wound`: (place, radius, which way, ribs)."""
-    v = {n: V(p) for n, p in at.items()}
-    war = kit == "soldier"
-    front = V(front).normalized()
-    spine = (v["chest"] - v["hips"]).normalized()
-    side = spine.cross(front).normalized()
-    front = side.cross(spine)
-    long = (v["chest"] - v["hips"]).length
-    to = lambda x, y, z: v["hips"] + side * x + spine * y + front * z  # noqa: E731
-    coat = "cloth" if war else "coat"
-    if wound:
-        p, r, way, ribs = V(wound[0]), wound[1], V(wound[2]).normalized(), wound[3]
-        for m in (coat, "drab", "teal"):
-            STAINS[m] = [(tuple(p), r * 2.3), (tuple(p + spine * -0.14 + side * 0.05), r * 1.4)] + ([(tuple(v["footL"]), 0.1), (tuple(v["elbowR"]), 0.09)] if m == coat else [])
-        STAINS["skin"] = [(tuple(v["head"] + front * 0.02 + side * 0.06), 0.06), (tuple(v["neck"]), 0.05)]
-    # what he wears: one body of cloth
-    joints = {q: v["chest"] + side * (0.175 if q == "L" else -0.175) + spine * 0.055 for q in "LR"}
-    limbs = [(to(-0.07, 0.0, 0.0), to(0.07, 0.0, 0.0), 0.095, 0.095), (to(0, 0.03, 0), to(0, long * 0.55, 0), 0.112, 0.12), (to(-0.055, long * 0.95, 0), to(0.055, long * 0.95, 0), 0.118, 0.118),
-             (joints["L"], joints["R"], 0.066, 0.066), (to(0, long + 0.08, 0), v["neck"], 0.075, 0.058)]
-    for q in "LR":
-        limbs += [(joints[q], v["elbow" + q], 0.064, 0.05), (v["elbow" + q], v["hand" + q], 0.051, 0.039)]
-    legs = [] if legless else [q for n in "LR" for hip in (v["hips"] + side * (0.082 if n == "L" else -0.082),) for q in ((hip, v["knee" + n], 0.088, 0.063), (v["knee" + n], v["foot" + n], 0.062, 0.05))]
-    k.grown(limbs + (legs if war else []), coat, voxel=0.013, faces=4200 if war else 3000, soft=3, ripple=0.012)
-    if legs and not war:
-        k.grown(legs, "dark", voxel=0.013, faces=1500, soft=3, ripple=0.012)
-    first = len(k.parts)
-    if war:
-        for z in (1, -1):  # plates of the vest, their straps, the pouches
-            k.box((0, long * 0.95, z * 0.118), (0.138, 0.145, 0.024), "drab", 0.018, steps=2)
-            k.box((0, long * 0.95 + 0.06, z * 0.144), (0.1, 0.012, 0.004), "olive", 0.002)
-            k.box((0, long * 0.95 + 0.025, z * 0.144), (0.1, 0.012, 0.004), "olive", 0.002)
-        for x in (-0.1, 0.1):
-            k.tube([(x, long * 0.95 + 0.12, 0.125), (x, long + 0.13, 0.04), (x, long + 0.13, -0.04), (x, long * 0.95 + 0.12, -0.125)], 0.017, "drab", n=6)
-            k.box((x * 1.42, long * 0.8, 0), (0.012, 0.03, 0.1), "olive", 0.006)
-        for i, x in enumerate((-0.094, 0.0, 0.094)):
-            k.box((x, long * 0.95 - 0.09, 0.152), (0.038, 0.052, 0.022), "olive", 0.01)
-            k.box((x, long * 0.95 - 0.055, 0.17), (0.034, 0.018, 0.008), "drab", 0.004)
-            k.box((x, long * 0.95 - 0.066, 0.18), (0.007, 0.007, 0.003), "brass", 0.002)
-        k.box((-0.085, long * 0.95 + 0.07, 0.15), (0.026, 0.042, 0.014), "gun", 0.006)  # the radio
-        k.cyl((-0.1, long * 0.95 + 0.1, 0.15), (-0.1, long * 0.95 + 0.2, 0.145), 0.004, "dark", n=6)
-        k.box((0.075, long * 0.95 + 0.075, 0.147), (0.034, 0.018, 0.004), "stencil", 0.001)
-        k.lathe((0, 0, 0), [(0.012, 0.128), (0.012, 0.142), (0.056, 0.142), (0.056, 0.128), (0.012, 0.128)], "rubber", 0.004, n=24)
-        k.box((0, 0.034, 0.142), (0.032, 0.026, 0.006), "brass", 0.004)
-        k.box((-0.15, -0.03, 0.02), (0.026, 0.075, 0.042), "rubber", 0.012)  # a holster
-        for x, h in ((0.13, 0.03), (0.1, 0.03)):
-            k.box((x, h - 0.03, -0.1), (0.032, 0.042, 0.03), "olive", 0.01)
+def ground(k, first=0):
+    """The parts from `first` on come to lie on the floor."""
+    low = min((o.matrix_world @ c.co).y for o in k.parts[first:] for c in o.data.vertices)
+    for o in k.parts[first:]:
+        o.data.transform(Matrix.Translation((0, 0.004 - low, 0)))
+
+
+def person(k, kit, at, front, head_to=None, eyes_open=False, wound=None, lost=None, pack=False, lies=True):
+    """Somebody who does not get up again. `at`: where the joints are; `front`: which way the chest looks. `kit`: "soldier" or "doctor"."""
+    import hero
+    import scientist
+    if kit == "soldier":
+        hero.soldier(k, at, front, head_to, lost, eyes_open, pack, wound)
     else:
-        k.box((0, long * 0.96, 0.122), (0.042, 0.125, 0.012), "teal", 0.01)
-        k.loft([[(x * w, y, 0.137 + z) for x, z in ((-1, 0), (1, 0), (1, 0.005), (-1, 0.005))] for y, w in ((long + 0.09, 0.014), (long + 0.07, 0.009), (long * 0.7, 0.021), (long * 0.64, 0.003))], "red", 0.0)
-        for x in (-1, 1):  # lapels, a pocket with pens, the badge
-            k.box((x * 0.06, long + 0.0, 0.126), (0.022, 0.105, 0.008), "coat", 0.004, turned=(0, 0, x * -13))
-        k.box((0.1, long * 0.92, 0.118), (0.034, 0.036, 0.006), "coat", 0.003, turned=(0, 22, 0))
-        for i, m in enumerate(("red", "gun", "brass")):
-            k.cyl((0.088 + i * 0.013, long * 0.92 + 0.01, 0.13 - i * 0.004), (0.088 + i * 0.013, long * 0.92 + 0.054, 0.13 - i * 0.004), 0.004, m, n=6)
-        k.box((-0.09, long * 0.9, 0.126), (0.028, 0.019, 0.003), "stencil", 0.001, turned=(0, -20, 0))
-    k.put(first, (side, spine, front), v["hips"])
-    if not war and not legless:  # the tails of the coat
-        for x in (-1, 1):
-            a = to(x * 0.09, -0.02, 0.0)
-            knee = v["kneeL" if x > 0 else "kneeR"]
-            k.grown([(a, a.lerp(knee, 0.4) + side * x * 0.03 - front * 0.02, 0.1, 0.085)], "coat", voxel=0.014, faces=500, soft=2, ripple=0.018)
-    # the head
-    look = V(head_to) if head_to else front
-    look.normalize()
-    up = v["head"] - v["neck"]
-    up = (up - look * up.dot(look)).normalized()
-    k.grown([(v["neck"] - spine * 0.03, v["head"] - up * 0.04, 0.05, 0.047)], "skin", voxel=0.008, faces=200, soft=1)
+        scientist.scientist(k, at, front, head_to, lost, eyes_open, wound)
+    if lies:
+        ground(k)
+
+
+def part(k, kit, what, *where):
+    """What was torn off, on the floor."""
+    import hero
+    import scientist
     first = len(k.parts)
-    head(k, war, eyes_open)
-    k.put(first, (up.cross(look), up, look), v["head"])
-    for q in "LR":
-        way = (v["hand" + q] - v["elbow" + q]).normalized()
-        back = front if abs(way.dot(front)) < 0.8 else spine
-        hand(k, v["hand" + q] + way * 0.015, way, back, "rubber" if war else "skin")
-        first = len(k.parts)
-        k.lathe((0, 0, 0), [(-0.016, 0.034), (-0.016, 0.044), (0.014, 0.043), (0.014, 0.034), (-0.016, 0.034)], "drab" if war else "coat", n=12)
-        x = way.orthogonal().normalized()
-        k.put(first, (x, way, x.cross(way)), v["hand" + q])
-        if legless:
-            continue
-        foot, toe = v["foot" + q], v["toe" + q]
-        way = (toe - foot).normalized()
-        shin = (v["knee" + q] - foot).normalized()
-        up = (shin - way * shin.dot(way))
-        up = up.normalized() if up.length > 0.2 else front
-        first = len(k.parts)
-        k.grown([((0, 0.0, -0.045), (0, -0.005, 0.03), 0.047, 0.045), ((0, -0.01, 0.03), (0, -0.018, 0.115), 0.043, 0.036)] + ([((0, 0.02, -0.03), (0, 0.12, -0.03), 0.05, 0.055)] if war and abs(shin.dot(up)) > 0.7 else []), "dark", voxel=0.01, faces=500, soft=2)
-        k.loft([[(x * w, y, z) for x, y in ((-1, -0.062), (1, -0.062), (1, -0.044), (-1, -0.044))] for z, w in ((-0.095, 0.03), (-0.075, 0.042), (0.0, 0.037), (0.09, 0.046), (0.135, 0.036), (0.155, 0.018))], "rubber", 0.003)
-        if war:
-            for i in range(4):
-                k.cyl((-0.02, 0.036 - i * 0.006, 0.026 + i * 0.018), (0.02, 0.036 - i * 0.006, 0.026 + i * 0.018), 0.0035, "stencil", n=5)
-        k.put(first, (up.cross(way), up, way), foot)
-        if war:
-            thigh, shin = (v["knee" + q] - v["hips"]).normalized(), (foot - v["knee" + q]).normalized()
-            out = (thigh - shin)
-            out = out.normalized() if out.length > 0.25 else front
-            along = (shin + thigh)
-            along = (along - out * along.dot(out)).normalized()
-            first = len(k.parts)
-            k.box((0, 0, 0.054), (0.047, 0.06, 0.013), "gun", 0.012, steps=2)
-            k.box((0, 0.012, 0.069), (0.03, 0.028, 0.004), "dark", 0.003)
-            for y in (-0.036, 0.036):
-                k.lathe((0, y, 0), [(-0.009, 0.062), (-0.009, 0.0665), (0.009, 0.0665), (0.009, 0.062), (-0.009, 0.062)], "dark", n=16)
-            k.put(first, (along.cross(out), along, out), v["knee" + q])
-    if wound:
-        p, r, way, ribs = V(wound[0]), wound[1], V(wound[2]).normalized(), wound[3]
-        x = side
-        y = way.cross(x).normalized()
-        k.grown([(p + x * math.cos(a) * r * 0.62 + y * math.sin(a) * r * 0.62, p + x * math.cos(a + 0.7) * r * 0.55 + y * math.sin(a + 0.7) * r * 0.55, r * 0.34, r * 0.28) for a in (i * 1.05 for i in range(6))]
-                + [(p - way * r * 0.35, p - way * r * 0.3, r * 0.6, r * 0.5)], "meat", voxel=0.008, faces=600, soft=1, ripple=0.01)
-        for i in range(3 if ribs else 0):
-            q = p + way * r * 0.38 + y * (i - 1) * r * 0.5
-            k.grown([(q - x * r * 0.8 - way * r * 0.2, q - x * r * 0.15 + way * r * 0.12, 0.0095, 0.01), (q + x * r * 0.95 - way * r * 0.2, q + x * r * (0.3 - 0.1 * i) + way * r * 0.1, 0.0095, 0.007)], "bone", voxel=0.005, faces=140, soft=1)
+    (hero if kit == "soldier" else scientist).limb(k, what, *where)
+    ground(k, first)
+
+
+def rolled(k, kit, at, up, look):
+    """A head."""
+    import hero
+    import scientist
+    first = len(k.parts)
+    (hero if kit == "soldier" else scientist).skull(k, at, up, look, False)
+    up = V(up).normalized()
+    k.grown([(V(at) - up * 0.06, V(at) - up * 0.1, 0.05, 0.05)], "skin", voxel=0.008, faces=160, soft=1)
+    hero.stump(k, V(at) - up * 0.115, -up, 0.05)
+    ground(k, first)
 
 
 def remains(k):
@@ -466,58 +395,97 @@ def remains(k):
 
 
 def on_back(k, kit):
-    person(k, kit, {"hips": (0, 0.115, 0.05), "chest": (0.02, 0.145, -0.37), "neck": (0.03, 0.13, -0.58), "head": (0.06, 0.12, -0.71),
-                    "elbowL": (0.46, 0.06, -0.3), "handL": (0.6, 0.05, -0.54), "elbowR": (-0.35, 0.075, -0.22), "handR": (-0.14, 0.27, -0.1),
-                    "kneeL": (0.2, 0.09, 0.46), "footL": (0.24, 0.07, 0.86), "toeL": (0.31, 0.15, 0.94), "kneeR": (-0.2, 0.36, 0.34), "footR": (-0.24, 0.07, 0.6), "toeR": (-0.27, 0.05, 0.72)},
-           (0, 1, 0), (0.5, 1, 0.1), wound=((0.0, 0.235, -0.12), 0.09, (0, 1, 0), True))
+    war = kit == "soldier"
+    person(k, kit, {"hips": (0, 0.17, 0.05), "chest": (0.02, 0.19, -0.35), "neck": (0.03, 0.17, -0.57), "head": (0.06, 0.15, -0.71),
+                    "elbowL": (0.5, 0.09, -0.32), "handL": (0.64, 0.06, -0.56), "elbowR": (-0.4, 0.1, -0.22), "handR": (-0.15, 0.33, -0.08),
+                    "kneeL": (0.2, 0.12, 0.48), "footL": (0.24, 0.09, 0.9), "toeL": (0.31, 0.2, 0.96), "kneeR": (-0.2, 0.4, 0.36), "footR": (-0.24, 0.1, 0.64), "toeR": (-0.28, 0.07, 0.76)},
+           (0, 1, 0), (0.5, 1, 0.1), wound=((0.0, 0.33 if war else 0.31, -0.12), 0.1, (0, 1, 0)), lost={"L": "fore"} if war else {"l": "foot"})
+    if war:
+        part(k, kit, "arm", (0.66, 0.08, -0.12), (0.84, 0.06, 0.1))
 
 
 def on_face(k, kit):
-    person(k, kit, {"hips": (0, 0.115, 0.1), "chest": (-0.02, 0.135, -0.32), "neck": (-0.02, 0.11, -0.54), "head": (0.02, 0.1, -0.67),
-                    "elbowL": (-0.32, 0.06, -0.68), "handL": (-0.26, 0.05, -0.98), "elbowR": (0.4, 0.06, -0.16), "handR": (0.42, 0.05, 0.14),
-                    "kneeL": (-0.14, 0.075, 0.5), "footL": (-0.12, 0.07, 0.9), "toeL": (-0.16, 0.05, 1.02), "kneeR": (0.34, 0.08, 0.38), "footR": (0.22, 0.07, 0.74), "toeR": (0.28, 0.05, 0.86)},
-           (0, -1, 0), (0.9, -0.35, -0.2), wound=((0.02, 0.225, -0.05), 0.075, (0, 1, 0), False))
-    for x, z in ((0.07, -0.24), (-0.09, -0.3)):
-        k.grown([((x - 0.02, 0.29 if kit == "soldier" else 0.25, z), (x + 0.02, 0.29 if kit == "soldier" else 0.25, z + 0.01), 0.026, 0.022)], "meat", voxel=0.007, faces=160, soft=1, ripple=0.008)
+    war = kit == "soldier"
+    person(k, kit, {"hips": (0, 0.17, 0.1), "chest": (-0.02, 0.18, -0.3), "neck": (-0.02, 0.15, -0.52), "head": (0.02, 0.13, -0.66),
+                    "elbowL": (-0.36, 0.08, -0.62), "handL": (-0.28, 0.06, -0.9), "elbowR": (0.44, 0.08, -0.14), "handR": (0.46, 0.06, 0.16),
+                    "kneeL": (-0.15, 0.11, 0.52), "footL": (-0.13, 0.09, 0.93), "toeL": (-0.18, 0.06, 1.05), "kneeR": (0.34, 0.11, 0.4), "footR": (0.24, 0.09, 0.78), "toeR": (0.3, 0.06, 0.9)},
+           (0, -1, 0), (0.9, -0.35, -0.2), wound=None if war else ((0.02, 0.31, -0.05), 0.085, (0, 1, 0)), lost={"r": "shin"} if war else {"R": "fore"}, pack=True)
+    if war:
+        part(k, kit, "leg", (0.62, 0.1, 0.62), (0.78, 0.09, 0.98), (0.88, 0.09, 1.06))
+    else:
+        part(k, kit, "arm", (0.62, 0.07, 0.12), (0.7, 0.06, 0.38))
 
 
 def sitting(k, kit, alive=False):
     """Against a wall, which is behind."""
-    face, look = ((0.0, 0.84, -0.03), (0.15, 0.1, 1)) if alive else ((0.05, 0.79, 0.04), (0.3, -0.8, 1))
-    person(k, kit, {"hips": (0, 0.13, 0.02), "chest": (0.01, 0.52, -0.1), "neck": (0.02, 0.71, -0.09), "head": face,
-                    "elbowL": (0.33, 0.33, -0.04), "handL": (0.42, 0.07, 0.12), "elbowR": (-0.28, 0.33, 0.06), "handR": (-0.06, 0.3, 0.17),
-                    "kneeL": (0.18, 0.36, 0.36), "footL": (0.2, 0.07, 0.62), "toeL": (0.23, 0.05, 0.75), "kneeR": (-0.17, 0.11, 0.48), "footR": (-0.24, 0.07, 0.9), "toeR": (-0.3, 0.17, 0.94)},
-           (0, 0.12, 1), look, eyes_open=alive, wound=((-0.02, 0.32, 0.075), 0.07, (0, 0.2, 1), not alive))
-    if not alive and kit == "soldier":  # the last magazine lies beside
-        k.box((0.5, 0.022, 0.26), (0.03, 0.02, 0.08), "gun", 0.006, turned=(0, 25, 0))
+    war = kit == "soldier"
+    face, look = ((0.0, 0.9, -0.01), (0.15, 0.1, 1)) if alive else ((0.05, 0.86, 0.06), (0.3, -0.8, 1))
+    lost = {"l": "shin"} if war and alive else {"L": "arm"} if war else {"R": "hand"} if alive else {}
+    person(k, kit, {"hips": (0, 0.18, 0.04), "chest": (0.01, 0.58, -0.05), "neck": (0.02, 0.78, -0.04), "head": face,
+                    "elbowL": (0.38, 0.36, 0.0), "handL": (0.46, 0.08, 0.16), "elbowR": (-0.34, 0.36, 0.1), "handR": (-0.08, 0.34, 0.24),
+                    "kneeL": (0.2, 0.42, 0.4), "footL": (0.22, 0.09, 0.68), "toeL": (0.26, 0.09, 0.81), "kneeR": (-0.18, 0.15, 0.52), "footR": (-0.26, 0.09, 0.94), "toeR": (-0.32, 0.21, 0.98)},
+           (0, 0.12, 1), look, eyes_open=alive, wound=((-0.02, 0.36, 0.2 if war else 0.17), 0.08, (0, 0.2, 1)), lost=lost)
+    if lost.get("L"):
+        part(k, kit, "arm", (0.42, 0.08, 0.3), (0.58, 0.06, 0.52))
+    if lost.get("l"):
+        part(k, kit, "leg", (0.5, 0.1, 0.62), (0.76, 0.09, 0.9), (0.88, 0.09, 0.92))
+    if not alive and war:  # the last magazine lies beside
+        k.box((-0.5, 0.022, 0.26), (0.03, 0.02, 0.08), "gun", 0.006, turned=(0, 25, 0))
         for i in range(4):
-            k.cyl((0.4 + 0.05 * i, 0.012, 0.36 + 0.04 * (i % 2)), (0.43 + 0.05 * i, 0.012, 0.38 + 0.05 * (i % 2)), 0.009, "brass", n=8)
+            k.cyl((-0.4 - 0.05 * i, 0.012, 0.36 + 0.04 * (i % 2)), (-0.43 - 0.05 * i, 0.012, 0.38 + 0.05 * (i % 2)), 0.009, "brass", n=8)
+    elif not war:
+        k.box((0.52, 0.012, 0.4), (0.095, 0.008, 0.13), "dark", 0.006, turned=(0, 32, 0))  # his tablet, still on
+        k.box((0.52, 0.021, 0.4), (0.082, 0.001, 0.116), "sapphire", 0.0, turned=(0, 32, 0))
 
 
 def torn_half(k, kit):
     """Pulled out from under his own legs."""
-    person(k, kit, {"hips": (0, 0.1, 0.1), "chest": (0, 0.135, -0.28), "neck": (0, 0.12, -0.5), "head": (0.02, 0.12, -0.63),
-                    "elbowL": (-0.32, 0.06, -0.56), "handL": (-0.2, 0.05, -0.86), "elbowR": (0.36, 0.06, -0.44), "handR": (0.4, 0.05, -0.74),
-                    "kneeL": (0, 0, 0.3), "footL": (0, 0, 0.3), "toeL": (0, 0, 0.31), "kneeR": (0, 0, 0.3), "footR": (0, 0, 0.3), "toeR": (0, 0, 0.31)},
-           (0, -1, 0), (0.3, 0.2, -1), legless=True, wound=((0, 0.09, 0.17), 0.12, (0, 0.2, 1), False))
-    for i in range(5):
-        p = V((math.sin(i * 1.7) * 0.03, 0.085, 0.22 + i * 0.048))
-        k.grown([(p - V((0, 0, 0.014)), p + V((0, 0, 0.014)), 0.02, 0.02), (p - V((0.03, 0, 0)), p + V((0.03, 0, 0)), 0.008, 0.008)], "bone", voxel=0.006, faces=140, soft=1)
-    for j, x in enumerate((-0.09, 0.02, 0.1)):
-        k.tube([(x + 0.06 * math.sin(i * 1.3 + j), 0.03 + 0.012 * (i % 2), 0.2 + i * 0.1) for i in range(5)], 0.023, "meat", n=8, smooth=5)
+    person(k, kit, {"hips": (0, 0.16, 0.1), "chest": (0, 0.18, -0.28), "neck": (0, 0.16, -0.5), "head": (0.02, 0.16, -0.64),
+                    "elbowL": (-0.38, 0.08, -0.5), "handL": (-0.24, 0.06, -0.78), "elbowR": (0.42, 0.08, -0.38), "handR": (0.46, 0.06, -0.68),
+                    **{n: (0, 0.1, 0.4) for n in ("kneeL", "footL", "toeL", "kneeR", "footR", "toeR")}},
+           (0, -1, 0), (0.3, 0.2, -1), wound=((0, 0.15, 0.2), 0.14, (0, 0.2, 1)), lost={"l": "leg", "r": "leg"}, pack=True)
+    for i in range(6):
+        p = V((math.sin(i * 1.7) * 0.03, 0.1 - i * 0.01, 0.28 + i * 0.05))
+        k.grown([(p - V((0, 0, 0.014)), p + V((0, 0, 0.014)), 0.022, 0.022), (p - V((0.032, 0, 0)), p + V((0.032, 0, 0)), 0.009, 0.009)], "bone", voxel=0.006, faces=140, soft=1)
+    for j, x in enumerate((-0.1, 0.02, 0.11)):
+        k.tube([(x + 0.07 * math.sin(i * 1.3 + j), 0.03 + 0.012 * (i % 2), 0.24 + i * 0.11) for i in range(6)], 0.024, "meat", n=8, smooth=5)
+
+
+def headless(k, kit):
+    """On his knees he fell over; what he had on his shoulders lies before him."""
+    person(k, kit, {"hips": (0, 0.2, 0.22), "chest": (0.03, 0.22, -0.18), "neck": (0.05, 0.19, -0.4), "head": (0.05, 0.18, -0.55),
+                    "elbowL": (-0.42, 0.09, -0.2), "handL": (-0.5, 0.06, -0.5), "elbowR": (0.46, 0.09, -0.3), "handR": (0.34, 0.06, -0.58),
+                    "kneeL": (-0.2, 0.12, 0.6), "footL": (-0.34, 0.09, 0.96), "toeL": (-0.44, 0.07, 1.02), "kneeR": (0.24, 0.13, 0.58), "footR": (0.12, 0.09, 0.92), "toeR": (0.08, 0.07, 1.04)},
+           (0, -1, 0), lost={"head": True, "L": "hand"}, pack=True)
+    rolled(k, kit, (0.3, 0.15, -0.95), (0.8, 0.5, 0.1), (-0.3, 0.45, 0.85))
 
 
 def nailed(k, kit):
     """On a wall, the arms spread. The wall is behind."""
-    person(k, kit, {"hips": (0, 1.12, -0.02), "chest": (0, 1.54, -0.03), "neck": (0.0, 1.75, 0.0), "head": (0.05, 1.82, 0.08),
-                    "elbowL": (0.45, 1.78, -0.08), "handL": (0.72, 1.98, -0.1), "elbowR": (-0.45, 1.76, -0.08), "handR": (-0.73, 1.94, -0.1),
-                    "kneeL": (0.1, 0.72, 0.04), "footL": (0.05, 0.36, -0.04), "toeL": (0.06, 0.24, 0.03), "kneeR": (-0.08, 0.7, 0.05), "footR": (-0.03, 0.34, -0.02), "toeR": (-0.04, 0.22, 0.05)},
-           (0, 0, 1), (0.25, -0.9, 0.8), wound=((0, 1.3, 0.085), 0.09, (0, 0, 1), False))
+    person(k, kit, {"hips": (0, 1.12, 0.0), "chest": (0, 1.54, 0.0), "neck": (0.0, 1.73, 0.03), "head": (0.05, 1.83, 0.1),
+                    "elbowL": (0.45, 1.78, -0.06), "handL": (0.72, 1.98, -0.08), "elbowR": (-0.45, 1.76, -0.06), "handR": (-0.73, 1.94, -0.08),
+                    "kneeL": (0.1, 0.72, 0.05), "footL": (0.05, 0.36, -0.02), "toeL": (0.06, 0.24, 0.05), "kneeR": (-0.08, 0.7, 0.06), "footR": (-0.03, 0.34, 0.0), "toeR": (-0.04, 0.22, 0.07)},
+           (0, 0, 1), (0.25, -0.9, 0.8), wound=((0, 1.27, 0.15), 0.1, (0, 0, 1)), lost={"l": "shin"}, lies=False)
     for x, y in ((0.77, 2.02), (-0.78, 1.98)):
-        k.cyl((x, y, -0.15), (x, y, 0.0), 0.012, "rust", n=8)
-        k.cyl((x, y, -0.006), (x, y, 0.006), 0.026, "rust", n=8)
-    for x, y, long in ((0.0, 1.22, 0.4), (0.05, 1.25, 0.24), (-0.05, 1.24, 0.3)):
-        k.tube([(x, y, 0.12), (x * 1.2 + 0.015, y - long * 0.5, 0.135), (x * 1.5, y - long, 0.1)], 0.018, "meat", n=8, smooth=5)
+        k.cyl((x, y, -0.15), (x, y, 0.03), 0.012, "rust", n=8)
+        k.cyl((x, y, 0.022), (x, y, 0.036), 0.026, "rust", n=8)
+    for x, y, long in ((0.0, 1.2, 0.46), (0.05, 1.23, 0.28), (-0.05, 1.22, 0.36)):
+        k.tube([(x, y, 0.19), (x * 1.2 + 0.015, y - long * 0.5, 0.2), (x * 1.5, y - long, 0.16)], 0.02, "meat", n=8, smooth=5)
+
+
+def gore(k, what):
+    """Lies about by itself."""
+    torn = {"arm": (-0.16, 0.08, -0.12), "leg": (-0.22, 0.1, -0.14), "head": (-0.12, 0.08, -0.03), "sleeve": (-0.15, 0.08, 0.07)}[what]
+    for m in ("suit", "fatigue", "armor", "olive", "skin", "coat"):
+        STAINS[m] = [(torn, 0.17)]
+    if what == "arm":
+        part(k, "soldier", "arm", (-0.14, 0.08, -0.1), (0.14, 0.06, 0.08))
+    elif what == "leg":
+        part(k, "soldier", "leg", (-0.2, 0.1, -0.12), (0.14, 0.09, 0.1), (0.24, 0.12, 0.16))
+    elif what == "head":
+        rolled(k, "soldier", (0, 0.15, 0), (0.75, 0.6, 0.2), (-0.2, 0.3, 0.9))
+    else:
+        part(k, "doctor", "arm", (-0.13, 0.08, 0.06), (0.13, 0.06, -0.06))
 
 
 def body_bag(k):
@@ -539,11 +507,12 @@ THINGS = {  # the frames: what to build with which word
     "barrel": [(barrel, False), (barrel, True)], "gurney": [(gurney, True), (gurney, False)], "bench": [(bench,)],
     "soldier_back": [(on_back, "soldier"), (remains,)], "doctor_back": [(on_back, "doctor"), (remains,)],
     "soldier_face": [(on_face, "soldier"), (remains,)], "doctor_face": [(on_face, "doctor"), (remains,)], "soldier_sits": [(sitting, "soldier"), (remains,)], "doctor_sits": [(sitting, "doctor"), (remains,)],
-    "soldier_half": [(torn_half, "soldier"), (remains,)], "doctor_nailed": [(nailed, "doctor"), (remains,)], "body_bag": [(body_bag,), (remains,)],
+    "soldier_half": [(torn_half, "soldier"), (remains,)], "soldier_headless": [(headless, "soldier"), (remains,)],
+    "gore_arm": [(gore, "arm")], "gore_leg": [(gore, "leg")], "gore_head": [(gore, "head")], "gore_sleeve": [(gore, "sleeve")], "doctor_nailed": [(nailed, "doctor"), (remains,)], "body_bag": [(body_bag,), (remains,)],
     "doctor_dying": [(sitting, "doctor", True), (sitting, "doctor")], "soldier_dying": [(sitting, "soldier", True), (sitting, "soldier")],
 }
 THINGS.update(GOODS | PLACES | MORE)
 
-import ride  # noqa: E402  it needs person()
+import ride  # noqa: E402  it needs hand() and face()
 
 THINGS.update(ride.PLACES)
