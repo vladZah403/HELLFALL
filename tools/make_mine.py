@@ -3,6 +3,8 @@
 Out of a hut into the blizzard, snipers on the rocks; through the gate to a lake whose ice breaks under whoever
 stands on it, the red card lies on its island; past the pumps and down the red shaft into the hall of ice.
 """
+from math import cos, radians, sin
+
 from level_kit import AMBER, BLUE, COLD, DOWN, POOL, SPLAT, SPLAT2, STEPS, Map, rounded, cable, stain, torn, trail
 
 m = Map(74, 58)
@@ -291,11 +293,71 @@ lights += [
     {"at": [X(56.0), 3.0, Z(5.6)], "color": BLUE, "power": 10, "reach": 13}, {"at": [X(39.0), 3.0, Z(21.6)], "color": BLUE, "power": 10, "reach": 13},
     {"at": [hx, 1.0, Z(27.4)], "color": COLD, "power": 9, "reach": 12}, {"at": [hx, 1.0, Z(45.6)], "color": COLD, "power": 9, "reach": 12},
 ]
+
+# ---------- a mine, not caves of blue ice ----------
+for q in "αδ":  # the old drifts are cut in rock; only the pillars in them are ice
+    legend[q].update({"wall": "wall_rock", "ceil_tex": "wall_rock", "light": [0.9, 0.76, 0.62]})
+legend["γ"]["wall"] = "wall_rock"
+for q in "PQ":
+    legend[q]["light"] = [1.0, 0.96, 0.9]
+
+
+def timber(x, y, z, along, wide, high):
+    return {"what": "timber", "at": [x, y, z], "along": along, "wide": wide, "high": high}
+
+
+def rails(y, *way):
+    return {"what": "rails", "at": [way[0][0], y, way[0][1]], "way": [list(q) for q in way]}
+
+
+def ring(cx, cz, r, n, seed):
+    """Icicles round a dome."""
+    return [[round(cx + cos(radians(i * 360 / n + seed)) * (r + (i * seed) % 7 * 0.28), 2), round(cz + sin(radians(i * 360 / n + seed)) * (r + (i * seed) % 7 * 0.28), 2), 0.7 + (i * 37 % 10) * 0.13] for i in range(n)]
+
+
+props += [
+    *[timber(x, 0, 14.5, "x", 7, 3.3) for x in (17.3, 19.0, 20.7)], *[timber(14.0, 0, z, "z", 2, 3.2) for z in (20.2, 21.8)], *[timber(9.5, 0, z, "z", 3, 3.3) for z in (7.2, 8.8)],
+    *[timber(44.0, 0, z, "z", 2, 2.9) for z in (28.2, 29.7)], *[timber(x, round(-(x - 52) / 3, 2), 39.0, "x", 4, 3.3) for x in (53.0, 56.0, 59.0, 62.0)],
+    timber(12.4, 0, 14.5, "x", 11, 4.9), timber(25.0, 0, 13.0, "x", 14, 4.9), timber(30.4, 0, 13.0, "x", 14, 4.9),
+    rails(0, (14.0, 10.4), (14.0, 50.0)), rails(0, (9.6, 14.5), (33.4, 14.5)), rails(-4, (67.6, 52.4), (81.0, 52.4)),
+    {"what": "headframe", "at": [20.0, 0, 35.4], "r": 2.0, "high": 7.6},
+    {"what": "icicles", "at": [lx, 0, lz], "all": [q for q in ring(lx, lz, 9.4, 40, 11) if 5 < q[1] < 27]}, {"what": "icicles", "at": [hx, -4, hz], "all": ring(hx, hz, 7.9, 34, 13)},
+    {"what": "icicles", "at": [46, 0, 38], "all": [[41.2 + (i * 29 % 95) / 10, 32.0 + (i * 53 % 115) / 10, 0.35 + (i % 5) * 0.12] for i in range(26)]},
+    stain(POOL, 27.6, 0, 51.2, 1.5), *trail((27.0, 51.0), (24.4, 47.0), (22.8, 40.0)), stain(SPLAT, 50.0, 0, 53.6, 1.2),
+]
+lights += [
+    {"at": [20.0, 6.6, 35.4], "color": AMBER, "power": 16, "reach": 12, "halo": 2.2},
+    {"at": [23.4, 1.5, 53.0], "color": "ff9a40", "power": 9, "reach": 9, "fx": "fire"},
+    *[{"at": [x, 3.8, z], "color": "ffb468", "power": 12, "reach": 12, "halo": 1.8} for x, z in ((44.0, 48.6), (56.0, 48.6), (44.0, 60.0), (56.0, 60.0))],
+    {"at": [12.4, 4.2, 16.6], "color": "ffb060", "power": 9, "reach": 10, "halo": 1.8}, {"at": [27.6, 4.0, 15.8], "color": "ffb060", "power": 8, "reach": 10, "halo": 1.8},
+]
+OUT = [("crystal", 16.0, 37.0), ("pallet", 14.6, 3.0), ("minecart", 0, 0)]
+AWAY = {("hunter", 22.0, 37.6): (24.6, 35.0), ("crawler", 20.6, 32.0): (22.0, 31.0), ("cart", 13.4, 31.6): (12.2, 33.4), ("cart", 14.2, 12.4): (15.6, 11.6), ("cart", 12.4, 12.4): (11.6, 11.2), ("crawler", 20.0, 40.6): (21.0, 41.0), ("bones", 20.0, 53.0): (21.0, 54.2)}
+same = lambda t, q: t[0] == q[0] and abs(t[1] - q[1]) < 0.3 and abs(t[2] - q[2]) < 0.3  # noqa: E731
+for q in [*OUT[:-1], *AWAY]:
+    if not any(same(t, q) for t in things):
+        print("NOT THERE:", q)
+things = [t for t in things if not any(same(t, q) for q in OUT)]
+for t in things:
+    for q, (x, z) in AWAY.items():
+        if same(t, q):
+            t[1], t[2] = x, z
+            break
+things += [  # the last shift, and those who were sent after it
+    ["soldier_back", 16.4, 40.6, "scrap", 60], ["soldier_half", 27.4, 50.6, "shells", 120], ["soldier_face", 23.4, 41.0, "", 30], ["soldier_sits", 4.4, 5.4, "bullets", 90], ["soldier_back", 29.0, 16.6, "scrap", 80],
+    ["soldier_headless", 46.0, 40.6, "scrap", 20], ["soldier_half", 49.6, 53.4, "", 200], ["soldier_back", 57.6, 60.6, "cells", 100], ["soldier_back", 70.4, 41.2, "scrap", 140], ["soldier_face", 77.0, 50.2, "shells", 40],
+]
 m.settle(things, large=("brute",))
 
 m.place(things, legend, [
     # at the crystals they were filled with, and one left in the drift
-    ["minecart", 12.9, 43.2, 0], ["minecart", 24.1, 50.8, 0], ["minecart", 42.2, 17.2, 0], ["minecart", 12.4, 6.2, 90],
+    ["minecart", 14.0, 43.4, 0], ["minecart", 14.0, 48.6, 0], ["minecart", 24.0, 14.5, 90], ["minecart", 42.2, 17.2, 0], ["minecart", 73.6, 52.4, 90], ["post", 72.4, 50.4, 0], ["post", 79.6, 38.4, 200],
+    # the shaft: four feet, the cage that came up with one man in it, the winch
+    *[["footing", 20.0 + a * 2, 35.4 + b * 2, 0] for a in (-1, 1) for b in (-1, 1)], ["cage", 20.0, 35.4, 90], ["reel", 24.4, 32.4, 90],
+    # the camp of the shift round its fire
+    ["tent", 18.4, 53.2, 150], ["tent", 27.6, 53.6, 200], ["tent", 30.6, 51.0, 250], ["brazier", 23.4, 53.4, 0],
+    # the pumps at their basins
+    ["pump", 43.4, 52.0, 90], ["pump", 43.4, 58.0, 90], ["pump", 54.6, 51.0, 270], ["pump", 54.6, 59.4, 270],
     # at the rock they bore into
     ["drill", 28.4, 22.9, 0], ["drill", 54.2, 26.9, 180], ["drill", 4.6, 14.2, 90],
 ])

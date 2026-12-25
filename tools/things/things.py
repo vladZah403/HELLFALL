@@ -9,6 +9,7 @@ from mathutils import Matrix
 from mathutils import Vector as V
 from church import PLACES as CHURCH
 from more import PLACES as MORE
+from pit import PLACES as PIT
 from stuff import PLACES
 
 
@@ -499,7 +500,7 @@ THINGS = {  # the frames: what to build with which word
     "gore_arm": [(gore, "arm")], "gore_leg": [(gore, "leg")], "gore_head": [(gore, "head")], "gore_sleeve": [(gore, "sleeve")], "doctor_nailed": [(nailed, "doctor"), (remains,)], "body_bag": [(body_bag,), (remains,)],
     "doctor_dying": [(sitting, "doctor", True), (sitting, "doctor")], "soldier_dying": [(sitting, "soldier", True), (sitting, "soldier")],
 }
-THINGS.update(GOODS | PLACES | MORE | CHURCH)
+THINGS.update(GOODS | PLACES | MORE | CHURCH | PIT)
 
 import ride  # noqa: E402  it needs hand() and face()
 

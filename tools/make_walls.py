@@ -609,6 +609,21 @@ def wall_tech():
     return s
 
 
+def timber():
+    """Rough beams of old spruce, along the picture's width."""
+    s = Sheet(2, 2, "6a4a2c", 0.86, 0.0, 311)
+    grain = s.noise(3, 5, 3, stretch=9.0)
+    s.h += (grain - 0.5) * 1.1
+    s.tone((grain - 0.5) * 0.9 + (s.noise(1.0, 3, 5) - 0.5) * 0.4)
+    for y in range(8):
+        s.up(s.line(0, y * 0.25, 2, y * 0.25, 0.7), -1.1, 0.8)
+    r = np.random.default_rng(12)
+    for _ in range(12):  # knots
+        x, y = r.random() * 2, (r.integers(8) + 0.5) * 0.25
+        s.paint(step(2.6, 0.6, np.hypot((s.x / PX - x) * 100, (s.y / PX - y) * 170)) * 0.8, "2c1a0e", 0.9)
+    return s.weather(bare="b08a58", rust="2a1a10", wear=0.5, rusty=0.2, dirt=0.7, runs=0.0)
+
+
 def trim():
     """Heavy steel for pillars, beams and frames: smooth, bolted every half metre."""
     s = Sheet(2, 2, "343a42", 0.48, 0.5, 141)
@@ -880,7 +895,7 @@ def floor_hell():
     return s
 
 
-SURFACES = [trim, pipe, cable, wall_metal, wall_pipes, wall_hazard, wall_block, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, crate, container_red, container_blue, container_green, riser, lift_side,
+SURFACES = [timber, trim, pipe, cable, wall_metal, wall_pipes, wall_hazard, wall_block, floor_slab, floor_grate, floor_lift, ceil_panel, ceil_lamp, crate, container_red, container_blue, container_green, riser, lift_side,
             wall_door, wall_door_red, wall_door_blue, wall_gate, wall_gate_red, wall_gate_blue, wall_tech, wall_nave, wall_flesh, floor_nave, ichor, acid, exit_pad, floor_pad, wall_ice, floor_snow, floor_ice, floor_thin, wall_hell, floor_hell]
 
 
