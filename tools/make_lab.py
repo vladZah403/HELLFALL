@@ -7,7 +7,7 @@ Two rings: hall - labs - hall, and labs - surgery - machines - corridor - labs.
 Room to fight: halls 16 m and wider, a clear way round everything in them, ways
 of 4 m and more, two ways out of every hall, something to climb in most.
 """
-from level_kit import bled, words, AMBER, DRAG, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
+from level_kit import bled, rounded, words, AMBER, DRAG, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
 
 m = Map(113, 109)
 rect = m.rect
@@ -467,6 +467,40 @@ props += [
     words("root", 16.5, 2.0, 108.0, OUT_N), words("eye", 23.6, 0, 98.6, (0, 1, 0)), words("god_below", 82.0, 2.2, 63.0, OUT_N), words("sorry", 73.8, 3.2, 20.0, OUT_N),
     *trail((29.6, 44.4), (32.8, 44.8)), *trail((54.4, 67.4), (50.6, 67.9)), *trail((87.4, 98.4), (92.0, 98.8)), *trail((95.2, 55.2), (98.4, 55.6)), *trail((7.4, 101.4), (9.6, 99.6)), *trail((19.4, 101.6), (17.4, 100.4)),
 ]
+
+# ---------- round and slanting walls ----------
+
+
+def room(x0, z0, x1, z1, *radii, flat=False):
+    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
+
+
+room(2, 40, 9, 47, 2, 2, 2, 2, flat=True)
+room(11, 36, 24, 51, 2, 2, 2, 0)
+room(26, 28, 67, 63, 0, 4, 3, 3)
+room(7, 5, 25, 26, 5, 5, 3, 5)
+room(34, 13, 59, 27, 0, 5, 0, 0)
+for x0, x1 in ((20, 37), (41, 58), (62, 79)):
+    room(x0, 72, x1, 87, 2, 0 if x0 == 20 else 2, 3, 3)
+room(76, 14, 99, 62, 2, 6, 3, 5)
+room(2, 71, 18, 88, 4, 3, 3, 0)
+room(2, 91, 26, 107, 5, 5, 5, 3)
+room(32, 94, 54, 106, 3, 3, 5, 5)
+room(60, 90, 79, 105, 0, 5, 4, 4)
+room(84, 89, 105, 105, 3, 4, 4, 4)
+room(92, 64, 99, 70, 2, 2, 2, 2, flat=True)
+for old, x, z in (*[("h", x, z) for x, z in ((30, 32), (62, 32), (30, 56), (62, 56))], *[("y", x, z) for x, z in ((82, 36), (90, 36), (82, 42), (90, 42), (81, 55), (92, 55))]):
+    m.swap("C", old, (x, z, x + 1, z + 1))
+    m.column(x + 1.0, z + 1.0, 1.35, legend, "C", legend["C"].get("wall", ""))
+for x in (6, 20):
+    for z in (95, 94, 103):
+        if (x, z) in ((6, 95), (20, 94), (20, 103)):
+            m.swap("E", "ε", (x, z, x + 1, z + 1))
+            m.column(x + 1.0, z + 1.0, 1.35, legend, "E", legend["E"].get("wall", ""))
+props += [{"what": "dome", "at": [47.5, 0, 46.0], "r": 8.0, "spring": 10, "top": 16.5, "ribs": 14, "tex": "wall_lab_dark", "sky": "#7dffd8"}]
+lights += [{"at": [47.5, 14.0, 46.0], "to": [47.5, 0.0, 46.1], "color": "8effdc", "power": 34, "reach": 20, "beam": [0.5, 10.0, 0.5, 4.2, 0.0], "cone": 58, "halo": 2.0},
+    *[{"at": [47.5 + 5.0 * x, 11.0, 46.0 + 5.0 * z], "color": "5ad8c0", "power": 8, "reach": 8} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))]]
+m.settle(things)
 
 m.save("lab", "Сектор Ноль: лаборатории", "lab", [4.0, 43.9, 0], legend, things, lights=lights, props=props,
        par=640, after=["Приказ один: погасить ядро. Шахта к нему", "начинается наверху, на другом краю плато."])

@@ -3,7 +3,7 @@
 Out of a hut into the blizzard, snipers on the rocks; through the gate to a lake whose ice breaks under whoever
 stands on it, the red card lies on its island; past the pumps and down the red shaft into the hall of ice.
 """
-from level_kit import AMBER, BLUE, COLD, DOWN, POOL, SPLAT, SPLAT2, STEPS, Map, cable, stain, torn, trail
+from level_kit import AMBER, BLUE, COLD, DOWN, POOL, SPLAT, SPLAT2, STEPS, Map, rounded, cable, stain, torn, trail
 
 m = Map(74, 58)
 rect = m.rect
@@ -232,5 +232,60 @@ lights += [
 ]
 props += [stain(5, 10.8, 0, 10.8, 1.7), *trail((11.2, 11.0), (14.6, 11.2), (18.4, 12.6), (22.4, 12.4)), stain(5, 24.8, 0, 7.4, 1.6), stain(3, 13.2, 0, 5.6, 1.1), cable([3.1, 4.3, 12.0], [11.0, 4.9, 12.6], 0.9), cable([21.1, 4.4, 9.0], [30.0, 4.9, 9.6], 1.0)]
 
+# ---------- wider halls, round walls ----------
+X, Z = m.grow({26: 4, 51: 4, 59: 2, 71: 2}, {12: 4, 29: 3, 42: 3}, things, lights, props)
+
+
+def room(x0, z0, x1, z1, *radii, flat=False):
+    """In the numbers of the old map."""
+    x0, z0, x1, z1 = round(X(x0)), round(Z(z0)), round(X(x1 + 0.999) - 0.999), round(Z(z1 + 0.999) - 0.999)
+    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
+
+
+m.swap("H", "S", (round(X(11)), round(Z(18)), round(X(34)), round(Z(45))))  # square rocks go, round ones come
+m.swap("H", "m", (round(X(36)), round(Z(27)), round(X(46)), round(Z(36))))
+m.swap("H", "C", (round(X(56)), round(Z(26)), round(X(71)), round(Z(46))))
+room(3, 28, 9, 34, 1.5, 1.5, 1.5, 1.5, flat=True)
+room(11, 18, 34, 45, 2, 6, 7, 0)
+room(36, 27, 46, 36, 2, 2, 2, 2, flat=True)
+room(36, 4, 64, 23, 4, 9, 8, 4)
+room(36, 38, 52, 53, 3, 4, 0, 4)
+room(56, 26, 71, 46, 3, 4, 4, 0)
+room(3, 9, 16, 15, 2, 0, 0, 3)
+room(4, 2, 15, 6, 2, 2, 2, 2)
+room(21, 6, 33, 14, 0, 2, 0, 3)
+for x, z, r in ((17.5, 25.5, 1.9), (18.5, 38.0, 1.8), (13.5, 44.8, 1.6), (25.0, 31.0, 1.5), (25.6, 35.6, 1.6), (30.0, 26.6, 1.5), (30.4, 40.4, 2.2), (22.4, 24.4, 1.2)):
+    m.column(X(x), Z(z), r, legend, "H", "wall_ice")
+m.column(X(42.0), Z(32.0), 1.5, legend, "H", "wall_ice")
+hx, hz = (X(56) + X(72)) / 2, (Z(26) + Z(47)) / 2
+for a in (-1, 1):
+    for b in (-1, 1):
+        m.column(hx + a * 5.5, hz + b * 7.0, 1.5, legend, "H", "wall_ice")
+lx, lz = X(50) + 4.0, Z(12) + 4.0  # the island
+things += [
+    # the field
+    ["crystal", X(31.0), Z(43.8)], ["crystal", X(16.0), Z(30.0)], ["crystal", X(24.0), Z(42.0)], ["pallet", X(28.6), Z(33.4), 0], ["bones", X(20.0), Z(43.0)], ["barrel", X(20.4), Z(26.4)], ["hunter", X(28.0), Z(28.4), 180, "23"], ["crawler", X(30.6), Z(33.0), 180], ["medkit_small", X(26.0) + 2, Z(31.6)], ["shells", X(17.0), Z(33.2)],
+    # the lake
+    ["crystal", X(60.0), 5.2], ["crystal", X(63.6), Z(11.0)], ["crystal", X(38.0), Z(15.4)], ["crystal", X(56.0), Z(23.2)], ["lurker", X(44.0), 4.9, 160], ["crawler", X(63.0), Z(18.0), 180], ["shells", X(37.0), Z(17.4)], ["medkit", X(64.2), Z(14.6)],
+    # the hall
+    ["crystal", hx - 2.2, Z(26.6)], ["crystal", hx + 2.4, Z(45.8)], ["crystal", X(56.8), hz + 4.0], ["shooter", hx + 6.0, hz - 2.0, 180, "23"], ["crawler", hx - 5.0, hz + 1.0, 180], ["medkit_small", hx, Z(44.6)], ["cells", X(71.2), hz + 6.6],
+]
+props = [p for p in props if p["what"] != "shade"]  # the domes have their own light
+lights = [q for q in lights if not ("beam" in q and q["at"][0] > X(40))]
+props += [
+    {"what": "dome", "at": [lx, 0, lz], "r": 9.0, "spring": 8, "top": 14.5, "ribs": 14, "tex": "wall_ice", "sky": "#9fdcff"},
+    {"what": "dome", "at": [hx, 0, hz], "r": 7.6, "spring": 5, "top": 11, "ribs": 12, "tex": "wall_ice", "sky": "#9fdcff"},
+    *[{"what": "chain", "at": [lx + x, 7.9, lz + z], "long": n, "hook": True} for x, z, n in ((-10.4, 3.0, 2.6), (10.8, -4.0, 3.4), (10.2, 6.0, 2.2))],
+]
+lights += [
+    {"at": [lx, 12.6, lz], "to": [lx, 0.4, lz + 0.1], "color": "bfe4ff", "power": 40, "reach": 20, "beam": [0.5, 10.0, 0.5, 4.6, 0.0], **DOWN},
+    {"at": [hx, 9.4, hz], "to": [hx, -4.0, hz + 0.1], "color": "d2ecff", "power": 40, "reach": 20, "beam": [0.5, 10.0, 0.5, 4.6, 0.0], **DOWN},
+    *[{"at": [lx + 5.5 * x, 9.4, lz + 5.5 * z], "color": "6ab8ff", "power": 10, "reach": 10} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))],
+    *[{"at": [hx + 4.4 * x, 6.2, hz + 4.4 * z], "color": "6ab8ff", "power": 9, "reach": 9} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))],
+    {"at": [X(56.0), 3.0, Z(5.6)], "color": BLUE, "power": 10, "reach": 13}, {"at": [X(39.0), 3.0, Z(21.6)], "color": BLUE, "power": 10, "reach": 13},
+    {"at": [hx, 1.0, Z(27.4)], "color": COLD, "power": 9, "reach": 12}, {"at": [hx, 1.0, Z(45.6)], "color": COLD, "power": 9, "reach": 12},
+]
+m.settle(things, large=("brute",))
+
 if __name__ == "__main__":
-    m.save("mine", "Ледяная шахта", "ice", [4.6, 32.0, 0], legend, things, lights=lights, props=props, par=510, air="snow")
+    m.save("mine", "Ледяная шахта", "ice", [X(4.6), Z(32.0), 0], legend, things, lights=lights, props=props, par=510, air="snow")

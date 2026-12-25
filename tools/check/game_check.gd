@@ -626,7 +626,7 @@ func _dazes() -> void:
 
 func _thin_ice() -> void:
 	g.level_no = g.LEVELS.find("mine")
-	fresh(43.5, 12.5, 0)
+	fresh(47.5, 12.5, 0)
 	p.hp = 100.0
 	check(b.level.region_at(p.pos).mover.crack and p.pos.y > -0.05, "the thin ice bears at first")
 	run(0.3)
@@ -634,9 +634,9 @@ func _thin_ice() -> void:
 	run(1.6)
 	check(p.pos.y < -0.4 and p.hp < 100.0, "then it breaks, the water is cold: %.0f" % p.hp)
 	b.time = 0.0
-	p.pos = Vector3(37.5, 0.0, 12.5)
+	p.pos = Vector3(41.5, 0.0, 12.5)
 	run(10.5)
-	check(not b.level.broken_ice(Vector3(43.5, 0, 12.5)), "and freezes again")
+	check(not b.level.broken_ice(Vector3(47.5, 0, 12.5)), "and freezes again")
 	g.level_no = 0
 
 

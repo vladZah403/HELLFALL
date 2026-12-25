@@ -3,7 +3,9 @@
 What the core kept alive: a cathedral of bones that flesh grows over. The nave with two channels of blood, the red
 card in the bell tower to the north, the blue one in the crypt to the south, behind both of them the bishop.
 """
-from level_kit import AMBER, COLD, DOWN, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, Map, cable, stain, torn, trail
+from math import cos, radians, sin
+
+from level_kit import AMBER, COLD, DOWN, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, Map, rounded, cable, stain, torn, trail
 
 m = Map(92, 66)
 rect = m.rect
@@ -284,6 +286,82 @@ lights += [
 ]
 props += [stain(5, 7.0, 0, 46.8, 1.8), *trail((7.0, 47.6), (6.6, 51.0), (8.8, 54.4)), stain(3, 11.2, 0, 42.4, 1.2), stain(5, 53.0, 0, 13.2, 1.7), *trail((53.0, 12.4), (53.0, 9.6), (52.8, 6.4)), stain(17, 58.0, 1.35, 7.4, 0.62, out=[-1, 0, 0], turn=0)]
 
+# ---------- wider halls, round walls ----------
+X, Z = m.grow({29: 6, 63: 3, 79: 3}, {30: 3, 36: 3, 59: 3, 14: 3}, things, lights, props)
+
+
+def room(x0, z0, x1, z1, *radii, flat=False):
+    """In the numbers of the old map."""
+    x0, z0, x1, z1 = round(X(x0)), round(Z(z0)), round(X(x1 + 0.999) - 0.999), round(Z(z1 + 0.999) - 0.999)
+    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
+
+
+for a, b, c in ((14, 47, "N"), (58, 85, "y"), (16, 45, "C"), (48, 57, "δ")):  # square pillars go, round ones come
+    for old in "PFε":
+        z0, z1 = {"N": (20, 45), "y": (19, 46), "C": (53, 63), "δ": (3, 18)}[c]
+        m.swap(old, c, (round(X(a)), round(Z(z0)), round(X(b)), round(Z(z1))))
+room(3, 28, 12, 37, 2, 2, 2, 2, flat=True)
+room(14, 20, 47, 45, 7, 2, 7, 3)
+room(20, 4, 41, 18, 4, 2, 5, 0)
+room(16, 53, 45, 63, 4, 4, 5, 0)
+room(49, 27, 56, 38, 2, 2, 2, 2, flat=True)
+room(2, 39, 12, 51, 3, 2, 0, 0)
+room(48, 3, 57, 18, 3, 3, 3, 0)
+# the sanctuary is nearly round; its altars move away from the corners
+for z in (20, 42):
+    for x in (59, 81):
+        m.swap("1", "y", (round(X(x)), round(Z(z)), round(X(x)) + 3, round(Z(z)) + 3))
+        m.swap("2", "y", (round(X(x)), round(Z(z)), round(X(x)) + 3, round(Z(z)) + 3))
+room(58, 19, 85, 46, 9, 9, 9, 9)
+mx, mz = X(72.0), 36.0 + 3  # its middle
+ALTARS = [(mx + a * 11.0, mz + b * 9.0) for a in (-1, 1) for b in (-1, 1)]
+for x, z in ALTARS:
+    m.rect("1", int(x) - 2, int(z) - 2, int(x) + 1, int(z) + 1)
+    m.rect("2", int(x) - 1, int(z) - 1, int(x), int(z))
+for t in things:
+    if t[0] in ("shield", "double") and t[1] > X(58) and t[2] > Z(19) and t[2] < Z(47):
+        x, z = min(ALTARS, key=lambda q: abs(q[0] - t[1]) + abs(q[1] - t[2]))
+        t[1], t[2] = int(x) + 0.0, int(z) + 0.0
+m.swap("k", "y")
+m.pool(mx, mz, 4.8, "k", "y")
+m.swap("j", "C")
+for x in (X(24.5), X(37.5)):
+    m.pool(x, Z(58.0) + 1.5, 2.9, "j", "C")
+m.pool(X(31.0) - 3, mz, 2.9, "i", "N")  # where the two channels look at each other
+for x in (20.0, 26.0, 31.0, 35.0, 41.0):
+    for z in (23.0, 43.0):
+        if x != 31.0:
+            m.column(X(x), Z(z), 1.35, legend, "P", "wall_nave")
+for x, z in ((22.0, 56.0), (22.0, 61.0), (39.0, 56.0), (39.0, 61.0)):
+    m.column(X(x), Z(z), 1.25, legend, "F", "wall_flesh")
+for a in (30, 90, 150, 210, 270, 330):  # six round the bishop
+    m.column(round(mx + 13.2 * cos(radians(a)) * (0.62 if a in (90, 270) else 0.86), 1), round(mz + 13.2 * sin(radians(a)) * (0.92 if a in (90, 270) else 0.62), 1) if a not in (90, 270) else round(mz + (12.4 if a == 90 else -12.4), 1), 1.4, legend, "F", "wall_flesh")
+for x, z in ((51.0, 7.6), (55.0, 7.6), (51.0, 13.6), (55.0, 13.6)):
+    m.column(X(x), Z(z), 1.2, legend, "ε", "wall_nave")
+
+# the room that was won is not empty
+nx = X(31.0) - 3
+things += [
+    *[["brazier", nx + a * 3.9, mz + b * 3.9] for a in (-1, 1) for b in (-1, 1)],
+    ["statue", nx, mz - 4.6], ["statue", nx, mz + 4.6], ["coffin", nx - 7.0, mz + 1.6, 90], ["coffin", nx + 7.0, mz - 1.6, 90], ["bones", nx + 5.4, mz + 2.2], ["cocoon", X(46.6), Z(20.8)], ["cocoon", X(15.0), Z(26.6)],
+    ["crawler", nx + 1.0, Z(22.0), 180], ["hunter", nx, Z(44.4), 180, "23"], ["stalker", nx + 6.0, mz + 3.0, 180, "3"], ["lurker", X(43.0), Z(40.6), 180],
+    ["medkit", nx, Z(21.0)], ["shells", nx + 2, Z(45.0)], ["bullets", nx - 2, Z(45.0)],
+    ["crawler", X(31.0) - 3, Z(55.0), 0], ["cocoon", X(31.0) - 4.4, Z(63.0)], ["cocoon", X(31.0) + 0.4, Z(63.0)], ["brazier", X(31.0) - 3, Z(58.0) + 1.5], ["medkit_small", X(31.0) - 1, Z(62.4)],
+    ["bones", mx - 6.6, mz + 2.0], ["bones", mx + 6.2, mz - 3.0], ["cocoon", mx - 1.4, mz - 15.6], ["cocoon", mx + 1.6, mz + 15.4], ["medkit", mx - 6.2, mz + 1.4], ["cells", mx + 8.0, mz + 0.4],
+]
+props = [p for p in props if not (p["what"] == "vault" and p["box"][0] in (X(14), X(58)))]
+long = [X(14), 20, 26, 32, 41, 47, X(48)]
+props += [vault([X(14), Z(24), X(48), Z(42)], 6.8, 11.9, long), vault([X(14), Z(20), X(48), Z(24)], 6.8, 8.8, long), vault([X(14), Z(42), X(48), Z(46)], 6.8, 8.8, long),
+    {"what": "dome", "at": [mx, 0, mz], "r": 13.0, "spring": 14, "top": 24, "ribs": 16, "tex": "wall_flesh", "sky": "#ff6a4a"},
+    *[{"what": "kerb", "at": [q[0], 0, q[1]]} for q in m.pools]]
+lights += [
+    {"at": [mx, 20.0, mz], "to": [mx, 0, mz + 0.1], "color": "ff8a5a", "power": 46, "reach": 26, "beam": [0.5, 15.0, 0.5, 5.4, 0.0], **DOWN},
+    {"at": [nx, 1.0, mz], "color": "ff2a12", "power": 6, "reach": 11, "fx": "fire"}, {"at": [nx, 6.4, mz], "color": COLD, "power": 12, "reach": 13},
+    *[{"at": [nx, 5.0, Z(z)], "color": "ff9a55", "power": 10, "reach": 12} for z in (23.5, 42.5)],
+    {"at": [X(31.0) - 3, -0.4, Z(58.0) + 1.5], "color": AMBER, "power": 10, "reach": 11, "halo": 1.4},
+]
+m.settle(things, large=("brute", "bishop", "coffin"))
+
 if __name__ == "__main__":
-    m.save("cathedral", "Собор плоти", "forge", [4.4, 32.9, 0], legend, things, lights=lights, props=props, par=570, air="embers",
+    m.save("cathedral", "Собор плоти", "forge", [X(4.4), Z(32.9), 0], legend, things, lights=lights, props=props, par=570, air="embers",
            after=["Собор умолк. Под алтарём открылся ход.", "Оттуда тянет холодом: там лёд и старая шахта."])

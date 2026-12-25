@@ -8,7 +8,7 @@ The old, small dock lives on in tools/check/ground.json: the checks walk and sho
 The map is painted with rectangles, a letter per cell of 1 m. The result is a
 plain text map: after this it can also be edited by hand.
 """
-from level_kit import bled, words, ACID, ALARM, AMBER, BLUE, COLD, DOWN, FIRE, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
+from level_kit import bled, rounded, words, ACID, ALARM, AMBER, BLUE, COLD, DOWN, FIRE, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
 
 m = Map(118, 104)
 rect = m.rect
@@ -424,7 +424,7 @@ props += [
     cable([66.1, 6.4, 16.0], [78.0, 6.9, 19.0], 1.0), cable([81.0, 6.9, 19.0], [91.9, 6.0, 24.0], 1.1), *torn([85.4, 6.95, 24.2], [85.6, 3.6, 24.4]), cargo(74.0, 4.0, 19.4, "green", 90, 6.95),
     stain(POOL, 84.0, 0, 23.0, 1.7), *trail((88.0, 19.0), (91.0, 20.6), (95.6, 20.4)), *torn([106.6, 3.55, 22.4], [106.8, 1.9, 22.2]), stain(SPLAT2, 102.4, 0, 14.6, 1.0), *trail((103.6, 26.4), (103.4, 32.0), (103.6, 37.0)),
     # what they wrote
-    words("back", 2.0, 1.9, 49.6, OUT_E), words("hollow", 8.6, 1.9, 45.0, OUT_S, 0.9), words("breathe", 50.0, 1.1, 62.0, OUT_N, 0.8), words("lever_up", 97.0, 0.2, 91.0, OUT_W), words("dont_open", 57.0, 0.2, 98.0, OUT_E, 0.8), words("counted", 98.0, 1.7, 72.0, OUT_W, 0.9),
+    words("back", 2.0, 1.9, 49.6, OUT_E), words("hollow", 8.6, 1.9, 45.0, OUT_S, 0.9), words("breathe", 50.0, 1.1, 62.0, OUT_N, 0.8), words("lever_up", 97.0, 0.2, 91.0, OUT_W), words("dont_open", 57.0, 0.2, 90.4, OUT_E, 0.8), words("counted", 98.0, 1.7, 72.0, OUT_W, 0.9),
     words("draught", 60.0, 1.9, 58.4, OUT_W), words("run", 18.0, 2.0, 57.4, OUT_E), words("no_down", 34.6, 0.2, 77.0, OUT_S, 0.8), words("days", 112.0, 1.9, 25.6, OUT_W, 0.9), words("hears", 92.0, 1.9, 25.6, OUT_W), words("behind_them", 40.4, 5.4, 22.0, OUT_S),
     words("orders", 88.0, 2.2, 34.0, OUT_S), words("eye", 38.5, -2, 82.6, (0, 1, 0), 0.8), words("sorry", 110.4, 1.9, 8.0, OUT_S, 0.9),
 ]
@@ -435,6 +435,30 @@ def height(x, z):
 
 
 props += bled(things, height)
+
+# ---------- round and slanting walls ----------
+
+
+def room(x0, z0, x1, z1, *radii, flat=False):
+    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
+
+
+room(2, 45, 11, 54, 2, 2, 2, 2, flat=True)
+room(6, 20, 16, 29, 3, 2, 2, 3)
+room(18, 30, 59, 69, 0, 0, 4, 8)
+room(18, 22, 59, 29, 2, 4, 0, 0)
+room(67, 34, 98, 65, 5, 4, 5, 5)
+room(86, 67, 97, 76, 3, 3, 3, 5)
+room(57, 84, 96, 101, 4, 5, 3, 6)
+room(66, 10, 91, 27, 3, 3, 0, 4)
+room(96, 8, 111, 29, 0, 0, 4, 2)
+for x, z in ((29, 84), (46, 84), (29, 90), (46, 90)):  # round pillars in the pump hall
+    m.swap("H", "y", (x, z, x + 1, z + 1))
+    m.column(x + 1.0, z + 1.0, 1.4, legend, "H", legend["H"].get("wall", ""))
+props += [{"what": "dome", "at": [83.0, 0, 49.5], "r": 7.5, "spring": legend["w"]["ceil"], "top": legend["w"]["ceil"] + 6, "ribs": 14, "tex": "wall_block", "sky": "#a8c4ff"}]
+lights += [{"at": [83.0, legend["w"]["ceil"] + 4.0, 49.5], "to": [83.0, 0.0, 49.6], "color": COLD, "power": 34, "reach": 20, "beam": [0.5, 9.0, 0.5, 4.2, 0.0], **DOWN},
+    *[{"at": [83.0 + 4.6 * x, legend["w"]["ceil"] + 1.0, 49.5 + 4.6 * z], "color": BLUE, "power": 8, "reach": 8} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))]]
+m.settle(things)
 
 m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 49.5, 0], legend, things,
        lights=lights, props=props, par=640, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])

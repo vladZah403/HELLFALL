@@ -100,6 +100,34 @@ class Map:
             for x in range(x0, x1 + 1):
                 self.grid[z][x] = letter
 
+    def grow(self, xs, zs, things=(), lights=(), props=()):
+        """Halls made wider after everything has its place: {column: how many more like it}, the same for rows. What stands behind
+        them moves along, in the lists too. Gives back two functions: where an old x and an old z are now."""
+        def moved(more):
+            return lambda v: v + sum(n for at, n in more.items() if v >= at + 1)
+        X, Z = moved(xs), moved(zs)
+        self.grid = [[c for i, c in enumerate(row) for _ in range(1 + xs.get(i, 0))] for j, row in enumerate(self.grid) for _ in range(1 + zs.get(j, 0))]
+        self.w, self.h = len(self.grid[0]), len(self.grid)
+        for t in things:
+            t[1], t[2] = X(t[1]), Z(t[2])
+        for q in (*lights, *props):
+            for k in ("at", "to", "from"):
+                if k in q:
+                    q[k] = [X(q[k][0]), q[k][1], Z(q[k][2])]
+            if "box" in q:
+                a, b, c, d = q["box"]
+                q["box"] = [X(a), Z(b), X(c), Z(d)]
+                q["ribs"] = [X(r) if q["box"][2] - q["box"][0] >= q["box"][3] - q["box"][1] else Z(r) for r in q["ribs"]]
+        return X, Z
+
+    def swap(self, old, new, box=None):
+        """One letter for another, in the whole map or in a box."""
+        x0, z0, x1, z1 = box or (0, 0, self.w - 1, self.h - 1)
+        for z in range(z0, z1 + 1):
+            for x in range(x0, x1 + 1):
+                if self.grid[z][x] == old:
+                    self.grid[z][x] = new
+
     def carve(self, shape, box, legend, solid="#", wall=""):
         """Cuts the cells of a box along the edge of a shape. What is outside becomes wall, letter `solid`, what the edge goes
         through gets a slanting wall; wall: its picture. Neighbours meet: both find the same crossing of their border."""

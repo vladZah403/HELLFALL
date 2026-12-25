@@ -3,7 +3,7 @@
 Behind the door under the ice. Islands of black rock in a sea of fire under a burning sky; the red card on the cliffs
 to the north, the blue one in the ossuary to the south; behind both gates the stairs to a throne nobody sits on.
 """
-from level_kit import AMBER, COLD, DOWN, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, Map, stain, trail
+from level_kit import AMBER, COLD, DOWN, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, Map, rounded, stain, trail
 
 m = Map(92, 68)
 rect = m.rect
@@ -248,5 +248,64 @@ lights += [
 ]
 props += [stain(5, 12.2, 3, 5.4, 1.8), *trail((12.0, 6.4), (9.0, 8.4), (7.2, 10.0), y=3), stain(5, 8.0, 0, 17.4, 1.8), stain(3, 12.6, 0, 17.4, 1.2)]
 
+# ---------- wider halls, round walls ----------
+X, Z = m.grow({31: 6, 66: 4, 77: 4}, {10: 3, 30: 3, 35: 3, 60: 3}, things, lights, props)
+
+
+def room(x0, z0, x1, z1, *radii, flat=False):
+    """In the numbers of the old map."""
+    x0, z0, x1, z1 = round(X(x0)), round(Z(z0)), round(X(x1 + 0.999) - 0.999), round(Z(z1 + 0.999) - 0.999)
+    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
+
+
+for old, new, box in (("H", "S", (12, 20, 47, 45)), ("H", "u", (18, 4, 43, 13)), ("P", "O", (14, 53, 45, 64)), ("P", "y", (58, 16, 85, 49))):
+    m.swap(old, new, (round(X(box[0])), round(Z(box[1])), round(X(box[2])), round(Z(box[3]))))
+room(3, 28, 10, 37, 3, 2, 2, 3)
+room(12, 20, 47, 45, 0, 9, 9, 0)
+room(18, 4, 43, 13, 3, 4, 3, 3)
+room(14, 53, 45, 64, 4, 4, 3, 0)
+room(49, 27, 56, 38, 2, 2, 2, 2, flat=True)
+room(58, 16, 85, 49, 6, 6, 6, 6)
+room(2, 2, 15, 9, 3, 0, 0, 3)
+mx, mz = X(72.0), Z(32.0) + 1.0
+m.swap("z", "y", (int(mx) - 4, int(mz) - 4, int(mx) + 4, int(mz) + 4))
+m.pool(mx, mz, 3.0, "z", "y")  # wider than this it leaves no room to go round the lord
+m.swap("j", "O")
+ox, oz = X(28.0) + 5.0, Z(57.0) + 3.5
+m.pool(ox, oz, 3.4, "j", "O")
+m.pool(ox - 7.4, oz, 2.0, "j", "O")
+m.pool(ox + 7.4, oz, 2.0, "j", "O")
+sx = X(28.0) + 3.6
+for x, z, r in ((25.8, 30.4, 1.6), (33.2, 35.2, 1.6), (44.0, 28.8, 1.4), (45.0, 37.2, 1.4), (23.8, 35.9, 1.1)):
+    m.column(X(x), Z(z), r, legend, "H", "wall_hell")
+m.pool(sx, mz, 2.7, "l", "S")  # fire breaks through the middle island
+for x, z, r in ((21.8, 10.6, 1.5), (41.0, 11.0, 1.5), (22.0, 6.0, 1.3)):
+    m.column(X(x), Z(z), r, legend, "H", "wall_hell")
+for x, z in ((20.0, 56.4), (20.0, 62.0), (40.0, 56.4), (40.0, 62.0)):
+    m.column(X(x), Z(z), 1.35, legend, "P", "wall_nave")
+for x, z in ((65.0, 24.0), (65.0, 42.0), (79.0, 24.0), (79.0, 42.0), (72.0, 20.8), (72.0, 45.2)):
+    m.column(X(x), Z(z), 1.45, legend, "P", "wall_nave")
+things += [
+    # the sea
+    *[["brazier", sx + a * 3.3, mz + b * 3.3] for a in (-1, 1) for b in (-1, 1)], ["statue", X(31.0) + 5.0, Z(30.0)], ["bones", X(31.0) + 4.0, Z(34.6)], ["crawler", X(31.0) + 4.6, Z(32.6), 180], ["shooter", X(31.0) + 3.0, Z(29.8), 180, "23"], ["hunter", X(31.0) + 2.6, Z(22.6), 90], ["crawler", X(31.0) + 2.6, Z(42.4), -90, "23"], ["medkit", X(31.0) + 3.4, Z(20.8)], ["shells", X(31.0) + 3.4, Z(44.8)],
+    # the cliffs
+    ["crawler", X(31.0) + 2.0, Z(12.4), 90], ["cocoon", X(31.0) + 0.6, Z(4.8)], ["bones", X(31.0) + 3.4, Z(12.0)], ["shells", X(31.0) - 1.0, Z(4.7)],
+    # the ossuary
+    ["coffin", ox - 3.8, Z(54.4), 0], ["coffin", ox + 3.8, Z(54.4), 0], ["coffin", ox - 4.6, Z(63.6), 0], ["coffin", ox + 4.6, Z(63.6), 0], ["crawler", ox + 0.4, Z(62.6), 0], ["lurker", ox + 11.0, Z(55.0), 180, "23"], ["medkit_small", ox, Z(54.0)],
+    # the throne
+    ["statue", X(60.6), Z(30.4)], ["statue", X(60.6), Z(35.8)], ["bones", mx + 6.4, mz + 3.0], ["bones", mx - 7.0, mz - 3.4], ["cells", mx - 6.6, mz + 0.4], ["medkit", mx + 6.8, mz - 0.6], ["medkit", X(64.6), Z(33.0) + 9.0], ["shield", X(64.6), Z(33.0) - 8.0], ["cocoon", X(84.6), Z(28.0)], ["cocoon", X(84.6), Z(38.0)],
+]
+props = [p for p in props if p["what"] != "vault"]
+props += [
+    {"what": "vault", "box": [X(14), Z(53), X(46), Z(65)], "spring": -0.6, "top": 1.5, "ribs": [14, 20, 26, 33, 39, 46, 52], "tex": "wall_nave"},
+    *[{"what": "kerb", "at": [q[0], 0, q[1]]} for q in m.pools],
+]
+lights += [
+    {"at": [sx, 1.0, mz], "color": "ff4c12", "power": 9, "reach": 12, "fx": "fire"}, {"at": [X(31.0) + 4.0, 5.5, mz], "color": AMBER, "power": 9, "reach": 13},
+    {"at": [X(31.0) + 2.0, 6.4, Z(12.0)], "color": "ff8a50", "power": 10, "reach": 12}, {"at": [mx, 9.0, mz], "color": "ff5030", "power": 14, "reach": 18},
+    *[{"at": [ox + a * 7.4, -1.8, oz], "color": "ff3a1a", "power": 5, "reach": 8, "fx": "fire"} for a in (-1, 1)],
+]
+m.settle(things, large=("brute", "lord", "coffin"))
+
 if __name__ == "__main__":
-    m.save("hell", "Ад: за дверью", "hell", [4.4, 33.0, 0], legend, things, lights=lights, props=props, par=610, air="hell")
+    m.save("hell", "Ад: за дверью", "hell", [X(4.4), Z(33.0), 0], legend, things, lights=lights, props=props, par=610, air="hell")

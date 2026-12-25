@@ -10,7 +10,7 @@ height meet, the view draws sky between them, so rocks and walls end freely.
 """
 import random
 
-from level_kit import AMBER, FIRE, words, bled, COLD, DOWN, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
+from level_kit import AMBER, FIRE, words, bled, rounded, COLD, DOWN, HAND, POOL, SOOT, SPLAT, SPLAT2, SPLAT3, STEPS, Map, alarm, cable, stain, torn, trail
 
 m = Map(130, 98)
 rect = m.rect
@@ -446,11 +446,28 @@ props += [
     spot(SPLAT, 103.0, 61.0, 1.2), *on(trail((116.0, 58.2), (120.4, 57.0), (123.6, 57.0))), *on(trail((105.0, 66.2), (106.6, 69.0))),
     # what they wrote
     words("no_ship", 9.0, 1.9, 50.0, OUT_S, 0.9), words("storm_wait", 16.4, 1.9, 49.0, OUT_S), words("from_above", 23.6, 1.8, 49.0, OUT_S, 0.8), words("hollow", 16.9, 1.8, 59.0, OUT_N, 0.8),
-    words("forty", 17.6, 4.9, 24.0, OUT_N, 0.9), words("counted", 9.4, 4.9, 12.0, OUT_S, 0.8), words("not_ours", 104.6, 4.9, 24.0, OUT_N, 0.9), words("sky_looks", 113.4, 5.0, 24.0, OUT_N, 0.8), words("hears", 122.0, 4.9, 16.4, OUT_W, 0.9),
-    words("orders", 72.0, 1.9, 47.0, OUT_E, 0.9), words("draught", 91.0, 1.9, 41.6, OUT_W, 0.9), words("save_us", 80.0, 1.9, 52.0, OUT_N, 0.9), words("alone", 34.0, 1.9, 82.6, OUT_E, 0.9), words("no_down", 50.4, 1.9, 93.0, OUT_N, 0.8), words("days", 60.0, 1.9, 93.0, OUT_N, 0.9), words("saw_door", 63.0, 1.8, 78.4, OUT_W, 0.8),
+    words("forty", 17.6, 4.9, 24.0, OUT_N, 0.9), words("counted", 9.4, 4.9, 12.0, OUT_S, 0.8), words("not_ours", 109.0, 4.9, 24.0, OUT_N, 0.9), words("sky_looks", 113.4, 5.0, 24.0, OUT_N, 0.8), words("hears", 122.0, 4.9, 16.4, OUT_W, 0.9),
+    words("orders", 72.0, 1.9, 47.0, OUT_E, 0.9), words("draught", 91.0, 1.9, 41.6, OUT_W, 0.9), words("save_us", 80.0, 1.9, 52.0, OUT_N, 0.9), words("alone", 34.0, 1.9, 82.6, OUT_E, 0.9), words("no_down", 50.4, 1.9, 93.0, OUT_N, 0.8), words("days", 57.4, 1.9, 93.0, OUT_N, 0.9), words("saw_door", 63.0, 1.8, 78.4, OUT_W, 0.8),
     words("eye", 46.6, 1.1, 48.4, (0, 1, 0)), words("run", 122.0, 1.9, 54.6, OUT_E, 0.8),
 ]
 props += bled(things, height)
+
+# ---------- round and slanting walls ----------
+
+
+def room(x0, z0, x1, z1, *radii, flat=False):
+    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
+
+
+room(3, 50, 9, 57, 2, 0, 2, 2, flat=True)
+room(7, 12, 20, 23, 3, 3, 3, 3)
+room(7, 25, 14, 29, 0, 0, 2.5, 2.5)
+room(102, 7, 121, 23, 4, 5, 4, 4)
+room(72, 36, 90, 51, 3, 3, 4, 0)
+room(34, 76, 62, 92, 4, 0, 3, 4)
+room(71, 79, 92, 93, 0, 0, 4, 0)
+room(122, 53, 128, 60, 0, 2, 2, 0, flat=True)
+m.settle(things)
 
 for t in things:  # nothing stands in a rock
     assert not legend[m.grid[int(t[2])][int(t[1])]].get("solid"), f"in a wall: {t}"

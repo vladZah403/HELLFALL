@@ -252,6 +252,19 @@ func _order_lab() -> void:
 
 
 ## The red card, the armoury, the warden, the way out.
+## Where a step to the side of the wall proves nothing: the thin tip where two slanting pieces meet, the rim of a pool.
+func _at_joint(l: Level, hit: Dictionary) -> bool:
+	var pos: Vector3 = hit["pos"]
+	var c := l.cell(pos.x + hit["normal"].x * 0.01, pos.z + hit["normal"].z * 0.01)
+	if c >= 0 and l.rim[c] >= 0 and pos.y <= l.floor_h[c] + 0.01:
+		return true
+	var cut: int = l.cut[hit["cell"]]
+	if cut < 0:
+		return false
+	var at := Vector2(pos.x, pos.z)
+	return minf(at.distance_to(l.slants[cut].a), at.distance_to(l.slants[cut].b)) < 0.1
+
+
 ## Walls that run aslant: nobody gets into them, no shot goes through, no gap is left between two pieces.
 func _slants() -> void:
 	var dice := RandomNumberGenerator.new()
@@ -274,7 +287,7 @@ func _slants() -> void:
 				continue
 			var hit := l.ray(from, Vector3(-s.out.x + dice.randf_range(-0.9, 0.9), dice.randf_range(-0.2, 0.2), -s.out.y + dice.randf_range(-0.9, 0.9)).normalized(), 90.0)
 			shots += 1
-			if hit.is_empty() or not l.is_open(hit["pos"] + hit["normal"] * 0.01) or l.is_open(hit["pos"] - hit["normal"] * 0.01):
+			if hit.is_empty() or (not _at_joint(l, hit) and (not l.is_open(hit["pos"] + hit["normal"] * 0.01) or l.is_open(hit["pos"] - hit["normal"] * 0.01))):
 				through += 1
 			var p := l.slide(Vector3(from.x, l.floor_h[c], from.z), Vector2.ZERO, 0.35, 1.7, 0.56)
 			if not l.is_open(p + Vector3(0, 0.1, 0)):

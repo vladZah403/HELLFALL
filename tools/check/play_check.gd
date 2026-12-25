@@ -19,8 +19,8 @@ const PLANS := [
 	["wing", "key_red", "key_blue", "boss", "exit"],
 ]
 const WINGS := {"1wing": Vector3(106, 0, 21.5), "1wing2": Vector3(94, -2, 90.5), "2wing": Vector3(97.5, 0, 97.5), "2wing2": Vector3(6.0, 0, 101.5), "3wing": Vector3(107.5, 3, 14.5), "3wing2": Vector3(87.5, 3, 17.5), "4wing": Vector3(22.5, 1.5, 73.5),
-		"5wing": Vector3(53, 0, 5), "5wing2": Vector3(7, 0, 50.5), "6wing": Vector3(23, 0, 11.5), "7wing": Vector3(8, 0, 17.5)}  # the parts that lie beside the way; --short leaves them out
-const SWITCHES := {"bridge": Vector3(46.5, 3, 13.2), "lift": Vector3(87.5, 1.5, 14.2), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(71.5, -4, 36.5)}
+		"5wing": Vector3(59, 0, 5), "5wing2": Vector3(7, 0, 59.5), "6wing": Vector3(23, 0, 11.5), "7wing": Vector3(8, 0, 20.5)}  # the parts that lie beside the way; --short leaves them out
+const SWITCHES := {"bridge": Vector3(46.5, 3, 13.2), "lift": Vector3(87.5, 1.5, 14.2), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(83.5, -4, 43.5)}
 const LOOKS := {"gate": PI / 2, "down": 0.0}  # the others are to the north
 const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
 	[["workshop", 65, 0, 92, 33], ["quarters", 92, 0, 120, 46], ["yard", 56, 82, 120, 120], ["last hall", 0, 70, 62, 120], ["store", 60, 33, 120, 82], ["red card", 0, 0, 17, 32], ["gallery", 17, 0, 60, 30], ["quay", 18, 30, 60, 70], ["start", 0, 0, 120, 120]],
@@ -356,6 +356,8 @@ func _place() -> String:
 func _falls(go: Vector2) -> bool:
 	var at := p.pos + Vector3(go.x, 0, go.y).normalized() * 0.9
 	var r := b.level.region_at(at)
+	if b.level.def_at(at).has("hurt") and not b.level.def_at(p.pos).has("hurt"):
+		return true  # nobody steps into fire of their own will
 	return r == null or b.level.floor_h[b.level.cell(at.x, at.z)] < p.pos.y - 0.7
 
 
