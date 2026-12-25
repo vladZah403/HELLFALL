@@ -1125,27 +1125,29 @@ func _spit(w: Weapon, from: Vector3, f: Vector2) -> void:
 	var dir := player.view() * Vector3(randf_range(-1, 1) * w.spread, randf_range(-1, 1) * w.spread * 0.6, -1.0)
 	if not free_aim:
 		dir = Vector3(f.x, _find_height(from, f), f.y).normalized().rotated(Vector3.UP, randf_range(-1, 1) * w.spread)
-	flames.spit(from + dir.normalized() * 0.35, dir.normalized(), w.reach, w.roll_damage() * _might(), _barrel(w, 1.0) - from - dir.normalized() * 0.35)
+	flames.spit(from + dir.normalized() * 0.35, dir.normalized(), w.reach, w.roll_damage() * _might(), _barrel(w, 1.0) - from - dir.normalized() * 0.35, w.blue > 0.0, maxf(w.ignites, 4.0), w.clings)
 
 
 ## Fire has met something; false: it went no farther.
-func sear(t: Target, dir: Vector3, hurt: float) -> bool:
+func sear(t: Target, dir: Vector3, hurt: float, burning := 4.0) -> bool:
 	if t is Enemy and (t as Enemy).shielded(dir):
 		(t as Enemy).ward(hurt)
 		return false
 	t.hit(hurt)
 	if t is Enemy:
-		(t as Enemy).kindle(4.0)
+		(t as Enemy).kindle(burning)
 		struck.emit("hit" if (t as Enemy).alive() else "kill")
 	return true
 
 
 ## Where fire licks a wall it leaves soot, and on the floor it burns on for a moment.
-func scorch(wall: Dictionary) -> void:
+func scorch(wall: Dictionary, clings := 0.0) -> void:
 	if randf() < 0.12:
 		litter.mark(Litter.SOOT, wall["pos"], wall["normal"], randf_range(0.5, 0.9))
-	if wall["what"] == "floor" and _fires.size() < 24 and randf() < 0.18 and far(wall["pos"]) > 1.6:
-		_flame(wall["pos"], randf_range(1.2, 2.4), 0.7)
+	if wall["what"] == "floor" and _fires.size() < 24 and randf() < (0.4 if clings > 0.0 else 0.18) and far(wall["pos"]) > 1.6:
+		if clings > 0.0 and _fires.any(func(f: Array) -> bool: return f[0].distance_to(wall["pos"]) < 0.7):
+			return  # it burns there already
+		_flame(wall["pos"], clings * randf_range(0.8, 1.1) if clings > 0.0 else randf_range(1.2, 2.4), 1.0 if clings > 0.0 else 0.7)
 
 
 ## A pool of burning oil.

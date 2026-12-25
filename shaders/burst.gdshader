@@ -6,6 +6,7 @@ uniform sampler2D tex : source_color, filter_nearest, repeat_disable;
 uniform vec4 place = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float frame = 0.0;
 uniform vec2 turn = vec2(1.0);
+uniform float blue = 0.0;
 
 void vertex() {
 	POSITION = vec4(place.xy + VERTEX.xy * 2.0 * place.zw * turn, 0.5, 1.0);
@@ -18,6 +19,6 @@ void fragment() {
 	if (c.a < 0.1) {
 		discard;
 	}
-	ALBEDO = c.rgb * 1.7;
+	ALBEDO = (blue > 0.5 ? c.bgr * vec3(0.6, 0.9, 1.1) + c.g * vec3(0.0, 0.12, 0.2) : c.rgb) * 1.7;
 	ALPHA = c.a;
 }

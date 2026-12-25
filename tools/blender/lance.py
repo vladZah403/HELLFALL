@@ -28,14 +28,14 @@ def front(g, light, level):
             g.lathe((0, B, 0), [(z - 0.0026, 0.0115), (z - 0.0026, 0.0165), (z + 0.0026, 0.0165), (z + 0.0026, 0.0115), (z - 0.0026, 0.0115)], "copper", 0.0009, n=40)
     for z in (-0.3425, -0.2938, -0.2498, -0.2075):
         g.bar(chamfered(0.0205, 0.0205, 0.0205, 0.0085, 0.0085, 0, B), z - 0.0042, z + 0.0042, "white", 0.0009)
-    if level:  # a second coil, wider and before the first
+    if level == 1:  # a second coil, wider and before the first
         g.lathe((0, B, 0), [(-0.388, 0.0002), (-0.388, 0.0095), (-0.35, 0.0095), (-0.35, 0.0002)], light, n=40)
         for i in range(4):
             z = -0.3815 + i * 0.0088
             g.lathe((0, B, 0), [(z - 0.0028, 0.0125), (z - 0.0028, 0.0225), (z + 0.0028, 0.0225), (z + 0.0028, 0.0125), (z - 0.0028, 0.0125)], "copper", 0.001, n=44)
         g.bar(chamfered(0.0238, 0.0238, 0.0238, 0.0098, 0.0098, 0, B), -0.3935, -0.3868, "white", 0.0009)
     # the prongs: flat steel blades that come together, a copper tip on each
-    ways = [(-1, 0), (1, 0)] + ([(0, 1)] if level else [])
+    ways = [] if level == 3 else [(-1, 0), (1, 0)] + ([(0, 1)] if level == 1 else [])
     for x, y in ways:
         def ring(z, r, t, w):  # t thick outwards, w wide along the side
             return [((x * (r + a)) + y * b, B + y * (r + a) + x * b, z) for a, b in ((-t, -w), (-t, w), (t, w), (t, -w))]
@@ -43,7 +43,22 @@ def front(g, light, level):
         g.loft([ring(-0.4555, 0.0128, 0.0032, 0.0046), ring(-0.4708, 0.0088, 0.0024, 0.0028)], "copper", 0.0006)
         g.loft([ring(-0.352, 0.0262, 0.0018, 0.0052), ring(-0.402, 0.0268, 0.0018, 0.0052)], "white", 0.0006)
         g.lathe((x * 0.0208, B + y * 0.0208, -0.417), [(-0.0062, 0.0002), (-0.0062, 0.0048), (0.0062, 0.0048), (0.0062, 0.0002)], "white", 0.0007, n=24)
-    if light != "spent":  # the spark between them
+    if level == 2:  # a burning glass before the tips, in a ring on four arms, and rings that lead to it
+        for z, r in ((-0.4775, 0.0305), (-0.443, 0.0345)):
+            g.lathe((0, B, 0), [(z - 0.0042, r - 0.0052), (z - 0.0042, r), (z + 0.0042, r), (z + 0.0042, r - 0.0052), (z - 0.0042, r - 0.0052)], "white" if r > 0.032 else "steel", 0.0008, n=60)
+        g.lathe((0, B, 0), [(-0.4835, 0.0002), (-0.4822, 0.012), (-0.4785, 0.0255), (-0.4765, 0.0255), (-0.4728, 0.012), (-0.4715, 0.0002)], light, 0, n=48)
+        for a in (math.radians(45 + 90 * k) for k in range(4)):
+            c, s = math.cos(a), math.sin(a)
+            g.loft([[(c * r - s * q, B + s * r + c * q, z) for r, q in ((far - 0.0022, -0.0028), (far - 0.0022, 0.0028), (far + 0.0018, 0.0028), (far + 0.0018, -0.0028))] for z, far in ((-0.345, 0.0225), (-0.41, 0.0335), (-0.481, 0.0318))], "copper", 0.0006)
+    if level == 3:  # five horns like a fan, the lightning leaves each of them
+        g.loft([[(x, B + y, z) for x, y in ((-w, -0.0075), (-w, 0.0075), (w, 0.0075), (w, -0.0075))] for z, w in ((-0.349, 0.0165), (-0.366, 0.0285), (-0.3785, 0.0325))], "white", 0.0012)
+        for k in range(-2, 3):
+            lean = k * 0.0105
+            path = [(-0.372, k * 0.0115, 0.0042), (-0.405, k * 0.0115 + lean * 0.9, 0.0046), (-0.4405, k * 0.0115 + lean * 1.9, 0.0036), (-0.4585, k * 0.0115 + lean * 2.2, 0.0024)]
+            g.loft([[(x + a, B + b, z) for a, b in ((-w, -w * 1.5), (-w, w * 1.5), (w, w * 1.5), (w, -w * 1.5))] for z, x, w in path], "steel", 0.0006)
+            g.lathe((path[-1][1], B, 0), [(-0.4695, 0.0002), (-0.4675, 0.0042), (-0.463, 0.0052), (-0.4585, 0.0042), (-0.4565, 0.0002)], light, 0, n=24)
+            g.lathe((path[0][1] + lean * 0.6, B, 0), [(-0.399, 0.0062), (-0.399, 0.0098), (-0.392, 0.0098), (-0.392, 0.0062), (-0.399, 0.0062)], "copper", 0.0007, n=28)
+    if light != "spent" and level != 3:  # the spark between them
         r = [(0, B, -0.352), (0.004, B + 0.003, -0.374), (-0.004, B - 0.002, -0.396), (0.0045, B + 0.002, -0.419), (-0.003, B - 0.001, -0.44), (0, B, -0.462)]
         k = 0.0026 if light == "volt" else 0.0016
         g.loft([[(px + k * a, py + k * b, pz) for a, b in ((1, 0), (0, 1), (-1, 0), (0, -1))] for px, py, pz in r], "volt", 0)

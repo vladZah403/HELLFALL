@@ -166,12 +166,13 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 	var heat := (1.0 if f == 1 else maxf(0.0, 1.0 - w.since() / 0.1) * 0.35) * float(_own["fire"])
 	_gun.material_override.set_shader_parameter("fire", Vector3(glare.r, glare.g, glare.b) * heat + Vector3(1.0, 0.28, 0.05) * maxf(0.0, w.warm - 0.45) * 9.0)  # a hot barrel glows
 	if f == 1:
-		var n := float(_own["flash"]["size"][w.id])
+		var n := float(_own["flash"]["size"][w.id]) * w.burst_size
 		_fire.material_override.set_shader_parameter("tex", load(WAY % ["flash_", w.id]))
 		var end: Array = spot.get("flash%d" % w.parts, spot["flash"])
 		var at := Vector2(end[0], end[1]) - way * float(_own["flash"]["ahead"]) + shift
 		var fire := at * tan(deg_to_rad(Battle.FOV) / 2.0) / (float(_own["rows"]) / 2.0) * 0.85
 		_gun.material_override.set_shader_parameter("fire_at", Vector3(fire.x - 0.04, -fire.y + 0.06, -0.68))
+		_fire.material_override.set_shader_parameter("blue", w.blue)
 		_fire.material_override.set_shader_parameter("frame", float(_burst & 3))
 		_fire.material_override.set_shader_parameter("turn", Vector2(1 if _burst & 4 else -1, 1 if _burst & 8 else -1))
 		_put(_fire, at - Vector2(n, n) / 2.0, Vector2(n, n), zoom)

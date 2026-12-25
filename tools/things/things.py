@@ -1,8 +1,10 @@
 """The things of the game, part by part (inside Blender): see kit.py and tools/make_models.py."""
 import math
 
+from goods import GOODS
 from kit import STAINS
 from mathutils import Vector as V
+from stuff import PLACES
 
 
 def ring(n, r, start=0.0):
@@ -539,3 +541,4 @@ THINGS = {  # the frames: what to build with which word
     "soldier_half": [(torn_half, "soldier"), (remains,)], "doctor_nailed": [(nailed, "doctor"), (remains,)], "body_bag": [(body_bag,), (remains,)],
     "doctor_dying": [(sitting, "doctor", True), (sitting, "doctor")], "soldier_dying": [(sitting, "soldier", True), (sitting, "soldier")],
 }
+THINGS.update(GOODS | PLACES)

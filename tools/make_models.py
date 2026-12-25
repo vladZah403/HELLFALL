@@ -23,11 +23,16 @@ from make_steel import BLENDER  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT, FLAT = ROOT / "assets/things", ROOT / "assets/sprites"
 PER = 72  # pixels to the metre in the flat pictures
-SIZE = {"medkit_small": 512, "gurney": 1024, "barrel": 1024, "bench": 1024}  # of the paint; 512 for the rest
-FLOOR = ("medkit", "medkit_small", "shells", "bullets")  # seen more from above
+SIZE = {**dict.fromkeys(("canister", "box", "tank", "hung", "med", "ammo", "console", "terminal", "shop", "bottle", "statue", "crystal", "locker", "generator", "pallet", "bed", "rack", "cart", "coffin", "cocoon", "overturned", "vendor", "jars", "post"), 1024), "medkit_small": 512, "gurney": 1024, "barrel": 1024, "bench": 1024}  # of the paint; 512 for the rest
+FLOOR = ("medkit", "medkit_small", "shells", "bullets", "armor", "armor_big", "cells", "fuel", "grenades", "rage", "shield", "double", "part")  # seen more from above
 SIDEWAYS = {"box": 33.0}
 CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bullets": (44, 38), "barrel": (52, 80), "gurney": (152, 84), "bench": (124, 140), "soldier_back": (120, 60), "doctor_back": (120, 60), "soldier_face": (120, 60), "doctor_face": (120, 60),
-          "soldier_sits": (90, 84), "doctor_sits": (90, 84), "soldier_half": (110, 50), "doctor_nailed": (128, 160), "body_bag": (130, 44), "doctor_dying": (90, 84), "soldier_dying": (90, 84)}
+          "soldier_sits": (90, 84), "doctor_sits": (90, 84), "soldier_half": (110, 50), "doctor_nailed": (128, 160), "body_bag": (130, 44), "doctor_dying": (90, 84), "soldier_dying": (90, 84),
+          "armor": (60, 51), "armor_big": (60, 51), "cells": (30, 46), "fuel": (36, 45), "grenades": (48, 36), "charge": (24, 28), "key_red": (36, 48), "key_blue": (36, 48),
+          "rage": (48, 46), "shield": (44, 44), "double": (46, 44), "part": (44, 46), "canister": (50, 86),
+          "box": (78, 74), "tank": (68, 172), "brazier": (54, 72), "post": (56, 156), "hung": (52, 222), "med": (44, 104), "ammo": (44, 104), "bones": (60, 32), "console": (72, 100), "terminal": (72, 100), "shop": (72, 100),
+          "bottle": (56, 96), "statue": (84, 162), "crystal": (90, 124), "locker": (88, 140), "generator": (92, 112), "pallet": (88, 98), "bed": (130, 124), "rack": (64, 148), "cart": (112, 90), "coffin": (144, 82),
+          "cocoon": (84, 122), "overturned": (140, 76), "vendor": (72, 146), "jars": (80, 122), "extinguisher": (30, 50)}
 
 GUNS = {n: g["levels"] + 1 for n, g in json.loads((ROOT / "tools/blender/guns.json").read_text(encoding="utf-8")).items()}  # plain and with every part
 

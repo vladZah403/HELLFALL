@@ -7,8 +7,8 @@ extends RefCounted
 ## --view=hall,gallery: only these places (or any other: x;z;degrees, and a fourth number: so many degrees down),
 ## with the milliseconds that a picture takes; with --fight in a fight,
 ## with --blow=hunter [--far=3] a blow in four pictures and a hit,
-## with --things=medkit,barrel they lie before the player, with --saw=hunter the cutter goes through one that is nearly dead,
-## with --improved every weapon has its part on it, with --line=warden,hunter:wind [--far=6] these monsters stand there side by side; one rests, or does what is
+## with --things=medkit,barrel [--far=4 --apart=1.3 --broken] they lie before the player, with --saw=hunter the cutter goes through one that is nearly dead,
+## with --improved or --part=2 every weapon has this part on it, with --line=warden,hunter:wind [--far=6] these monsters stand there side by side; one rests, or does what is
 ## told after its name: wind, strike, pain, dead, dead2, hurt, cut, side, back, hid, dazed; hunter+steel is an elite one.
 
 const VIEWS := {
@@ -95,6 +95,12 @@ func take(game: Variant, to: String) -> void:
 					g.bench._said = ""
 					g.bench.queue_redraw()
 					await _shot(name + "_bench_part")
+					for n in g.bench.gun().up.size():
+						g.battle.arsenal.scrap = 640
+						g.bench.build("part%d" % (n + 1))
+						g.bench._at = g.bench.rows().size() - g.bench.gun().up.size() + n
+						g.bench.queue_redraw()
+						await _shot(name + "_bench_part%d" % (n + 1))
 					g.bench.visible = false
 				elif OS.get_cmdline_user_args().has("--shop"):
 					g.battle.money = 185
@@ -266,14 +272,15 @@ func _things(name: String, ids: PackedStringArray) -> void:
 	var b: Battle = g.battle
 	var f := b.player.forward()
 	for i in ids.size():
-		var at := b.player.pos + Vector3(f.x, 0, f.y) * (2.2 + 1.1 * (i % 2)) + Vector3(-f.y, 0, f.x) * (i - (ids.size() - 1) / 2.0) * 0.62
+		var at := b.player.pos + Vector3(f.x, 0, f.y) * (float(_option("--far=", "2.2")) + 1.1 * (i % 2)) + Vector3(-f.y, 0, f.x) * (i - (ids.size() - 1) / 2.0) * float(_option("--apart=", "0.62"))
 		if Thing.knows(ids[i]):
-			var t := Thing.make(ids[i], at, b)
+			var t := Thing.make(ids[i], at, b, "", rad_to_deg(atan2(-f.x, -f.y)) + 20.0)
 			b.view.get_parent().add_child(t)
 			b.canisters.append(t)
+			t.show_frame(1 if OS.get_cmdline_user_args().has("--broken") else 0)
 		else:
 			b._put(ids[i], at)
-	b.player.pitch = -0.3
+	b.player.pitch = -0.3 if _option("--far=", "") == "" else -0.12
 	_run(3)
 	g.arms.visible = false
 	await _shot(name + "_things")
@@ -355,6 +362,7 @@ func _measure(name: String) -> void:
 func _arm() -> void:
 	for w: String in ["shotgun", "rifle", "lance", "launcher", "burner"]:
 		g.battle.arsenal.take_weapon(w, 1 if OS.get_cmdline_user_args().has("--improved") else int(_option("--part=", "0")))
+	g.battle.arsenal.rebuild("pistol", 1 if OS.get_cmdline_user_args().has("--improved") else int(_option("--part=", "0")))
 	for a: String in g.battle.arsenal.ammo:
 		g.battle.arsenal.ammo[a] = 12 if a == "grenades" else 40
 

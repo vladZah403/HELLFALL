@@ -20,7 +20,7 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(tex, UV);
-	float heat = c.a * (0.55 + 0.75 * c.g) * own.w - own.y * 0.95;
+	float heat = c.a * (0.55 + 0.75 * c.g) * (own.w > 2.0 ? own.w - 2.0 : own.w) - own.y * 0.95;
 	if (heat < 0.04) {
 		discard;
 	}
@@ -30,6 +30,6 @@ void fragment() {
 	tone = mix(tone, vec3(1.9, 0.8, 0.12), step(0.36, heat));
 	tone = mix(tone, vec3(2.2, 1.5, 0.5), step(0.54, heat));
 	tone = mix(tone, vec3(2.4, 2.2, 1.5), step(0.74, heat));
-	ALBEDO = tone;
+	ALBEDO = own.w > 2.0 ? tone.bgr * vec3(0.55, 0.85, 1.15) + tone.r * vec3(0.0, 0.22, 0.25) : tone; // 2 more: a blue flame
 	ALPHA = (heat < 0.1 ? 0.5 : 0.92) * smoothstep(0.25, 0.8, -VERTEX.z);
 }

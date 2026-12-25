@@ -6,18 +6,54 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from shapes import chamfered, guard, letter, play, rail, stock  # noqa: E402
+from shapes import chamfered, guard, letter, play, rail, scope, stock  # noqa: E402
 
 STUFF = {
     "blued": ((0.115, 0.13, 0.155), 0.38, 1, "steel"), "dark": ((0.075, 0.08, 0.09), 0.44, 1, "steel"),
     "steel": ((0.27, 0.28, 0.30), 0.43, 1, "steel"), "screw": ((0.33, 0.34, 0.36), 0.36, 1, "steel"),
     "navy": ((0.06, 0.115, 0.235), 0.58, 0, ""), "rubber": ((0.05, 0.05, 0.054), 0.85, 0, "rubber"),
-    "black": ((0.012, 0.012, 0.014), 0.9, 0, ""), "brass": ((0.34, 0.235, 0.085), 0.46, 1, "steel"), "orange": ((0.5, 0.2, 0.035), 0.62, 0, ""),
+    "black": ((0.012, 0.012, 0.014), 0.9, 0, ""), "lens": ((0.15, 0.75, 1.0), 0.4, 2, ""), "brass": ((0.34, 0.235, 0.085), 0.46, 1, "steel"), "orange": ((0.5, 0.2, 0.035), 0.62, 0, ""),
 }
 B, F = 0.0185, -0.0125  # the heights of the barrel and of the fore-end
 
 
-def barrel(g, level):
+def three(g, turned):
+    """Three barrels round an axle, a motor behind them with a belt of teeth."""
+    r = 0.0128
+    for k in range(3):
+        a = math.radians(90 + turned + 120 * k)
+        g.pipe((math.cos(a) * r, B + math.sin(a) * r, 0), -0.4708, -0.232, 0.0072, 0.0048, "steel", lip=0.0008, n=32)
+    g.lathe((0, B, 0), [(-0.462, 0.0002), (-0.462, 0.0046), (-0.232, 0.0046), (-0.232, 0.0002)], "dark", n=24)
+    for z, wide in ((-0.4545, 0.0062), (-0.372, 0.0045), (-0.296, 0.0045)):
+        holes = [g.lathe((math.cos(a) * 0.0195, B + math.sin(a) * 0.0195, z), [(-0.02, 0.0036), (0.02, 0.0036)], "black", 0, n=20) for a in (math.radians(30 + turned + 120 * k) for k in range(3))]
+        g.lathe((0, B, 0), [(z - wide, 0.0002), (z - wide, 0.0212), (z - wide + 0.001, 0.0222), (z + wide - 0.001, 0.0222), (z + wide, 0.0212), (z + wide, 0.0002)], "blued", 0.0005, n=48, cuts=holes)
+    teeth = [g.box((math.cos(a) * 0.0252, B + math.sin(a) * 0.0252, -0.2475), (0.0022, 0.0014, 0.0062), "black", 0, turned=(0, 0, math.degrees(a))) for a in (math.radians(turned + 20 * k) for k in range(18))]
+    g.lathe((0, B, 0), [(-0.2545, 0.0002), (-0.2545, 0.0245), (-0.2405, 0.0245), (-0.2405, 0.0002)], "steel", 0.0005, n=54, cuts=teeth)
+    g.lathe((0, B, 0), [(-0.238, 0.0002), (-0.238, 0.0232), (-0.23, 0.0252), (-0.2, 0.0252), (-0.2, 0.0002)], "dark", 0.0008, n=48)
+    g.lathe((-0.0235, B + 0.0185, 0), [(-0.262, 0.0002), (-0.262, 0.0086), (-0.258, 0.0098), (-0.205, 0.0098), (-0.205, 0.0002)], "navy", 0.0006, n=36)  # the motor
+    g.lathe((-0.0235, B + 0.0185, 0), [(-0.268, 0.0002), (-0.268, 0.0042), (-0.262, 0.0042), (-0.262, 0.0002)], "brass", 0.0004, n=24)
+    for z in (-0.25, -0.215):
+        g.lathe((-0.0235, B + 0.0185, 0), [(z - 0.002, 0.0094), (z - 0.002, 0.0108), (z + 0.002, 0.0108), (z + 0.002, 0.0094), (z - 0.002, 0.0094)], "steel", 0.0003, n=36)
+
+
+def long_barrel(g):
+    """For one shot far away: a thick fluted barrel, a large brake, two legs folded under it."""
+    flutes = [g.box((math.cos(a) * 0.0122, B + math.sin(a) * 0.0122, -0.335), (0.0022, 0.0016, 0.085), "black", 0.0004, turned=(0, 0, math.degrees(a))) for a in (2 * math.pi * k / 8 for k in range(8))]
+    g.lathe((0, B, 0), [(-0.475, 0.0002), (-0.475, 0.0098), (-0.43, 0.0104), (-0.425, 0.0118), (-0.2, 0.0128), (-0.2, 0.0002)], "steel", 0.0004, n=48, cuts=flutes)
+    cuts = [g.lathe((0, B, 0), [(-0.54, 0.0066), (-0.47, 0.0066)], "black", 0, n=32)] + [g.box((0, B, z), (0.03, 0.0068, 0.0046), "black", 0.0006, turned=(0, 0, 0)) for z in (-0.4835, -0.4985)]
+    g.bar(chamfered(0.0188, 0.0135, 0.0135, 0.006, 0.006, 0, B), -0.5125, -0.469, "dark", 0.0009, cuts=cuts)
+    g.lathe((0, B, 0), [(-0.4705, 0.0002), (-0.4705, 0.0122), (-0.4635, 0.0122), (-0.4635, 0.0002)], "orange", 0.0004, n=40)
+    g.bar(chamfered(0.0178, 0.0152, 0.0172, 0.006, 0.004, 0, B), -0.424, -0.412, "dark", 0.0008)
+    for x in (-1, 1):
+        g.loft([[(x * (0.0215 + a), B - 0.0085 + b, z) for a, b in ((-0.0028, -0.0028), (-0.0028, 0.0028), (0.0028, 0.0028), (0.0028, -0.0028))] for z in (-0.418, -0.272)], "steel", 0.0006)
+        g.box((x * 0.0215, B - 0.0085, -0.268), (0.0042, 0.0042, 0.0062), "rubber", 0.0012)
+
+
+def barrel(g, level, turned=0):
+    if level == 2:
+        return three(g, turned)
+    if level == 3:
+        return long_barrel(g)
     g.pipe((0, B, 0), -0.4445, -0.196, 0.0084, 0.005, "steel", n=40)
     # the brake: a six-sided block, the gas leaves it to the sides and upwards
     cuts = [g.lathe((0, B, 0), [(-0.48, 0.0064), (-0.432, 0.0064)], "black", 0, n=32)]
@@ -111,7 +147,9 @@ def drum(g):
 
 
 def build(g, slide, level):
-    barrel(g, level)
+    barrel(g, level, slide * 1200)
+    if level == 3:
+        scope(g, 0.0045 + 0.0312 + 0.0036, -0.213, -0.075, 0.0118)
     fore(g, level)
     body(g, slide)
     drum(g)

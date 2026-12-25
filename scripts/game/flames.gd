@@ -9,7 +9,7 @@ const DRAG := 1.5  # how fast a gout loses its way
 
 var _b: Battle
 var _pile: MultiMesh
-var _gouts: Array = []  # [where, metres a second, age, seconds, damage, whom it has met, where it is seen to come from]
+var _gouts: Array = []  # [where, metres a second, age, seconds, damage, whom it has met, where it is seen to come from, cloud, turned, is it blue, how long it burns on someone, on the floor]
 var _tongues: Array = []  # [where, metres a second, age, seconds, size, cloud, turned, turning], only to be seen
 var _lit := 0.0
 
@@ -38,8 +38,8 @@ func count() -> int:
 
 
 ## `reach`: about how many metres it flies; `offset`: from its true way to the barrel in the picture.
-func spit(from: Vector3, dir: Vector3, reach: float, damage: float, offset: Vector3) -> void:
-	_gouts.append([from, dir * SPEED + Vector3(0, 0.4, 0), 0.0, -log(1.0 - minf(0.93, reach * DRAG / SPEED)) / DRAG, damage, [], offset, randi() % 4, randf() * TAU])
+func spit(from: Vector3, dir: Vector3, reach: float, damage: float, offset: Vector3, blue := false, burning := 4.0, clings := 0.0) -> void:
+	_gouts.append([from, dir * SPEED + Vector3(0, 0.4, 0), 0.0, -log(1.0 - minf(0.93, reach * DRAG / SPEED)) / DRAG, damage, [], offset, randi() % 4, randf() * TAU, blue, burning, clings])
 
 
 ## A tongue of fire at a place, for a moment.
@@ -61,7 +61,7 @@ func tick(dt: float) -> void:
 	if _lit <= 0.0 and not _gouts.is_empty():
 		_lit = 0.07
 		var last: Array = _gouts[0]
-		_b.view.flash(last[0], 7.0, Color(1.5, 0.62, 0.16) * randf_range(0.7, 1.0), 0.12)
+		_b.view.flash(last[0], 7.0, (Color(0.3, 0.7, 1.5) if last[9] else Color(1.5, 0.62, 0.16)) * randf_range(0.7, 1.0), 0.12)
 	_draw()
 
 
@@ -76,7 +76,7 @@ func _fly(g: Array, dt: float) -> bool:
 	var wall := _b.level.ray(g[0], v / maxf(v.length(), 0.01), step + 0.12)
 	if not wall.is_empty():
 		if not _b.level.is_sky(wall):
-			_b.scorch(wall)
+			_b.scorch(wall, g[11])
 			tongue(wall["pos"] + wall["normal"] * 0.15, v.slide(wall["normal"]) * 0.25 + Vector3(0, 0.8, 0), 0.3, 0.8)
 		return false
 	g[0] += v * dt
@@ -87,7 +87,7 @@ func _fly(g: Array, dt: float) -> bool:
 			continue
 		if Vector2(t.position.x - g[0].x, t.position.z - g[0].z).length() < t.radius + wide and g[0].y > t.position.y - wide and g[0].y < t.position.y + t.height + wide:
 			met.append(t)
-			if not _b.sear(t, v.normalized(), float(g[4])):
+			if not _b.sear(t, v.normalized(), float(g[4]), g[10]):
 				return false  # a shield stops it
 			g[4] *= 0.8
 			g[1] = v * 0.7
@@ -101,8 +101,8 @@ func _draw() -> void:
 			break
 		var k: float = g[2] / g[3]
 		var at: Vector3 = g[0] + g[6] * maxf(0.0, 1.0 - float(g[2]) / 0.3)
-		_pile.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3.ONE * lerpf(0.16, 1.35, sqrt(k))), at))
-		_pile.set_instance_custom_data(n, Color(g[7], k * k, float(g[8]) + float(g[2]) * 3.0, 1.25))
+		_pile.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3.ONE * lerpf(0.16, 0.55 if g[9] else 1.35, sqrt(k))), at))
+		_pile.set_instance_custom_data(n, Color(g[7], k * k, float(g[8]) + float(g[2]) * 3.0, 3.35 if g[9] else 1.25))
 		n += 1
 	for t: Array in _tongues:
 		if n >= MOST:

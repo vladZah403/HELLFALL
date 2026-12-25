@@ -3,6 +3,7 @@ extends MeshInstance3D
 ## The body of a thing near the player: a model from tools/make_models.py, or small cubes from tools/make_solids.py for
 ## what has none yet. Far away the flat picture is enough.
 
+const GUN := 1.45
 const NEAR := 13.0  # metres; beyond them the picture
 
 static var _made := {}  # name -> the meshes of its frames
@@ -16,19 +17,24 @@ static func knows(which: String) -> bool:
 
 
 static func _modelled(which: String) -> bool:
-	return ResourceLoader.exists("res://assets/things/%s.glb" % which) and not "--cubes" in OS.get_cmdline_user_args()
+	return ResourceLoader.exists("res://assets/things/%s.glb" % _file(which)) and not "--cubes" in OS.get_cmdline_user_args()
+
+
+## A weapon on the floor is the one of the workshop.
+static func _file(which: String) -> String:
+	return which + "_3d" if which.begins_with("gun_") and not which.ends_with("_3d") else which
 
 
 static func make(which: String) -> Solid:
 	var s := Solid.new()
 	if not which in _made:
-		_made[which] = meshes(which) if _modelled(which) else _load(which)
+		_made[which] = (_laid(which) if which.begins_with("gun_") else meshes(which)) if _modelled(which) else _load(which)
 	s._frames = _made[which]
 	s.mesh = s._frames[0]
 	if _modelled(which):
 		s.mat.shader = preload("res://shaders/model.gdshader")
-		s.mat.set_shader_parameter("tex", load("res://assets/things/%s.png" % which))
-		s.mat.set_shader_parameter("relief", load("res://assets/things/%s_n.png" % which))
+		s.mat.set_shader_parameter("tex", load("res://assets/things/%s.png" % _file(which)))
+		s.mat.set_shader_parameter("relief", load("res://assets/things/%s_n.png" % _file(which)))
 	else:
 		s.mat.shader = preload("res://shaders/solid.gdshader")
 	s.material_override = s.mat
@@ -48,6 +54,15 @@ static func kept(which: String) -> Array:
 	if not which in _made:
 		_made[which] = meshes(which)
 	return _made[which]
+
+
+## Without parts, larger than in the hand so that one sees it from far, its lowest point on the floor.
+static func _laid(which: String) -> Array:
+	var one: Mesh = kept(_file(which))[0]
+	var box := one.get_aabb()
+	var st := SurfaceTool.new()
+	st.append_from(one, 0, Transform3D(Basis.from_scale(Vector3.ONE * GUN), -Vector3(box.get_center().x, box.position.y, box.get_center().z) * GUN))
+	return [st.commit()]
 
 
 ## The meshes f0, f1 ... of its scene.

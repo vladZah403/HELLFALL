@@ -35,7 +35,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _pool, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _shotguns, _tales, _shop, _feats, _heat, _lord],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -479,6 +479,37 @@ func _bench() -> void:
 
 
 ## The shotgun with a drum fires on, the one with the dragon's breath sets on fire.
+## Round pools: beside the edge one stands dry, past it one sinks and burns, and comes out again on every side.
+func _shores() -> void:
+	var l := Level.load_file("res://data/levels/forge.json")
+	check(l.pools.size() == 5, "the forge has %d pools" % l.pools.size())
+	for q in l.pools:
+		var dry := 0
+		for i in 40:
+			var way := Vector2.from_angle(TAU * i / 40.0 + 0.03)
+			var out := q.at + way * (q.r + 0.4)
+			var c := l.cell(out.x, out.y)
+			if l.region[c] < 0 or absf(l.floor_h[c] - q.floor_h - 0.5) > 0.01:
+				continue  # the river, a bridge or a pillar
+			dry += 1
+			var y := l.floor_h[c]
+			check(absf(l.ground(Vector3(out.x, y, out.y), 0.3, 1.8, 0.6) - y) < 0.01, "pool %s, %d: dry ground beside it" % [q.at, i])
+			check(not l.def_at(Vector3(out.x, y, out.y)).has("hurt"), "pool %s, %d: it does not burn beside it" % [q.at, i])
+			var in_it := q.at + way * (q.r - 0.45)
+			if l.floor_h[l.cell(in_it.x, in_it.y)] > y + 0.1:
+				continue
+			check(absf(l.ground(Vector3(in_it.x, y, in_it.y), 0.3, 1.8, 0.6) - q.floor_h) < 0.01, "pool %s, %d: one sinks in it" % [q.at, i])
+			check(l.def_at(Vector3(in_it.x, y, in_it.y)).has("hurt"), "pool %s, %d: it burns" % [q.at, i])
+			var p := Vector3(in_it.x, q.floor_h, in_it.y)
+			for k in 20:
+				p = l.slide(p, way * 0.06, 0.3, 1.8, 0.6)
+				p.y = l.ground(p, 0.3, 1.8, 0.6)
+			check(p.y > y - 0.01, "pool %s, %d: one gets out" % [q.at, i])
+			var hit := l.ray(Vector3(in_it.x, y + 1.5, in_it.y), Vector3.DOWN, 9.0)
+			check(not hit.is_empty() and absf(hit["pos"].y - q.floor_h) < 0.01, "pool %s, %d: a shot goes down to the slag" % [q.at, i])
+		check(dry > 5, "pool %s: %d places of its shore are dry" % [q.at, dry])
+
+
 func _shotguns() -> void:
 	for part in 4:
 		fresh(20.0, 28.0, 0)
@@ -495,6 +526,45 @@ func _shotguns() -> void:
 		var fired: int = 40 - b.arsenal.ammo["shells"]
 		check(burnt == (part == 3), "shotgun %d: sets on fire: %s" % [part, burnt])
 		check(fired >= 7 if part == 2 else fired <= 8, "shotgun %d: %d shells in 3 seconds, %.0f damage" % [part, fired, 5000.0 - e.hp])
+
+
+## What the parts of the other weapons do: [damage in 3 s at 6 m at least, at most, does it burn, how many of three side by side are hurt at least].
+const PARTED := {
+	"pistol2": [60, 400, false, 1], "pistol3": [100, 500, false, 1], "rifle2": [150, 900, false, 1], "rifle3": [150, 900, false, 1],
+	"lance2": [150, 700, true, 1], "lance3": [90, 700, false, 2], "launcher2": [120, 900, true, 2], "launcher3": [120, 1100, false, 2],
+	"burner2": [150, 900, true, 1], "burner3": [60, 700, true, 1],
+}
+
+
+func _parted() -> void:
+	for id: String in PARTED:
+		var want: Array = PARTED[id]
+		var part := int(id.right(1))
+		fresh(20.0, 28.0, 0)
+		b.arsenal.take_weapon(id.left(-1))
+		b.arsenal.own(id.left(-1), part)
+		b.arsenal.rebuild(id.left(-1), part)
+		b.arsenal.hold(id.left(-1))
+		for a: String in b.arsenal.ammo:
+			b.arsenal.ammo[a] = Arsenal.MOST[a]
+		check(b.arsenal.current.parts == part, "%s: the part is on" % id)
+		run(1.0)
+		var all: Array[Enemy] = []
+		for z: float in [28.0, 26.7, 29.3]:
+			var e := add("brute", 26.0 if id != "burner2" else 24.5, z, 180)
+			e.def = e.def.duplicate()
+			e.def["speed"] = 0.0
+			e.speed = 0.0
+			e.hp = 5000.0
+			all.append(e)
+		var burnt := false
+		for i in 30:
+			run(0.1, true)
+			b.player.hp = 100.0
+			burnt = burnt or all[0].burning > 0.0
+		var hurt := all.filter(func(e: Enemy) -> bool: return e.hp < 5000.0).size()
+		var done := 5000.0 - all[0].hp
+		check(done > want[0] and done < want[1] and burnt == want[2] and hurt >= want[3], "%s: %.0f damage in 3 s, burns %s, hurts %d" % [id, done, burnt, hurt])
 
 
 func _elites() -> void:
@@ -1772,11 +1842,11 @@ func _boss() -> void:
 	run(1.5, false, Vector2(0, 1))
 	check(b.finished, "and leads out")
 	for hot: bool in [false, true]:  # the plates over the furnaces
-		visit(3, 63.0, 32.0, 0)
+		visit(3, 64.5, 32.0, 0)
 		for e in b.enemies.duplicate():
 			b.enemies.erase(e)
 			e.free()
-		var stands := add("brute", 52.5, 32.5, 0)
+		var stands := add("brute", 50.0, 34.0, 0)
 		b.time = 14.2 if hot else 1.0
 		p.armor = 0.0
 		p.hp = 100.0
