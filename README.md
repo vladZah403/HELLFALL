@@ -23,6 +23,7 @@ them are elite, and they stand in other places.
 ## Download
 
 [HELLFALL.exe for Windows](https://github.com/vladZah403/HELLFALL/releases/latest/download/HELLFALL.exe), nothing to install.
+The trailer and more about the game: [vladzah403.github.io/HELLFALL](https://vladzah403.github.io/HELLFALL/).
 
 ## Controls
 
