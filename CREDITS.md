@@ -31,6 +31,7 @@
 
 - Press Start 2P, SIL Open Font License, see `assets/fonts`
 - Sofia Sans Condensed (The Sofia Sans Project Authors), SIL Open Font License, only on the site, see `docs/fonts`
+- Rubik Wet Paint (Google Inc.), SIL Open Font License, only on the site
 
 ## Recordings (`assets/own`, not in this repository)
 

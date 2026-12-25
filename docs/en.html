@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HELLFALL: a nineties-style shooter for Windows</title>
 <meta name="description" content="Twelve people went down into Sector Zero and fell silent. You are the thirteenth. A fast, bloody shooter: seven levels, three bosses, a shotgun and a saw. Free.">
-<meta name="theme-color" content="#14060a">
+<meta name="theme-color" content="#08070d">
 <link rel="canonical" href="https://vladzah403.github.io/HELLFALL/en.html">
 <link rel="alternate" hreflang="ru" href="https://vladzah403.github.io/HELLFALL/">
 <link rel="alternate" hreflang="en" href="https://vladzah403.github.io/HELLFALL/en.html">
@@ -16,22 +16,20 @@
 <meta property="og:url" content="https://vladzah403.github.io/HELLFALL/en.html">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="media/icon.png">
-<link rel="preload" href="fonts/pressstart2p.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="media/cell_a.jpg" as="image">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<a class="skip" href="#fight">Skip to the game</a>
+<a class="skip" href="#trailer">Skip to the game</a>
 
-<header class="hero" id="top">
-  <div class="stage" aria-hidden="true">
-    <img data-deep="4" src="media/sky.webp" alt=""><img data-deep="8" src="media/head.webp" alt=""><img data-deep="14" src="media/planet.webp" alt=""><img data-deep="22" src="media/rocks.webp" alt=""><img data-deep="32" src="media/castle.webp" alt=""><img data-deep="45" class="man" src="media/soldier.webp" alt=""><img data-deep="70" src="media/near.webp" alt="">
-    <canvas id="embers"></canvas>
-  </div>
+<header class="cell" id="top">
+  <div class="dark" aria-hidden="true"><img class="who-was" src="media/cell_a.jpg" alt=""><img class="gone" src="media/cell_b.jpg" alt=""></div>
+  <div class="torch" aria-hidden="true"><img class="who-was" src="media/cell_a.jpg" alt=""><img class="gone" src="media/cell_b.jpg" alt=""></div>
+  <p class="wall" id="wall" data-told="She was right here" aria-live="polite"></p>
   <nav class="tongues"><a href="./" hreflang="ru">Русский</a> <a href="en.html" hreflang="en" aria-current="page">English</a></nav>
   <div class="first">
     <h1><img src="media/logo.webp" width="780" height="293" alt="HELLFALL"></h1>
-    <p class="call">Twelve went down and fell silent. You are the thirteenth.</p>
-    <p class="lead">HELLFALL is a fast shooter in the spirit of the nineties. The cage takes you down, something below is knocking on the pipes, and you have a shotgun. Don&#x27;t stand still.</p>
+    <p class="lead">Twelve went down and fell silent. You are the thirteenth. A shooter that scares you first, and then hands you the shotgun.</p>
     <div class="ways">
       <a class="plate lit" href="https://github.com/vladZah403/HELLFALL/releases/latest/download/HELLFALL.exe">Download for Windows</a>
       <a class="plate" href="#trailer">Watch the trailer</a>
@@ -43,48 +41,31 @@
 <main>
 <section class="film" id="trailer" aria-label="HELLFALL trailer">
   <video controls playsinline preload="none" poster="media/poster.jpg" src="media/trailer_en.mp4"></video>
+  <div class="reel" role="group" aria-label="Parts of the trailer"><button type="button" data-at="0" style="--long:21.9">The way down</button><button type="button" data-at="21.9" style="--long:13.2">The red cell</button><button type="button" data-at="35.1" style="--long:12.5">Lights out</button><button type="button" data-at="47.6" style="--long:15.8">Weapons</button><button type="button" data-at="63.4" style="--long:8.2">Bosses</button><button type="button" data-at="71.6" style="--long:38.3">The bottom</button></div>
 </section>
 
-<section class="fight" id="fight">
-  <div class="say">
-    <h2>Stopping is dangerous, retreating doesn&#x27;t pay</h2>
-    <p>You take your health back from the enemy: wound it, close in, cut it in half. So the way to survive is forward.</p>
-    <div class="moves" role="group" aria-label="Stopping is dangerous, retreating doesn&#x27;t pay"><button type="button" aria-pressed="false" data-clip="shotgun" data-told="Up close it drops a horned one in a shot or two. The right button fires both barrels.">Shotgun</button><button type="button" aria-pressed="false" data-clip="dash" data-told="Press Shift and you are beside whatever just leapt at you. Surrounded? Slip between them.">Dash</button><button type="button" aria-pressed="false" data-clip="saw" data-told="A wounded enemy staggers. Step in, press F and cut it apart: that gives you health back.">Saw</button><button type="button" aria-pressed="false" data-clip="barrels" data-told="They go off in a chain. Wait until the crowd is standing next to them.">Barrels</button><button type="button" aria-pressed="false" data-clip="fire" data-told="Sets fire to everyone who came together. They keep burning without your help.">Flamethrower</button><button type="button" aria-pressed="false" data-clip="lightning" data-told="The bolt goes through one enemy and jumps to its neighbours.">Lightning gun</button></div>
-  </div>
-  <figure>
-    <video id="move" muted loop playsinline preload="none"></video>
-    <figcaption id="told" aria-live="polite"></figcaption>
-  </figure>
+<section class="bench" id="bench">
+  <div class="say"><h2>Build your gun from what is left of them</h2><p>Six weapons, three parts for each. Swap them at the workbench whenever you find one, and pay in scrap.</p></div>
+  <div class="rack" role="group" aria-label="Build your gun from what is left of them"><button type="button" aria-pressed="false" data-gun="pistol">Pistol</button><button type="button" aria-pressed="false" data-gun="shotgun">Shotgun</button><button type="button" aria-pressed="false" data-gun="rifle">Rifle</button><button type="button" aria-pressed="false" data-gun="lance">Lightning gun</button><button type="button" aria-pressed="false" data-gun="launcher">Launcher</button><button type="button" aria-pressed="false" data-gun="burner">Flamethrower</button><button type="button" aria-pressed="false" data-gun="saw">Saw</button></div>
+  <video id="shot" muted loop playsinline preload="none"></video>
+  <div class="parts" id="parts" aria-live="polite"><div data-of="pistol"><dl><div class=seen><dt>Compensator</dt><dd>Three bullets at a time, closer together.</dd></div><div><dt>Silencer</dt><dd>Nobody hears you shoot, and you hit where it hurts more often.</dd></div><div><dt>Heavy barrel</dt><dd>Three times as strong, but slower.</dd></div></dl></div><div data-of="shotgun"><dl><div><dt>Second barrel</dt><dd>Both barrels at once: twice the shot.</dd></div><div><dt>Drum</dt><dd>Twenty shells. It fires for as long as you hold the button.</dd></div><div class=seen><dt>Dragon&#x27;s breath</dt><dd>Burning shot. The enemy catches fire and runs.</dd></div></dl></div><div data-of="rifle"><dl><div><dt>Cooling jacket</dt><dd>Hardly gets hot, and hits harder.</dd></div><div class=seen><dt>Three barrels</dt><dd>Twice as fast, but it spreads wider.</dd></div><div><dt>Long barrel</dt><dd>Few, precise shots through a scope.</dd></div></dl></div><div data-of="lance"><dl><div><dt>Second coil</dt><dd>The bolt takes two more who stand near.</dd></div><div><dt>Lens</dt><dd>One ray, twice as strong, sets the enemy on fire.</dd></div><div class=seen><dt>Fan</dt><dd>Five bolts at once, good against a crowd.</dd></div></dl></div><div data-of="launcher"><dl><div><dt>Sticky charges</dt><dd>The charge sticks, the blast is wider.</dd></div><div><dt>Fire charges</dt><dd>The floor burns after the blast.</dd></div><div class=seen><dt>Cluster</dt><dd>The charge flies apart into four small ones.</dd></div></dl></div><div data-of="burner"><dl><div><dt>Wide nozzle</dt><dd>The jet is wider and reaches farther.</dd></div><div class=seen><dt>Blue flame</dt><dd>A sharp jet that cuts twice as deep.</dd></div><div><dt>Napalm</dt><dd>The fire sticks to floors and enemies and burns for a long time.</dd></div></dl></div><div data-of="saw"><dl><div><dt>It is always with you</dt><dd>A wounded enemy staggers. Step in, press F and cut it apart. It&#x27;s the only medkit that never runs out.</dd></div></dl></div></div>
 </section>
 
-<section class="foes" id="foes">
-  <div class="say">
-    <h2>They are already waiting</h2>
-    <p>Eleven kinds of monsters and three bosses, all drawn to the same scale. Second from the left is you. Pick one to learn what it does.</p>
-  </div>
-  <div class="row" tabindex="0" role="group" aria-label="They are already waiting"><div class="line"><button type="button" aria-pressed="false" data-name="Spider" data-told="Small and quick. One is no danger, but they never come alone." style="--high:0.218"><img src="media/crawler.webp" width="640" height="472" alt="Spider" loading="lazy"></button><button type="button" aria-pressed="false" data-name="You" data-told="Average height. But you have a shotgun." style="--high:0.396"><img src="media/rider.webp" width="237" height="640" alt="You" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Horned one" data-told="Reaches you before you&#x27;ve reloaded. Shoot its head or jump aside." style="--high:0.413"><img src="media/hunter.webp" width="416" height="640" alt="Horned one" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Suit" data-told="Keeps its distance and fires in bursts. Cover helps until it walks round." style="--high:0.415"><img src="media/shooter.webp" width="308" height="640" alt="Suit" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Moth" data-told="Flies overhead and dives. Hard to hit, but one hit is enough." style="--high:0.235"><img src="media/moth.webp" width="640" height="442" alt="Moth" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Bloated one" data-told="Runs up and explodes. Pop it beside the others and let it help you." style="--high:0.306"><img src="media/burster.webp" width="540" height="640" alt="Bloated one" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Unseen one" data-told="You see it only up close. Look for the air that trembles." style="--high:0.412"><img src="media/stalker.webp" width="430" height="640" alt="Unseen one" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Shield bearer" data-told="You can&#x27;t get through the front. Go round, or put a grenade at its feet." style="--high:0.414"><img src="media/warder.webp" width="368" height="640" alt="Shield bearer" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Sniper" data-told="First the beam, then the shot. You have a second in between." style="--high:0.415"><img src="media/sniper.webp" width="312" height="640" alt="Sniper" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Caller" data-told="Raises the dead. Kill her first and they fall with her." style="--high:0.417"><img src="media/caller.webp" width="369" height="640" alt="Caller" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Lurker" data-told="Walks slowly, hits hard, takes a lot." style="--high:0.443"><img src="media/lurker.webp" width="540" height="640" alt="Lurker" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Tank" data-told="A wall of iron with a fire inside. Best hit from far away." style="--high:0.479"><img src="media/brute.webp" width="631" height="640" alt="Tank" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Warden of the core" data-told="Boss of the foundry. It charges and cannot turn: lead it into a pillar." style="--high:0.727"><img src="media/warden.webp" width="440" height="640" alt="Warden of the core" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Bishop of flesh" data-told="Boss of the cathedral. Puts out every light in the hall. Shoot the burning halo to bring them back." style="--high:1.000"><img src="media/bishop.webp" width="361" height="640" alt="Bishop of flesh" loading="lazy"></button><button type="button" aria-pressed="false" data-name="The one beneath the ice" data-told="It waits at the very bottom and breaks the floor under your feet. That is all we&#x27;ll say." style="--high:0.956"><img src="media/lord.webp" width="640" height="634" alt="The one beneath the ice" loading="lazy"></button></div></div>
-  <p class="who" id="who" aria-live="polite"></p>
-</section>
-
-<section class="down" id="levels">
-  <div class="shaft" aria-hidden="true"><div class="rope"></div><img class="cage" src="media/cage.webp" alt=""><output id="deep" data-unit="m"></output></div>
+<section class="shaft" id="levels">
   <h2>Seven levels down</h2>
-  <article class="level" data-from="0" data-to="140" style="--deep:#14110f;--over:#0c0406"><img src="media/dock.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Loading dock</h3><p>Warehouses, cranes, acid in the hold. It went silent six days ago, yet the lights are still on. Your shotgun is here.</p></div></article>
-  <article class="level" data-from="140" data-to="310" style="--deep:#04161a;--over:#14110f"><img src="media/lab.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Laboratories</h3><p>Somebody floats behind the glass. There is a knocking on the pipes: three times, a pause, three times.</p></div></article>
-  <article class="level" data-from="310" data-to="0" style="--deep:#2a1208;--over:#04161a"><img src="media/plateau.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>The plateau</h3><p>The way to the core crosses the surface. There is sand instead of a sky, and in the storm you see ten steps ahead.</p></div></article>
-  <article class="level" data-from="0" data-to="620" style="--deep:#260806;--over:#2a1208"><img src="media/forge.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>The foundry</h3><p>Slag glows through the grating. In the last hall the warden of the core will wake.</p><p class="boss">It cannot turn. And there are pillars in that hall.</p></div></article>
-  <article class="level" data-from="620" data-to="900" style="--deep:#1a0b12;--over:#260806"><img src="media/cathedral.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Cathedral of flesh</h3><p>The core is out, but the knocking stayed. Now you can hear that it&#x27;s no machine: they are singing.</p><p class="boss">The bishop will put out the light. Nothing shows better in the dark than his halo.</p></div></article>
-  <article class="level" data-from="900" data-to="1300" style="--deep:#071626;--over:#1a0b12"><img src="media/mine.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>The ice mine</h3><p>Snow blows from under the altar. This mine is on no map, but the tracks in it are fresh.</p></div></article>
-  <article class="level" data-from="1300" data-to="1900" style="--deep:#2b0705;--over:#071626"><img src="media/hell.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>The bottom</h3><p>There was a door under the ice. Behind it is light and heat, and the knocking is as steady as a heart.</p><p class="boss">It is two storeys tall, and you can&#x27;t trust the floor.</p></div></article>
-</section>
-
-<section class="more">
-  <h2>When you reach the bottom</h2>
-  <dl><div><dt>Workshop</dt><dd>Build new parts from what the enemies leave: a second barrel, a drum of twenty shells, burning shot. Three for each of the six weapons.</dd></div><div><dt>35 secrets</dt><dd>Behind walls that open, and in places you first have to reach. The twelve before you left hints.</dd></div><div><dt>Arena</dt><dd>Three places where the waves never end. The game remembers how far you got.</dd></div><div><dt>New game+</dt><dd>Start again with every weapon. There are more enemies, in other places, for up to five rounds.</dd></div><div><dt>Ambushes and challenges</dt><dd>The light fails, walls open. And every level has tasks for those who want more.</dd></div><div><dt>Your way</dt><dd>Three levels of difficulty, your own keys, crosshair, brightness and screen shake.</dd></div></dl>
+  <ol>
+  <li class="level" style="--see:62%"><p class="deep">−140 m</p><figure><img src="media/dock.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Loading dock</h3><p>Warehouses, cranes, acid in the hold. It went silent six days ago, yet the lights are still on. Your shotgun is here.</p></figcaption></figure></li>
+  <li class="level" style="--see:55%"><p class="deep">−310 m</p><figure><img src="media/lab.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Laboratories</h3><p>Somebody floats behind the glass. There is a knocking on the pipes: three times, a pause, three times.</p></figcaption></figure></li>
+  <li class="level" style="--see:48%"><p class="deep">0 m</p><figure><img src="media/plateau.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>The plateau</h3><p>The way to the core crosses the surface. There is sand instead of a sky, and in the storm you see ten steps ahead.</p></figcaption></figure></li>
+  <li class="level" style="--see:66%"><p class="deep">−620 m</p><figure><img src="media/forge.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>The foundry</h3><p>Slag glows through the grating. In the last hall the warden of the core will wake.</p><p class="boss">It cannot turn. And there are pillars in that hall.</p></figcaption></figure></li>
+  <li class="level" style="--see:52%"><p class="deep">−900 m</p><figure><img src="media/cathedral.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Cathedral of flesh</h3><p>The core is out, but the knocking stayed. Now you can hear that it&#x27;s no machine: they are singing.</p><p class="boss">The bishop will put out the light. Nothing shows better in the dark than his halo.</p></figcaption></figure></li>
+  <li class="level" style="--see:50%"><p class="deep">−1300 m</p><figure><img src="media/mine.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>The ice mine</h3><p>Snow blows from under the altar. This mine is on no map, but the tracks in it are fresh.</p></figcaption></figure></li>
+  <li class="level" style="--see:62%"><p class="deep">−1900 m</p><figure><img src="media/hell.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>The bottom</h3><p>There was a door under the ice. Behind it is light and heat, and the knocking is as steady as a heart.</p><p class="boss">It is two storeys tall, and you can&#x27;t trust the floor.</p></figcaption></figure></li>
+  </ol>
 </section>
 
 <section class="last" id="download">
-  <div>
+  <div class="take">
     <h2>The cage is waiting</h2>
     <p>Download the file, run it, choose how hard it should be. You&#x27;ll meet the first enemy in under a minute.</p>
     <a class="plate lit" href="https://github.com/vladZah403/HELLFALL/releases/latest/download/HELLFALL.exe">Download for Windows</a>
@@ -93,6 +74,10 @@
     <p>The game has no paid signature yet, so Windows may show a blue window. Choose “More info”, then “Run anyway”.</p>
     <h3>What you need</h3>
     <p>Windows 10 or 11, 64-bit, a mouse and a keyboard. A laptop with a Ryzen 5 5500U and no separate graphics card runs it at about 70 frames per second in 1080p. There is a lot of blood; the options let you reduce it or turn it off.</p>
+  </div>
+  <div class="more">
+    <h2>What else is inside</h2>
+    <dl><div><dt>Eleven monsters and three bosses</dt><dd>They fight each other too: let one catch what was meant for you.</dd></div><div><dt>35 secrets</dt><dd>Behind walls that open, and in places you first have to reach. The twelve before you left hints.</dd></div><div><dt>Arena</dt><dd>Three places where the waves never end. The game remembers how far you got.</dd></div><div><dt>New game+</dt><dd>Start again with every weapon. There are more enemies, in other places, for up to five rounds.</dd></div><div><dt>Ambushes and challenges</dt><dd>The light fails, walls open. And every level has tasks for those who want more.</dd></div><div><dt>Your way</dt><dd>Three levels of difficulty, your own keys, crosshair, brightness and screen shake.</dd></div></dl>
   </div>
 </section>
 </main>

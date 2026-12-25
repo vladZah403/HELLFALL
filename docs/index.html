@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HELLFALL: шутер в духе девяностых для Windows</title>
 <meta name="description" content="Двенадцать человек спустились в Сектор Ноль и замолчали. Ты тринадцатый. Быстрый кровавый шутер: семь уровней, три босса, дробовик и пила. Бесплатно.">
-<meta name="theme-color" content="#14060a">
+<meta name="theme-color" content="#08070d">
 <link rel="canonical" href="https://vladzah403.github.io/HELLFALL/">
 <link rel="alternate" hreflang="ru" href="https://vladzah403.github.io/HELLFALL/">
 <link rel="alternate" hreflang="en" href="https://vladzah403.github.io/HELLFALL/en.html">
@@ -16,22 +16,20 @@
 <meta property="og:url" content="https://vladzah403.github.io/HELLFALL/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="media/icon.png">
-<link rel="preload" href="fonts/pressstart2p.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="media/cell_a.jpg" as="image">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<a class="skip" href="#fight">К описанию игры</a>
+<a class="skip" href="#trailer">К описанию игры</a>
 
-<header class="hero" id="top">
-  <div class="stage" aria-hidden="true">
-    <img data-deep="4" src="media/sky.webp" alt=""><img data-deep="8" src="media/head.webp" alt=""><img data-deep="14" src="media/planet.webp" alt=""><img data-deep="22" src="media/rocks.webp" alt=""><img data-deep="32" src="media/castle.webp" alt=""><img data-deep="45" class="man" src="media/soldier.webp" alt=""><img data-deep="70" src="media/near.webp" alt="">
-    <canvas id="embers"></canvas>
-  </div>
+<header class="cell" id="top">
+  <div class="dark" aria-hidden="true"><img class="who-was" src="media/cell_a.jpg" alt=""><img class="gone" src="media/cell_b.jpg" alt=""></div>
+  <div class="torch" aria-hidden="true"><img class="who-was" src="media/cell_a.jpg" alt=""><img class="gone" src="media/cell_b.jpg" alt=""></div>
+  <p class="wall" id="wall" data-told="Она была здесь" aria-live="polite"></p>
   <nav class="tongues"><a href="./" hreflang="ru" aria-current="page">Русский</a> <a href="en.html" hreflang="en">English</a></nav>
   <div class="first">
     <h1><img src="media/logo.webp" width="780" height="293" alt="HELLFALL"></h1>
-    <p class="call">Двенадцать спустились и замолчали. Ты тринадцатый.</p>
-    <p class="lead">HELLFALL — быстрый шутер в духе девяностых. Клеть везёт тебя вниз, снизу стучат по трубам, в руках дробовик. Стоять на месте нельзя.</p>
+    <p class="lead">Двенадцать спустились и замолчали. Ты тринадцатый. Шутер, в котором сначала страшно, а потом страшно уже не тебе.</p>
     <div class="ways">
       <a class="plate lit" href="https://github.com/vladZah403/HELLFALL/releases/latest/download/HELLFALL.exe">Скачать для Windows</a>
       <a class="plate" href="#trailer">Смотреть трейлер</a>
@@ -43,48 +41,31 @@
 <main>
 <section class="film" id="trailer" aria-label="Трейлер HELLFALL">
   <video controls playsinline preload="none" poster="media/poster.jpg" src="media/trailer_ru.mp4"></video>
+  <div class="reel" role="group" aria-label="Части трейлера"><button type="button" data-at="0" style="--long:21.9">Спуск</button><button type="button" data-at="21.9" style="--long:13.2">Красная камера</button><button type="button" data-at="35.1" style="--long:12.5">Гаснет свет</button><button type="button" data-at="47.6" style="--long:15.8">Оружие</button><button type="button" data-at="63.4" style="--long:8.2">Боссы</button><button type="button" data-at="71.6" style="--long:38.3">Дно</button></div>
 </section>
 
-<section class="fight" id="fight">
-  <div class="say">
-    <h2>Останавливаться опасно, отступать невыгодно</h2>
-    <p>Здоровье здесь отбирают у врагов: ранил, подошёл, распилил. Поэтому бежать надо вперёд.</p>
-    <div class="moves" role="group" aria-label="Останавливаться опасно, отступать невыгодно"><button type="button" aria-pressed="false" data-clip="shotgun" data-told="Вблизи валит рогатого с одного-двух выстрелов. Правая кнопка — сразу оба ствола.">Дробовик</button><button type="button" aria-pressed="false" data-clip="dash" data-told="Shift, и ты уже сбоку от того, кто прыгнул. Окружили — проскочи между ними.">Рывок</button><button type="button" aria-pressed="false" data-clip="saw" data-told="Раненый враг шатается. Подойди, нажми F и распили его: это вернёт тебе здоровье.">Пила</button><button type="button" aria-pressed="false" data-clip="barrels" data-told="Взрываются по цепочке. Дождись, пока толпа подойдёт к ним поближе.">Бочки</button><button type="button" aria-pressed="false" data-clip="fire" data-told="Поджигает всех, кто пришёл вместе. Горят они и потом, уже без твоей помощи.">Огнемёт</button><button type="button" aria-pressed="false" data-clip="lightning" data-told="Молния проходит сквозь врага и перескакивает на соседей.">Разрядник</button></div>
-  </div>
-  <figure>
-    <video id="move" muted loop playsinline preload="none"></video>
-    <figcaption id="told" aria-live="polite"></figcaption>
-  </figure>
+<section class="bench" id="bench">
+  <div class="say"><h2>Собери ствол из того, что осталось от врагов</h2><p>Шесть видов оружия, к каждому по три части. Все снимаются и ставятся в мастерской, платишь ломом.</p></div>
+  <div class="rack" role="group" aria-label="Собери ствол из того, что осталось от врагов"><button type="button" aria-pressed="false" data-gun="pistol">Пистолет</button><button type="button" aria-pressed="false" data-gun="shotgun">Дробовик</button><button type="button" aria-pressed="false" data-gun="rifle">Автомат</button><button type="button" aria-pressed="false" data-gun="lance">Разрядник</button><button type="button" aria-pressed="false" data-gun="launcher">Гранатомёт</button><button type="button" aria-pressed="false" data-gun="burner">Огнемёт</button><button type="button" aria-pressed="false" data-gun="saw">Пила</button></div>
+  <video id="shot" muted loop playsinline preload="none"></video>
+  <div class="parts" id="parts" aria-live="polite"><div data-of="pistol"><dl><div class=seen><dt>Компенсатор</dt><dd>Очередь из трёх пуль, и все идут кучнее.</dd></div><div><dt>Глушитель</dt><dd>Враги не слышат выстрелов. Точные раны выходят чаще.</dd></div><div><dt>Тяжёлый ствол</dt><dd>Бьёт втрое сильнее, но реже.</dd></div></dl></div><div data-of="shotgun"><dl><div><dt>Второй ствол</dt><dd>Залп из двух стволов: дроби вдвое больше.</dd></div><div><dt>Барабан</dt><dd>Двадцать патронов. Стреляет, пока держишь огонь.</dd></div><div class=seen><dt>Дыхание дракона</dt><dd>Горящая дробь. Враг вспыхивает и бежит.</dd></div></dl></div><div data-of="rifle"><dl><div><dt>Кожух охлаждения</dt><dd>Почти не греется и бьёт сильнее.</dd></div><div class=seen><dt>Три ствола</dt><dd>Вдвое быстрее, но разброс шире.</dd></div><div><dt>Длинный ствол</dt><dd>Редкие точные выстрелы через оптику.</dd></div></dl></div><div data-of="lance"><dl><div><dt>Вторая катушка</dt><dd>Молния бьёт ещё двоих рядом.</dd></div><div><dt>Линза</dt><dd>Один луч вдвое сильнее, враг загорается.</dd></div><div class=seen><dt>Веер</dt><dd>Пять молний сразу, хорошо против толпы.</dd></div></dl></div><div data-of="launcher"><dl><div><dt>Липкие заряды</dt><dd>Заряд прилипает, взрыв шире.</dd></div><div><dt>Огненные заряды</dt><dd>После взрыва на полу горит огонь.</dd></div><div class=seen><dt>Кассета</dt><dd>Заряд разлетается на четыре малых.</dd></div></dl></div><div data-of="burner"><dl><div><dt>Широкий раструб</dt><dd>Струя шире и дальше.</dd></div><div class=seen><dt>Синее пламя</dt><dd>Острая струя режет вдвое сильнее.</dd></div><div><dt>Напалм</dt><dd>Огонь липнет к полу и врагам и горит долго.</dd></div></dl></div><div data-of="saw"><dl><div><dt>Она всегда с тобой</dt><dd>Раненый враг шатается. Подойди, нажми F и распили его. Это единственная аптечка, которая не кончается.</dd></div></dl></div></div>
 </section>
 
-<section class="foes" id="foes">
-  <div class="say">
-    <h2>Они тебя уже ждут</h2>
-    <p>Одиннадцать видов чудовищ и три босса. Все нарисованы в одном масштабе, второй слева — ты. Нажми на любого, чтобы узнать, чего от него ждать.</p>
-  </div>
-  <div class="row" tabindex="0" role="group" aria-label="Они тебя уже ждут"><div class="line"><button type="button" aria-pressed="false" data-name="Паук" data-told="Маленький и быстрый. Один не страшен, но по одному они не ходят." style="--high:0.218"><img src="media/crawler.webp" width="640" height="472" alt="Паук" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Ты" data-told="Рост обычный. Зато дробовик." style="--high:0.396"><img src="media/rider.webp" width="237" height="640" alt="Ты" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Рогатый" data-told="Добегает раньше, чем ты перезарядишься. Стреляй в голову или прыгай в сторону." style="--high:0.413"><img src="media/hunter.webp" width="416" height="640" alt="Рогатый" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Скафандр" data-told="Держится далеко и стреляет очередями. Укрытие помогает, пока он не обошёл." style="--high:0.415"><img src="media/shooter.webp" width="308" height="640" alt="Скафандр" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Мотылёк" data-told="Летает над головами и пикирует. Попасть трудно, зато хватает одного попадания." style="--high:0.235"><img src="media/moth.webp" width="640" height="442" alt="Мотылёк" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Раздутый" data-told="Подбегает и взрывается. Лопни его рядом с другими, пусть поможет тебе." style="--high:0.306"><img src="media/burster.webp" width="540" height="640" alt="Раздутый" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Невидимка" data-told="Виден только вблизи. Смотри, где дрожит воздух." style="--high:0.412"><img src="media/stalker.webp" width="430" height="640" alt="Невидимка" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Щитоносец" data-told="Спереди его не пробить. Зайди сбоку или брось гранату под ноги." style="--high:0.414"><img src="media/warder.webp" width="368" height="640" alt="Щитоносец" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Снайпер" data-told="Сначала появляется луч, потом выстрел. Между ними есть секунда." style="--high:0.415"><img src="media/sniper.webp" width="312" height="640" alt="Снайпер" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Зовущая" data-told="Поднимает мёртвых. Убей её первой, и они упадут вместе с ней." style="--high:0.417"><img src="media/caller.webp" width="369" height="640" alt="Зовущая" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Скрытень" data-told="Идёт медленно, бьёт больно, терпит много." style="--high:0.443"><img src="media/lurker.webp" width="540" height="640" alt="Скрытень" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Танк" data-told="Стена из железа с огнём внутри. Бить лучше издалека." style="--high:0.479"><img src="media/brute.webp" width="631" height="640" alt="Танк" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Страж ядра" data-told="Босс литейной. Бежит тараном и не умеет сворачивать: замани его в колонну." style="--high:0.727"><img src="media/warden.webp" width="440" height="640" alt="Страж ядра" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Епископ плоти" data-told="Босс собора. Гасит свет во всём зале. Стреляй в горящий нимб, и свет вернётся." style="--high:1.000"><img src="media/bishop.webp" width="361" height="640" alt="Епископ плоти" loading="lazy"></button><button type="button" aria-pressed="false" data-name="Тот, кто подо льдом" data-told="Он ждёт на самом дне и ломает пол у тебя под ногами. Больше не скажем." style="--high:0.956"><img src="media/lord.webp" width="640" height="634" alt="Тот, кто подо льдом" loading="lazy"></button></div></div>
-  <p class="who" id="who" aria-live="polite"></p>
-</section>
-
-<section class="down" id="levels">
-  <div class="shaft" aria-hidden="true"><div class="rope"></div><img class="cage" src="media/cage.webp" alt=""><output id="deep" data-unit="м"></output></div>
+<section class="shaft" id="levels">
   <h2>Семь уровней вниз</h2>
-  <article class="level" data-from="0" data-to="140" style="--deep:#14110f;--over:#0c0406"><img src="media/dock.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Погрузочный док</h3><p>Склады, краны, кислота в трюме. Связь пропала шесть дней назад, а свет всё ещё горит. Здесь лежит твой дробовик.</p></div></article>
-  <article class="level" data-from="140" data-to="310" style="--deep:#04161a;--over:#14110f"><img src="media/lab.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Лаборатории</h3><p>За стеклом кто-то плавает. По трубам стучат: три раза, пауза, три раза.</p></div></article>
-  <article class="level" data-from="310" data-to="0" style="--deep:#2a1208;--over:#04161a"><img src="media/plateau.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Плато</h3><p>Дорога к ядру идёт через поверхность. Вместо неба песок, и в буре видно на десять шагов.</p></div></article>
-  <article class="level" data-from="0" data-to="620" style="--deep:#260806;--over:#2a1208"><img src="media/forge.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Литейная</h3><p>Шлак светится сквозь решётку пола. В последнем зале проснётся страж ядра.</p><p class="boss">Он не умеет сворачивать. А в зале стоят колонны.</p></div></article>
-  <article class="level" data-from="620" data-to="900" style="--deep:#1a0b12;--over:#260806"><img src="media/cathedral.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Собор плоти</h3><p>Ядро погасло, но стук остался. Теперь слышно, что это не машина: там поют.</p><p class="boss">Епископ погасит свет. Его нимб в темноте виден лучше всего.</p></div></article>
-  <article class="level" data-from="900" data-to="1300" style="--deep:#071626;--over:#1a0b12"><img src="media/mine.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Ледяная шахта</h3><p>Из-под алтаря дует снегом. На карте этой шахты нет, зато следы в ней свежие.</p></div></article>
-  <article class="level" data-from="1300" data-to="1900" style="--deep:#2b0705;--over:#071626"><img src="media/hell.jpg" width="1920" height="1080" alt="" loading="lazy"><div><h3>Дно</h3><p>Подо льдом была дверь. За ней светло и жарко, а стук ровный, как сердце.</p><p class="boss">Он ростом в два этажа, и пол под тобой ненадёжный.</p></div></article>
-</section>
-
-<section class="more">
-  <h2>Когда дойдёшь до дна</h2>
-  <dl><div><dt>Мастерская</dt><dd>Из лома врагов собираешь новые части: второй ствол, барабан на двадцать патронов, огненную дробь. По три для каждого из шести видов оружия.</dd></div><div><dt>35 тайников</dt><dd>За стенами, которые открываются, и там, куда ещё надо допрыгнуть. Подсказки оставили те двенадцать.</dd></div><div><dt>Арена</dt><dd>Три места, где волны не кончаются. Игра помнит, до какой ты дожил.</dd></div><div><dt>Новая игра+</dt><dd>Начни заново со всем оружием. Врагов больше, стоят они в других местах, и так до пяти кругов.</dd></div><div><dt>Засады и испытания</dt><dd>Гаснет свет, открываются стены. А на каждом уровне есть задания для тех, кому и этого мало.</dd></div><div><dt>Под себя</dt><dd>Три сложности, свои клавиши, прицел, яркость и тряска экрана.</dd></div></dl>
+  <ol>
+  <li class="level" style="--see:62%"><p class="deep">−140 м</p><figure><img src="media/dock.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Погрузочный док</h3><p>Склады, краны, кислота в трюме. Связь пропала шесть дней назад, а свет всё ещё горит. Здесь лежит твой дробовик.</p></figcaption></figure></li>
+  <li class="level" style="--see:55%"><p class="deep">−310 м</p><figure><img src="media/lab.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Лаборатории</h3><p>За стеклом кто-то плавает. По трубам стучат: три раза, пауза, три раза.</p></figcaption></figure></li>
+  <li class="level" style="--see:48%"><p class="deep">0 м</p><figure><img src="media/plateau.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Плато</h3><p>Дорога к ядру идёт через поверхность. Вместо неба песок, и в буре видно на десять шагов.</p></figcaption></figure></li>
+  <li class="level" style="--see:66%"><p class="deep">−620 м</p><figure><img src="media/forge.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Литейная</h3><p>Шлак светится сквозь решётку пола. В последнем зале проснётся страж ядра.</p><p class="boss">Он не умеет сворачивать. А в зале стоят колонны.</p></figcaption></figure></li>
+  <li class="level" style="--see:52%"><p class="deep">−900 м</p><figure><img src="media/cathedral.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Собор плоти</h3><p>Ядро погасло, но стук остался. Теперь слышно, что это не машина: там поют.</p><p class="boss">Епископ погасит свет. Его нимб в темноте виден лучше всего.</p></figcaption></figure></li>
+  <li class="level" style="--see:50%"><p class="deep">−1300 м</p><figure><img src="media/mine.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Ледяная шахта</h3><p>Из-под алтаря дует снегом. На карте этой шахты нет, зато следы в ней свежие.</p></figcaption></figure></li>
+  <li class="level" style="--see:62%"><p class="deep">−1900 м</p><figure><img src="media/hell.jpg" width="1920" height="1080" alt="" loading="lazy"><figcaption><h3>Дно</h3><p>Подо льдом была дверь. За ней светло и жарко, а стук ровный, как сердце.</p><p class="boss">Он ростом в два этажа, и пол под тобой ненадёжный.</p></figcaption></figure></li>
+  </ol>
 </section>
 
 <section class="last" id="download">
-  <div>
+  <div class="take">
     <h2>Клеть ждёт</h2>
     <p>Скачай файл, запусти, выбери сложность. Первый враг будет меньше чем через минуту.</p>
     <a class="plate lit" href="https://github.com/vladZah403/HELLFALL/releases/latest/download/HELLFALL.exe">Скачать для Windows</a>
@@ -93,6 +74,10 @@
     <p>У игры пока нет платной подписи, поэтому Windows может показать синее окно. Нажми «Подробнее», потом «Выполнить в любом случае».</p>
     <h3>Что нужно</h3>
     <p>Windows 10 или 11, 64 бита, мышь и клавиатура. На ноутбуке с Ryzen 5 5500U без отдельной видеокарты в 1080p выходит около 70 кадров в секунду. В игре много крови, в параметрах её можно убавить или выключить.</p>
+  </div>
+  <div class="more">
+    <h2>Что ещё внутри</h2>
+    <dl><div><dt>Одиннадцать чудовищ и три босса</dt><dd>Дерутся и между собой: подставь одного под выстрел другого.</dd></div><div><dt>35 тайников</dt><dd>За стенами, которые открываются, и там, куда ещё надо допрыгнуть. Подсказки оставили те двенадцать.</dd></div><div><dt>Арена</dt><dd>Три места, где волны не кончаются. Игра помнит, до какой ты дожил.</dd></div><div><dt>Новая игра+</dt><dd>Начни заново со всем оружием. Врагов больше, стоят они в других местах, и так до пяти кругов.</dd></div><div><dt>Засады и испытания</dt><dd>Гаснет свет, открываются стены. А на каждом уровне есть задания для тех, кому и этого мало.</dd></div><div><dt>Под себя</dt><dd>Три сложности, свои клавиши, прицел, яркость и тряска экрана.</dd></div></dl>
   </div>
 </section>
 </main>
