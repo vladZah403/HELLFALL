@@ -24,6 +24,8 @@ func _initialize() -> void:
 		var began := Time.get_ticks_msec()
 		g._tell(id)
 		g._riding = false  # only looked at
+		if "--silent" in OS.get_cmdline_user_args():  # without the words and the bars
+			g.story.self_modulate.a = 0.0
 		await process_frame
 		await process_frame
 		var opened := Time.get_ticks_msec() - began

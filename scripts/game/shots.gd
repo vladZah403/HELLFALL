@@ -507,6 +507,7 @@ func _looks(v: Array) -> void:
 
 func _calm() -> void:
 	g.hud.pain(-99)
+	g.hud._message_for = 0.0
 	g.hud.queue_redraw()
 
 

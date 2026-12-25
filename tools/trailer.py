@@ -1,4 +1,4 @@
-"""The trailer: python tools/trailer.py GODOT WORKDIR shoot [level[:scene,scene] ...] | cut OUT.mp4 [sounds]
+"""The trailer: python tools/trailer.py GODOT WORKDIR shoot [level[:scene,scene] ...] | ride LEVEL ... | cut OUT.mp4 [sounds] [en] [small]
 
 `shoot` films the staged scenes of tools/check/trailer.gd, a film for each level, into WORKDIR/SCENE.mp4;
 `cut` puts them together in time with the song and writes the words and the logo;
@@ -8,6 +8,7 @@ import json
 import subprocess
 import sys
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import av
@@ -15,26 +16,37 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-LEVELS = ["dock", "lab", "plateau", "cathedral", "mine", "hell"]
+LEVELS = ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell"]
 W, H = 1920, 1080
 BEAT = 0.428571
 SONG, FIRST_BAR = "metal_1", 19  # the quiet bars before the song breaks in at bar 25
 
 
-def shoot(godot, work, wanted):
+def film(godot, script, avi, *options):
+    subprocess.run([godot, "--path", str(ROOT), "--resolution", f"{W}x{H}", "--position", "4000,0", "--disable-vsync", "--fixed-fps", "60",
+                    "--write-movie", str(avi), "-s", f"res://tools/check/{script}.gd", "--", *options], check=True, stdout=subprocess.DEVNULL, timeout=900)
+
+
+def together(one, wanted):
+    """Three films at a time, in windows that take no focus."""
     quiet = ROOT / "override.cfg"
+    assert not quiet.exists(), "override.cfg is there already"
     quiet.write_text("[display]\n\nwindow/size/no_focus=true\n", encoding="utf-8")
     try:
-        for w in wanted or LEVELS:
-            level, _, only = w.partition(":")
-            avi, marks = work / f"{level}.avi", work / f"{level}.json"
-            subprocess.run([godot, "--path", str(ROOT), "--resolution", f"{W}x{H}", "--position", "4000,0", "--disable-vsync", "--fixed-fps", "60",
-                            "--write-movie", str(avi), "-s", "res://tools/check/trailer.gd", "--", f"--level={level}", f"--marks={marks}", f"--only={only}"],
-                           check=True, stdout=subprocess.DEVNULL, timeout=560)
-            split(avi, json.loads(marks.read_text()), work)
-            avi.unlink()
+        with ThreadPoolExecutor(3) as pool:
+            list(pool.map(one, wanted))
     finally:
         quiet.unlink()
+
+
+def shoot(godot, work, wanted):
+    def one(w):
+        level, _, only = w.partition(":")
+        avi, marks = work / f"{level}.avi", work / f"{level}.json"
+        film(godot, "trailer", avi, f"--level={level}", f"--marks={marks}", f"--only={only}")
+        split(avi, json.loads(marks.read_text()), work)
+        avi.unlink()
+    together(one, wanted or LEVELS)
 
 
 def split(avi, marks, work):
@@ -71,14 +83,29 @@ def split(avi, marks, work):
 
 # scene, beats, words, how it begins: "black" fades in, "flash" a white blink on the beat, "" a plain cut; beats skipped at its start
 CUT = [
-    ("nave", 6, "СЕМЬ УРОВНЕЙ ВНИЗ", "black", 0), ("ice", 6, "", "", 0), ("sea", 6, "НА ДНЕ — АД", "", 0), ("horde", 6, "ОНИ УЖЕ ИДУТ", "", 0),
+    ("ride_forge", 6, "ТЫ ТРИНАДЦАТЫЙ", "black", 0), ("camp", 3, "", "", 1), ("organ", 3, "СЕМЬ УРОВНЕЙ", "", 1), ("sea", 6, "НА ДНЕ АД", "", 0), ("horde", 6, "ОНИ УЖЕ ИДУТ", "", 0),
     ("pump", 4, "", "flash", 0), ("spin", 4, "", "", 0), ("barrels", 4, "", "", 0), ("bolt", 4, "", "", 0),
     ("burn", 4, "", "flash", 0), ("snipe", 4, "", "", 0), ("quick", 4, "", "", 0), ("boom", 4, "", "", 0), ("spin", 1, "", "", 3), ("pump", 1, "", "", 3), ("burn", 1, "", "", 3), ("boom", 1, "", "", 4),
+    ("charge", 8, "", "flash", 0), ("night", 8, "", "", 0),
     ("saw", 5, "", "black", 0), ("eye", 7, "ТОТ, КТО ПОДО ЛЬДОМ", "", 0),
     ("gaze", 7, "", "flash", 0), ("orbit", 6, "", "", 0), ("rage", 7, "", "flash", 0),
     ("barrels", 2, "", "flash", 3), ("quick", 2, "", "", 2), ("bolt", 2, "", "", 3), ("spin", 2, "", "flash", 1), ("snipe", 2, "", "", 2), ("horde", 2, "", "", 4),
     ("maw", 4, "", "", 1),
 ]
+
+
+ENGLISH = {"ТЫ ТРИНАДЦАТЫЙ": "YOU ARE THE THIRTEENTH", "СЕМЬ УРОВНЕЙ": "SEVEN LEVELS", "НА ДНЕ АД": "HELL IS AT THE BOTTOM", "ОНИ УЖЕ ИДУТ": "THEY ARE COMING", "ТОТ, КТО ПОДО ЛЬДОМ": "THE ONE BENEATH THE ICE"}
+
+
+def ride(godot, work, levels):
+    """The way down between two levels, without its words: RIDE_LEVEL.mp4."""
+    def one(level):
+        avi = work / f"ride_{level}.avi"
+        film(godot, "ride_check", avi, f"--only={level}", "--silent", "--seconds=18.6")
+        first = {"forge": 300, "mine": 780}.get(level, 60)
+        split(avi, [{"id": f"ride_{level}", "from": first, "to": first + 330}], work)
+        avi.unlink()
+    together(one, levels)
 
 
 def font(px):
@@ -106,9 +133,9 @@ def over(a, layer, share):
 
 def last(t, logo, back):
     """The logo falls in on the beat, embers rise."""
-    a = np.asarray(back.resize((W, H), Image.NEAREST)).astype(np.float32) * 0.30
+    a = np.asarray(back.resize((W, H), Image.NEAREST)).astype(np.float32) * min(0.62, 0.2 + t * 0.2)
     size = 1 + 1.6 * np.exp(-t * 11)
-    l = logo.resize((int(logo.width * 3.6 * size), int(logo.height * 3.6 * size)), Image.NEAREST)
+    l = logo.resize((int(logo.width * 1.7 * size), int(logo.height * 1.7 * size)), Image.NEAREST)
     o = Image.new("RGBA", (W, H))
     o.paste(l, ((W - l.width) // 2, int(H * 0.44) - l.height // 2))
     glow = o.filter(ImageFilter.GaussianBlur(30))
@@ -140,10 +167,10 @@ def mix(noise, pictures, song_loud=0.72, game_loud=0.8):
     return s
 
 
-def cut(work, out, sounds=False):
+def cut(work, out, sounds=False, english=False, little=False):
     to = av.open(str(out), "w", options={"movflags": "faststart"})
-    v = to.add_stream("libx264", 60, options={"preset": "medium", "maxrate": "9M", "bufsize": "12M"})
-    v.width, v.height, v.pix_fmt, v.bit_rate = W, H, "yuv420p", 6200000
+    v = to.add_stream("libx264", 60, options={"preset": "medium", "maxrate": "4M" if little else "9M", "bufsize": "6M" if little else "12M"})
+    v.width, v.height, v.pix_fmt, v.bit_rate = (1280, 720, "yuv420p", 2600000) if little else (W, H, "yuv420p", 6200000)
     au = to.add_stream("aac", 48000)
     au.layout = "stereo"
     noise, beat = [], 0
@@ -157,7 +184,7 @@ def cut(work, out, sounds=False):
 
     def put(a):
         nonlocal n, heard
-        f = av.VideoFrame.from_ndarray(np.clip(a, 0, 255).astype(np.uint8), format="rgb24").reformat(format="yuv420p")
+        f = av.VideoFrame.from_ndarray(np.clip(a, 0, 255).astype(np.uint8), format="rgb24").reformat(v.width, v.height, "yuv420p")
         f.pts, f.time_base = n, v.codec_context.time_base
         n += 1
         to.mux(v.encode(f))
@@ -171,7 +198,7 @@ def cut(work, out, sounds=False):
     for scene, beats, text, begins, skip in CUT:
         first = round(beat * BEAT * 60)
         count = round((beat + beats) * BEAT * 60) - first
-        layer = words(text) if text else None
+        layer = words(ENGLISH[text] if english else text) if text else None
         lead = round(skip * BEAT * 60)
         calm = beat < 24 or scene in ("saw", "eye")
         i, a = 0, None
@@ -207,7 +234,10 @@ def cut(work, out, sounds=False):
             i += 1
         beat += beats
     first = n
-    logo, back = Image.open(ROOT / "assets/ui/logo.png").convert("RGBA"), Image.open(ROOT / "assets/ui/splash.png").convert("RGB")
+    logo, back = Image.open(ROOT / "assets/menu/logo.png").convert("RGBA"), Image.new("RGBA", (1808, 1136))
+    for name in ("sky", "head", "planet", "rocks", "castle", "soldier", "near"):  # the picture of the menu
+        back.alpha_composite(Image.open(ROOT / f"assets/menu/{name}.png").convert("RGBA"))
+    back = back.crop((136, 136, 1672, 1000)).convert("RGB")
     for i in range(int(6.4 * 60)):
         t = i / 60
         a = last(t, logo, back) * min(1, max(0, 6.4 - t) * 1.2)
@@ -229,5 +259,7 @@ if __name__ == "__main__":
     work.mkdir(exist_ok=True)
     if sys.argv[3] == "shoot":
         shoot(sys.argv[1], work, sys.argv[4:])
+    elif sys.argv[3] == "ride":
+        ride(sys.argv[1], work, sys.argv[4:])
     else:
-        cut(work, Path(sys.argv[4]), "sounds" in sys.argv[5:])
+        cut(work, Path(sys.argv[4]), *(w in sys.argv[5:] for w in ("sounds", "en", "small")))

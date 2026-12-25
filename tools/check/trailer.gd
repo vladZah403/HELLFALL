@@ -14,6 +14,16 @@ const SCENES := [
 	{"id": "sea", "lv": "hell", "at": [12.8, 39.0, -20], "beats": 6, "fly": [21.0, 37.5, 14], "low": 2.6, "rise": -1.2, "tilt": -0.12, "fov": 90},
 	{"id": "horde", "lv": "cathedral", "at": [17.0, 39.0, 0], "beats": 6, "low": -0.75, "slow": 0.4, "tilt": 0.16, "fov": 62, "walkers": true,
 		"foes": [["hunter", 6.0, 0.0, 9], ["hunter", 7.4, -1.5, 9], ["shooter", 9.0, 1.7, 9], ["crawler", 5.6, 1.3, 9], ["crawler", 6.4, -2.4, 9], ["brute", 10.5, 0.2, 9]]},
+	{"id": "camp", "lv": "plateau", "at": [84.9, 18.6, 180], "beats": 6, "fly": [81.4, 18.6, 180], "low": -0.2, "rise": 0.7, "tilt": 0.06, "fov": 84},
+	{"id": "organ", "lv": "cathedral", "at": [43.0, 40.0, -4], "beats": 6, "fly": [48.0, 37.4, -26], "low": -0.3, "rise": 0.5, "tilt": 0.08, "fov": 78},
+	# one picture of every level, for the site
+	{"id": "still_dock", "lv": "dock", "at": [19.0, 49.6, 0], "beats": 1, "low": 0.6, "fov": 88},
+	{"id": "still_lab", "lv": "lab", "at": [13.4, 77.4, -90], "beats": 1, "fov": 88},
+	{"id": "still_plateau", "lv": "plateau", "at": [84.4, 18.6, 180], "beats": 1, "tilt": 0.05, "fov": 86},
+	{"id": "still_forge", "lv": "forge", "at": [18.0, 34.0, 0], "beats": 1, "low": 0.5, "fov": 88},
+	{"id": "still_cathedral", "lv": "cathedral", "at": [15.0, 39.0, 0], "beats": 1, "low": 0.5, "fov": 88},
+	{"id": "still_mine", "lv": "mine", "at": [11.8, 39.0, -14], "beats": 1, "low": 0.9, "fov": 88},
+	{"id": "still_hell", "lv": "hell", "at": [15.0, 38.6, -12], "beats": 1, "low": 2.2, "tilt": -0.1, "fov": 88},
 	# the fight
 	{"id": "pump", "lv": "dock", "at": [20.0, 48.0, 4], "beats": 5, "gun": "shotgun", "go": [0.25, 1.0],
 		"foes": [["hunter", 4.2, -0.5, 0.35], ["hunter", 7.5, 1.6, 0.3], ["crawler", 6.0, -2.0, 0.5], ["shooter", 10.5, 0.3, 0.3]]},
@@ -25,7 +35,7 @@ const SCENES := [
 		"foes": [["shooter", 5.0, 0.0, 0.5], ["warder", 7.0, 1.8, 0.4], ["shooter", 7.5, -1.6, 0.5], ["moth", 5.5, 2.4, 0.5]]},
 	{"id": "burn", "lv": "cathedral", "at": [15.6, 39.0, 0], "beats": 5, "gun": "burner", "go": [-0.3, 0.7],
 		"foes": [["hunter", 3.6, -0.6, 0.5], ["hunter", 4.6, 1.0, 0.5], ["crawler", 4.0, 2.0, 0.6], ["burster", 7.0, -1.4, 0.4], ["hunter", 7.4, 0.6, 0.5]]},
-	{"id": "snipe", "lv": "mine", "at": [37.0, 53.0, -130], "beats": 4, "gun": "rifle", "go": [1.0, 0.4], "dash": 0.4,
+	{"id": "snipe", "lv": "mine", "at": [11.8, 39.0, 0], "beats": 4, "gun": "rifle", "go": [1.0, 0.4], "dash": 0.4,
 		"foes": [["sniper", 9.0, 0.6, 0.6], ["stalker", 4.2, -1.4, 0.4], ["stalker", 5.4, 2.0, 0.4]]},
 	{"id": "quick", "lv": "plateau", "at": [100.0, 63.4, 0], "beats": 4, "gun": "pistol", "go": [0.8, 0.6],
 		"foes": [["hunter", 3.4, 0.2, 0.2], ["shooter", 5.0, -1.4, 0.2], ["hunter", 5.6, 1.6, 0.2]]},
@@ -34,11 +44,14 @@ const SCENES := [
 	# it holds its breath
 	{"id": "saw", "lv": "dock", "at": [52.0, 49.6, 4], "beats": 5, "gun": "shotgun", "saw": true, "slow": 0.42, "fov": 74, "foes": [["hunter", 1.35, 0.0, 0.1]]},
 	# the one under the ice
-	{"id": "eye", "lv": "hell", "at": [72.0, 39.0, 0], "beats": 6, "low": -0.8, "tilt": 0.22, "fov": 58, "slow": 0.6, "fly": [78.4, 39.0, 0], "foes": [["lord", 7.6, 0.0, 9]], "attack": "stamp"},
+	{"id": "eye", "lv": "hell", "at": [72.0, 39.0, 0], "beats": 6, "low": -0.8, "tilt": 0.22, "fov": 58, "slow": 0.6, "fly": [75.8, 39.0, 0], "foes": [["lord", 7.6, 0.0, 9]], "attack": "stamp"},
 	{"id": "gaze", "lv": "hell", "at": [70.0, 41.0, -10], "beats": 7, "gun": "launcher", "go": [1.0, 0.1], "dash": 1.9, "foes": [["lord", 9.0, 0.0, 9]], "attack": "gaze"},
 	{"id": "orbit", "lv": "hell", "at": [72.0, 39.0, 0], "beats": 6, "orbit": 2.8, "low": -0.7, "tilt": 0.2, "fov": 78, "slow": 0.7, "foes": [["lord", 6.0, 0.0, 9]], "attack": "halo"},
 	{"id": "rage", "lv": "hell", "at": [70.0, 38.0, 6], "beats": 7, "gun": "rifle", "go": [-1.0, 0.25], "dash": 1.2, "foes": [["lord", 7.0, 0.0, 0.5], ["crawler", 4.0, 2.4, 0.4], ["hunter", 5.0, -2.6, 0.4]], "attack": "fan"},
-	{"id": "maw", "lv": "hell", "at": [72.0, 39.0, 0], "beats": 5, "low": -0.5, "tilt": 0.3, "fov": 74, "slow": 0.6, "fly": [79.0, 39.0, 0], "foes": [["lord", 6.4, 0.0, 9]], "attack": "claws"},
+	{"id": "maw", "lv": "hell", "at": [72.0, 39.0, 0], "beats": 5, "low": -0.5, "tilt": 0.3, "fov": 74, "slow": 0.6, "fly": [75.4, 39.0, 0], "foes": [["lord", 6.4, 0.0, 9]], "attack": "claws"},
+	# the tricks of the other two
+	{"id": "charge", "lv": "forge", "at": [65.5, 92.0, 180], "beats": 9, "low": -0.35, "tilt": 0.1, "fov": 80, "things": [["pillar", 5.0, 0.0]], "foes": [["warden", 14.0, 0.0, 9]], "attack": "charge"},
+	{"id": "night", "lv": "cathedral", "at": [97.0, 30.0, 180], "beats": 10, "gun": "rifle", "go": [0.5, 0.0], "foes": [["bishop", 8.0, 0.0, 9]], "attack": "night"},
 	# the lurker by itself, not in the trailer: tools/trailer.py GODOT WORKDIR shoot lab:lurk_comes,lurk_duel ...
 	{"id": "lurk_comes", "lv": "lab", "at": [78.0, 45.5, 8], "beats": 10, "low": -0.3, "tilt": 0.1, "fov": 72, "foes": [["lurker", 10.0, 0.0, 9]]},
 	{"id": "lurk_duel", "lv": "lab", "at": [78.0, 45.5, 8], "beats": 14, "gun": "shotgun", "go": [0.7, -0.1], "dash": 2.2, "foes": [["lurker", 9.0, 0.6, 1.4]]},
