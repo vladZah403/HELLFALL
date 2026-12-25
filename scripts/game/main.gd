@@ -216,6 +216,8 @@ func begin() -> void:
 	hud.best = best[battle.skill]
 	hud.best_points = scores[arena_no][battle.skill]
 	hud.say(battle.level.title, 3.5)
+	if battle.plus > 0 and not carry.has("at"):
+		battle.said.emit("НОВАЯ ИГРА+ %d" % battle.plus, 3.5)
 	_over_for = 0.0
 	_done = false
 	if curtained:
@@ -271,6 +273,7 @@ func to_menu() -> void:
 	touch.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu.saved = int(_saved().get("level", -1)) + 1
+	menu.plus = int(_won().get("carry", {}).get("plus", 0))
 	menu.bests = bests
 	menu.keyboard = not touch.visible and not DisplayServer.is_touchscreen_available()
 	menu.open("main")
@@ -286,6 +289,19 @@ func _chosen(action: String) -> void:
 			level_no = 0
 			carry = {}
 			if not arena and _tell(LEVELS[0]):
+				return
+			begin()
+			resume()
+		"plus":  # with all one has, against more
+			var won := _won()
+			arena = false
+			_falls = 0
+			level_no = 0
+			carry = won["carry"]
+			carry["hp"] = 100.0
+			for a: String in AT_LEAST:
+				carry["ammo"][a] = maxi(int(carry["ammo"].get(a, 0)), AT_LEAST[a])
+			if _tell(LEVELS[0]):
 				return
 			begin()
 			resume()
@@ -749,6 +765,17 @@ func _note_wave() -> void:
 	_save()
 
 
+## What the player had when the game was won, for a new game+: {carry} or {}.
+func _won() -> Dictionary:
+	var f := ConfigFile.new()
+	if f.load(files + "plus.cfg") != OK:
+		return {}
+	var had: Variant = f.get_value("won", "carry", {})
+	if not had is Dictionary or not had.get("ammo") is Dictionary or not had.get("weapons") is Array or int(had.get("plus", 0)) < 1:
+		return {}
+	return {"carry": had}
+
+
 ## The run as it was at the start of its level or at a checkpoint: {level, skill, carry} or {}.
 func _saved() -> Dictionary:
 	var f := ConfigFile.new()
@@ -760,7 +787,7 @@ func _saved() -> Dictionary:
 	elif level is int and level >= 0 and level < OLD.size():
 		level = LEVELS.find(OLD[level])
 	var had: Variant = f.get_value("run", "carry", {})
-	if not level is int or level < 0 or (level == 0 and not (had is Dictionary and had.has("at"))) or level >= LEVELS.size() or not had is Dictionary \
+	if not level is int or level < 0 or (level == 0 and not (had is Dictionary and (had.has("at") or int(had.get("plus", 0)) > 0))) or level >= LEVELS.size() or not had is Dictionary \
 			or (had.has("at") and not had.has_all(["angle", "keys", "time", "secrets", "found", "dead", "left", "marks"])):
 		return {}
 	if had.has("at") and (had.get("seen") as PackedByteArray).size() != _cells(level):  # saved in the level as it was before it was rebuilt: from its start
@@ -775,13 +802,19 @@ func _cells(level: int) -> int:
 
 ## A level is done: the next one can be continued from the menu; after the last there is nothing to continue.
 func _write_down() -> void:
-	var id := "%s%d" % [LEVELS[level_no], battle.skill]
+	var id := "%s%d%s" % [LEVELS[level_no], battle.skill, "+" if battle.plus > 0 else ""]
 	hud.record = int(records.get(id, 0))
 	if hud.record == 0 or battle.time < hud.record:
 		records[id] = int(battle.time)
 		_save()
 	if level_no + 1 >= LEVELS.size():
 		DirAccess.remove_absolute(files + "save.cfg")
+		var won := ConfigFile.new()
+		var had := battle.pack()
+		had["plus"] = mini(battle.plus + 1, int(Config.of("plus")["most"]))
+		won.set_value("won", "carry", had)
+		won.save(files + "plus.cfg")
+		battle.said.emit("ОТКРЫТА НОВАЯ ИГРА+", 6.0)
 		return
 	carry = battle.pack()
 	_write_run(level_no + 1)

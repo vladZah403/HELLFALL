@@ -77,6 +77,7 @@ var time := 0.0
 var finished := false
 var gained := 0  # scrap in this level
 var _told_off := -9.0
+var plus := 0  # how often the game was won before: a new game+
 var skill := 1
 var boss: Boss = null
 var waves: Waves = null  # only in the arena
@@ -123,6 +124,7 @@ var _torn: Array = []  # cables that throw sparks: [where, seconds until the nex
 
 func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> void:
 	skill = how_hard
+	plus = clampi(int(carry.get("plus", 0)), 0, int(Config.of("plus")["most"]))
 	level = Level.load_file(path)
 	flow = Flow.new(level)
 	air = AirFlow.new(level)
@@ -158,7 +160,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 			_torn.append([lamp.at - Vector3(0, 0.25, 0), randf_range(1.0, 7.0), 3.0])
 	_let_rats_in()
 	player.spawn(level)
-	player.toughness = HURTS[skill]
+	player.toughness = HURTS[skill] * (1.0 + float(Config.of("plus")["hurts"]) * plus)
 	ambushes = Ambushes.new(self, path.get_file().get_basename())
 	noted.connect(func(what: String, n: int) -> void: tally[what] = int(tally.get(what, 0)) + n)
 	player.hurt.connect(func(n: int, _from: Vector3) -> void: tally["taken"] = int(tally.get("taken", 0)) + n)
@@ -169,7 +171,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	for t: Array in level.things:
 		# the last word: "23" only for the second and third skill, "a" an ambush
 		var mark: String = t[-1] if t[-1] is String and t.size() > 1 and not Thing.knows(t[0]) else ""  # with an object it is what it holds
-		if mark.trim_suffix("a") != "" and not str(skill + 1) in mark:
+		if mark.trim_suffix("a") != "" and not str(skill + 1) in mark and not (plus > 0 and "3" in mark and Enemy.knows(t[0])):
 			continue
 		var at := Vector3(float(t[1]), 0, float(t[2]))
 		at.y = level.floor_h[level.cell(at.x, at.z)]
@@ -191,13 +193,17 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 			else:
 				canisters.append(one)
 		elif Enemy.knows(t[0]):
-			enemies.append(Enemy.make(t[0], at, float(t[3]), self, _elite(t[0], enemies.size())))
+			var early := plus > 0 and at.distance_to(player.pos) < float(Config.of("plus")["eases"])  # the first room is as it was
+			var who: String = t[0] if early or mark.ends_with("a") else _other(t[0], enemies.size())
+			enemies.append(Enemy.make(who, at, float(t[3]), self, "" if early else _elite(who, enemies.size())).harden(plus))
 			enemies[-1].waits = mark.ends_with("a")
 			world.add_child(enemies[-1])
 			if enemies[-1] is Boss:
 				boss = enemies[-1]
 		else:
 			_put(t[0], at)
+	if plus > 0:
+		_scatter()
 	if carry.get("at") is Vector3:
 		_take_up(carry)
 
@@ -236,7 +242,7 @@ func pack() -> Dictionary:
 	return {"hp": maxf(player.hp, 50.0), "armor": player.armor, "ammo": arsenal.ammo.duplicate(),
 			"weapons": arsenal.weapons.map(func(w: Weapon) -> String: return w.id), "current": arsenal.current.id,
 			"parts": arsenal.parts, "improved": arsenal.weapons.map(func(w: Weapon) -> int: return w.parts),
-			"scrap": arsenal.scrap, "tuned": arsenal.tuned.duplicate(true), "mods": arsenal.mods.duplicate(true)}
+			"scrap": arsenal.scrap, "tuned": arsenal.tuned.duplicate(true), "mods": arsenal.mods.duplicate(true), "plus": plus}
 
 
 func unpack(d: Dictionary) -> void:
@@ -1432,7 +1438,7 @@ func _give_turns(dt: float) -> void:
 	if _turns_in > 0.0:
 		return
 	_turns_in = 0.12
-	var most := int(_fight["attackers"][skill]) - (1 if boss and boss.awake() else 0)
+	var most := int(_fight["attackers"][skill]) + (int(Config.of("plus")["attackers"]) if plus > 0 else 0) - (1 if boss and boss.awake() else 0)
 	var all := []
 	for e in enemies:
 		if e.awake() and not e.foe and e != boss:
@@ -1498,13 +1504,54 @@ func _scrap(e: Enemy) -> void:
 	gained += ceili(some)
 
 
+## In a new game+ somebody else may stand where one was. The same in every try, like the elite ones: checkpoints count on it.
+func _other(id: String, no: int) -> String:
+	var own := Config.of("plus")
+	if plus == 0 or not own["turns"].has(id):
+		return id
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("other %s %d %d %d" % [level.title, skill, plus, no])
+	var some: Array = own["turns"][id]
+	return some[dice.randi() % some.size()] if dice.randf() < float(own["other"]) else id
+
+
+## And they stand elsewhere, though in the same room; who lies in wait or keeps a high place stays there.
+func _scatter() -> void:
+	var own := Config.of("plus")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash("where %s %d %d" % [level.title, skill, plus])
+	var taken: Array[Vector3] = []
+	for e in enemies:
+		if e is Boss or e is Sniper or e.waits or level.region_at(e.position) == null or level.region_at(e.position).mover:
+			taken.append(e.position)
+			continue
+		for n in 60:
+			var at := e.position + Vector3.RIGHT.rotated(Vector3.UP, dice.randf() * TAU) * dice.randf_range(own["moves"][0], own["moves"][1])
+			if _roomy(at, e.position.y) and level.sees(e.position + Vector3.UP, at + Vector3.UP) \
+					and at.distance_to(player.pos) > minf(float(own["keeps_off"]), e.position.distance_to(player.pos)) \
+					and taken.all(func(o: Vector3) -> bool: return o.distance_to(at) > 1.4) \
+					and canisters.all(func(c: Canister) -> bool: return c.position.distance_to(at) > c.radius + 0.9):
+				e.position = at
+				break
+		taken.append(e.position)
+
+
+## Is there a floor as high as this round here, that neither burns nor moves?
+func _roomy(at: Vector3, high: float) -> bool:
+	for by: Vector2 in [Vector2(0.9, 0), Vector2(-0.9, 0), Vector2(0, 0.9), Vector2(0, -0.9), Vector2.ZERO]:
+		var c := level.cell(at.x + by.x, at.z + by.y)
+		if c < 0 or level.region[c] < 0 or absf(level.floor_h[c] - high) > 0.05 or level.legend[level.kind[c]].has("hurt") or level.regions[level.region[c]].mover:
+			return false
+	return true
+
+
 ## Which are elite is the same in every try at a level: whoever learns it can use it.
 func _elite(id: String, no: int) -> String:
 	if not Enemy.can_be_elite(id):
 		return ""
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash("%s %d %d" % [level.title, skill, no])
-	return ["steel", "swift", "fiery"][dice.randi() % 3] if dice.randf() < float(Config.of("elite")["odds"][skill]) else ""
+	return ["steel", "swift", "fiery"][dice.randi() % 3] if dice.randf() < float(Config.of("elite")["odds"][skill]) + float(Config.of("plus")["elite"]) * plus else ""
 
 
 ## An elite one is dead: it leaves more, the fiery one also its fire.
@@ -1525,7 +1572,7 @@ func go_off(e: Enemy) -> void:
 
 
 func add_enemy(id: String, at: Vector3, degrees: float, elite := "") -> Enemy:
-	enemies.append(Enemy.make(id, at, degrees, self, elite))
+	enemies.append(Enemy.make(id, at, degrees, self, elite).harden(plus))
 	_world.add_child(enemies[-1])
 	return enemies[-1]
 

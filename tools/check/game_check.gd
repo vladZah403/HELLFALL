@@ -2247,7 +2247,7 @@ func _checkpoint() -> void:
 			p.pos = i.position
 	run(0.3)
 	check("red" in b.arsenal.keys, "the red card is taken")
-	b.arsenal.ammo["bullets"] = 55
+	b.arsenal.ammo["bullets"] = 155
 	p.armor = 33.0
 	p.hp = 80.0
 	p.pos = Vector3(63.0, -6.5, 74.6)
@@ -2263,7 +2263,7 @@ func _checkpoint() -> void:
 	g._go_on()
 	b = g.battle
 	p = b.player
-	check(p.pos.distance_to(Vector3(63.0, -6.5, 75.4)) < 0.2 and p.hp >= 50.0 and p.armor > 0.0 and b.arsenal.ammo["bullets"] == 55, "after death it goes on there: health %.0f, armour %.0f" % [p.hp, p.armor])
+	check(p.pos.distance_to(Vector3(63.0, -6.5, 75.4)) < 0.2 and p.hp >= 50.0 and p.armor > 0.0 and b.arsenal.ammo["bullets"] == 155, "after death it goes on there: health %.0f, armour %.0f" % [p.hp, p.armor])
 	check(known > 20 and b.level.seen.count(1) >= known, "the map is remembered: %d cells" % known)
 	check(b.boss.hp == b.boss.full and b.kills == fallen and fallen >= 5 and b.enemies.size() == all and b.enemies.filter(func(e: Enemy) -> bool: return e.alive()).size() == all - fallen, "the warden is whole again, the dead stay dead: %d" % b.kills)
 	check("red" in b.arsenal.keys and b.pickups.size() == left and b.pickups.all(func(i: Pickup) -> bool: return i.id != "key_red"), "the card and the rest as they were")
@@ -2525,6 +2525,28 @@ func _campaign() -> void:
 	run(0.1)
 	g._go_on()
 	check(g.menu.page == "main" and g.menu.saved == 0 and g.level_no == 0, "after the last one back to the menu, nothing left to continue")
+	check(g.menu.plus == 1, "but a new game+ is open")
+	g.menu.chosen.emit("plus")
+	g.playing = false
+	check(g.level_no == 0 and g.battle.plus == 1 and g.battle.arsenal.has("rifle") and g.battle.arsenal.ammo["bullets"] >= 140, "it begins with the weapons one had")
+	var hard: Battle = g.battle
+	var at_first := hard.enemies.map(func(e: Enemy) -> Array: return [e.id, e.position, e.elite])
+	check(hard.enemies.all(func(e: Enemy) -> bool: return e.full > float(Enemy._all[e.id]["hp"])), "all of them take more")
+	g.begin()
+	check(at_first == g.battle.enemies.map(func(e: Enemy) -> Array: return [e.id, e.position, e.elite]), "and stand at the same places when one tries again")
+	var mild: Battle = Battle.new("res://data/levels/dock.json", g._world, g.sounds, g.battle.skill, {})
+	var moved := 0
+	for i in mini(mild.enemies.size(), at_first.size()):
+		moved += 1 if mild.enemies[i].position != at_first[i][1] or mild.enemies[i].id != at_first[i][0] else 0
+	check(moved > 25, "%d of %d are not where they were in the first game" % [moved, at_first.size()])
+	mild.free_nodes()
+	g.battle.finished = true
+	run(0.1)
+	g._go_on()
+	check(g.level_no == 1 and g.battle.plus == 1, "the next level knows of it too")
+	g.to_menu()
+	check(g.battle.plus == 0 and g.menu.saved == 2, "and the menu goes on there")
+	DirAccess.remove_absolute(g.files + "plus.cfg")
 	g.menu.close()
 	var old := ConfigFile.new()
 	old.set_value("run", "level", 2)

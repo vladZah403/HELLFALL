@@ -134,6 +134,19 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle, eli
 	return e
 
 
+## In a new game+ it takes more and waits less, the more so the more often the game was won.
+func harden(plus: int) -> Enemy:
+	if plus > 0:
+		var own := Config.of("plus")
+		def = def.duplicate()
+		def["hp"] = float(def["hp"]) * (1.0 + float(own["hp"]) * plus)
+		if def.has("rest"):
+			def["rest"] = float(def["rest"]) * maxf(0.5, 1.0 - float(own["rest"]) * plus)
+		hp = float(def["hp"])
+		full = hp
+	return self
+
+
 ## Which map of ways it uses.
 func paths() -> Flow:
 	return _battle.flow

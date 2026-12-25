@@ -120,6 +120,8 @@ func _initialize() -> void:
 	g.carry = ([{}, GEAR, GEAR3, GEAR3, GEAR3, GEAR3, GEAR3][no] as Dictionary).duplicate(true)
 	if not OS.get_cmdline_user_args().has("--untuned"):
 		g.carry["tuned"] = _tuned(300 * no)
+	if _arg("plus", 0) > 0:
+		g.carry = GEAR3.merged({"plus": _arg("plus", 0), "tuned": _tuned(300 * no + 1500)}, true)
 	g.begin()
 	_take_over()
 	if _arg("duels", 0) > 0:

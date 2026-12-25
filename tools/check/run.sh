@@ -31,7 +31,7 @@ window() {  # a real window that takes no focus; the file must not stay: an expo
 }
 
 play() {
-	nice -n 10 timeout ${LONG:-280} "$GODOT" --headless --path . -s res://tools/check/play_check.gd -- --level=${1:0:1} --skill=${1:1:1} --seed=${1:2:1} > "$LOGS/bot$1.txt" 2>&1
+	nice -n 10 timeout ${LONG:-280} "$GODOT" --headless --path . -s res://tools/check/play_check.gd -- --level=${1:0:1} --skill=${1:1:1} --seed=${1:2:1} --plus=${PLUS:-0} > "$LOGS/bot$1.txt" 2>&1
 	line=$(grep -h 'play_check\|SCRIPT ERROR\|stands' "$LOGS/bot$1.txt" | cut -c1-330)
 	echo "${line:-$1: no result, see $LOGS/bot$1.txt}"
 }

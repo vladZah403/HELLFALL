@@ -3,7 +3,7 @@ extends Control
 ## The main menu, the choice of skill, the options and the pause: pages of one
 ## column. Works with the mouse, the arrow keys and touch.
 
-signal chosen(action: String)  # "play", "arena", "continue", "resume", "restart", "leave", "feats", "screen", "quit"
+signal chosen(action: String)  # "play", "plus", "arena", "continue", "resume", "restart", "leave", "feats", "screen", "quit"
 signal changed(id: String, value: float)
 
 const FONT := preload("res://assets/fonts/pressstart2p.ttf")
@@ -25,6 +25,7 @@ var bests := [[0, 0, 0], [0, 0, 0], [0, 0, 0]]  # waves held in each arena, for 
 var map := 0  # the arena chosen
 
 const MAPS := ["ЯМА", "МЁРТВОЕ ОЗЕРО", "АЛТАРЬ"]
+var plus := 0  # which new game+ is open, 0: none
 var _mode := "play"  # what the choice of skill begins
 
 var _shade := ColorRect.new()
@@ -102,6 +103,8 @@ func open(which: String) -> void:
 			if saved > 0:
 				_button("ПРОДОЛЖИТЬ: УР. %d" % saved, func() -> void: _leave("continue"), "play")
 			_button("НОВАЯ ИГРА" if saved > 0 else "ИГРАТЬ", func() -> void: _choose("play"), "new" if saved > 0 else "play")
+			if plus > 0:
+				_button("НОВАЯ ИГРА+ %d" % plus, func() -> void: _choose("plus"), "new")
 			_button("АРЕНА", func() -> void: open("maps"), "map")
 			_button("ДОСТИЖЕНИЯ", func() -> void: chosen.emit("feats"), "bars")
 			_button("ПАРАМЕТРЫ", func() -> void: open("options"), "gear")
@@ -116,7 +119,7 @@ func open(which: String) -> void:
 					_choose("arena"))
 			_button("НАЗАД", back)
 		"skill":
-			_label("СЛОЖНОСТЬ" if _mode == "play" else MAPS[map], RED, "head")
+			_label(MAPS[map] if _mode == "arena" else "СЛОЖНОСТЬ", RED, "head")
 			for i in Battle.SKILLS.size():
 				var held := "   ВОЛНА %d" % bests[map][i] if _mode == "arena" and int(bests[map][i]) > 0 else ""
 				_button(Battle.SKILLS[i] + held, func() -> void:

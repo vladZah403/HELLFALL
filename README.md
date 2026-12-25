@@ -15,6 +15,11 @@ time for every level and a map of what you have seen. The arena sends wave after
 wave and remembers how far you got. Weapons carry over, and progress is saved between
 levels and at checkpoints.
 
+Every boss has a trick that can be turned against it: lead the warden into a pillar,
+shoot the bishop to bring the light back, leave the floor that cracks. Who wins may
+play again with all weapons (new game+, up to five rounds): enemies take more, more of
+them are elite, and they stand in other places.
+
 ## Download
 
 [HELLFALL.exe for Windows](https://github.com/vladZah403/HELLFALL/releases/latest/download/HELLFALL.exe), nothing to install.
@@ -37,6 +42,9 @@ levels and at checkpoints.
 | Look at the weapon | R | |
 | Pause | Esc, P | top right corner |
 | Full screen | F11 | |
+
+These are the keys to begin with; the options let you choose your own, and also the
+crosshair and how much blood there is.
 
 With the mouse a shot goes exactly where the crosshair is. With the arrow keys
 or on a phone there is no looking up and down: a shot finds the height of the
