@@ -35,7 +35,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _pool, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _ambushed, _challenged, _lessons],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _challenged, _lessons],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -342,6 +342,73 @@ func _bishop() -> void:
 	b.enemies.erase(e)
 	e.free()
 	check(not is_instance_valid(ring) or ring.is_queued_for_deletion(), "its ring goes with its body")
+	g.level_no = 0
+
+
+## What each boss does that can be turned against it.
+func _tricks() -> void:
+	g.level_no = g.LEVELS.find("forge")
+	fresh(62.5, 86.0, 0)
+	p.powers["shield"] = 999.0
+	var floor_h := p.pos.y
+	var e := b.add_enemy("warden", Vector3(50.0, floor_h, 92.0), 0) as Boss
+	b.boss = e
+	e.wake()
+	var pillar := _thing("pillar", 58.0, 92.0)
+	run(0.1)
+	for into: bool in [true, false]:  # into the pillar, then into the wall behind it
+		e.position = Vector3(50.0 if into else 76.0, floor_h, 92.0)
+		p.pos = Vector3(64.0 if into else 81.0, floor_h, 92.0)
+		p.vel = Vector2.ZERO
+		e.stunned = 0.0
+		e._attack = "charge"
+		e._set_state(Enemy.WIND)
+		for i in 60:
+			if e.stunned > 0.0:
+				break
+			p.pos = Vector3(p.pos.x, floor_h, 92.0 if e.state == Enemy.WIND else 96.0)  # aside at the last moment
+			run(0.05)
+		check(e.stunned > (2.5 if into else 0.5), "the warden runs into %s and reels for %.1f s" % ["a pillar" if into else "the wall", e.stunned])
+		if into:
+			check(pillar.spent, "which falls")
+			var had := e.hp
+			e.hit(10.0)
+			check(is_equal_approx(had - e.hp, 10.0 * Boss.SOFT), "now it is soft")
+	g.level_no = g.LEVELS.find("cathedral")
+	fresh(84.0, 30.0, 0)
+	p.powers["shield"] = 999.0
+	e = b.add_enemy("bishop", Vector3(90.0, 0.0, 30.0), 180) as Boss
+	b.boss = e
+	e.wake()
+	for won: bool in [true, false]:
+		e.stunned = 0.0
+		e._attack = "night"
+		e._strike(Vector2.RIGHT, 6.0)
+		run(1.5)
+		check(e.night > 0.0 and b.view.lamps.dark < 0.2, "the bishop puts the light out")
+		if won:
+			e.hit(140.0)
+			check(e.stunned > 1.0, "hits bring it back and it reels")
+		else:
+			run(9.0)
+		check(e.night <= 0.0 and b.view.lamps.dark == 1.0, "and there is light")
+	g.level_no = g.LEVELS.find("hell")
+	fresh(90.0, 38.0, 0)
+	var plates := b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == "floor")
+	check(plates.size() >= 6 and b.loose_floor() == null, "%d plates of the last hall can sink" % plates.size())
+	var m: Level.Mover = plates[0]
+	p.pos = b._middle(m) + Vector3(0, 0.05, 0)
+	p.vel = Vector2.ZERO
+	run(0.3)
+	check(b.loose_floor() == m, "the player stands on one")
+	b.crumble(0.9)
+	run(0.5)
+	check(m.state == Level.Mover.REST, "it warns first")
+	run(2.0)
+	check(m.pos < m.home - 0.4 and p.hp < 100.0, "then it sinks and burns, health %.0f" % p.hp)
+	p.powers["shield"] = 999.0
+	run(12.0)
+	check(m.state == Level.Mover.REST, "and comes up again")
 	g.level_no = 0
 
 
@@ -1953,14 +2020,15 @@ func _boss() -> void:
 	run(0.4)
 	check(w.awake() and g.hud._boss_shown(), "it sees who comes in, its health is shown")
 	var seen := {}
-	var taken := {"claws": 0.0, "fan": 0.0, "stamp": 0.0}
+	var taken := {"claws": 0.0, "fan": 0.0, "stamp": 0.0, "charge": 0.0, "": 0.0}
 	for i in 60 * 60:
 		p.hp = 100.0
 		g.tick(DT, Vector2.ZERO, 0.0, false)
 		if w.state == Enemy.STRIKE:
 			seen[w._attack] = true
 		taken[w._attack] += 100.0 - p.hp
-	check(seen.size() == 3, "it has three attacks: %s" % [seen.keys()])
+	seen.erase("rain")
+	check(["claws", "fan", "stamp", "charge"].all(func(a: String) -> bool: return seen.has(a)), "it has four attacks: %s" % [seen.keys()])
 	check(taken["claws"] > 20.0 and taken["fan"] > 10.0 and taken["stamp"] > 10.0, "and all of them hurt who stands still: %s" % [taken])
 	# the wave: in the open, on a plate, behind a pillar
 	var burnt: Array[float] = []

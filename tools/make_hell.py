@@ -307,6 +307,8 @@ lights += [
 ]
 m.settle(things, large=("brute", "lord", "coffin"))
 
+legend["∆"] = {**legend["y"], "lift": {"to": -0.5, "speed": 1.4, "wait": 8.0, "trap": "floor"}}
+m.plates("∆", "y", (71, 19, 93, 57))
 m.furnish(things, legend, [["cage", 6, "open"], ["cauldron", 5, "open"], ["skulls", 7, "open"]], (X(4.4), Z(33.0)), props)
 
 if __name__ == "__main__":

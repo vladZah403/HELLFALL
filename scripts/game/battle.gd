@@ -113,6 +113,8 @@ var _fight := Config.of("fight")
 var _turns_in := 0.0  # until it is settled again whose turn it is
 var _thud := false  # this shot has been heard to hit
 var _headed := false  # this shot has met a head already
+var _loose: Array = []  # plates of the floor about to sink: [mover, seconds]
+var _told_floor := 0
 var _fires: Array = []  # what still burns: [where, seconds left, its picture, until it bites again]
 var _rain: Array = []  # fire about to come down: [seconds, where, damage]
 var rats: Array[Rat] = []
@@ -414,6 +416,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 			_blast(o[1], o[2], o[3])
 	_tick_rain(dt)
 	_tick_fires(dt)
+	_tick_floor(dt)
 	_tick_jets(dt)
 	_greet()
 	if waves:
@@ -479,6 +482,8 @@ func _light_up() -> void:
 			view.steady.append([e.chest(), 1.5 + 2.5 * k, Color(c[0], c[1], c[2]) * (0.3 + k), 1.0, 1.0])
 		if e is Caller and (e as Caller).calling():
 			view.steady.append([(e as Caller).calling().position + Vector3.UP * 0.4, 1.0 + 2.5 * e.wound(), Color(0.7, 0.25, 1.1) * (0.4 + e.wound()), 1.0, 1.0])
+	if boss and boss.alive() and (boss as Boss).night > 0.0:  # all the light there is
+		view.steady.append([boss.position + Vector3.UP * boss.height, 9.0, Color(1.5, 0.75, 0.25), 1.0, 1.0])
 	for r: Array in _rain:
 		view.steady.append([r[1] + Vector3.UP * 0.4, 2.6, Color(1.5, 0.5, 0.1) * clampf(1.3 - float(r[0]), 0.2, 1.3), 1.0, 1.0])
 	for i in range(0, _fires.size(), 3):
@@ -1796,7 +1801,7 @@ func blink(e: Enemy) -> void:
 
 ## A place on foot from here, as high as `mid`, between so many metres away; INF if there is none.
 func free_spot(mid: Vector3, least: float, most: float) -> Vector3:
-	for n in 40:
+	for n in 90:
 		var at := mid + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(least, most)
 		var free := true
 		for by: Vector2 in [Vector2(0.9, 0), Vector2(-0.9, 0), Vector2(0, 0.9), Vector2(0, -0.9), Vector2.ZERO]:
@@ -1819,12 +1824,82 @@ func boss_stage(n: int) -> void:
 					_flame(Vector3(c % level.w + 0.5, m.far, c / level.w + 0.5), 1e6, 1.25)
 
 
+## Something heavy falls: a pillar the warden has run into.
+func fell(t: Thing) -> void:
+	noted.emit("broken", 1)
+	_break(t)
+
+
+## The plate of the floor (trap "floor") the player stands on, or null.
+func loose_floor() -> Level.Mover:
+	var here := level.region_at(player.pos)
+	return here.mover if here and here.mover and here.mover.trap == "floor" and here.mover.state == Level.Mover.REST and player.pos.y < here.mover.pos + 0.6 else null
+
+
+## It cracks and glows for so long, then it sinks into the fire; later it comes up again.
+func crumble(warns: float) -> void:
+	var m := loose_floor()
+	if m and not _loose.any(func(l: Array) -> bool: return l[0] == m):
+		_loose.append([m, warns, _cracked(m), warns])
+		noise("crack", _middle(m), 0.2, 0.6)
+		shook.emit(0.5)
+		if _told_floor < 3:
+			_told_floor += 1
+			said.emit("ПОЛ РУШИТСЯ!", 1.6)
+
+
+## Its cracks: they glow brighter until it goes.
+func _cracked(m: Level.Mover) -> MeshInstance3D:
+	var box := Rect2(_middle(m).x, _middle(m).z, 0, 0)
+	for c in level.regions[m.region].cells:
+		box = box.merge(Rect2(c % level.w, c / level.w, 1, 1))
+	var plate := MeshInstance3D.new()
+	var quad := PlaneMesh.new()
+	quad.size = box.size
+	plate.mesh = quad
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://shaders/cracks.gdshader")
+	look.set_shader_parameter("cells", box.size.x * 1.3)
+	look.set_shader_parameter("pixels", box.size.x * 32.0)
+	plate.material_override = look
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plate.position = Vector3(box.get_center().x, m.pos + 0.03, box.get_center().y)
+	_world.add_child(plate)
+	return plate
+
+
+func _tick_floor(dt: float) -> void:
+	for l: Array in _loose.duplicate():
+		var m: Level.Mover = l[0]
+		l[1] -= dt
+		var cells: PackedInt32Array = level.regions[m.region].cells
+		for i in 3:
+			var c := cells[randi() % cells.size()]
+			var at := Vector3(c % level.w + randf(), m.pos + 0.05, c / level.w + randf())
+			litter.burst([Litter.EMBER], 1, at, 3.2, 0.6, 1.0, 1.0)
+		view.flash(_middle(m) + Vector3.UP * 0.5, 5.0, Color(1.4, 0.45, 0.1), 0.12)
+		((l[2] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("power", clampf(1.0 - float(l[1]) / float(l[3]), 0.0, 1.0))
+		if l[1] > 0.0:
+			continue
+		l[2].queue_free()
+		_loose.erase(l)
+		level.launch(m)
+		noise("slam", _middle(m), 0.2, 0.7)
+		shook.emit(0.6)
+		for c in cells:
+			if (c % level.w + c / level.w) % 2 == 0:
+				_flame(Vector3(c % level.w + 0.5, m.far, c / level.w + 0.5), m.wait + 0.6, 1.15)
+
+
 ## It burns out, and everything it called falls with it.
 func boss_died(b: Boss) -> void:
 	for i in 9:
 		_later.append([i * 0.22, b.position + Vector3(randf_range(-1.2, 1.2), randf_range(0.5, 3.0), randf_range(-1.2, 1.2))])
 	_waves.clear()
 	_rain.clear()
+	for l in _loose:
+		l[2].queue_free()
+	_loose.clear()
 	for f in _fires:
 		f[1] = minf(f[1], 1.5)
 	slow_for = 1.1

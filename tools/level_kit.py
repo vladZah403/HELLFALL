@@ -235,8 +235,21 @@ class Map:
                 print(f"moved: {t[0]} {t[1]}, {t[2]} -> {x:.1f}, {z:.1f}")
                 t[1], t[2] = round(x, 2), round(z, 2)
 
+    def plates(self, new, old, box, side=4, apart=2, most=9):
+        """Squares of `new` in a floor of `old`, each with a rim of it: parts of the floor that can sink."""
+        x0, z0, x1, z1 = box
+        found = []
+        for z in range(z0, z1 - side + 2):
+            for x in range(x0, x1 - side + 2):
+                if len(found) < most and all(self.grid[j][i] == old and (i, j) not in self.slants for j in range(z - 1, z + side + 1) for i in range(x - 1, x + side + 1)) \
+                        and all(abs(x - a) >= side + apart or abs(z - b) >= side + apart for a, b in found):
+                    found.append((x, z))
+        for x, z in found:
+            self.rect(new, x, z, x + side - 1, z + side - 1)
+        print("plates:", found)
+
     def furnish(self, things, legend, wants, start, props=(), clear=1.35):
-        """Finds room for more objects, far from each other: wants = [name, how many, "wall" or "open"]. The floor round each is
+        """Finds room for more objects, far from each other: wants = [name, how many, "wall" or "open", box where]. The floor round each is
         flat, whoever walks past has `clear` metres; doors, lifts, stairs, exits and switches stay free."""
         known = json.loads((Path(__file__).resolve().parent.parent / "data/objects.json").read_text(encoding="utf-8"))
         width, high = len(self.grid[0]), len(self.grid)
@@ -253,7 +266,7 @@ class Map:
         stand = [(t[1], t[2], known.get(t[0], {}).get("radius", 0.45)) for t in things] + [(start[0], start[1], 2.0)]
         stand += [(p["at"][0], p["at"][2], 0.5) for p in props if "at" in p and p["what"] not in ("dome", "kerb")]
         new = []
-        for name, count, how in wants:
+        for name, count, how, *box in wants:
             r = known[name]["radius"]
             for _ in range(count):
                 best = None
@@ -261,7 +274,7 @@ class Map:
                     for b in range(2, 2 * high - 2):
                         x, z = a / 2, b / 2
                         floor = plain(int(x), int(z))
-                        if floor is None:
+                        if floor is None or (box and not (box[0][0] <= x <= box[0][2] and box[0][1] <= z <= box[0][3])):
                             continue
                         way = None
                         if how == "wall":  # its back to a straight wall, room before it

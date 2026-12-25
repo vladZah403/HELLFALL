@@ -57,11 +57,11 @@ func _map(id: String) -> void:
 	var secret := l.movers.filter(func(m: Level.Mover) -> bool: return m.secret).size()
 	check(secret == (0 if id.begins_with("arena") else 5), "%s: secrets: %d" % [id, secret])
 	for m in l.movers:
-		check(m.trap == "" or m.trap == "boss_1" or m.trap == "boss_2" or m.trap == "boss_dead" or _has(l, m.trap), "%s: something opens the trap %s" % [id, m.trap])
+		check(m.trap == "" or m.trap == "boss_1" or m.trap == "boss_2" or m.trap == "boss_dead" or m.trap == "floor" or _has(l, m.trap), "%s: something opens the trap %s" % [id, m.trap])
 	for t: Array in l.things:
 		var at := Vector3(t[1], 0, t[2])
 		var r := l.region_at(at)
-		check(r != null and r.mover == null, "%s at %s, %s stands in a room" % t.slice(0, 3))
+		check(r != null and (r.mover == null or r.mover.trap == "floor"), "%s at %s, %s stands in a room" % t.slice(0, 3))
 		if Enemy.knows(t[0]):
 			var y := l.floor_h[l.cell(at.x, at.z)]
 			var free := l.slide(Vector3(at.x, y, at.z), Vector2.ZERO, 0.55, 0.5, 0.56)

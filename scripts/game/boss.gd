@@ -3,6 +3,8 @@ extends Enemy
 ## A boss: the warden of the core, the bishop, the one under the ice. The warden has three attacks, each with its own wind-up: a blow of
 ## the claws, a fan of fire, and a stamp that sends a wave along the floor
 ## (pillars and raised plates keep it off). Gets quicker in three stages.
+## Each has a trick of its own that can be turned against it. The warden runs at the player: who leads it into a pillar or a wall
+## has it reeling and soft. The bishop puts out the light: hits on its ring bring it back. The one under the ice breaks the floor the player stands on.
 
 const F_OPEN := 12
 const F_THROW := 13
@@ -19,13 +21,29 @@ var _burns := 0.0
 var _halo: Billboard  # it turns behind its head
 var _turned := 0.0
 
+var stunned := 0.0  # seconds it reels
+var night := 0.0  # seconds the light stays out
+var _way_to := Vector2.ZERO  # where it runs
+var _met := false  # the player has been run over
+var _owes := 0.0  # damage until the light is back
+var _dusk := 0.0  # until it can put the light out again
+var _hops := 0.0
+
+const SOFT := 1.7  # so much more hurts it while it reels
+
 static var _rings: Array = []  # where that is in each of its pictures, metres of the figure: right, up, ahead
 
 
 func hit(damage: float, delay := 0.0) -> void:
 	if not alive():
 		return
+	if stunned > 0.0:
+		damage *= SOFT
 	super(damage, delay)
+	if night > 0.0:
+		_owes -= damage
+		if _owes <= 0.0 or not alive():
+			_dawn(alive())
 	if not alive():
 		if _halo:
 			_battle.litter.burst([Litter.EMBER], 24, _halo.position, 5.0, 1.0, 1.0, 1.0)
@@ -53,7 +71,20 @@ func throw(by: Vector2) -> void:
 
 
 func tick(dt: float) -> void:
+	if stunned > 0.0 and alive():
+		stunned -= dt
+		_t = 0.0
+		if state != PAIN:
+			_set_state(PAIN)
+		_way = int(_breath * 1.6) % 2
+		_sway = Vector2(sin(_breath * 3.1), cos(_breath * 2.3)) * 0.09
+		tell("dazed", 0.0 if stunned <= 0.0 else 0.6 + 0.4 * sin(_breath * 9.0))
 	super(dt)
+	_dusk -= dt
+	if night > 0.0:
+		_darken(dt)
+	if alive() and _attack == "charge":
+		_run(dt)
 	if state == STRIKE and _more > 0 and _t > 0.3:
 		_more -= 1
 		_t = 0.0
@@ -68,6 +99,8 @@ func tick(dt: float) -> void:
 
 ## Its body is cleared away: the ring does not stay in the air.
 func _exit_tree() -> void:
+	if night > 0.0 and _battle.view:
+		_battle.view.lamps.dark = 1.0
 	if is_instance_valid(_halo):
 		_halo.queue_free()
 
@@ -94,9 +127,101 @@ func _turn_ring(dt: float) -> void:
 	if not beast:
 		_halo.moved(Vector3(to.x, 0.0, to.y) * ((0.2 if faces < -0.2 else -0.2) - ahead))
 	_halo.show_frame(int(_turned) % 12)
-	_halo.glowing(0.75 + 0.35 * stage + (0.8 if busy else 0.0))
+	_halo.glowing(0.75 + 0.35 * stage + (0.8 if busy else 0.0) + (1.6 if night > 0.0 else 0.0))
 	_battle.view.shine_on(_halo, position + Vector3.UP)
 	_halo.visible = visible
+
+
+## Head down, straight on, until something stops it.
+func _run(dt: float) -> void:
+	var foot := position + Vector3(0, 0.2, 0)
+	if state == WIND:
+		if randf() < dt * 30.0:
+			_battle.litter.burst([Litter.EMBER], 2, foot, 3.0, 0.6, 1.0, 1.0)
+		return
+	if state != STRIKE:
+		return
+	var own: Dictionary = def["attacks"]["charge"]
+	var was := position
+	var step := float(own["speed"]) * dt
+	for c: Canister in _battle.canisters.duplicate():
+		var gap := Vector2(c.position.x - position.x, c.position.z - position.z)
+		if gap.length() > radius + c.radius + step or gap.dot(_way_to) < 0.0 or absf(c.position.y - position.y) > 1.5:
+			continue
+		var t := c as Thing
+		if t and t.def.has("falls") and not t.spent:
+			_battle.fell(t)
+			_crash(float(own["reels"][1]))
+			return
+		c.hit(500.0)
+	for e in _battle.enemies:
+		if e != self and e.alive() and Vector2(e.position.x - position.x, e.position.z - position.z).length() < radius + e.radius + 0.2 and absf(e.position.y - position.y) < 1.5:
+			e.hit(200.0)
+	_go(_way_to, float(own["speed"]), dt, false)
+	if randf() < dt * 40.0:
+		_battle.litter.burst([Litter.EMBER], 2, foot, 3.0, 0.6, 1.0, 1.0)
+	var p := _battle.player
+	if not _met and p.alive and Vector2(p.pos.x - position.x, p.pos.z - position.z).length() < radius + Player.RADIUS + 0.35 and absf(p.pos.y - position.y) < 1.6:
+		_met = true
+		p.damage(float(own["damage"]), position)
+		p.vel += (_way_to + _way_to.orthogonal() * (1.0 if randf() < 0.5 else -1.0)).normalized() * 13.0
+		_battle.shook.emit(0.8)
+	if Vector2(position.x - was.x, position.z - was.z).length() < step * 0.4:
+		var wall: Dictionary = _battle.level.ray(position + Vector3(0, 1.2, 0), Vector3(_way_to.x, 0, _way_to.y), radius + 1.2)
+		if wall.is_empty():  # an edge: it stops in time
+			_set_state(CHASE)
+			_rest = 0.4
+		else:
+			_crash(float(own["reels"][0]))
+
+
+func _crash(seconds: float) -> void:
+	_battle.noise("slam", position, 0.1, 0.8)
+	_battle.voice(self, "pain")
+	_battle.shook.emit(maxf(0.3, 1.0 - _battle.far(position) / 26.0))
+	_battle.litter.burst([Litter.SCRAP], 14, position + Vector3(_way_to.x, 2.0, _way_to.y), 4.0, 4.0, 1.3)
+	_reels(seconds, "ОН ОГЛУШЁН: БЕЙ!")
+
+
+func _reels(seconds: float, says: String) -> void:
+	stunned = seconds
+	_attack = ""
+	_more = 0
+	_rest = seconds + 0.5
+	_set_state(PAIN)
+	_battle.said.emit(says, 2.0)
+
+
+## Only its ring shines, now here, now there.
+func _darken(dt: float) -> void:
+	var own: Dictionary = def["attacks"]["night"]
+	night -= dt
+	_battle.view.lamps.dark = move_toward(_battle.view.lamps.dark, 0.1, dt * 1.8)
+	_hops -= dt
+	if _hops <= 0.0 and state == CHASE and stunned <= 0.0:
+		_hops = float(own["blinks"])
+		_battle.blink(self)
+	if night <= 0.0:
+		_dawn(false)
+
+
+func _dawn(won: bool) -> void:
+	night = 0.0
+	_battle.view.lamps.dark = 1.0
+	_battle.view.flash(position + Vector3(0, height, 0), 16.0, Color(1.5, 1.2, 0.8), 0.6)
+	if won:
+		_battle.noise("crack", position, 0.3, 0.6)
+		_reels(float(def["attacks"]["night"]["reels"]), "СВЕТ ВЕРНУЛСЯ: БЕЙ!")
+
+
+func _move_body() -> void:
+	if _attack == "charge" and state == STRIKE and beast:
+		var dt := clampf(_age - _moved_at, 0.0, 0.1)
+		_moved_at = _age
+		beast.turn_to(angle)
+		beast.act("walk", 0.0, dt, _step())
+		return
+	super()
 
 
 func _part(what: String) -> float:
@@ -135,6 +260,10 @@ func _choose(far: float) -> String:
 		for id: String in some.keys():
 			if int((def["attacks"].get(id, {}) as Dictionary).get("stage", 0)) > stage:
 				some.erase(id)
+		if night > 0.0 or _dusk > 0.0:
+			some.erase("night")
+		if some.has("break") and not _battle.loose_floor():
+			some.erase("break")
 		return _throw_dice(some)
 	var odds := {"claws": 0.0, "fan": 0.6, "stamp": 0.4}
 	if far < 3.8:
@@ -143,6 +272,8 @@ func _choose(far: float) -> String:
 		odds = {"claws": 0.0, "fan": 0.85, "stamp": 0.15}
 	if _attack == "stamp":
 		odds["stamp"] = 0.0  # never twice in a row
+	if far > 5.0 and _attack != "charge" and _dusk <= 0.0 and absf(prey().y - position.y) < 0.8:
+		odds["charge"] = 0.7
 	if stage >= int((def["attacks"].get("rain", {}) as Dictionary).get("stage", 9)) and _attack != "rain":
 		odds["rain"] = 0.35
 	return _throw_dice(odds)
@@ -179,6 +310,20 @@ func _strike(to: Vector2, far: float) -> void:
 			_battle.rain(int(own["count"]) + stage * 2, float(own["damage"]))
 		"call":
 			_battle.summon(self, int(own["count"]) + stage)
+		"charge":
+			_way_to = to.normalized()
+			_met = false
+			_dusk = 7.0
+			_battle.noise("slam", position, 0.6, 1.3)
+		"night":
+			night = float(own["seconds"])
+			_owes = float(own["owes"])
+			_dusk = float(own["again"])
+			_hops = float(own["blinks"])
+			_battle.noise("steam", position, 0.2, 0.5)
+			_battle.said.emit("СВЕТ ПОГАС: СТРЕЛЯЙ В НИМБ", 3.0)
+		"break":
+			_battle.crumble(float(own["warns"]))
 		"gaze":
 			_battle.noise("lance", position, 0.7, 0.45)
 		"stamp":

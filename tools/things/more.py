@@ -331,6 +331,41 @@ def ingots(k):
     k.tube([(0.5, 0.02, 0.5), (0.3, 0.02, 0.52), (0.1, 0.02, 0.47), (-0.1, 0.02, 0.5)], 0.014, "steel")
 
 
+def pillar(k, whole):
+    """A pillar of basalt that fire has split, held by iron; `whole`: else only its foot and its pieces."""
+    def side(y0, y1, r, seed, mat="ore"):
+        rows = []
+        for t in range(5):
+            y = y0 + (y1 - y0) * t / 4
+            rows.append([round_(r * (1 + 0.05 * math.sin(i * 2.9 + seed + t * 1.7)), i * TAU / 10, y) for i in range(10)])
+        k.loft(rows, mat, 0.012)
+    k.box((0, 0.12, 0), (0.5, 0.12, 0.5), "stone", 0.03)
+    k.box((0, 0.27, 0), (0.44, 0.05, 0.44), "stone", 0.02)
+    side(0.3, 2.75 if whole else 0.44, 0.36, 0.0)
+    if whole:
+        for y in (0.55, 1.45, 2.35):
+            ringed(k, y, y + 0.13, 0.36, 0.41, "rust", 20)
+            bolts(k, [round_(0.4, i * TAU / 6 + 0.3, y + 0.065) for i in range(6)], (0, 0.0, 0.0001), 0.02)
+            for i in range(6):
+                a = i * TAU / 6 + 0.3
+                k.cyl(round_(0.4, a, y + 0.065), round_(0.435, a, y + 0.065), 0.024, "steel", n=6)
+        k.box((0, 2.82, 0), (0.44, 0.07, 0.44), "stone", 0.02)
+        k.box((0, 2.95, 0), (0.5, 0.07, 0.5), "stone", 0.03)
+        for i in range(9):  # it glows where it is split
+            a = i * 2.2
+            y = 0.72 + 0.62 * (i % 3) + 0.05 * i
+            way = [(a + 0.07 * math.sin(t * 2.4 + i), y + t * 0.09) for t in range(6)]
+            k.loft([[round_(0.36 + f, b + q, v) for q, f in ((-w, 0.0), (w, 0.0), (w, 0.03), (-w, 0.03))] for t, (b, v) in enumerate(way) for w in (0.006 + 0.05 * math.sin(math.pi * (t + 0.15) / 5.3),)], "coal", 0.0)
+        for s in (-1, 1):  # chains hang from it
+            for i in range(9):
+                ringed(k, -0.008, 0.008, 0.02, 0.036, "steel", 8, (s * 0.3, 2.3 - i * 0.055, 0.32), "z" if i % 2 else "x")
+        return
+    k.lathe((0, 0, 0), [(0.44, 0.001), (0.45, 0.2), (0.44, 0.28)], "coal", n=12)
+    rubble(k, [(math.sin(i * 2.4) * (0.3 + 0.045 * i), 0.09, math.cos(i * 2.4) * (0.3 + 0.045 * i), 0.15 - 0.006 * i) for i in range(12)], "ore")
+    rubble(k, [(0.55, 0.13, 0.4, 0.2), (-0.62, 0.12, 0.1, 0.18), (0.1, 0.12, -0.68, 0.17)], "stone", 2.0)
+    ringed(k, 0.0, 0.1, 0.36, 0.41, "rust", 20, (0.35, 0.02, 0.5))
+
+
 # ---------- the cathedral ----------
 
 
@@ -553,6 +588,6 @@ def skulls(k, whole):
 
 PLACES = {
     "forklift": [(forklift, False), (forklift, True)], "reel": [(reel, True), (reel, False)], "scanner": [(scanner, True), (scanner, False)], "desk": [(desk, True), (desk, False)],
-    "sandbags": [(sandbags,)], "dish": [(dish, True), (dish, False)], "anvil": [(anvil,)], "ingots": [(ingots,)], "organ": [(organ,)], "candles": [(candles, True), (candles, False)],
+    "sandbags": [(sandbags,)], "dish": [(dish, True), (dish, False)], "anvil": [(anvil,)], "ingots": [(ingots,)], "pillar": [(pillar, True), (pillar, False)], "organ": [(organ,)], "candles": [(candles, True), (candles, False)],
     "minecart": [(minecart,)], "drill": [(drill, True), (drill, False)], "cage": [(cage,)], "cauldron": [(cauldron, True), (cauldron, False)], "skulls": [(skulls, True), (skulls, False)],
 }

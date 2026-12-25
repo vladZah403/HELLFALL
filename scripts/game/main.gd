@@ -37,6 +37,7 @@ var arena := false  # waves without an end instead of the levels
 var ground := ""  # of the checks: a map that is no level
 var lessons := Lessons.new()
 var deeds := {}  # level -> what of its challenges is done, see Challenges
+const AT_LEAST := {"shells": 30, "bullets": 140, "cells": 50, "grenades": 8, "fuel": 50}  # after a death at a checkpoint
 var _falls := 0  # deaths in this level
 var records := {}  # level and skill, "dock1" -> seconds
 var bests := [[0, 0, 0], [0, 0, 0], [0, 0, 0]]  # the last wave reached in each arena, for each skill
@@ -175,6 +176,12 @@ func begin() -> void:
 	_falls = battle.falls
 	if carry.has("at"):  # who falls again and again at the same place gets a little more to begin with
 		p.armor = maxf(p.armor, minf(100.0, 50.0 + 10.0 * _falls))
+		if _falls > 0:  # nor does anybody begin again and again with empty hands
+			for a: String in AT_LEAST:
+				battle.arsenal.ammo[a] = maxi(int(battle.arsenal.ammo.get(a, 0)), AT_LEAST[a])
+		if _falls > 1 and battle.boss and battle.boss.alive():  # and the boss is a little weaker each time
+			battle.boss.full *= 1.0 - 0.07 * mini(_falls - 1, 5)
+			battle.boss.hp = battle.boss.full
 	if teaching:
 		lessons.start(battle)
 	p.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))

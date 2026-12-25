@@ -53,5 +53,6 @@
   "drill": {"frames": 2, "radius": 0.5, "height": 2.1, "hp": 40, "glow": 0.8, "light": [0.4, 0.8, 1.0, 0.9, 3.0, ""], "dies": "sparks"},
   "cage": {"radius": 0.46, "height": 2.0},
   "cauldron": {"frames": 2, "radius": 0.46, "height": 0.85, "hp": 40, "glow": 0.9, "light": [0.3, 1.0, 0.4, 1.8, 4.5, "pulse"], "dies": "steam", "steams": 5.0},
-  "skulls": {"frames": 2, "radius": 0.4, "height": 0.6, "hp": 24, "glow": 0.9, "light": [1.0, 0.6, 0.25, 0.45, 3.4, "fire"], "dies": "stone", "stump": 0.2, "shards": [1.2, 10]}
+  "skulls": {"frames": 2, "radius": 0.4, "height": 0.6, "hp": 24, "glow": 0.9, "light": [1.0, 0.6, 0.25, 0.45, 3.4, "fire"], "dies": "stone", "stump": 0.2, "shards": [1.2, 10]},
+  "pillar": {"frames": 2, "radius": 0.52, "height": 3.1, "glow": 0.9, "light": [1.0, 0.45, 0.12, 0.8, 3.6, "fire"], "dies": "stone", "stump": 0.45, "shards": [1.6, 25], "falls": true}
 }

@@ -122,10 +122,12 @@ func take(game: Variant, to: String) -> void:
 					g.feats_page.queue_redraw()
 					await _shot(name + "_numbers")
 					g.feats_page.visible = false
+				elif OS.get_cmdline_user_args().has("--tricks"):
+					await _trick(name)
 				elif OS.get_cmdline_user_args().has("--end"):  # what a new player is told, an ambush, the map, the end of the level
 					for i in [0, 3]:
 						g.hud._message_for = 0.0
-						g.hud.lesson = Lessons.ALL[i]
+						g.hud.lesson = Lessons.ALL[i].map(Lessons.keyed)
 						g.hud.queue_redraw()
 						await _shot(name + "_lesson%d" % i)
 					g.hud.lesson = []
@@ -318,6 +320,39 @@ func _things(name: String, ids: PackedStringArray) -> void:
 
 
 ## The cutter at work, five pictures.
+## What the boss of this level does that no other does, from where the camera stands.
+func _trick(name: String) -> void:
+	var b: Battle = g.battle
+	var e := b.boss
+	var p := b.player
+	p.powers["shield"] = 999.0
+	var ahead := Vector3(p.forward().x, 0, p.forward().y)
+	e.position = p.pos + ahead * 7.0
+	e.wake()
+	e.angle = p.angle + PI
+	var what: String = {"warden": "charge", "bishop": "night"}.get(e.id, "break")
+	e._attack = what
+	e._set_state(Enemy.WIND)
+	for i in 5 if what == "charge" else 9:
+		await _run(8 if what == "charge" else 18)
+		await _shot("%s_%s%d" % [name, what, i])
+	if what == "charge":
+		var side := Vector3(-ahead.z, 0, ahead.x)
+		var t := Thing.make("pillar", p.pos + ahead * 6.0 + side * 1.6, b, "", 20.0)
+		b.view.get_parent().add_child(t)
+		b.canisters.append(t)
+		e.stunned = 0.0
+		e.position = p.pos + ahead * 6.0 - side * 4.0
+		p.powers["shield"] = 0.0
+		e._way_to = Vector2(side.x, side.z)
+		e._attack = what
+		e._met = true
+		e._set_state(Enemy.STRIKE)
+		for i in 6:
+			await _run(4 if i < 4 else 20)
+			await _shot("%s_pillar%d" % [name, i])
+
+
 func _cut(name: String, id: String) -> void:
 	_clear()
 	var b: Battle = g.battle

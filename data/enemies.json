@@ -10,25 +10,28 @@
 	"stalker": {"gore": true, "stride": 2.5, "fall": 0.08, "shows": 0.7, "head": [1.33, 2.0], "hp": 65, "speed": 5.4, "radius": 0.38, "height": 1.75, "reach": 1.9, "damage": 18, "wind": 0.55, "strike": 0.26, "rest": 1.4, "ring": 5.0, "mass": 1.0, "lunge": 6.0, "sight": 20, "pain": 0.7, "weave": 1.2, "pitch": 0.7, "drop": "medkit_small", "voice": "whisper"},
 	"warder":  {"gore": true, "stride": 1.5, "fall": 0.09, "one_sided": true, "shield": 90, "muzzle": [0.24, 1.32, 0.7], "head": [1.43, 1.9], "hp": 80, "speed": 2.9, "radius": 0.42, "height": 1.8, "reach": 14, "damage": 13, "bolt": 12.0, "keep": 3.0, "wind": 0.6, "strike": 0.7, "rest": 1.5, "mass": 1.6, "skin": "clang", "glare": [0.1, 0.55, 0.7], "sight": 26, "pain": 0.5, "weave": 0.0, "pitch": 0.9, "drop": "bullets", "voice": "helm"},
 "caller":  {"gore": true, "stride": 1.8, "fall": 0.09, "calls": 15, "call_rest": 5.0, "muzzle": [0.0, 1.3, 0.5], "head": [1.33, 2.0], "hp": 95, "speed": 3.4, "radius": 0.36, "height": 1.8, "reach": 22, "damage": 11, "bolt": 10.0, "keep": 9.0, "wind": 0.85, "strike": 0.35, "rest": 1.9, "mass": 0.9, "glare": [0.6, 0.2, 0.95], "sight": 28, "pain": 0.7, "weave": 0.0, "pitch": 0.8, "drop": "cells", "voice": "chant"},
-"bishop":  {"gore": true, "stride": 3.0, "fall": 0.2, "title": "ЕПИСКОП ПЛОТИ", "falls": "СОБОР ЗАМОЛЧАЛ", "blinks": true, "child": "crawler", "odds": {"fan": 0.4, "rain": 0.3, "call": 0.15, "halo": 0.35}, "ring": "halo", "stages": ["НИМБ РАЗГОРАЕТСЯ", "ПОЛ ГОРИТ"], "sawn_at": 0.12, "hp": 1700, "speed": 3.2, "radius": 0.7, "height": 3.4, "reach": 30, "damage": 14, "wind": 0.7, "strike": 0.45, "rest": 1.1, "sight": 60, "pain": 0.0, "mass": 12.0, "tough": 999, "weave": 0.0, "pixels": 33, "blast": 0.5, "glare": [1.1, 0.5, 0.12], "drop": "", "voice": "choir",
+"bishop":  {"gore": true, "stride": 3.0, "fall": 0.2, "title": "ЕПИСКОП ПЛОТИ", "falls": "СОБОР ЗАМОЛЧАЛ", "blinks": true, "child": "crawler", "odds": {"fan": 0.4, "rain": 0.3, "call": 0.15, "halo": 0.35, "night": 0.5}, "ring": "halo", "stages": ["НИМБ РАЗГОРАЕТСЯ", "ПОЛ ГОРИТ"], "sawn_at": 0.12, "hp": 1700, "speed": 3.2, "radius": 0.7, "height": 3.4, "reach": 30, "damage": 14, "wind": 0.7, "strike": 0.45, "rest": 1.1, "sight": 60, "pain": 0.0, "mass": 12.0, "tough": 999, "weave": 0.0, "pixels": 33, "blast": 0.5, "glare": [1.1, 0.5, 0.12], "drop": "", "voice": "choir",
 	"attacks": {
 		"fan":  {"wind": 0.6, "damage": 7, "speed": 11.0, "count": 7, "gap": 0.17, "wide": 0.55},
 		"rain": {"wind": 0.8, "damage": 34, "count": 5},
 		"call": {"wind": 1.1, "strike": 0.6, "count": 2},
-		"halo": {"stage": 1, "wind": 0.9, "strike": 0.7, "damage": 7, "speed": 7.5, "count": 14, "wide": 0.5, "volleys": 2}
+		"halo": {"stage": 1, "wind": 0.9, "strike": 0.7, "damage": 7, "speed": 7.5, "count": 14, "wide": 0.5, "volleys": 2},
+		"night": {"stage": 1, "wind": 1.0, "strike": 0.5, "seconds": 9.0, "owes": 130, "blinks": 2.6, "again": 24.0, "reels": 2.2}
 	}},
-"lord":    {"gore": true, "stride": 3.4, "fall": 0.24, "title": "ТОТ, КТО ПОДО ЛЬДОМ", "falls": "ОКО ЗАКРЫЛОСЬ", "child": "hunter", "near": 4.4, "odds": {"claws": 2.0, "fan": 0.35, "stamp": 0.3, "gaze": 0.45, "rain": 0.3, "halo": 0.35, "call": 0.15}, "stages": ["ОКО ОТКРЫЛОСЬ ШИРЕ", "ЗЕМЛЯ УХОДИТ ИЗ-ПОД НОГ"], "sawn_at": 0.1, "hp": 2300, "speed": 3.9, "radius": 0.95, "height": 3.9, "reach": 34, "damage": 16, "wind": 0.7, "strike": 0.45, "rest": 1.0, "sight": 70, "pain": 0.0, "mass": 16.0, "tough": 999, "weave": 0.0, "pixels": 36, "blast": 0.5, "drop": "", "voice": "depth",
+"lord":    {"gore": true, "stride": 3.4, "fall": 0.24, "title": "ТОТ, КТО ПОДО ЛЬДОМ", "falls": "ОКО ЗАКРЫЛОСЬ", "child": "hunter", "near": 4.4, "odds": {"claws": 2.0, "fan": 0.35, "stamp": 0.3, "gaze": 0.45, "rain": 0.3, "halo": 0.35, "call": 0.15, "break": 0.6}, "stages": ["ОКО ОТКРЫЛОСЬ ШИРЕ", "ЗЕМЛЯ УХОДИТ ИЗ-ПОД НОГ"], "sawn_at": 0.1, "hp": 1950, "speed": 3.9, "radius": 0.95, "height": 3.9, "reach": 34, "damage": 16, "wind": 0.7, "strike": 0.45, "rest": 1.15, "sight": 70, "pain": 0.0, "mass": 16.0, "tough": 999, "weave": 0.0, "pixels": 36, "blast": 0.5, "drop": "", "voice": "depth",
 	"attacks": {
 		"claws": {"wind": 0.55, "reach": 4.4, "damage": 24},
-		"fan":   {"wind": 0.6, "damage": 8, "speed": 13.0, "count": 7, "gap": 0.19, "wide": 0.6},
+		"fan":   {"wind": 0.65, "damage": 7, "speed": 12.0, "count": 7, "gap": 0.19, "wide": 0.6},
 		"stamp": {"wind": 0.9, "strike": 0.6, "damage": 11, "speed": 10.0},
-		"gaze":  {"wind": 1.25, "strike": 2.0, "damage": 18, "turn": 0.6, "runs": 4.4},
+		"break": {"wind": 0.8, "strike": 0.5, "warns": 1.2},
+		"gaze":  {"wind": 1.25, "strike": 2.0, "damage": 15, "turn": 0.6, "runs": 4.4},
 		"rain":  {"stage": 1, "wind": 0.8, "damage": 30, "count": 5},
 		"halo":  {"stage": 1, "wind": 0.9, "strike": 0.7, "damage": 8, "speed": 8.0, "count": 14, "wide": 0.5, "volleys": 2},
 		"call":  {"stage": 2, "wind": 1.1, "strike": 0.6, "count": 0}
 	}},
-"warden":  {"gore": true, "sawn_at": 0.12, "hp": 1400, "speed": 3.6, "radius": 0.85, "height": 3.3, "reach": 3.2, "damage": 30, "wind": 0.6, "strike": 0.45, "rest": 1.2, "sight": 60, "pain": 0.0, "mass": 14.0, "skin": "clang", "tough": 999, "weave": 0.0, "fall": 0.28, "columns": 18, "pixels": 32, "bulk": 1.0, "blast": 0.8, "stages": ["С ПОТОЛКА ЛЬЁТСЯ ШЛАК", "ПОЛ ГОРИТ"], "drop": "", "voice": "warden",
+"warden":  {"gore": true, "sawn_at": 0.12, "hp": 1550, "speed": 3.6, "radius": 0.85, "height": 3.3, "reach": 3.2, "damage": 30, "wind": 0.6, "strike": 0.45, "rest": 1.2, "sight": 60, "pain": 0.0, "mass": 14.0, "skin": "clang", "tough": 999, "weave": 0.0, "fall": 0.28, "columns": 18, "pixels": 32, "bulk": 1.0, "blast": 0.8, "stages": ["С ПОТОЛКА ЛЬЁТСЯ ШЛАК", "ПОЛ ГОРИТ"], "drop": "", "voice": "warden",
 	"attacks": {
+		"charge": {"wind": 1.05, "strike": 1.9, "speed": 14.0, "damage": 24, "reels": [1.6, 3.4]},
 		"claws": {"wind": 0.5, "reach": 3.5, "damage": 15},
 		"fan":   {"wind": 0.65, "damage": 7, "speed": 11.5, "count": 5, "gap": 0.21, "wide": 0.62},
 		"stamp": {"wind": 0.95, "strike": 0.6, "damage": 12, "speed": 10.0},
