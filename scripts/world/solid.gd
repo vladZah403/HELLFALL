@@ -4,7 +4,7 @@ extends MeshInstance3D
 ## what has none yet. Far away the flat picture is enough.
 
 const GUN := 1.45
-const NEAR := 13.0  # metres; beyond them the picture
+const NEAR := 45.0  # metres; beyond them the picture: so far that nobody sees one become the other
 
 static var _made := {}  # name -> the meshes of its frames
 

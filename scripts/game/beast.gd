@@ -44,6 +44,7 @@ func torn_looks() -> Array:
 	for what: String in ["fire", "white", "dazed", "part"]:
 		skin.set_shader_parameter(what, 0.0)
 	skin.set_shader_parameter("aura", Vector3.ZERO)
+	skin.set_shader_parameter("slit", 9.0)  # the cutter was in it: else the whole piece glows as its cut did
 	return [skin, _meat()]
 
 

@@ -57,6 +57,9 @@ func build() -> Faces:
 	faces = Faces.new()
 	for run in _runs():
 		_dress(run)
+	for t: Array in level.things:
+		if t[0] == "doctor_nailed":
+			_nail(t)
 	_pillars()
 	for s in level.slants:
 		_bands(s)
@@ -67,7 +70,38 @@ func build() -> Faces:
 	_edges()
 	for p: Dictionary in level.props:
 		call("_" + p["what"], p)
+	for d: Dictionary in level.lights:
+		_holder(d)
+	for t: Array in level.things:
+		if t[0] == "hung" and not dome_over(t[1], t[2], 0.0).is_empty():  # it hangs from the height of the flat ceiling
+			_hanger(Vector3(t[1], level.ceil_h[level.cell(t[1], t[2])] - 0.05, t[2]))
 	return faces
+
+
+## Who is nailed to a wall hangs between two of its pillars, not in one; no lamp hangs in his face.
+func _nail(t: Array) -> void:
+	const ARMS := 0.98
+	var out := Vector3(sin(deg_to_rad(t[-1])), 0, cos(deg_to_rad(t[-1]))).round()
+	var side := Vector3.UP.cross(out)
+	var from := Vector3(t[1], 0, t[2])
+	for i in 60:
+		var at := from + side * (ceilf(i / 2.0) * 0.1 * (1 if i % 2 else -1))
+		var good := true
+		for k: float in [-ARMS, 0.0, ARMS]:
+			var before := at + side * k + out * 0.2
+			var c := level.cell(before.x, before.z)
+			var wall := level.cell(before.x - out.x, before.z - out.z)
+			good = good and c >= 0 and level.region[c] >= 0 and (wall < 0 or level.region[wall] < 0)
+		for p: Array in posts:
+			var d: Vector3 = p[0] - at
+			good = good and (absf(d.dot(out)) > 0.8 or absf(d.dot(side)) > ARMS + float(p[1]))
+		for o: Array in level.things:
+			good = good and (o == t or not o[0] in ["pallet", "rack", "console", "terminal", "locker", "jars", "vendor", "box", "barrel"] or Vector2(o[1] - at.x, o[2] - at.z).length() > 0.95)
+		if good:
+			t[1] = at.x
+			t[2] = at.z
+			break
+	spots = spots.filter(func(one: Array) -> bool: return Vector2(one[0].origin.x - t[1], one[0].origin.z - t[2]).length() > 1.3)
 
 
 # ---------- the walls ----------
@@ -398,24 +432,40 @@ func _beams() -> void:
 			for k in across + 1:
 				var x := floori(at) if along else box.position.x + k
 				var z := box.position.y + k if along else floori(at)
-				var open := k < across and cells.has(z * level.w + x) and dome_over(x + 0.5, z + 0.5, 0.0).is_empty()
+				var open := k < across and cells.has(z * level.w + x) and dome_over(at if along else x + 0.5, z + 0.5 if along else at, 0.0).is_empty()
 				if open and from < 0:
 					from = k
 				elif not open and from >= 0:
-					var a := Vector3(at, 0, box.position.y + from) if along else Vector3(box.position.x + from, 0, at)
-					var c := level.cell(a.x + (0.0 if along else 0.5), a.z + (0.5 if along else 0.0))
-					_girder(a, Vector3.BACK if along else Vector3.RIGHT, k - from, hi, 0.62 if arched else 0.24, view._own(c))
+					var side := float(box.position.y if along else box.position.x)
+					var lo := _to_rim(at, side + from, -1.0, along) - side
+					var end := _to_rim(at, side + k, 1.0, along) - side
+					var a := Vector3(at, 0, side + lo) if along else Vector3(side + lo, 0, at)
+					var c := level.cell(at if along else side + from + 0.5, side + from + 0.5 if along else at)
+					_girder(a, Vector3.BACK if along else Vector3.RIGHT, end - lo, hi, 0.62 if arched else 0.24, view._own(c), lo != from, end != k)
 					from = -1
 
 
-func _girder(at: Vector3, way: Vector3, long: float, hi: float, high: float, own: Vector2i) -> void:
+## The end of a girder at a dome: not at the last whole cell but at the ring of the dome. `way`: where the girder would go on.
+func _to_rim(at: float, end: float, way: float, along: bool) -> float:
+	var next := end + way * 0.5
+	var dome := dome_over(at if along else next, next if along else at, 0.75)
+	if dome.is_empty():
+		return end
+	var middle: Vector2 = dome["at"]
+	var off := at - (middle.x if along else middle.y)
+	var rim := (middle.y if along else middle.x) - way * sqrt(maxf(0.0, dome["r"] * dome["r"] - off * off))
+	return rim if absf(rim - end) < 2.5 and absf(off) < dome["r"] else end
+
+
+func _girder(at: Vector3, way: Vector3, long: float, hi: float, high: float, own: Vector2i, open_start := false, open_end := false) -> void:
 	var t := Transform3D(Basis(way, Vector3.UP, way.cross(Vector3.UP)), at)
 	var half := high * 0.32
 	for i in ceili(long / 4.0):  # in pieces, so that each belongs to its part of the room
 		var a := i * 4.0
 		var b := minf(long, a + 4.0)
-		_box(t, Vector3(a, hi - high, -half), Vector3(b, hi - high + 0.07, half), "trim", own)
-		_box(t, Vector3(a, hi - high + 0.07, -0.05), Vector3(b, hi, 0.05), "trim", own, 1.0, true)
+		var ends := int(not (open_start and a == 0.0)) + 2 * int(not (open_end and b == long))  # at a dome its end would shine alone in the dark
+		_box(t, Vector3(a, hi - high, -half), Vector3(b, hi - high + 0.07, half), "trim", own, 1.0, false, ends)
+		_box(t, Vector3(a, hi - high + 0.07, -0.05), Vector3(b, hi, 0.05), "trim", own, 1.0, true, ends)
 
 
 ## A frame round a door on both sides, over it a lamp in the colour of its card.
@@ -727,11 +777,75 @@ func _vaulted(x: float, z: float) -> bool:
 	return false
 
 
-## A chain from the ceiling, `long` metres, a hook at its end if wanted.
+## How high what is over a place really is: the dome, the vault or the flat ceiling; -INF under the open sky.
+func roof(x: float, z: float) -> float:
+	var c := level.cell(x, z)
+	if c < 0 or level.region[c] < 0 or level.sky_over(c):
+		return -INF
+	for p: Dictionary in level.props:
+		if p["what"] == "dome":
+			var far := Vector2(x, z).distance_to(Vector2(p["at"][0], p["at"][2])) / float(p["r"])
+			if far < 1.0:
+				return lerpf(p["spring"], p["top"], minf(1.0, sqrt(1.0 - far * far) / sqrt(0.96)))  # its crown, 0.2 of the width, is flat
+		elif p["what"] == "vault":
+			var k := inverse_lerp(p["box"][1], p["box"][3], z)
+			if k > 0.0 and k < 1.0 and x > p["box"][0] and x < p["box"][2]:
+				var t := 1.0 - absf(k * 2.0 - 1.0)
+				return lerpf(p["spring"], p["top"], 0.72 * sqrt(1.0 - (1.0 - t) * (1.0 - t)) + 0.28 * t)
+	return level.ceil_h[c]
+
+
+## Light that shines in the air has a lamp to come from: a bulb in a cage, or a shade if it shines down, on a rod from what is
+## over it. Not where there is one already, nor for fire, what glows near the floor, the panels of a ceiling and the crown of a dome.
+func _holder(d: Dictionary) -> void:
+	var at := _v(d["at"])
+	var how: String = d.get("fx", "")
+	if not d.has("halo") or d.has("in") or how in ["fire", "heat"]:
+		return
+	var top := roof(at.x, at.z)
+	var c := level.cell(at.x, at.z)
+	if top < at.y + 0.1 or at.y < level.floor_h[c] + 2.2 or (how == "pulse" and top - at.y > 3.0) or String(level.legend[level.kind[c]].get("ceil_tex", "")) in Lamps.CEILINGS and dome_over(at.x, at.z, 0.0).is_empty():
+		return
+	for dome in domes:
+		if dome["at"].distance_to(Vector2(at.x, at.z)) < dome["r"] * 0.2 and at.y > dome["spring"]:
+			return
+	for p: Dictionary in level.props:
+		if p["what"] in ["shade", "bulb", "alarm"] and _v(p["at"]).distance_to(at) < 0.9:
+			return
+	for t: Array in level.things:
+		if t[0] in ["brazier", "candles"] and Vector2(t[1], t[2]).distance_to(Vector2(at.x, at.z)) < 0.9:
+			return
+	var color := String(d["color"]) + ("~" + how if how != "" else "")
+	if d.has("to") and absf(d["to"][0] - at.x) + absf(d["to"][2] - at.z) < 1.5:
+		_shade({"at": [at.x, at.y + 0.2, at.z], "rod": maxf(0.1, top - at.y - 0.5), "color": color})
+		return
+	var up := top - at.y
+	var own := _under(at.x, at.z)
+	_hangs(Vector3(at.x, top, at.z), own, 0.03 / maxf(1.0, up), func() -> void:
+		var t := Transform3D(Basis.IDENTITY, Vector3(0, -up, 0))
+		_tube(t, [Vector3(0, 0.2, 0), Vector3(0, up, 0)], 0.022, 6, "trim", own)
+		_tube(t, [Vector3(0, 0.13, 0), Vector3(0, 0.24, 0)], 0.13, 10, "trim", own, true)
+		_tube(t, [Vector3(0, -0.13, 0), Vector3(0, 0.13, 0)], 0.075, 8, "#" + color, own, true)
+		_tube(t, [Vector3(0, -0.2, 0), Vector3(0, -0.17, 0)], 0.09, 10, "trim", own, true)
+		for i in 5:
+			var way := Vector2.from_angle(TAU * i / 5) * 0.115
+			_box(t, Vector3(way.x - 0.01, -0.19, way.y - 0.01), Vector3(way.x + 0.01, 0.14, way.y + 0.01), "trim", own, 1.0, true))
+
+
+## A rope from the dome down to what was hung from the height of the flat ceiling.
+func _hanger(to: Vector3) -> void:
+	var top := roof(to.x, to.z)
+	if top > to.y + 0.1:
+		_tube(Transform3D.IDENTITY, [Vector3(to.x, top + 0.1, to.z), to], 0.035, 6, "cable", view._own(level.cell(to.x, to.z)))
+
+
+## A chain from the ceiling, `long` metres below "at", a hook at its end if wanted.
 func _chain(p: Dictionary) -> void:
-	var long: float = p["long"]
+	var from := _v(p["at"])
+	from.y = maxf(from.y, roof(from.x, from.z))
+	var long: float = p["long"] + from.y - float(p["at"][1])
 	var own := _inside(p)
-	_hangs(_v(p["at"]), own, 0.09, func() -> void:
+	_hangs(from, own, 0.09 * float(p["long"]) / long, func() -> void:
 		var n := int(long / 0.13)
 		for i in n:
 			var t := Transform3D(Basis(Vector3.UP, PI / 2 * (i % 2)), Vector3(0, -i * 0.13, 0))
@@ -826,7 +940,7 @@ func _ladle(p: Dictionary) -> void:
 	for k: float in [-1.0, 1.0]:  # the arms it hangs by
 		_tube(Transform3D.IDENTITY, [axis + side * k * r * 0.95, axis + side * k * (r * 1.32)], 0.16, 10, "trim", own, true)
 		_bar(Transform3D.IDENTITY, axis + side * k * r * 1.25, axis + side * k * r * 1.25 + Vector3(0, high * 0.75, 0), 0.09, own)
-		_bar(Transform3D.IDENTITY, axis + side * k * r * 1.25 + Vector3(0, high * 0.75, 0), Vector3(axis.x, p["top"], axis.z), 0.04, own)
+		_bar(Transform3D.IDENTITY, axis + side * k * r * 1.25 + Vector3(0, high * 0.75, 0), Vector3(axis.x, maxf(p["top"], roof(axis.x, axis.z)), axis.z), 0.04, own)
 	_bar(Transform3D.IDENTITY, axis - side * r * 1.35 + Vector3(0, high * 0.75, 0), axis + side * r * 1.35 + Vector3(0, high * 0.75, 0), 0.13, own)
 	var lip := t * Vector3(r * 1.1, high * 0.98, 0)
 	var ahead := turned * Vector3.RIGHT
@@ -940,6 +1054,10 @@ func _cable(p: Dictionary) -> void:
 		var k := i / 8.0
 		path.append(a.lerp(b, k) - Vector3(0, 4.0 * k * (1.0 - k) * float(p.get("sag", 0.5)), 0))
 	_tube(Transform3D.IDENTITY, path, p.get("r", 0.035), 6, "cable", _inside(p))
+	for end: Vector3 in [a, b]:
+		var dome := dome_over(end.x, end.z, 0.0)
+		if not dome.is_empty() and end.y > dome["spring"] - 1.2:
+			_hanger(end)
 
 
 ## A lamp in a cage on a wall; `out`: away from it; its colour can end in "~" and how it shines.
@@ -967,12 +1085,14 @@ func _alarm(p: Dictionary) -> void:
 ## A lamp under a shade on a rod from the ceiling.
 func _shade(p: Dictionary) -> void:
 	var own := _inside(p)
-	var up := float(p.get("rod", 1.0)) + 0.3
-	_hangs(_v(p["at"]) + Vector3(0, up, 0), own, 0.035 + 0.05 * float(p.get("swing", 0.0)), _shade_at.bind(p, own, Transform3D(Basis.IDENTITY, Vector3(0, -up, 0))))
+	var at := _v(p["at"])
+	var short := float(p.get("rod", 1.0)) + 0.3
+	var up := maxf(short, roof(at.x, at.z) - at.y)
+	_hangs(at + Vector3(0, up, 0), own, (0.035 + 0.05 * float(p.get("swing", 0.0))) * short / up, _shade_at.bind(p, own, Transform3D(Basis.IDENTITY, Vector3(0, -up, 0)), up))
 
 
-func _shade_at(p: Dictionary, own: Vector2i, t: Transform3D) -> void:
-	_tube(t, [Vector3(0, 0.3, 0), Vector3(0, float(p.get("rod", 1.0)) + 0.3, 0)], 0.03, 6, "trim", own)
+func _shade_at(p: Dictionary, own: Vector2i, t: Transform3D, up: float) -> void:
+	_tube(t, [Vector3(0, 0.3, 0), Vector3(0, up, 0)], 0.03, 6, "trim", own)
 	var r0 := 0.12
 	var r1 := 0.42
 	for i in 14:
@@ -987,12 +1107,15 @@ func _shade_at(p: Dictionary, own: Vector2i, t: Transform3D) -> void:
 
 # ---------- the shapes ----------
 
-func _box(t: Transform3D, a: Vector3, b: Vector3, tex: String, own: Vector2i, low := 1.0, back := false) -> void:
+## `ends`: 1 with its side at a.x, 2 with the one at b.x, 3 both.
+func _box(t: Transform3D, a: Vector3, b: Vector3, tex: String, own: Vector2i, low := 1.0, back := false, ends := 3) -> void:
 	var s := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z),
 			Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
 	_face(t, [s[7], s[6], s[5], s[4]], Vector3.BACK, Vector3.RIGHT, Vector3.UP, tex, own, 1.0, low)
-	_face(t, [s[6], s[2], s[1], s[5]], Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, tex, own, 1.0, low)
-	_face(t, [s[3], s[7], s[4], s[0]], Vector3.LEFT, Vector3.BACK, Vector3.UP, tex, own, 1.0, low)
+	if ends & 2:
+		_face(t, [s[6], s[2], s[1], s[5]], Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, tex, own, 1.0, low)
+	if ends & 1:
+		_face(t, [s[3], s[7], s[4], s[0]], Vector3.LEFT, Vector3.BACK, Vector3.UP, tex, own, 1.0, low)
 	_face(t, [s[3], s[2], s[6], s[7]], Vector3.UP, Vector3.RIGHT, Vector3.FORWARD, tex, own)
 	_face(t, [s[4], s[5], s[1], s[0]], Vector3.DOWN, Vector3.RIGHT, Vector3.BACK, tex, own)
 	if back:
