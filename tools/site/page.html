@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{about}}">
+<meta name="theme-color" content="#14060a">
+<link rel="canonical" href="{{home}}{{file}}">
+<link rel="alternate" hreflang="ru" href="{{home}}">
+<link rel="alternate" hreflang="en" href="{{home}}en.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{about}}">
+<meta property="og:image" content="{{home}}media/share.jpg">
+<meta property="og:url" content="{{home}}{{file}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="media/icon.png">
+<link rel="preload" href="fonts/pressstart2p.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#fight">{{skip}}</a>
+
+<header class="hero" id="top">
+  <div class="stage" aria-hidden="true">
+    <img data-deep="4" src="media/sky.webp" alt=""><img data-deep="8" src="media/head.webp" alt=""><img data-deep="14" src="media/planet.webp" alt=""><img data-deep="22" src="media/rocks.webp" alt=""><img data-deep="32" src="media/castle.webp" alt=""><img data-deep="45" class="man" src="media/soldier.webp" alt=""><img data-deep="70" src="media/near.webp" alt="">
+    <canvas id="embers"></canvas>
+  </div>
+  <nav class="tongues"><a href="./" hreflang="ru"{{ru_now}}>Русский</a> <a href="en.html" hreflang="en"{{en_now}}>English</a></nav>
+  <div class="first">
+    <h1><img src="media/logo.webp" width="780" height="293" alt="HELLFALL"></h1>
+    <p class="call">{{call}}</p>
+    <p class="lead">{{lead}}</p>
+    <div class="ways">
+      <a class="plate lit" href="{{exe}}">{{download}}</a>
+      <a class="plate" href="#trailer">{{watch}}</a>
+    </div>
+    <p class="small">{{size}}</p>
+  </div>
+</header>
+
+<main>
+<section class="film" id="trailer" aria-label="{{trailer}}">
+  <video controls playsinline preload="none" poster="media/poster.jpg" src="media/trailer_{{lang}}.mp4"></video>
+</section>
+
+<section class="fight" id="fight">
+  <div class="say">
+    <h2>{{fight_h}}</h2>
+    <p>{{fight_p}}</p>
+    <div class="moves" role="group" aria-label="{{fight_h}}">{{moves}}</div>
+  </div>
+  <figure>
+    <video id="move" muted loop playsinline preload="none"></video>
+    <figcaption id="told" aria-live="polite"></figcaption>
+  </figure>
+</section>
+
+<section class="foes" id="foes">
+  <div class="say">
+    <h2>{{foes_h}}</h2>
+    <p>{{foes_p}}</p>
+  </div>
+  <div class="row" tabindex="0" role="group" aria-label="{{foes_h}}"><div class="line">{{foes}}</div></div>
+  <p class="who" id="who" aria-live="polite"></p>
+</section>
+
+<section class="down" id="levels">
+  <div class="shaft" aria-hidden="true"><div class="rope"></div><img class="cage" src="media/cage.webp" alt=""><output id="deep" data-unit="{{unit}}"></output></div>
+  <h2>{{levels_h}}</h2>
+  {{levels}}
+</section>
+
+<section class="more">
+  <h2>{{more_h}}</h2>
+  <dl>{{more}}</dl>
+</section>
+
+<section class="last" id="download">
+  <div>
+    <h2>{{last_h}}</h2>
+    <p>{{last_p}}</p>
+    <a class="plate lit" href="{{exe}}">{{download}}</a>
+    <p class="small">{{size}}</p>
+    <h3>{{warn_h}}</h3>
+    <p>{{warn_p}}</p>
+    <h3>{{need_h}}</h3>
+    <p>{{need_p}}</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>{{foot}}</p>
+  <p><a href="https://github.com/vladZah403/HELLFALL">{{code}}</a> <a href="https://github.com/vladZah403/HELLFALL/blob/main/CREDITS.md">{{credits}}</a></p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
