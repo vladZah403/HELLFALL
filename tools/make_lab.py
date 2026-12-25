@@ -418,7 +418,7 @@ props = [
 E, W, S, N = 90, -90, 0, 180  # where one looks
 things += [
     # the reception: the guards turned the tables over and shot towards the cryo hall
-    ["doctor_face", 6.6, 45.7, "scrap", -80], ["overturned", 20.4, 40.3, E], ["overturned", 20.4, 47.0, E], ["soldier_sits", 16.72, 43.6, "shells+note:note_guard", W], ["soldier_face", 21.2, 45.4, "", -70],
+    ["doctor_face", 6.6, 45.7, "scrap", -80], ["overturned", 20.4, 40.7, E], ["overturned", 20.4, 47.0, E], ["soldier_sits", 16.72, 43.6, "shells+note:note_guard", W], ["soldier_face", 21.2, 45.4, "", -70],
     ["doctor_back", 13.4, 47.6, "", 40], ["vendor", 15.2, 51.6, N], ["extinguisher", 24.75, 41.4, W],
     # the cryo hall: bags in a row, one who still breathes
     ["soldier_half", 29.4, 44.4, "scrap", W], ["soldier_back", 33.2, 50.2, "", 130], ["soldier_face", 47.6, 57.0, "bullets", 10], ["doctor_dying", 26.3, 50.9, "last_bridge", E], ["doctor_back", 61.0, 37.4, "scrap", -30],
@@ -446,7 +446,7 @@ things += [
     ["soldier_half", 19.2, 101.6, "scrap", E], ["soldier_back", 24.8, 95.8, "", -50], ["doctor_face", 7.4, 101.4, "", 60], ["doctor_nailed", 13.5, 107.82, "scrap", N], ["soldier_sits", 26.7, 102.9, "grenades", W],
     # the last hall: the squad that nearly made it
     ["overturned", 86.6, 43.6, N], ["overturned", 90.2, 45.2, 165], ["soldier_sits", 81.7, 37.0, "scrap", W], ["soldier_back", 85.4, 41.2, "shells", 30], ["soldier_face", 88.6, 50.4, "", 190], ["soldier_half", 94.8, 55.2, "scrap", E],
-    ["soldier_dying", 76.3, 39.8, "last_platform", E], ["soldier_back", 83.6, 58.6, "bullets", -100],
+    ["soldier_dying", 76.3, 40.6, "last_platform", E], ["soldier_back", 83.6, 58.6, "bullets", -100],
 ]
 
 

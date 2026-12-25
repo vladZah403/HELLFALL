@@ -2,6 +2,7 @@
 # Everything that checks the game, one word each. From the project folder, in Git Bash:
 #   bash tools/check/run.sh import              after new pictures, sounds or scripts
 #   bash tools/check/run.sh checks              the levels and the rules, seven processes side by side
+#   bash tools/check/run.sh places              does everything in the levels stand where it can; --level=5: only there
 #   bash tools/check/run.sh bots 111 432 ...    a bot plays them: level, skill 0-2, seed; "all" = every level and skill with 5 seeds
 #   bash tools/check/run.sh pace 1 --gun=rifle  how evenly the pictures of a real fight come at 1080p
 #   bash tools/check/run.sh light 2             how bright every room of a level is
@@ -46,6 +47,9 @@ import)
 		printf '%s\n' "$new" | xargs sed -i 's/compress\/mode=0/compress\/mode=2/; s/high_quality=false/high_quality=true/; s/mipmaps\/generate=false/mipmaps\/generate=true/; s/detect_3d\/compress_to=1/detect_3d\/compress_to=0/'
 		"$GODOT" --headless --path . --import 2>&1 | grep -i "error" | head -20
 	fi
+	;;
+places)  # what stands in a wall or before a door, hangs or leans on nothing, round walls with a hole
+	timeout 110 "$GODOT" --headless --path . -s res://tools/check/places.gd -- "$@" 2>&1 | grep "^  [a-z]*: \|^places:\|SCRIPT"
 	;;
 pockets)  # places between things where the player could get stuck
 	python -X utf8 tools/check/pockets.py
@@ -103,6 +107,6 @@ exe)
 	ls -la "$here/export/windows"
 	;;
 *)
-	sed -n 2,12p "$0"
+	sed -n 2,13p "$0"
 	;;
 esac
