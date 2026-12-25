@@ -95,7 +95,7 @@ def layer_of(text, english):
 
 def writer(path, little):
     to = av.open(str(path), "w")
-    v = to.add_stream("libx264", 60, options={"crf": "25" if little else "21", "preset": "medium", "maxrate": "2600k" if little else "4200k", "bufsize": "4M" if little else "7M", "x264-params": "keyint=120"})
+    v = to.add_stream("libx264", 60, options={"crf": "25", "preset": "medium", "maxrate": "2600k", "bufsize": "4M", "x264-params": "keyint=120"} if little else {"crf": "16", "preset": "fast", "x264-params": "keyint=120"})
     v.width, v.height, v.pix_fmt = (1280, 720, "yuv420p") if little else (W, H, "yuv420p")
 
     def put(a, n):

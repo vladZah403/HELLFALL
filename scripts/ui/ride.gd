@@ -12,6 +12,7 @@ const NICHE := Vector3(2.9, 3.1, 2.4)
 const CUTS: Array[float] = [4.6, 7.5, 6.5]  # seconds of each view, then again from the first
 const TWO := 2.0  # metres of one picture of a wall
 
+static var sharp := 1.0  # as the options have it
 var _scene := {}
 var _world := SubViewport.new()
 var _camera := Camera3D.new()
@@ -40,7 +41,7 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
 	stretch = true
 	var s := get_window().size
-	stretch_shrink = maxi(1, roundi(minf(s.y, s.x) / float(Config.of("look")["rows"])))
+	stretch_shrink = maxi(1, roundi(minf(s.y, s.x) / (float(Config.of("look")["rows"]) * sharp)))
 	_light = Color(_scene["light"])
 	_way = float(_scene["way"])
 	_world.own_world_3d = true

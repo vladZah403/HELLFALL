@@ -155,6 +155,7 @@ func _ready() -> void:
 func _fit() -> void:
 	var s := get_window().size
 	_frame.stretch_shrink = maxi(1, roundi(minf(s.y, s.x) / (float(_look["rows"]) * float(menu.values["sharp"]))))  # the 3D picture is about so many pixels high
+	Ride.sharp = float(menu.values["sharp"])
 	camera.keep_aspect = Camera3D.KEEP_WIDTH if s.x < s.y else Camera3D.KEEP_HEIGHT
 
 

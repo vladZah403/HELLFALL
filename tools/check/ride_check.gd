@@ -18,6 +18,9 @@ func _initialize() -> void:
 	await process_frame
 	g.files = "user://ride_"
 	g.telling = true
+	if "--silent" in OS.get_cmdline_user_args():  # for a film every pixel is one of the picture
+		g.menu.values["sharp"] = 2.0
+		g._fit()
 	for id: String in g.LEVELS + (["end"] as Array[String]):
 		if not only.is_empty() and not id in only:
 			continue
