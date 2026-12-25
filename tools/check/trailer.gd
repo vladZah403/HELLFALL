@@ -88,6 +88,8 @@ func _initialize() -> void:
 	g.playing = false
 	g.set_process(false)
 	g.menu.values["skill"] = 1.0
+	g.menu.values["sharp"] = 2.0  # every pixel of the film is one of the picture
+	g._fit()
 	g.menu.close()
 	for s: Dictionary in SCENES:
 		if s["lv"] == _option("--level=") and (_option("--only=") == "" or s["id"] in _option("--only=").split(",")):

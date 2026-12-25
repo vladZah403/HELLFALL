@@ -23,6 +23,9 @@ const LONG := [
 		"foes": [["hunter", 2.2, 0.0, 0.39], ["crawler", 5.0, -1.4, 0.52], ["hunter", 7.5, 0.8, 0.39], ["crawler", 6.4, 1.3, 0.52]]},
 	{"id": "h_forge", "lv": "forge", "at": [19.6, 33.6, 0], "beats": 7, "low": -0.8, "slow": 0.38, "tilt": 0.17, "fov": 60,
 		"foes": [["hunter", 6.4, 0.2, 9], ["hunter", 8.0, -1.8, 9], ["hunter", 9.0, 2.0, 9], ["crawler", 5.8, 1.6, 9], ["crawler", 6.2, -1.6, 9], ["shooter", 10.0, 0.8, 9], ["brute", 11.0, -0.6, 9], ["stalker", 7.4, 3.0, 9]]},
+	# the first picture of the site: with her, and without
+	{"id": "still_cell", "lv": "dock", "at": [102.9, 17.6, -90], "beats": 5, "gun": "", "fov": 74, "walk": [[0.0, 102.9, 17.6], [1.0, 102.9, 17.6]], "looks": [[0.0, -90, 1], [1.0, -90, 1]],
+		"actors": [{"id": "caller", "path": [[0.0, 102.7, 11.6], [1.0, 102.7, 11.6]], "act": "idle", "rate": 0.35, "gone": 0.6, "face": 90}]},
 	# the weapons
 	{"id": "g_pistol", "lv": "dock", "at": [67.6, 50.0, 2], "off": 0.4, "beats": 5, "gun": "pistol", "part": 1, "go": [-0.5, 0.1], "foes": [["hunter", 4.0, 0.3, 0.40], ["shooter", 5.6, -1.6, 0.40], ["hunter", 6.4, 1.6, 0.40], ["crawler", 5.0, 2.4, 0.60]]},
 	{"id": "g_drum", "lv": "lab", "at": [78.0, 45.5, 6], "off": 0.6, "beats": 5, "gun": "shotgun", "part": 2, "go": [0.4, 0.1], "foes": [["hunter", 3.8, -0.4, 0.96], ["hunter", 5.6, 1.4, 0.96], ["crawler", 4.6, -2.0, 1.20], ["shooter", 7.6, 0.2, 0.96], ["burster", 8.0, -1.4, 0.72]]},
@@ -130,8 +133,9 @@ func _walk(s: Dictionary) -> void:
 	g.music.song.stop()
 	p.pos = Vector3(s["at"][0], b.level.floor_h[b.level.cell(s["at"][0], s["at"][1])], s["at"][1])
 	b.arsenal.take_weapon("shotgun")
-	b.arsenal.hold(s["gun"])
-	g.arms.visible = true
+	if s["gun"] != "":
+		b.arsenal.hold(s["gun"])
+	g.arms.visible = s["gun"] != ""
 	var cast := []
 	for a: Dictionary in s.get("actors", []):
 		var one := Beast.make(a["id"], float(Enemy._all[a["id"]].get("bulk", 1.0)) if Enemy.knows(a["id"]) else 1.0)
