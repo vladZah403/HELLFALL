@@ -98,6 +98,9 @@ func _paint_cell(l: Level, c: int, up: float) -> void:
 					_picture.set_pixelv(at * CELL + Vector2i(x, y), WALL if off > -0.15 else Color.TRANSPARENT)
 
 
+var deeds: Array = []  # the challenges of the level: [the line of Challenges, already done]
+
+
 func _draw() -> void:
 	if not battle:
 		return
@@ -120,6 +123,12 @@ func _draw() -> void:
 	var s := Vector2(-f.y, f.x) * 0.62
 	draw_colored_polygon(PackedVector2Array([me + f, me - f * 0.7 + s, me - f * 0.35, me - f * 0.7 - s]), Color("ffe27a"))
 	_text(l.title, 8 * k, Color("ffd27a"))
+	if not deeds.is_empty():
+		draw_rect(Rect2(3 * k, 17 * k, 236 * k, (deeds.size() * 13 + 6) * k), Color(0.02, 0.03, 0.035, 0.85))
+	for i in deeds.size():
+		var one: Array = deeds[i][0]
+		var px := 8 * k
+		draw_string(Hud.FONT, Vector2(8 * k, (30 + i * 13) * k), "%s  %s" % [one[2], "ВЫПОЛНЕНО" if deeds[i][1] else Challenges.state(one, battle)], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("9fe06a") if deeds[i][1] else Color("d8b48a"))
 	var t := int(battle.time)
 	_text("СЕКРЕТЫ %d/%d   ВРЕМЯ %d:%02d" % [battle.secrets, battle.all_secrets, t / 60, t % 60], size.y - 30 * k, Hud.INK)
 	_text("нажми, чтобы закрыть карту", size.y - 16 * k, Color(Hud.INK, 0.65))

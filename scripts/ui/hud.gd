@@ -33,6 +33,8 @@ var levels := 1
 var record := 0  # the best time in this level before, in seconds
 var best := 0  # the record of the arena
 var best_points := 0
+var deeds: Array = []  # the challenges of the level just done: [what, done, for the first time]
+var lesson: Array = []  # what a new player is told now, a line of Lessons.ALL
 var _praise: Array = []  # achievements still to be shown: [name, what for, seconds left]
 
 var _cross := Config.of("crosshair")
@@ -189,6 +191,8 @@ func _draw() -> void:
 		_text("КРЕДИТЫ %d" % battle.money, Vector2(8, 6) * k, 1, AMBER, 1)
 	if _message_for > 0.0:
 		_text(_message, Vector2(size.x / 2, (34 if _boss_shown() else 16) * k), 1, Color(1, 0.86, 0.55, minf(1.0, _message_for * 2.0)), 0)
+	if player.alive:
+		_draw_lesson()
 	if not player.alive:
 		draw_rect(Rect2(0, 0, size.x, top), Color(0.2, 0.0, 0.0, 0.45))
 		_text("СИГНАЛ ПОТЕРЯН", Vector2(size.x / 2, size.y * 0.36), 2, Color("ff4a2a"), 0)
@@ -293,32 +297,65 @@ func _clock(t: int) -> String:
 	return "%d:%02d" % [t / 60, t % 60]
 
 
+const RANKS := {"S": Color("ffe27a"), "A": Color("9fe06a"), "B": Color("7ac8ff"), "C": Color("d8b48a"), "D": Color("b0a8a0")}
+
+
+## The end of a level: what was done on the left, the mark in the middle of the right half, the challenges below.
 func _draw_results() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.02, 0.02, 0.8))
-	var y := size.y * 0.14
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.02, 0.02, 0.84))
+	var mid := size.x / 2
+	var y := size.y * 0.035
 	var last := level_no + 1 >= levels
-	_text("ШАХТА ПРОЙДЕНА" if last else "СЕКТОР ЗАЧИЩЕН", Vector2(size.x / 2, y), 2, Color("7dffb0"), 0)
-	if last:
-		for line: String in ["Сектор Ноль замолчал.", "Клеть везёт тебя наверх, к свету."]:
-			y += 14 * k
-			_text(line, Vector2(size.x / 2, y + 10 * k), 1, INK, 0)
-	else:
-		_text("УРОВЕНЬ %d ИЗ %d" % [level_no + 1, levels], Vector2(size.x / 2, y + 22 * k), 1, INK, 0)
-		y += 18 * k
-		for line: String in battle.level.after:
-			y += 12 * k
-			_text(line, Vector2(size.x / 2, y + 8 * k), 1, Color("d8b48a"), 0)
+	_text("ШАХТА ПРОЙДЕНА" if last else "СЕКТОР ЗАЧИЩЕН", Vector2(mid, y), 2, Color("7dffb0"), 0)
+	y += 20 * k
+	if not last:
+		_text("УРОВЕНЬ %d ИЗ %d, %s" % [level_no + 1, levels, Battle.SKILLS[battle.skill]], Vector2(mid, y), 1, INK, 0)
+		y += 13 * k
+	for line: String in (["Сектор Ноль замолчал.", "Клеть везёт тебя наверх, к свету."] if last else battle.level.after):
+		_text(line, Vector2(mid, y), 1, Color("d8b48a"), 0)
+		y += 11 * k
+	y += 7 * k
 	var t := int(battle.time)
-	var rows := [["ПРОТИВНИКИ", "%d/%d" % [battle.kills, battle.enemies.size()]],
-			["СЕКРЕТЫ", "%d/%d" % [battle.secrets, battle.all_secrets]], ["ВРЕМЯ", _clock(t) + ("  РЕКОРД" if record == 0 or t < record else "  ЛУЧШЕЕ " + _clock(record))],
-			["ЛУЧШАЯ СЕРИЯ", str(battle.best_streak)], ["ЛОМ ДЛЯ МАСТЕРСКОЙ", "+%d" % battle.gained],
-			["СЛОЖНОСТЬ", Battle.SKILLS[battle.skill]],
-			["РАНГ", rank(float(battle.kills) / maxi(1, battle.enemies.size()), float(battle.secrets) / maxi(1, battle.all_secrets), t <= battle.level.par)]]
+	var rows := [["ПРОТИВНИКИ", "%d/%d" % [battle.kills, battle.enemies.size()]], ["СЕКРЕТЫ", "%d/%d" % [battle.secrets, battle.all_secrets]],
+			["ВРЕМЯ", _clock(t) + ("  РЕКОРД" if record == 0 or t < record else "  БЫЛО " + _clock(record))],
+			["В ГОЛОВУ", str(int(battle.tally.get("heads", 0)))], ["РАСПИЛЕНО", str(int(battle.tally.get("saws", 0)))], ["СЕРИЯ", str(battle.best_streak)],
+			["РАНЕНИЯ", str(int(battle.tally.get("taken", 0)))], ["СМЕРТЕЙ", str(battle.falls)], ["ЛОМ", "+%d" % battle.gained]]
+	var left := mid - 170 * k
+	var high := rows.size() * 11 * k + 8 * k
+	draw_rect(Rect2(left - 8 * k, y, 236 * k, high), Color(0.06, 0.08, 0.085, 0.9))
+	draw_rect(Rect2(left - 8 * k, y, 2 * k, high), AMBER)
 	for i in rows.size():
-		y += (17 if last else 14) * k
-		_text(rows[i][0], Vector2(size.x / 2 - 96 * k, y + 14 * k), 1, INK, 1)
-		_text(rows[i][1], Vector2(size.x / 2 + 20 * k, y + 14 * k), 1, Color("f0b64a"), 1)
-	_text("нажми, чтобы вернуться в меню" if last else "нажми, чтобы идти дальше", Vector2(size.x / 2, y + 34 * k), 1, INK, 0)
+		_text(rows[i][0], Vector2(left, y + (5 + i * 11) * k), 1, INK, 1)
+		_text(rows[i][1], Vector2(left + 92 * k, y + (5 + i * 11) * k), 1, Color("f0b64a"), 1)
+	var won := mark()
+	draw_rect(Rect2(mid + 64 * k, y, 114 * k, high), Color(0.06, 0.08, 0.085, 0.9))
+	_text("РАНГ", Vector2(mid + 121 * k, y + 8 * k), 1, INK, 0)
+	_text(won, Vector2(mid + 124 * k, y + 26 * k), 8, RANKS[won], 0)
+	y += high + 7 * k
+	for d: Array in deeds:
+		var color := Color("9fe06a") if d[1] else Color("8a8480")
+		draw_rect(Rect2(left, y + k, 7 * k, 7 * k), color)
+		draw_rect(Rect2(left + k, y + 2 * k, 5 * k, 5 * k), color if d[1] else DARK)
+		_text(d[0], Vector2(left + 14 * k, y), 1, color, 1)
+		if d[2]:
+			_text("+%d ЛОМА" % Challenges.reward, Vector2(mid + 112 * k, y), 1, Color("f0b64a"), 1)
+		y += 11 * k
+	_text("нажми, чтобы вернуться в меню" if last else "нажми, чтобы идти дальше", Vector2(mid, y + 5 * k), 1, INK, 0)
+
+
+## The key and what it does, over the lower edge.
+func _draw_lesson() -> void:
+	if lesson.is_empty() or _message_for > 0.0:
+		return
+	var px := 8 * k
+	var cap := _width(lesson[1], px) + 10 * k
+	var wide := cap + 8 * k + _width(lesson[2], px)
+	var at := Vector2((size.x - wide) / 2, size.y * 0.7).round()
+	draw_rect(Rect2(at - Vector2(6, 5) * k, Vector2(wide + 12 * k, 24 * k)), Color(DARK, 0.72))
+	draw_rect(Rect2(at, Vector2(cap, 14 * k)), Color("d8c8a0"))
+	draw_rect(Rect2(at + Vector2(0, 12) * k, Vector2(cap, 2 * k)), Color("8a7a58"))
+	draw_string(FONT, at + Vector2(5, 10) * k, lesson[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("1a1610"))
+	_text(lesson[2], at + Vector2(cap + 8 * k, 2 * k), 1, Color("ffe6b0"), 1)
 
 
 func _boss_shown() -> bool:

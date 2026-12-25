@@ -223,6 +223,7 @@ func environment() -> Environment:
 
 
 var _even := false
+var _power := 1.0
 
 
 func _update_lights() -> void:
@@ -234,6 +235,11 @@ func _update_lights() -> void:
 			_told[i] = level.regions[i].fx
 			_faint_image.set_pixel(i, 0, lamps.faint(level.regions[i], time))
 		_faint.update(_faint_image)
+	if lamps.dark != _power:
+		_power = lamps.dark
+		for tex: String in _mats:  # the strips and screens on the walls go out as well, what flows glows on
+			if _mats[tex] is ShaderMaterial and not tex in ["acid", "coolant", "slag", "ichor", "sky"]:
+				_mats[tex].set_shader_parameter("power", _power)
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var eye := cam.position if cam else level.start
 	var all := _flashes + steady
@@ -241,6 +247,7 @@ func _update_lights() -> void:
 		all.push_front([eye - cam.basis.z * 0.9 + cam.basis.x * 0.25 - cam.basis.y * 0.15, 11.0, _glare, _muzzle, 1.0])
 	lamps.tick(time, eye, all)
 	if glare:
+		glare.visible = lamps.dark > 0.5
 		glare.tick(_turn)
 	for m: StandardMaterial3D in _beating:
 		m.albedo_color = _shining(_beating[m][0], Level.beat(_beating[m][1], 0.0, time))

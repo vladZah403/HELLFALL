@@ -310,18 +310,21 @@ func faint(r: Level.Region, time: float) -> Color:
 	return own[0] + own[1] if r.fx == "" else own[0] * Level.beat(r.fx, r.phase, time) + own[1]
 
 
+var dark := 1.0  # how much of the light is left, see Ambushes
+
+
 ## `flashes`: [position, radius, colour, seconds left, seconds in all] of what burns for a moment.
 func tick(time: float, eye: Vector3, flashes: Array) -> void:
 	_next -= 1.0
 	_near.position = eye
-	var k := float(_own["lamps"][level.music])
+	var k := float(_own["lamps"][level.music]) * dark
 	_turn += 1
 	var whole := eye.distance_to(_seen_from) > 3.0  # the first picture, or the player is elsewhere at once
 	if whole or _turn % 6 == 0:
 		_seen_from = eye
 	for i in all.size():
 		var lamp := all[i]
-		if not whole and lamp.fx == "" and lamp.swing == 0.0 and lamp.spin == 0.0 and (i + _turn) % 6 != 0:  # it shines as it did
+		if not whole and lamp.fx == "" and lamp.swing == 0.0 and lamp.spin == 0.0 and dark == 1.0 and (i + _turn) % 6 != 0:  # it shines as it did
 			continue
 		var near := eye.distance_to(lamp.at) < FAR
 		if lamp.node.visible != near:

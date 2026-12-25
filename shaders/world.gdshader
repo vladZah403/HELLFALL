@@ -5,6 +5,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx, ambient_light_disa
 uniform sampler2D tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D matter : filter_linear_mipmap, repeat_enable; // red: open to the light, green: rough, blue: metal
+uniform float power = 1.0;  // less while the light has failed, see Ambushes
 uniform sampler2D shine : source_color, hint_default_black, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D faint : filter_nearest, repeat_disable; // the light that is everywhere in a region
 uniform float size = 1.0; // 2 metres by the metres that the picture is wide
@@ -41,5 +42,5 @@ void fragment() {
 	NORMAL_MAP = texture(relief, uv).rgb;
 	ROUGHNESS = m.g;
 	METALLIC = m.b * 0.8;
-	EMISSION = c * around * open * above + texture(shine, uv).rgb * glow * mix(1.0, blink(floor(uv / size * 12.0)), screens);
+	EMISSION = c * around * open * above + texture(shine, uv).rgb * glow * power * mix(1.0, blink(floor(uv / size * 12.0)), screens);
 }

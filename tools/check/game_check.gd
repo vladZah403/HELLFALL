@@ -35,7 +35,7 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _pool, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _ambushed, _challenged, _lessons],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
 	]
 	for i in parts.size():
@@ -345,6 +345,106 @@ func _bishop() -> void:
 	g.level_no = 0
 
 
+func _ambushed() -> void:
+	for no in g.LEVELS.size():
+		g.level_no = no
+		g.begin()
+		b = g.battle
+		p = b.player
+		check(b.ambushes.list.size() == 2, "%s: two ambushes" % g.LEVELS[no])
+		for i in b.ambushes.list.size():
+			var a: Dictionary = b.ambushes.list[i]
+			var l := b.level
+			var near := l.cell(a["near"][0], a["near"][1])
+			check(near >= 0 and l.region[near] >= 0 and not l.def_at(Vector3(a["near"][0], 0, a["near"][1])).has("hurt"), "%s %d: they come in where there is a floor" % [g.LEVELS[no], i])
+			var open := 0
+			for z in range(a["box"][1], a["box"][3]):
+				for x in range(a["box"][0], a["box"][2]):
+					open += 1 if l.region[l.cell(x + 0.5, z + 0.5)] >= 0 else 0
+			check(open > 30, "%s %d: one can walk into it: %d" % [g.LEVELS[no], i, open])
+			for foe: String in a["foes"]:
+				check(Enemy.knows(foe), "%s: there is a %s" % [g.LEVELS[no], foe])
+				check(b.free_spot(Vector3(a["near"][0], l.floor_h[near], a["near"][1]), 0.2, 4.0).is_finite(), "%s %d: room for it" % [g.LEVELS[no], i])
+			var way := Flow.new(l)
+			way.update(Vector3(a["near"][0], l.floor_h[near], a["near"][1]), 9.0)
+			check(way.steps_from(Vector3((a["box"][0] + a["box"][2]) / 2.0, 0, (a["box"][1] + a["box"][3]) / 2.0)) < 90, "%s %d: it is not far to the player: %d" % [g.LEVELS[no], i, way.steps_from(Vector3((a["box"][0] + a["box"][2]) / 2.0, 0, (a["box"][1] + a["box"][3]) / 2.0))])
+	g.level_no = 1
+	fresh(16.0, 10.0, 0)
+	b.ambushes.done.clear()
+	p.powers["shield"] = 99.0
+	run(0.3)
+	var before := b.enemies.size()
+	check(b.ambushes.done == [0], "whoever comes in springs it")
+	run(3.5)
+	check(b.enemies.size() >= before + 2 and b.enemies.all(func(e: Enemy) -> bool: return not e.alive() or e.awake()), "they come in, awake: %d" % b.enemies.size())
+	check(b.view.lamps.dark < 0.7, "in the dark")
+	run(8.0)
+	check(b.view.lamps.dark == 1.0, "the light comes back")
+	var had := b.enemies.size()
+	run(1.0)
+	check(b.enemies.size() == had, "only once")
+	b._remember([p.pos, 0.0])
+	g.carry = b.reached
+	g.begin()
+	check(g.battle.ambushes.done == [0], "also after the checkpoint")
+	g.carry = {}
+	g.level_no = 0
+
+
+func _challenged() -> void:
+	g.deeds = {}
+	g._falls = 0
+	fresh(20.0, 28.0, 0)
+	check(Challenges.of("dock").size() == 3 and g.LEVELS.all(func(id: String) -> bool: return Challenges.of(id).size() == 3), "three for each level")
+	b.tally["heads"] = 12
+	b.secrets = 0
+	var scrap := b.arsenal.scrap
+	b.finished = true
+	run(0.05)
+	check(g.deeds["dock"] == ["heads", "falls"] and b.arsenal.scrap == scrap + 2 * Challenges.reward, "two of them are done and paid: %s" % [g.deeds])
+	fresh(20.0, 28.0, 0)
+	b.tally["heads"] = 12
+	scrap = b.arsenal.scrap
+	b.finished = true
+	run(0.05)
+	check(b.arsenal.scrap == scrap, "they pay only once")
+	g.deeds = {}
+	g._load()
+	check(g.deeds.get("dock", []).size() == 2, "it is written down")
+	g.deeds = {}
+	g._save()
+	fresh(20.0, 28.0, 0)
+	p.damage(5000.0)
+	run(0.1)
+	g.begin()
+	check(g.battle.falls == 1, "a death is counted: %d" % g.battle.falls)
+	g._falls = 0
+	g.carry = {}
+
+
+func _lessons() -> void:
+	fresh(20.0, 28.0, 0)
+	var t := Lessons.new()
+	t.start(b)
+	for i in 100:
+		t.tick(0.05)
+	check(not t.now.is_empty() and t.now[0] == "move", "first how to walk")
+	p.pos.x += 6.0
+	t.tick(0.05)
+	check(t.now.is_empty() and "move" in t.known, "who walks knows it")
+	for i in 100:
+		t.tick(0.05)
+	check(t.now.is_empty(), "nothing to shoot at: nothing is said")
+	add("hunter", p.pos.x + 7.0, 28.0, 180)
+	run(0.05)
+	for i in 100:
+		t.tick(0.05)
+	check(not t.now.is_empty() and t.now[0] == "fire", "then how to shoot")
+	for i in 400:
+		t.tick(0.05)
+	check("fire" in t.known, "after a while it is not said any more")
+
+
 func _streaks() -> void:
 	fresh(20.0, 28.0, 0)
 	p.hp = 50.0
@@ -407,7 +507,7 @@ func _bench() -> void:
 	fresh(20.0, 28.0, 0)
 	var e := add("brute", 26.0, 28.0, 180)
 	e.hit(9999.0)
-	check(b.arsenal.scrap == 15 and b.gained == 15, "a brute leaves %d scrap" % b.arsenal.scrap)
+	check(b.arsenal.scrap == int(g.carry.get("scrap", 0)) + 15 and b.gained == 15, "a brute leaves %d scrap" % b.arsenal.scrap)
 	for id: String in ["shotgun", "rifle", "lance", "launcher", "burner"]:
 		b.arsenal.take_weapon(id)
 	run(1.0)

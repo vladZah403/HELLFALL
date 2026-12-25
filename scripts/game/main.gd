@@ -35,6 +35,9 @@ var level_no := 0
 var arena_no := 0
 var arena := false  # waves without an end instead of the levels
 var ground := ""  # of the checks: a map that is no level
+var lessons := Lessons.new()
+var deeds := {}  # level -> what of its challenges is done, see Challenges
+var _falls := 0  # deaths in this level
 var records := {}  # level and skill, "dock1" -> seconds
 var bests := [[0, 0, 0], [0, 0, 0], [0, 0, 0]]  # the last wave reached in each arena, for each skill
 var scores := [[0, 0, 0], [0, 0, 0], [0, 0, 0]]  # and what was earned there
@@ -61,6 +64,7 @@ var _done := false  # the end of the level is written down
 var _heart := 0.0  # until the next beat that can be heard
 var telling := OS.get_cmdline_user_args().is_empty()  # the rides between the levels
 var _riding := false
+var teaching := OS.get_cmdline_user_args().is_empty()  # a new player is told the keys
 var _seconds := 0.0
 var curtained := OS.get_cmdline_user_args().is_empty()  # levels begin behind a curtain; the checks do not wait for it
 var _curtain := ColorRect.new()
@@ -106,6 +110,7 @@ func _ready() -> void:
 	shop.bought.connect(func(_t: String) -> void: sounds.play("pickup"))
 	bench.built.connect(func(_t: String) -> void: sounds.play("craft"))
 	bench.closed.connect(_left_bench)
+	lessons.learnt.connect(_save)
 	menu.chosen.connect(_chosen)
 	menu.changed.connect(func(_id: String, _v: float) -> void:
 		_apply()
@@ -166,6 +171,12 @@ func begin() -> void:
 		_hurt_at_all = true
 		hud.pain(n, from)
 		sounds.play("hurt"))
+	battle.falls = maxi(_falls, battle.falls)
+	_falls = battle.falls
+	if carry.has("at"):  # who falls again and again at the same place gets a little more to begin with
+		p.armor = maxf(p.armor, minf(100.0, 50.0 + 10.0 * _falls))
+	if teaching:
+		lessons.start(battle)
 	p.landed.connect(func(v: float) -> void: sounds.play("mover_stop", 14.0 - v))
 	p.thrown.connect(func() -> void: sounds.play("launcher", 3.0, 0.7))
 	p.dashed.connect(func() -> void: sounds.play("swing", 1.0, 0.75))
@@ -244,6 +255,7 @@ func to_menu() -> void:
 	_riding = false
 	_note_wave()
 	arena = false
+	_falls = 0
 	level_no = 0
 	carry = {}
 	begin()
@@ -263,6 +275,7 @@ func _chosen(action: String) -> void:
 		"play", "arena":
 			arena = action == "arena"
 			arena_no = menu.map if arena else 0
+			_falls = 0
 			level_no = 0
 			carry = {}
 			if not arena and _tell(LEVELS[0]):
@@ -271,6 +284,7 @@ func _chosen(action: String) -> void:
 			resume()
 		"continue":
 			var s := _saved()
+			_falls = 0
 			arena = false
 			level_no = s["level"]
 			carry = s["carry"]
@@ -283,6 +297,7 @@ func _chosen(action: String) -> void:
 			if carry.has("start"):
 				carry = carry["start"]
 				_write_run(level_no)
+			_falls = 0
 			begin()
 			resume()
 		"resume":
@@ -321,6 +336,7 @@ func _go_down() -> void:
 		return
 	if battle.finished:
 		level_no += 1
+		_falls = 0
 		_to_bench = telling
 	begin()
 
@@ -449,6 +465,7 @@ func _input(e: InputEvent) -> void:
 				battle.player.dash(_walk_keys())
 			KEY_F:
 				battle.bash()
+				lessons.did("bash")
 			KEY_R:
 				arms.inspect(battle)
 			KEY_T:
@@ -465,6 +482,8 @@ func _open_map() -> void:
 	if not over():
 		touch.release_all()
 		sounds.play("click")
+		lessons.did("map")
+		map.deeds = [] if arena else Challenges.of(LEVELS[level_no]).map(func(one: Array) -> Array: return [one, one[0] in deeds.get(LEVELS[level_no], [])])
 		map.open(battle, hud.k)
 
 
@@ -581,22 +600,44 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 			feats.reach("wave", battle.waves.no)
 	if battle.finished and not _done:
 		_done = true
+		_judge()
 		_write_down()
 		_count_level()
 	if not battle.player.alive and not _done:
 		_done = true
+		_falls += 1
 		feats.add("deaths")
 		feats.save()
 		sounds.play("fallen")
 		_note_wave()
 	_shake = maxf(0.0, _shake - dt * 2.2)
 	_place_camera()
+	if teaching and not arena and not over():
+		lessons.tick(dt)
+	hud.lesson = lessons.now if teaching and not touch.visible and not arena else []
 	hud.tick(dt)
 	arms.tick(battle, dt, hud.lag(), Vector2(_world.size))
 	_heart -= dt
 	if _heart <= 0.0 and battle.player.alive and battle.player.hp < 30.0 and not battle.finished:
 		_heart = lerpf(0.55, 1.0, battle.player.hp / 30.0)
 		sounds.play("heart")
+
+
+## Which challenges of the level were met; each pays once, into the next level.
+func _judge() -> void:
+	hud.deeds = []
+	var id := LEVELS[level_no]
+	var had: Array = deeds.get(id, [])
+	for one: Array in Challenges.of(id):
+		var now := Challenges.met(one, battle)
+		var before: bool = one[0] in had
+		if now and not before:
+			had.append(one[0])
+			battle.arsenal.scrap += Challenges.reward
+			battle.gained += Challenges.reward
+		hud.deeds.append([one[2], now or before, now and not before])
+	deeds[id] = had
+	_save()
 
 
 func _count_level() -> void:
@@ -632,6 +673,14 @@ func _load() -> void:
 		var times: Variant = f.get_value("levels", "records", {})
 		if times is Dictionary:
 			records = times
+		var had_done: Variant = f.get_value("levels", "deeds", {})
+		if had_done is Dictionary:
+			for id: Variant in had_done:
+				if id in LEVELS and had_done[id] is Array:
+					deeds[id] = had_done[id]
+		var known: Variant = f.get_value("game", "lessons", [])
+		if known is Array:
+			lessons.known = known
 		for i in ARENAS.size():
 			for one: Array in [[bests, "best"], [scores, "points"]]:
 				var had: Variant = f.get_value(ARENAS[i], one[1], one[0][i])
@@ -659,6 +708,8 @@ func _save() -> void:
 		f.set_value(ARENAS[i], "best", bests[i])
 		f.set_value(ARENAS[i], "points", scores[i])
 	f.set_value("levels", "records", records)
+	f.set_value("levels", "deeds", deeds)
+	f.set_value("game", "lessons", lessons.known)
 	f.save(files + "settings.cfg")
 
 

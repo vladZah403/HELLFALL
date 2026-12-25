@@ -1,0 +1,30 @@
+{
+"dock": [
+	{"box": [48, 42, 59, 58], "after": "key_red", "near": [38, 64], "foes": ["hunter", "crawler", "crawler"], "dark": 6, "say": "СВЕТ ПОГАС. ОНИ ЗДЕСЬ"},
+	{"box": [78, 84, 90, 101], "near": [66, 94], "foes": ["burster", "shooter", "hunter"], "say": "СЗАДИ!"}
+],
+"lab": [
+	{"box": [8, 6, 24, 13], "near": [16, 17], "foes": ["stalker", "crawler", "crawler"], "dark": 7, "say": "ПИТАНИЕ ОТКЛЮЧЕНО"},
+	{"box": [96, 90, 105, 105], "near": [87, 97], "foes": ["lurker", "crawler"], "dark": 4, "say": "ОНО ВОШЛО СЛЕДОМ"}
+],
+"plateau": [
+	{"box": [40, 44, 53, 55], "near": [34, 50], "foes": ["hunter", "hunter", "crawler"], "say": "ИЗ ПЕСКА!"},
+	{"box": [53, 77, 61, 91], "near": [39, 85], "foes": ["stalker", "hunter"], "dark": 7, "say": "СВЕТ ПОГАС"}
+],
+"forge": [
+	{"box": [22, 66, 34, 83], "near": [9, 74], "foes": ["hunter", "burster", "crawler"], "dark": 5, "say": "ЦЕХ ОБЕСТОЧЕН"},
+	{"box": [92, 60, 104, 73], "near": [83, 66], "foes": ["warder", "hunter"], "say": "ПУТЬ НАЗАД ЗАКРЫТ"}
+],
+"cathedral": [
+	{"box": [26, 26, 40, 52], "after": "key_red", "near": [18, 38], "foes": ["hunter", "hunter", "warder"], "say": "ПРИХОЖАНЕ ВЕРНУЛИСЬ"},
+	{"box": [42, 63, 51, 75], "near": [31, 69], "foes": ["crawler", "crawler", "burster"], "dark": 8, "say": "СВЕЧИ ПОГАСЛИ"}
+],
+"mine": [
+	{"box": [22, 9, 36, 19], "near": [10, 15], "foes": ["crawler", "crawler", "hunter"], "dark": 7, "say": "ГЕНЕРАТОР ВСТАЛ"},
+	{"box": [64, 47, 83, 55], "near": [74, 38], "foes": ["lurker", "crawler"], "say": "ИЗ-ПОДО ЛЬДА!"}
+],
+"hell": [
+	{"box": [36, 6, 47, 14], "near": [28, 11], "foes": ["moth", "moth", "hunter"], "say": "СВЕРХУ!"},
+	{"box": [38, 63, 49, 76], "near": [27, 74], "foes": ["stalker", "stalker", "crawler"], "dark": 7, "say": "КОСТИ ШЕВЕЛЯТСЯ"}
+]
+}

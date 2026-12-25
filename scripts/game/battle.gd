@@ -80,6 +80,9 @@ var _told_off := -9.0
 var skill := 1
 var boss: Boss = null
 var waves: Waves = null  # only in the arena
+var ambushes: Ambushes
+var falls := 0  # how often the player has died in this level
+var tally := {}  # what was done in this level, by what noted() says, and "taken": the health lost
 var slow_for := 0.0  # the moment the warden falls
 var breath := 0.0  # until the next monster may begin a blow
 var reached := {}  # the run as it was at the checkpoint of this level
@@ -154,6 +157,9 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	_let_rats_in()
 	player.spawn(level)
 	player.toughness = HURTS[skill]
+	ambushes = Ambushes.new(self, path.get_file().get_basename())
+	noted.connect(func(what: String, n: int) -> void: tally[what] = int(tally.get(what, 0)) + n)
+	player.hurt.connect(func(n: int, _from: Vector3) -> void: tally["taken"] = int(tally.get("taken", 0)) + n)
 	if not carry.is_empty():
 		unpack(carry)
 	for m in level.movers:
@@ -269,7 +275,7 @@ func unpack(d: Dictionary) -> void:
 func _remember(mark: Array) -> void:
 	_marks.erase(mark)
 	reached = pack()
-	reached.merge({"at": mark[0], "angle": mark[1], "marks": _marks.duplicate(), "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets, "gained": gained,
+	reached.merge({"at": mark[0], "angle": mark[1], "marks": _marks.duplicate(), "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets, "gained": gained, "falls": falls, "tally": tally.duplicate(), "ambushes": ambushes.done.duplicate(), "best_streak": best_streak,
 			"seen": level.seen.duplicate(), "found": [], "sprung": [], "pressed": level.pressed.duplicate(), "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position])})
 	reached["hp"] = 100.0  # a new try begins in good health
 	reached["armor"] = maxf(player.armor, 50.0)
@@ -295,6 +301,10 @@ func _take_up(d: Dictionary) -> void:
 	time = d["time"]
 	secrets = d["secrets"]
 	gained = int(d.get("gained", 0))
+	falls = int(d.get("falls", 0))
+	best_streak = int(d.get("best_streak", 0))
+	tally = (d.get("tally", {}) as Dictionary).duplicate()
+	ambushes.done = (d.get("ambushes", []) as Array).duplicate()
 	for k: String in d["keys"]:
 		arsenal.keys.append(k)
 	for i: int in d["found"]:
@@ -308,7 +318,7 @@ func _take_up(d: Dictionary) -> void:
 	for e: Array in d["dead"]:
 		if e[0] < enemies.size():  # not one that was called in the fight
 			enemies[e[0]].lie_dead(e[1])
-	kills = d["dead"].size()
+	kills = d["dead"].filter(func(e: Array) -> bool: return e[0] < enemies.size()).size()
 	if d.get("seen") is PackedByteArray and d["seen"].size() == level.seen.size():
 		level.seen = d["seen"].duplicate()
 	for i in pickups:
@@ -408,6 +418,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_greet()
 	if waves:
 		waves.tick(dt)
+	ambushes.tick(dt)
 	_tick_pickups(dt)
 	_tick_effects(dt)
 	_tick_torn(dt)
@@ -1749,12 +1760,12 @@ func _tick_rain(dt: float) -> void:
 func summon(who: Enemy, count: int) -> void:
 	var most := 7 - enemies.filter(func(e: Enemy) -> bool: return e.awake() and e != who).size()
 	for i in mini(count, most):
-		var at := _free_spot(who.position, 1.8, 5.0)
+		var at := free_spot(who.position, 1.8, 5.0)
 		if at.is_finite():
 			var e := add_enemy(who.def.get("child", "crawler"), at, 0.0)
 			e.master = who
 			e.wake()
-			_risen_from(at)
+			risen_from(at)
 
 
 ## A body gets up again.
@@ -1762,10 +1773,10 @@ func raised(body: Enemy, by: Enemy) -> void:
 	kills -= 1  # it will be counted once more
 	body.master = by
 	body.rise()
-	_risen_from(body.position)
+	risen_from(body.position)
 
 
-func _risen_from(at: Vector3) -> void:
+func risen_from(at: Vector3) -> void:
 	noise("bolt", at, 0.6, 0.6)
 	view.flash(at + Vector3.UP * 0.6, 5.0, Color(0.7, 0.25, 1.1), 0.45)
 	litter.burst([Litter.EMBER], 10, at + Vector3.UP * 0.3, 3.4, 0.9, 1.0, 1.0)
@@ -1773,7 +1784,7 @@ func _risen_from(at: Vector3) -> void:
 
 ## Away in a flash, to a place a little farther from the player.
 func blink(e: Enemy) -> void:
-	var at := _free_spot(player.pos, 8.0, 14.0)
+	var at := free_spot(player.pos, 8.0, 14.0)
 	if not at.is_finite():
 		return
 	for p: Vector3 in [e.position, at]:
@@ -1784,7 +1795,7 @@ func blink(e: Enemy) -> void:
 
 
 ## A place on foot from here, as high as `mid`, between so many metres away; INF if there is none.
-func _free_spot(mid: Vector3, least: float, most: float) -> Vector3:
+func free_spot(mid: Vector3, least: float, most: float) -> Vector3:
 	for n in 40:
 		var at := mid + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(least, most)
 		var free := true

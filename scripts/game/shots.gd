@@ -122,6 +122,36 @@ func take(game: Variant, to: String) -> void:
 					g.feats_page.queue_redraw()
 					await _shot(name + "_numbers")
 					g.feats_page.visible = false
+				elif OS.get_cmdline_user_args().has("--end"):  # what a new player is told, an ambush, the map, the end of the level
+					for i in [0, 3]:
+						g.hud._message_for = 0.0
+						g.hud.lesson = Lessons.ALL[i]
+						g.hud.queue_redraw()
+						await _shot(name + "_lesson%d" % i)
+					g.hud.lesson = []
+					var trap: Ambushes = g.battle.ambushes
+					if not trap.list.is_empty():
+						var n := int(_option("--ambush=", "0"))
+						var box: Array = trap.list[n]["box"]
+						var near: Array = trap.list[n]["near"]
+						var p: Player = g.battle.player
+						p.pos = Vector3((box[0] + box[2]) / 2.0, p.pos.y, (box[1] + box[3]) / 2.0)
+						p.pos.y = g.battle.level.floor_h[g.battle.level.cell(p.pos.x, p.pos.z)]
+						p.angle = Vector2(near[0] - p.pos.x, near[1] - p.pos.z).angle()
+						trap._spring(n)
+						_run(100)
+						await _shot(name + "_ambush")
+					g.map.deeds = Challenges.of(g.LEVELS[g.level_no]).map(func(one: Array) -> Array: return [one, str(one[0]) == "secrets"])
+					g.map.open(g.battle, g.hud.k)
+					await _shot(name + "_map")
+					g.map.visible = false
+					g.battle.tally = {"heads": 14, "saws": 3, "taken": 212}
+					g.battle.kills = 41
+					g.battle.time = 402.0
+					g.battle.best_streak = 5
+					g.battle.finished = true
+					_run(4)
+					await _shot(name + "_end")
 				elif _option("--scenes=", "") != "":
 					for tale in _option("--scenes=", "").split(","):  # rides and pages of the story
 						if Story.has_scene(tale):

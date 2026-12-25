@@ -88,6 +88,9 @@ target by itself.
 - A new monster: a figure and its moves in `tools/figures.py`, numbers in `data/enemies.json`: `shield` takes shots
   from the front, `calls` raises the dead (`scripts/game/caller.gd`), `attacks` and `odds` make a boss
 - What is inside the monsters and the pieces they fly into: `tools/bodies/gore.gd` (Godot, see its head) after a new body
+- Ambushes (the light fails, monsters come in behind the player): `data/ambushes.json`; three
+  challenges for each level: `data/challenges.json`; what a new player is told:
+  `scripts/game/lessons.gd`. `--shots=DIR --level=2 --view=hub --end` takes pictures of them all
 - The workshop between the levels: prices, steps and what brings scrap in `data/workshop.json`
 - Chains (`chain`) and lamps on rods (`shade`) swing, `swing` moves the light of a lamp, too
 - Balance: `data/enemies.json`, `data/weapons.json`, `data/items.json`; sizes
