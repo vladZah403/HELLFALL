@@ -543,3 +543,7 @@ THINGS = {  # the frames: what to build with which word
     "doctor_dying": [(sitting, "doctor", True), (sitting, "doctor")], "soldier_dying": [(sitting, "soldier", True), (sitting, "soldier")],
 }
 THINGS.update(GOODS | PLACES | MORE)
+
+import ride  # noqa: E402  it needs person()
+
+THINGS.update(ride.PLACES)

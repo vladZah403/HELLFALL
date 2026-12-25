@@ -1,14 +1,12 @@
 class_name Story
 extends Control
-## What is told: the pages of the terminals, and the ride in the cage from one level to the next. The game stands
+## What is told: the pages of the terminals, and the ride in the cage from one level to the next (see Ride). The game stands
 ## still meanwhile. The words come letter by letter; a key shows the rest of them, the next one goes on.
 
 signal closed
 
 const SPEED := 34.0  # letters a second
 const LINE := 13.0  # from one to the next, in pixels of `k`
-const W := 160  # the ride is drawn in so many large pixels
-const H := 90
 
 static var _all := {}
 
@@ -16,6 +14,8 @@ var _page := {}
 var _scene := {}
 var _t := 0.0
 var _k := 2
+var _ride: Ride  # the picture of the ride, only while there is one
+var grade: Material  # the same as over the game
 
 
 static func _read() -> Dictionary:
@@ -48,6 +48,8 @@ func open_log(id: String) -> void:
 func open_scene(id: String) -> void:
 	_scene = _read()["scenes"][id]
 	_page = {}
+	_ride = Ride.make(_scene, grade)
+	add_child(_ride)
 	_open()
 
 
@@ -88,9 +90,17 @@ func press() -> void:
 	closed.emit()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible and _ride:
+		_ride.queue_free()
+		_ride = null
+
+
 func _process(dt: float) -> void:
 	if visible:
 		_t += dt
+		if _ride:
+			_ride.at(_t, dt)
 		queue_redraw()
 
 
@@ -140,113 +150,17 @@ func _draw_page() -> void:
 		_say("ДАЛЬШЕ" if not all_said() else "ЗАКРЫТЬ", box.position + Vector2(wide / _k - 72, high / _k - 15) * _k, Color("ffb84a"))
 
 
-func _bit(x: float, y: float, w: float, h: float, color: Color) -> void:
-	var one := maxf(size.x / W, size.y / H)
-	var off := (size - Vector2(W, H) * one) / 2
-	draw_rect(Rect2(off + Vector2(floorf(x), floorf(y)) * one, Vector2(w, h) * one).grow(0.5), color)
-
-
-static func _chance(i: int) -> float:
-	return fposmod(sin(i * 127.1) * 43758.5, 1.0)
-
-
-## A cage in its shaft, seen from the side: the beams and lamps of the shaft pass by.
+## The picture is made by Ride; here are the bars above and below it and the words.
 func _draw_ride() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
-	var far := Color(_scene["far"])
-	var near := Color(_scene["near"])
-	var light := Color(_scene["light"])
-	var way := float(_scene["way"])
-	_bit(0, 0, W, H, far)
-	var deep := _t * 9.0 * way
-	for i in range(-1, 8):  # the rock behind, slowly
-		var y := fposmod(i * 14.0 + deep, 126.0) - 18.0
-		var n := i * 7
-		_bit(34 + _chance(n) * 70, y, 8 + _chance(n + 1) * 18, 3, far.lightened(0.06))
-		_bit(40 + _chance(n + 2) * 66, y + 7, 5 + _chance(n + 3) * 12, 2, far.darkened(0.3))
-	deep = _t * 30.0 * way
-	for side: float in [0.0, 1.0]:  # the walls, near and fast
-		var x := 0.0 if side == 0.0 else W - 34.0
-		_bit(x, 0, 34, H, near.darkened(0.45))
-		for i in 5:
-			var y := fposmod(i * 30.0 + deep, 150.0) - 30.0
-			_bit(x, y, 34, 28, near.darkened(0.3))
-			_bit(x, y, 34, 1, near)
-			_bit(x + 4 + _chance(i + int(side) * 9) * 20, y + 8, 6, 9, near.darkened(0.55))
-			_bit(x + 2, y + 3, 1, 1, near.lightened(0.3))
-			_bit(x + 31, y + 3, 1, 1, near.lightened(0.3))
-			if (i + int(side)) % 2 == 0:  # a lamp at the wall
-				var lx := x + (31 if side == 0.0 else 1)
-				_bit(lx - 5, y + 11, 12, 10, Color(light, 0.10))
-				_bit(lx - 2, y + 13, 6, 6, Color(light, 0.22))
-				_bit(lx, y + 14, 2, 4, light)
-		_bit(33 if side == 0.0 else W - 35.0, 0, 2, H, near.lightened(0.12))
-	for i in 5:  # the beams across
-		var y := fposmod(i * 30.0 + deep, 150.0) - 30.0
-		_bit(34, y, W - 68, 2, near.darkened(0.5))
-	var sway := roundf(sin(_t * 1.7) * 1.2)
-	var x0 := 60.0 + sway
-	var y0 := 17.0 + roundf(sin(_t * 6.0) * 0.6)
-	var dark := Color("08090b")
-	_bit(x0 + 19, 0, 1, y0, dark)  # its cables
-	_bit(x0 + 22, 0, 1, y0, dark)
-	_bit(x0 + 2, y0 + 4, 36, 34, Color(light, 0.12))
-	_bit(x0 + 8, y0 + 4, 24, 34, Color(light, 0.10))
-	_soldier(x0 + 15, y0 + 14, light)
-	_bit(x0 - 1, y0, 44, 4, dark)
-	_bit(x0 + 1, y0, 40, 1, near.lightened(0.25))
-	_bit(x0 + 17, y0 + 4, 8, 2, light)
-	_bit(x0 - 2, y0 + 38, 46, 5, dark)
-	_bit(x0 - 2, y0 + 38, 46, 1, near.lightened(0.3))
-	for i in 7:
-		_bit(x0 + i * 7 - 1, y0 + 41, 3, 2, Color("b08a24"))
-	for i in 8:  # bars
-		if i in [0, 7]:
-			_bit(x0 + i * 6 - 1, y0 + 4, 2, 34, dark)
-		else:
-			_bit(x0 + i * 6, y0 + 27, 1, 11, dark)
-	_bit(x0, y0 + 27, 42, 1, dark)
-	_draw_air(way, light)
-	_bit(0, 66, W, 24, Color(0, 0, 0, 0.72))
-	var one := maxf(size.x / W, size.y / H)
-	var top := size.y / 2 + (66 - H / 2.0) * one
-	_tell(Vector2(size.x / 2, top + (size.y - top - LINE * _k * _lines().size()) / 2 - 3 * _k), Color("e8dcc4"), true)
-	var veil := maxf(1.0 - _t * 1.6, 0.0)
+	var low := maxf(size.y * 0.24, (LINE * _lines().size() + 14.0) * _k)
+	var top := size.y - low
+	draw_rect(Rect2(0, 0, size.x, size.y * 0.07), Color.BLACK)
+	for i in 12:  # it gets dark softly above the words
+		draw_rect(Rect2(0, top - (12 - i) * 2.0 * _k, size.x, 2.0 * _k), Color(0, 0, 0, (i + 1) / 12.0 * 0.8))
+	draw_rect(Rect2(0, top, size.x, low), Color(0, 0, 0, 0.88))
+	_tell(Vector2(size.x / 2, top + (low - LINE * _k * _lines().size()) / 2), Color("e8dcc4"), true)
+	var veil := maxf(maxf(1.0 - _t * 1.6, 0.0), Ride.blink(_t))
 	if veil > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, veil))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, top)), Color(0, 0, 0, veil))
 	if all_said() and fmod(_t, 1.0) < 0.65:
 		_say(">", Vector2(size.x - 18 * _k, size.y - 14 * _k), Color("ffb84a"))
-
-
-## He stands with his back half to us, the shotgun in his hands.
-func _soldier(x: float, y: float, light: Color) -> void:
-	var coat := Color("20261c")
-	var rim := Color("20261c").lerp(light, 0.45)
-	_bit(x + 3, y, 7, 5, Color("38481f"))  # helmet
-	_bit(x + 3, y, 7, 1, Color("38481f").lerp(light, 0.5))
-	_bit(x + 4, y + 5, 5, 2, Color("6c3c30"))
-	_bit(x + 1, y + 7, 11, 9, coat)
-	_bit(x + 1, y + 7, 11, 1, rim)
-	_bit(x + 1, y + 8, 1, 7, rim)
-	_bit(x + 4, y + 8, 5, 6, Color("2c3420"))  # pack
-	_bit(x + 2, y + 16, 9, 1, Color("0c0e08"))
-	_bit(x + 2, y + 17, 4, 7, Color("1a1e18"))
-	_bit(x + 7, y + 17, 4, 7, Color("1a1e18"))
-	_bit(x + 10, y + 11, 8, 2, Color("14181a"))  # the barrel
-	_bit(x + 10, y + 11, 8, 1, Color("5f6a71"))
-	_bit(x + 9, y + 12, 3, 2, Color("7c4c2a"))
-
-
-func _draw_air(way: float, light: Color) -> void:
-	var kind: String = _scene.get("air", "")
-	for i in 46 if kind != "" else 0:
-		var fast := 14.0 + _chance(i) * 26.0
-		var x := _chance(i + 60) * W
-		var y := _chance(i + 120) * (H + 10)
-		match kind:
-			"snow":
-				_bit(fposmod(x + _t * 9.0 + sin(_t + i) * 3.0, W), fposmod(y + _t * fast, H + 4) - 2, 1, 1, Color(0.9, 0.97, 1.0, 0.75))
-			"sand":
-				_bit(fposmod(x + _t * fast * 3.0, W + 6) - 6, fposmod(y + _t * 5.0 * way, H), 4, 1, Color(light, 0.28))
-			"ember":
-				_bit(fposmod(x + sin(_t * 1.4 + i) * 4.0, W), H - fposmod(y + _t * fast, H + 4), 1, 1, Color(light, 0.4 + 0.5 * _chance(i + int(_t * 8.0))))

@@ -130,6 +130,7 @@ func _ready() -> void:
 		_frame.material = _grade
 		for id: String in ["contrast", "colour", "vignette"]:
 			_grade.set_shader_parameter(id, _look[id])
+		story.grade = _grade
 	get_window().size_changed.connect(_fit)
 	_fit()
 	to_menu()
@@ -258,6 +259,7 @@ func _behind() -> bool:
 func to_menu() -> void:
 	feats.save()
 	story.visible = false
+	_world.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	shop.visible = false
 	bench.visible = false
 	_to_bench = false
@@ -397,6 +399,8 @@ func _tell(scene: String) -> bool:
 	touch.release_all()
 	hud.visible = false
 	_riding = true
+	_world.render_target_update_mode = SubViewport.UPDATE_DISABLED  # nobody sees it
+	sounds.play("mover_start")
 	story.open_scene(scene)
 	return true
 
@@ -407,6 +411,8 @@ func _told() -> void:
 	if not _riding:
 		return  # it was a page
 	_riding = false
+	_world.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	sounds.play("mover_stop")
 	if battle.finished:
 		_go_down()
 	else:

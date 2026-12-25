@@ -1105,9 +1105,17 @@ func _tales() -> void:
 	g.to_menu()
 	g.menu.chosen.emit("play")
 	check(g.story.visible and not g.hud.visible, "before the first level comes the ride")
+	check(g.story._ride != null and g._world.render_target_update_mode == SubViewport.UPDATE_DISABLED, "with a picture of its own, the level is not drawn meanwhile")
+	for tale: String in g.LEVELS + (["end"] as Array[String]):
+		var scene: Dictionary = Story._read()["scenes"][tale]
+		var known: bool = scene["meets"].all(func(id: String) -> bool: return Beast.knows(id) or Solid.knows(id))
+		for tex: String in [scene["wall"], scene["other"], scene.get("floor", scene["wall"])]:
+			known = known and ResourceLoader.exists("res://assets/surfaces/%s.png" % tex)
+		check(known, "%s: all that is seen on the way there exists" % tale)
 	g.story._t = 99.0
 	g.story.press()
 	check(not g.story.visible and g.hud.visible and g.playing and g.level_no == 0, "then the level begins")
+	check(g.story._ride == null and g._world.render_target_update_mode != SubViewport.UPDATE_DISABLED, "and the ride is cleared away")
 	g.battle.finished = true
 	run(0.1)
 	g._go_on()
