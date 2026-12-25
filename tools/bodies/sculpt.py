@@ -52,12 +52,12 @@ def tank():
 
 
 HOW = {  # the pose of the mesh, faces, texels, metres between the points of the grid
-    "hunter": (horned(gape=0.7), 15000, 1024, 0.004), "stalker": (horned(gape=0.7), 9000, 512, 0.005),
-    "caller": (horned(gape=0.3), 9000, 512, 0.005), "bishop": (horned(gape=0.3), 12000, 1024, 0.005),
-    "shooter": (sealed(), 9000, 512, 0.005), "sniper": (sealed(), 9000, 512, 0.005), "warder": (sealed((-0.52, -0.14, 0.46), (0.5, -0.26, 0.4)), 9500, 512, 0.005),
-    "brute": (tank, 11000, 512, 0.007), "lord": (tank, 14000, 1024, 0.007),
-    "crawler": (lambda: F.crawler_moves("idle", 0.0), 9000, 512, 0.005),
-    "moth": (None, 6500, 512, 0.005), "burster": (None, 6500, 512, 0.006), "warden": (None, 12000, 1024, 0.01),
+    "hunter": (horned(gape=0.7), 15000, 1024, 0.004), "stalker": (horned(gape=0.7), 14000, 1024, 0.0042),
+    "caller": (horned(gape=0.3), 14000, 1024, 0.0045), "bishop": (horned(gape=0.3), 16000, 1024, 0.0045),
+    "shooter": (sealed(), 14000, 1024, 0.0043), "sniper": (sealed(), 14000, 1024, 0.0045), "warder": (sealed((-0.52, -0.14, 0.46), (0.5, -0.26, 0.4)), 15000, 1024, 0.0045),
+    "brute": (tank, 15000, 1024, 0.006), "lord": (tank, 17000, 1024, 0.006),
+    "crawler": (lambda: F.crawler_moves("idle", 0.0), 12000, 1024, 0.0045),
+    "moth": (None, 9000, 1024, 0.0045), "burster": (None, 11000, 1024, 0.0055), "warden": (None, 16000, 1024, 0.0085),
 }
 
 

@@ -538,6 +538,7 @@ def brute(p):
                 chain(c, [a, a + u * 0.1 - out * 0.05, a + u * 0.09 - out * 0.17], (0.047, 0.043, 0.036), "plate", "hard")
                 c.ball(a + out * 0.03, 0.032, "trim", "hard")
             c.limb(fist + side * 0.14 - out * 0.05, fist + side * 0.13 + u * 0.13 - out * 0.11, 0.045, 0.038, "plate", "hard")
+    finery.brute(c, p)
     return c
 
 
@@ -694,6 +695,7 @@ def crawler(p):
             c.limb(q, q + up * 0.05 + out * 0.01, 0.011, 0.002, "shell", "hard")
             q = knee + (shin - knee) * i
             c.limb(q, q + out * 0.05 + up * 0.02, 0.01, 0.002, "shell", "hard")
+    finery.crawler(c, p)
     return c
 
 
@@ -772,7 +774,7 @@ SEALED = Body(hips=(0, 1.0, 0.009), chest=(0, 1.26, 0.024), head=(0, 1.62, 0.059
 SEALED.arm0[1][1], SEALED.arm0[2][1] = V((0.345, 1.13, 0.0)), V((0.3, 0.93, 0.52))  # there it has its gun: from the elbow to the muzzle
 
 
-def shooter(p):
+def shooter(p, plain=False):
     """Somebody sealed in a heavy suit, straps, a tank on the back; a discharge gun instead of the right hand."""
     c = Clay({"suit": "120a06 2a170b 4c2a12 76441b 9d6128 bf8340 dfae6e", "rubber": "050506 0e0f11 1a1c1f 2a2d31 41464b 646b70",
               "strap": "0c0806 1f150f 382719 543b26 755638 99764f", "steel": "090b0d 1a1f23 323a40 515c63 78858b a5b1b4 d2dada",
@@ -916,6 +918,8 @@ def shooter(p):
         c.ball(aim + d * 0.04, 0.04 + 0.045 * hot, "volt", "hard")
     way = bow(at(gun, root + d * 0.12 - (0, 0.09, 0)), at(high, chest + (0.17, -0.12, -0.24)), high[0] @ (0.1, -0.16, -0.02), 12)
     chain(c, way, [0.021 if i % 2 else 0.017 for i in range(len(way))], "rubber", "hard")
+    if not plain:
+        finery.shooter(c, p)
     return c
 
 
@@ -979,7 +983,7 @@ def shooter_moves(name, t):
 
 def warder(p):
     """The same suit in black and blue, and before it a door of steel with a slit, held by the free arm."""
-    c = shooter(p)
+    c = shooter(p, plain=True)
     c.ramps[c.names.index("suit")] = hexes("06080d 10151f 1c2535 2c394e 42536c 60748e 8a9db4")
     c.ramps[c.names.index("tank")] = hexes("0c0a08 262018 4a3c22 7a6028 ac8a38 dcbc62")
     for title, shades in (("plate", "0a0c0e 1a1f24 30383f 4c575f 6e7b84 98a5ac c8d2d6"), ("warn", "2a1c04 5c4008 94690e c4921c e8bc44")):
@@ -1005,6 +1009,7 @@ def warder(p):
             for y in (-0.5, -0.12, 0.2, 0.52):
                 c.ball((x, y, 0.034), 0.022, "steel", "hard")
         c.limb((-0.16, 0.12, 0.034), (0.02, -0.1, 0.034), 0.012, 0.006, "rubber", "paint")  # somebody tried an axe
+    finery.warder(c, p)
     return c
 
 
@@ -1023,7 +1028,7 @@ def warder_moves(name, t):
 
 def sniper(p):
     """The suit in ash and black under a torn cape and a hood; one red lens, a long barrel with a glass on it."""
-    c = shooter(p)
+    c = shooter(p, plain=True)
     fire = p["fire"]
     for title, shades in (("suit", "07080a 121518 202529 30373c 444d52 5e686c 808a8c"), ("tank", "0a0b0c 16191b 262b2e 3a4145 545d61 757f82"),
                           ("glass", "2a0202 7a0806 e02414 ff8a5a"), ("volt", "2a0202 8a0a08 f03018 ffb088")):
@@ -1069,6 +1074,7 @@ def sniper(p):
         c.tube(a, a + d * 0.26, 0.042, "rubber")
         c.tube(a + d * 0.25, a + d * 0.31, 0.054, "steel")
         c.ball(a + d * 0.312, 0.036, "volt", "hard")
+    finery.sniper(c, p)
     return c
 
 
@@ -1093,6 +1099,7 @@ def stalker(p):
                 a = m + (s * 0.075, y, -0.115 + 0.012 * i)
                 e = a + V((s * 0.13, 0.17 - 0.02 * i, -0.3 + 0.03 * i))
                 chain(c, [a, (a + e) / 2 + (0, 0.035, 0), e], (0.03, 0.02, 0.003), "horn", "hard")
+    finery.stalker(c, p)
     return c
 
 
@@ -1173,6 +1180,8 @@ def caller(p, grand=False):
             for k in range(12):
                 a = 2 * pi * k / 12
                 c.ball(head + (sin(a) * 0.36, 0.06 + cos(a) * 0.36, -0.14), 0.03, "fire", "hard")
+    if not grand:
+        finery.caller(c, p)
     if hot > 0.35 and p["fire"] > 0.6:
         hands = [b.arm(p, j)[1][2] for j in (0, 1)]
         c.ball((hands[0] + hands[1]) / 2 + (0, 0.1, 0.06), 0.05 + 0.11 * hot, "fire", "hard")
@@ -1322,6 +1331,7 @@ def bishop(p):
             c.limb(h + (0, 0.13, z), h + (0, 0.38, z * 0.6), 0.052, 0.016, "robe", "hard")
             c.limb(h + (0, 0.15, z * 1.6), h + (0, 0.33, z * 1.15), 0.014, 0.012, "gold", "hard")
             c.limb(h + (-0.035, 0.25, z * 1.4), h + (0.035, 0.25, z * 1.4), 0.013, 0.013, "gold", "hard")
+    finery.bishop(c, p)
     if hot > 0.35 and p["fire"] > 0.6:
         end = b.arm(p, 1)[1][2]
         c.ball(V(end) + (0, 0.16, 0.06), 0.04 + 0.08 * hot, "fire", "hard")
@@ -1514,8 +1524,11 @@ def lord(p):
             thumb = palm + side * 0.13 - out * 0.06
             c.limb(palm, thumb + u * 0.04, 0.05, 0.036, "skin", "hard")
             chain(c, [thumb + u * 0.04, thumb + u * 0.16 - out * 0.04, thumb + u * 0.24 - out * 0.12], (0.034, 0.024, 0.003), "horn", "hard")
+    finery.lord(c, p)
     return c
 
+
+import finery  # noqa: E402  (it needs what stands above)
 
 FIGURES = {"hunter": (hunter, hunter_moves), "brute": (brute, brute_moves), "crawler": (crawler, crawler_moves),
            "shooter": (shooter, shooter_moves), "warder": (warder, warder_moves), "caller": (caller, hunter_moves), "sniper": (sniper, shooter_moves), "stalker": (stalker, hunter_moves), "bishop": (bishop, bishop_moves), "lord": (lord, brute_moves)}

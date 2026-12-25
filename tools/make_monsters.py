@@ -22,6 +22,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from clay import Clay, hexes, turn  # noqa: E402
 from figures import CUTS, FIGURES, FLIES, FRAMES, GORE, HOLE, ROOM, WOUNDS, carve, drop, picture, smooth  # noqa: E402
+import finery  # noqa: E402
 from make_art import outline, rim  # noqa: E402
 
 OUT = Path(os.environ.get("OUT", Path(__file__).resolve().parent.parent / "assets/sprites"))
@@ -58,6 +59,7 @@ def warden(act, k, ring=True, breath=0.0):
         c.limb(knee, hock, 0.15, 0.1, "hide")
         c.limb(hock, foot, 0.1, 0.12, "bone", "hard")
         c.ball(np.array(knee) + (0, 0.02, 0.1), (0.14, 0.18, 0.1), "bone", "hard")
+        finery.warden_limb(c, s, hip, knee, hock, False)
         for x in (-0.13, 0, 0.13):
             c.limb(foot, (foot[0] + x, 0.04 + lift, foot[2] + 0.34), 0.07, 0.02, "bone", "hard")
     c.ball((0, 1.5 + bob, -0.1), (0.34, 0.26, 0.28), "hide")
@@ -92,6 +94,7 @@ def warden(act, k, ring=True, breath=0.0):
     c.box(head + (0, 0.05, 0.27), (0.13, 0.026, 0.1), "core", "paint", edge=0.0)
     gape = 0.12 if act in (WIND, OPEN, THROW, PAIN) else 0.03
     c.limb(head + (0, -0.12, 0.02), head + (0, -0.16 - gape, 0.26), 0.1, 0.06, "bone", "hard")
+    finery.warden(c, core, mid, head, wide, gape, ring, bob, fwd)
     for s in (-1, 1):
         a = head + (s * 0.14, 0.16, -0.04)
         b = a + (s * 0.26, 0.16, -0.12)
@@ -116,6 +119,7 @@ def warden(act, k, ring=True, breath=0.0):
         c.limb(shoulder, elbow, 0.18, 0.12, "hide")
         c.limb(elbow, wrist, 0.13, 0.11, "hide")
         c.tube(np.array(elbow) * 0.7 + np.array(wrist) * 0.3, np.array(elbow) * 0.25 + np.array(wrist) * 0.75, 0.15, "steel")
+        finery.warden_limb(c, s, shoulder, elbow, wrist, True)
         c.limb(wrist, tip, 0.13, 0.02, "bone", "hard")
         for x in (-0.12, 0.12):
             c.limb(wrist, np.array(wrist) * 0.45 + np.array(tip) * 0.55 + (x * 1.6, 0, 0.05), 0.07, 0.015, "bone", "hard")
@@ -143,6 +147,7 @@ def moth(act, k):
     both(lambda s: c.ball(head + (s * 0.07, 0.03, 0.08), (0.055, 0.065, 0.05), "eye", "hard", turn("z", s * 20)))
     both(lambda s: c.limb(head + (s * 0.04, 0.1, 0.02), head + (s * 0.16, 0.3, 0.02), 0.018, 0.008, "vein", "hard"))
     gape = 0.07 if act in (WIND, STRIKE, PAIN) else 0.02
+    finery.moth(c, y, head, tail, dive)
     both(lambda s: c.limb(head + (s * 0.05, -0.08, 0.08), head + (s * (0.02 + gape), -0.2, 0.15), 0.028, 0.008, "bone", "hard"))
     for s in (-1, 1):
         a = np.radians(flap)
@@ -151,6 +156,7 @@ def moth(act, k):
             root = np.array((s * 0.1, y + 0.12, z))
             out = np.array((s * cos(b), sin(b), -0.16 if not dive else -0.5))
             c.ball(root + out * length, (length, 0.016, width), "wing", "hard", turn("z", s * np.degrees(b)) @ turn("x", -48))
+            finery.moth_wing(c, s, root, out, length, width)
             c.limb(root, root + out * length * 1.85 + (0, 0, 0.06), 0.026, 0.01, "vein", "hard")
             c.limb(root + out * length * 0.7, root + out * length * 1.5 - (0, width * 0.6, width * 0.5), 0.014, 0.006, "vein", "hard")
         for n, z in enumerate((0.1, -0.04)):
@@ -187,6 +193,7 @@ def burster(act, k):
     c.ball(head, (0.14, 0.13, 0.15), "skin")
     both(lambda s: c.ball((s * 0.06, head[1] + 0.03, head[2] + 0.12), 0.032, "gas", "hard"))
     c.ball((0, head[1] - 0.06, head[2] + 0.12), (0.07, 0.03 if act < STEPS else 0.06, 0.05), "dark", "paint")
+    finery.burster(c, big, head)
     reach = {WIND: (0.62, 1.42, 0.05), STRIKE: (0.72, 1.5, 0.1), PAIN: (0.62, 0.7, 0.3)}.get(act, (0.52, 0.66, 0.2))
     for s in (-1, 1):
         swing = s * sin(k * pi / 2) * 0.1 if act < STEPS else 0
