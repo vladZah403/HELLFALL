@@ -39,6 +39,14 @@ func tick(dt: float, view: LevelView) -> void:
 	view.shine_on(self, position, 0.1)
 
 
+## What is heard when it is taken.
+func sound() -> String:
+	for what: String in ["weapon", "part", "key", "hp", "armor", "ammo"]:
+		if data.has(what):
+			return {"weapon": "arm", "part": "arm", "key": "key", "hp": "heal"}.get(what, what)
+	return "pickup"
+
+
 ## Gives itself to the player; false if they have no use for it now.
 func give(player: Player, arsenal: Arsenal) -> bool:
 	if data.has("hp"):

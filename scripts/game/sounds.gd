@@ -1,14 +1,15 @@
 class_name Sounds
 extends Node
-## Plays short sounds from assets/sounds; several at once, each from its side, with the echo of the room. A
-## recording in assets/own (tools/cut_sounds.py) goes before the sound of the same name. Both may have takes:
+## Plays short sounds from assets/sounds; several at once, each from its side, with the echo of the room. A free
+## recording in assets/free (tools/free_sounds.py) goes before the sound of the same name, one of assets/own
+## (tools/cut_sounds.py) before both. All may have takes:
 ## NAME_1, NAME_2 ...
 
 const VOICES := 18
 const SIDES := 4  # buses to the left and as many to the right
 const WIDEST := 0.8
 const ROOM := &"Room"
-const DRY := ["click", "pickup", "key", "secret", "denied", "locked", "hurt", "heart"]  # not a sound of the room
+const DRY := ["click", "pickup", "key", "secret", "denied", "locked", "hurt", "heart", "heal", "ammo", "armor", "arm", "craft"]  # not a sound of the room
 
 var volume := 0.8
 var echo: AudioEffectReverb
@@ -81,7 +82,7 @@ static func loop(path: String, back := 0.0) -> AudioStreamWAV:
 func _take(id: String) -> AudioStream:
 	if not _takes.has(id):
 		var found := []
-		for folder: String in ["own", "sounds"]:
+		for folder: String in ["own", "free", "sounds"]:
 			if found.is_empty():
 				found = range(9).map(func(n: int) -> String: return "res://assets/%s/%s%s.wav" % [folder, id, "_%d" % n if n else ""])
 				found = found.filter(func(path: String) -> bool: return ResourceLoader.exists(path))

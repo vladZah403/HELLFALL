@@ -3,10 +3,11 @@ extends Node
 ## What is heard in a place: the hum of its halls, the wind under the open sky, what boils near the player, now and
 ## then something far away, and the echo of the room. Loudness and sizes: data/config.json, "air".
 
-const BEDS := {"dock": "hall", "lab": "machines", "plateau": "hall", "forge": "fire", "ice": "machines", "hell": "fire"}
+const BEDS := {"dock": "hall", "lab": "machines", "plateau": "hall", "forge": "fire", "ice": "vault", "hell": "abyss"}
 const LIQUIDS := {"acid": "brew", "slag": "brew", "ichor": "brew", "coolant": "flow"}
 const FAR := {"dock": ["far_groan", "far_clank", "far_drip"], "lab": ["far_beeps", "far_drip", "far_clank"],
-		"plateau": ["far_groan"], "forge": ["far_groan", "far_clank"], "ice": ["far_groan", "far_drip"], "hell": ["far_groan"]}
+		"plateau": ["far_groan", "horn"], "forge": ["far_groan", "far_clank", "ladle", "gears"], "ice": ["far_groan", "far_drip", "ice", "horn"],
+		"hell": ["far_groan", "scream", "horn"], "flesh": ["far_groan", "toll", "scream"]}
 const STEPS := {"floor_grate": "step_metal", "floor_iron": "step_metal", "floor_lift": "step_metal", "floor_sand": "step_sand", "floor_snow": "step_sand",
 		"crate": "step_wood", "acid": "step_wet", "slag": "step_wet", "ichor": "step_wet", "coolant": "step_wet"}
 const REACH := 14  # metres a liquid is heard
@@ -19,6 +20,7 @@ var _wind := AudioStreamPlayer.new()
 var _boil := AudioStreamPlayer.new()
 var _steps_to := PackedByteArray()  # from a cell to the nearest liquid, on foot
 var _sizes := PackedFloat32Array()  # of the rooms, cubic metres
+var _flesh := false  # a place that lives
 var gale := 0.0  # 0 the usual wind, 1 a squall
 var _all := 0.0  # 0 silent, 1 as in the game
 var _open := 0.0  # 1 under the sky
@@ -38,6 +40,7 @@ func take(level: Level) -> void:
 	_level = level
 	_put(_bed, BEDS[level.music])
 	_put(_wind, "wind")
+	_flesh = level.music == "forge" and level.legend.any(func(d: Dictionary) -> bool: return d.get("floor_tex", "") == "ichor")
 	_sizes.resize(level.w * level.h)
 	_sizes.fill(0.0)
 	_steps_to.resize(level.w * level.h)
@@ -86,7 +89,7 @@ func follow(on: bool, p: Vector3, fight: float, dt: float) -> void:
 		if _next <= 0.0:
 			_next = randf_range(_conf["every"][0], _conf["every"][1])
 			if fight < 0.1:
-				var some: Array = FAR[_level.music]
+				var some: Array = FAR["flesh" if _flesh else _level.music]
 				_sounds.play(some.pick_random(), _conf["far"], randf_range(0.75, 1.15), randf_range(-1.0, 1.0))
 
 
@@ -106,7 +109,8 @@ func _echo(size: float, walls: float) -> void:
 
 
 func _put(p: AudioStreamPlayer, id: String) -> void:
-	var s := Sounds.loop("res://assets/sounds/air_%s.wav" % id)
+	var free := "res://assets/free/air_%s.wav" % id
+	var s := Sounds.loop(free if ResourceLoader.exists(free) else "res://assets/sounds/air_%s.wav" % id)
 	if p.stream != s:
 		p.stream = s
 

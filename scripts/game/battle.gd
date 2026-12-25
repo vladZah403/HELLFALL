@@ -757,7 +757,7 @@ func _open_up(post: Thing) -> void:
 ## Whoever lies there needs it no more: something to take, a few parts ("scrap"), a page to read ("note:ID"), one or more with "+" between them.
 func _search(post: Thing) -> void:
 	post.searched = true
-	noise("pickup", post.position, 0.5, 0.6)
+	noise("search", post.position, 0.5)
 	var found := post.inside.split("+", false)
 	if found.is_empty():
 		said.emit("ПУСТО", 1.5)
@@ -807,7 +807,7 @@ func _tick_pickups(dt: float) -> void:
 		p.placed = true
 		d = p.position - player.pos
 		if player.alive and Vector2(d.x, d.z).length() < 0.85 and absf(d.y) < 1.2 and p.give(player, arsenal):
-			sounds.play("key" if p.data.has("key") or p.data.has("weapon") or p.data.has("part") else "pickup")
+			sounds.play(p.sound())
 			said.emit(p.data["say"], 1.8)
 			if p.data.has("weapon") or p.data.has("part"):
 				geared.emit()
@@ -858,7 +858,7 @@ func improve() -> void:
 		return
 	var what := arsenal.improve()
 	if what != "":
-		sounds.play("pump", 0.0, 0.8)
+		sounds.play("craft")
 		said.emit(what, 2.5)
 		improved.emit()
 	else:
@@ -1009,7 +1009,7 @@ func _feast(e: Enemy) -> void:
 	if some >= 1.0:
 		player.hp += some
 		said.emit("+%d ЗДОРОВЬЯ" % int(some), 1.2)
-		sounds.play("pickup")
+		sounds.play("heal")
 
 
 func _bash() -> void:

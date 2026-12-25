@@ -104,7 +104,7 @@ func _ready() -> void:
 	feats_page.closed.connect(func() -> void: sounds.play("click"))
 	shop.closed.connect(func() -> void: sounds.play("click"))
 	shop.bought.connect(func(_t: String) -> void: sounds.play("pickup"))
-	bench.built.connect(func(_t: String) -> void: sounds.play("pump"))
+	bench.built.connect(func(_t: String) -> void: sounds.play("craft"))
 	bench.closed.connect(_left_bench)
 	menu.chosen.connect(_chosen)
 	menu.changed.connect(func(_id: String, _v: float) -> void:

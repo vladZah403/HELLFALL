@@ -1926,6 +1926,7 @@ func _menu() -> void:
 
 ## Every floor has its step and every level its air; wind only under the sky, an echo only between walls.
 func _air() -> void:
+	_heard()
 	var a: Air = g.air
 	for i: int in g.LEVELS.size() + 1:
 		g.arena = i == g.LEVELS.size()
@@ -1952,6 +1953,34 @@ func _air() -> void:
 	a.follow(false, p.pos, 0.0, 9.0)
 	check(not a._wind.playing and not a._boil.playing, "a menu is quiet")
 	g.level_no = 0
+
+
+func _data(file: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file))
+
+
+## Every sound the scripts and the data ask for exists.
+func _heard() -> void:
+	var ask := RegEx.create_from_string("(?:play|noise)\\(\"([a-z_]+)\"[,)]")
+	var ids := {}
+	var dirs: Array[String] = ["res://scripts/game", "res://scripts/world", "res://scripts/ui"]
+	for dir in dirs:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				for m in ask.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
+					ids[m.get_string(1)] = true
+	for list: Array in Air.FAR.values():
+		for id: String in list:
+			ids[id] = true
+	for id: String in Air.STEPS.values() + ["heal", "ammo", "armor", "arm", "key", "pickup"] + _data("weapons").keys():
+		ids[id] = true
+	for e: Dictionary in _data("enemies").values():
+		for what: String in ["wake", "attack", "pain", "death"]:
+			ids["%s_%s" % [e["voice"], what]] = true
+	var dumb := ids.keys().filter(func(id: String) -> bool: return g.sounds._take(id) == null)
+	check(dumb.is_empty(), "%d sounds are there, none is missing %s" % [ids.size(), dumb])
+	for id: String in Air.BEDS.values() + Air.LIQUIDS.values() + ["wind"]:
+		check(ResourceLoader.exists("res://assets/free/air_%s.wav" % id), "it hums: " + id)
 
 
 func _switches() -> void:
