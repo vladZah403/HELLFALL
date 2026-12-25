@@ -162,6 +162,8 @@ func handle(e: InputEvent) -> void:
 		_drags = SHOW.has_point(_local(e.position))
 		if _point(e.position):
 			_press()
+	elif e is InputEventKey and Keys.meaning(Keys.pressed(e)) == "use":  # as it was opened
+		close()
 	elif e is InputEventKey:
 		match e.physical_keycode:
 			KEY_UP, KEY_W:

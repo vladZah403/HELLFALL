@@ -105,6 +105,8 @@ func handle(e: InputEvent) -> void:
 			buy(rows()[row][0])
 		elif not _box().has_point(e.position):
 			close()
+	elif e is InputEventKey and Keys.meaning(Keys.pressed(e)) == "use":  # as it was opened
+		close()
 	elif e is InputEventKey:
 		match e.physical_keycode:
 			KEY_UP, KEY_W:
@@ -170,4 +172,4 @@ func _draw() -> void:
 			_say(str(g[2]), box.position + Vector2(box.size.x / k - 14, y) * k, color, true)
 	var y := box.size.y / k - 30
 	_say(_said, box.position + Vector2(14, y) * k, Color("ff8a4a") if not _said.begins_with("КУПЛЕНО") else Color("9fe06a"))
-	_say("КОЛЕСО, КЛИК КУПИТЬ, E ВЫЙТИ", box.position + Vector2(14, y + 15) * k, Color("8a7a62"))
+	_say("КОЛЕСО, КЛИК КУПИТЬ, %s ВЫЙТИ" % Keys.title("use"), box.position + Vector2(14, y + 15) * k, Color("8a7a62"))

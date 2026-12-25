@@ -938,6 +938,49 @@ func _dead() -> void:
 	check(not g.story.visible, "and then no more")
 
 
+## Keys that were changed, the crosshair, blood that was switched off.
+func _wishes() -> void:
+	Keys.reset()
+	check(Keys.put("jump", KEY_E) and Keys.code("use") == KEY_SPACE and Keys.title("jump") == "E", "a key that is taken changes places")
+	check(not Keys.put("jump", KEY_ESCAPE) and Keys.meaning(KEY_ESCAPE) == "", "Escape stays what it is")
+	var had := Keys.pack()
+	Keys.unpack(had)
+	check(Keys.code("jump") == KEY_E, "they are read back")
+	had["fire"] = KEY_E
+	Keys.unpack(had)
+	check(Keys.code("jump") == KEY_SPACE, "a file with one key twice is not believed")
+	g.menu.open("pause_keys")
+	g.menu._ask("map", "КАРТА")
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_G
+	e.pressed = true
+	check(g.menu.take(e) and Keys.code("map") == KEY_G and g.menu.waits == "", "the menu takes the next key")
+	check(Lessons.keyed("{map}") == "G" and Lessons.keyed("{forward}{left}{back}{right}") == "WASD", "and the hints name it")
+	Keys.reset()
+	g.menu.open("pause_aim")
+	g.menu.close()
+	fresh(20.0, 28.0, 0)
+	g.playing = true
+	Keys.put("jump", KEY_G)
+	var met: Array = [0]
+	p.jumped.connect(func() -> void: met[0] += 1)
+	for key: Key in [KEY_SPACE, KEY_G]:  # the old key, the new one
+		var hit := InputEventKey.new()
+		hit.physical_keycode = key
+		hit.pressed = true
+		g._input(hit)
+		run(1.0)
+	check(met[0] == 1, "only the new key jumps, %d" % met[0])
+	Keys.reset()
+	for much: int in [0, 1, 2]:
+		Litter.blood = much
+		var was := b.litter.marks()
+		for i in 30:
+			b.litter.stain(Litter.SPLAT, p.pos + Vector3(0.05 * i, 0.3, 0), 0.4)
+		var more := b.litter.marks() - was
+		check(more == 0 if much == 0 else (more > 0 and more < 30 if much == 1 else more >= 28), "blood %d: %d marks of 30" % [much, more])
+
+
 ## What each level has for itself: a body near by, a picture far away, and it breaks as it is told.
 func _belongings() -> void:
 	for id in ["forklift", "reel", "scanner", "desk", "sandbags", "dish", "anvil", "ingots", "organ", "candles", "minecart", "drill", "cage", "cauldron", "skulls"]:
@@ -960,6 +1003,7 @@ func _belongings() -> void:
 ## Barrels, crates, stations, plates that throw, the locked container.
 func _tales() -> void:
 	_belongings()
+	_wishes()
 	for i in g.LEVELS.size():
 		g.level_no = i
 		g.begin()

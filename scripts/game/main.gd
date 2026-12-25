@@ -406,6 +406,11 @@ func _input(e: InputEvent) -> void:
 			feats_page.handle(e)
 			get_viewport().set_input_as_handled()
 		return
+	if menu.waits:
+		if menu.take(e):
+			get_viewport().set_input_as_handled()
+			_save()
+		return
 	if not playing:
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
 			if menu.back():
@@ -452,30 +457,40 @@ func _input(e: InputEvent) -> void:
 			if over() and _over_for > 1.0:
 				_go_on()
 			if playing:
+				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+					_do(Keys.pressed(e))
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e is InputEventKey and e.pressed and not e.echo:
-		match e.physical_keycode:
-			KEY_ESCAPE, KEY_P:
-				stop()
-			KEY_SPACE:
-				battle.player.jump()
-			KEY_E:
-				battle.use()
-			KEY_SHIFT:
-				battle.player.dash(_walk_keys())
-			KEY_F:
-				battle.bash()
-				lessons.did("bash")
-			KEY_R:
-				arms.inspect(battle)
-			KEY_T:
-				battle.improve()
-			KEY_TAB, KEY_M:
-				_open_map()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-				battle.arsenal.select_slot(e.physical_keycode - KEY_0)
-			KEY_Q:
-				battle.arsenal.cycle(1)
+		_do(Keys.pressed(e))
+
+
+func _do(key: int) -> void:
+	match Keys.meaning(key):
+		"jump":
+			battle.player.jump()
+		"use":
+			battle.use()
+		"dash":
+			battle.player.dash(_walk_keys())
+		"bash":
+			battle.bash()
+			lessons.did("bash")
+		"inspect":
+			arms.inspect(battle)
+		"improve":
+			battle.improve()
+		"map":
+			_open_map()
+		"next":
+			battle.arsenal.cycle(1)
+		"":
+			match key:
+				KEY_ESCAPE, KEY_P:
+					stop()
+				KEY_M:
+					_open_map()
+				KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+					battle.arsenal.select_slot(key - KEY_0)
 
 
 func _open_map() -> void:
@@ -512,10 +527,13 @@ func resume() -> void:
 
 func _walk_keys() -> Vector2:
 	var v := Vector2.ZERO
-	for p: Array in [[KEY_W, Vector2(0, 1)], [KEY_UP, Vector2(0, 1)], [KEY_S, Vector2(0, -1)], [KEY_DOWN, Vector2(0, -1)],
-			[KEY_A, Vector2(-1, 0)], [KEY_D, Vector2(1, 0)]]:
-		if Input.is_physical_key_pressed(p[0]):
+	for p: Array in [["forward", Vector2(0, 1)], ["back", Vector2(0, -1)], ["left", Vector2(-1, 0)], ["right", Vector2(1, 0)]]:
+		if Keys.held(p[0]):
 			v += p[1]
+	if Keys.spare(KEY_UP):
+		v.y += 1
+	if Keys.spare(KEY_DOWN):
+		v.y -= 1
 	return v.clamp(Vector2(-1, -1), Vector2(1, 1))
 
 
@@ -526,7 +544,7 @@ func _process(dt: float) -> void:
 	if _warm or _down > 0.0:
 		_lift(dt)
 	touch.modulate.a = 0.0 if menu.visible else 1.0
-	battle.view.set_process(playing or menu.page in ["main", "maps", "skill", "options", "screen"])
+	battle.view.set_process(playing or menu.page in ["main", "maps", "skill", "options", "screen", "keys", "aim"])
 	music.follow(playing and not story.visible and battle.in_danger(), dt, battle.heat())
 	air.gale = Level.squall(battle.time) if battle.level.haze == "sand" else 0.0
 	air.follow(playing and not map.visible, battle.player.pos, music.fight(), dt)
@@ -546,14 +564,12 @@ func _process(dt: float) -> void:
 		_mouse_tilt = 0.0
 		return
 	var firing := touch.firing
-	battle.second = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		firing = firing or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	firing = firing or Input.is_physical_key_pressed(KEY_CTRL)
+	battle.second = Keys.held("second")
+	firing = firing or Keys.held("fire") or Keys.spare(KEY_CTRL)
 	var keys := 0.0
-	if Input.is_physical_key_pressed(KEY_LEFT):
+	if Keys.spare(KEY_LEFT):
 		keys -= 1.0
-	if Input.is_physical_key_pressed(KEY_RIGHT):
+	if Keys.spare(KEY_RIGHT):
 		keys += 1.0
 	touch.sensitivity = menu.values["turn"]
 	var turn := _mouse_turn + touch.take_turn() + keys * 2.6 * dt
@@ -574,7 +590,7 @@ func _process(dt: float) -> void:
 	if battle.slow_for > 0.0:
 		battle.slow_for -= dt
 		dt *= 0.3
-	tick(dt, (_walk_keys() + touch.stick).limit_length(1.0), turn, firing, Input.is_physical_key_pressed(KEY_C), tilt)
+	tick(dt, (_walk_keys() + touch.stick).limit_length(1.0), turn, firing, Keys.held("slow"), tilt)
 
 
 ## One step of the game; the checks call it without any input.
@@ -669,7 +685,8 @@ func _load() -> void:
 	var f := ConfigFile.new()
 	if f.load(files + "settings.cfg") == OK:
 		for id: String in menu.values:
-			menu.values[id] = clampf(float(f.get_value("game", id, menu.values[id])), 0.0, 2.5)
+			menu.values[id] = clampf(float(f.get_value("game", id, menu.values[id])), 0.0, 4.0 if id == "colour" else 2.5)
+		Keys.unpack(f.get_value("game", "keys", {}))
 		var times: Variant = f.get_value("levels", "records", {})
 		if times is Dictionary:
 			records = times
@@ -697,6 +714,8 @@ func _apply() -> void:
 	camera.fov = Battle.FOV * clampf(menu.values["view"], 0.85, 1.45)
 	var light := clampf(menu.values["bright"], 0.7, 1.8)
 	_frame.self_modulate = Color(light, light, light)
+	Litter.blood = clampi(roundi(menu.values["blood"]), 0, 2)
+	hud.aim(menu.values["cross"], menu.values["colour"])
 	_fit()
 
 
@@ -710,6 +729,7 @@ func _save() -> void:
 	f.set_value("levels", "records", records)
 	f.set_value("levels", "deeds", deeds)
 	f.set_value("game", "lessons", lessons.known)
+	f.set_value("game", "keys", Keys.pack())
 	f.save(files + "settings.cfg")
 
 

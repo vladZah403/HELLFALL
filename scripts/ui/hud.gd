@@ -23,6 +23,7 @@ const ICONS := preload("res://assets/ui/weapons.png")
 const PLATE := Vector2(136, 46)
 
 const AMMO_NAMES := {"": "ПАТРОНЫ", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ", "fuel": "ГОРЮЧЕЕ"}
+const AIMS := [["БЕЛЫЙ", "fff4d8"], ["ЗЕЛЁНЫЙ", "4aff6a"], ["ГОЛУБОЙ", "4ae0ff"], ["ЖЁЛТЫЙ", "ffe23c"], ["РОЗОВЫЙ", "ff5ad0"]]  # colours of the crosshair
 const KEY_COLORS := {"red": Color("ff4a2a"), "blue": Color("4a90ff")}
 
 var battle: Battle
@@ -37,7 +38,8 @@ var deeds: Array = []  # the challenges of the level just done: [what, done, for
 var lesson: Array = []  # what a new player is told now, a line of Lessons.ALL
 var _praise: Array = []  # achievements still to be shown: [name, what for, seconds left]
 
-var _cross := Config.of("crosshair")
+var _cross_size := 1.0
+var _cross_color := 0
 var _points: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guns.json"))  # weapon -> {muzzle, and in the moment of the shot: flash, window}
 var _pain := 0.0
 var _beat := 0.0
@@ -173,7 +175,7 @@ func _draw() -> void:
 		_draw_edge(top)
 		_draw_streak()
 		if battle.ripe():
-			_text("F  -  ДОБИТЬ", Vector2(size.x / 2, size.y * 0.58), 1, Color("ffb84a"), 0)
+			_text(Keys.title("bash") + "  -  ДОБИТЬ", Vector2(size.x / 2, size.y * 0.58), 1, Color("ffb84a"), 0)
 	if _pain > 0.0:
 		draw_rect(Rect2(0, 0, size.x, top), Color(0.75, 0.05, 0.02, _pain * 0.42))
 	if player.alive:
@@ -224,14 +226,27 @@ func _draw_streak() -> void:
 
 ## Four light strokes, each with a dark edge: they are seen before a flash and before a dark wall.
 func _draw_cross(c: Vector2) -> void:
-	var edge := maxf(1.0, roundf(float(_cross["edge"]) * k))
-	var gap := (float(_cross["gap"]) - 0.5) * k
-	var arm := float(_cross["arm"]) * k
+	cross(self, c, k, _cross_size, _cross_color)
+
+
+## How large the crosshair is and which of AIMS it has.
+func aim(big: float, colour: float) -> void:
+	_cross_size = clampf(big, 0.5, 2.5)
+	_cross_color = clampi(roundi(colour), 0, AIMS.size() - 1)
+	queue_redraw()
+
+
+static func cross(on: CanvasItem, c: Vector2, scale: float, big: float, colour: int) -> void:
+	var q := Config.of("crosshair")
+	var k := maxf(1.0, roundf(scale * big))
+	var edge := maxf(1.0, roundf(float(q["edge"]) * k))
+	var gap := (float(q["gap"]) - 0.5) * k
+	var arm := float(q["arm"]) * k
 	var strokes: Array[Rect2] = [Rect2(-k / 2.0, -gap - arm, k, arm), Rect2(-k / 2.0, gap, k, arm), Rect2(-gap - arm, -k / 2.0, arm, k), Rect2(gap, -k / 2.0, arm, k)]
 	for r in strokes:
-		draw_rect(Rect2(c + r.position, r.size).grow(edge), Color(_cross["edge_color"]))
+		on.draw_rect(Rect2(c + r.position, r.size).grow(edge), Color(q["edge_color"]))
 	for r in strokes:
-		draw_rect(Rect2(c + r.position, r.size), Color(_cross["color"]))
+		on.draw_rect(Rect2(c + r.position, r.size), Color(AIMS[colour][1] if colour else q["color"]))
 
 
 ## A cross at the crosshair: white for a hit, amber for the head, red for a kill.
@@ -416,6 +431,8 @@ func _bleed() -> void:
 
 
 func _draw_drops() -> void:
+	if Litter.blood == 0:
+		return
 	var see := minf(0.8, battle.wet() * 1.6)
 	for d: Array in _drops:
 		var wide: float = 64.0 * d[2] * k * 0.5
@@ -510,7 +527,7 @@ func _draw_powers() -> void:
 	if battle.arsenal.parts > 0 and player.alive:
 		var more := battle.arsenal.lacks(battle.arsenal.current) > 0
 		var gap := roundf(size.y * float(_own["margin"]))
-		_line("T: ДЕТАЛЬ %d" % battle.arsenal.parts, Vector2(size.x - gap - PLATE.x * _z, size.y - gap - (PLATE.y + 12) * _z), int(8 * _z), AMBER if more else DIM)
+		_line("%s: ДЕТАЛЬ %d" % [Keys.title("improve"), battle.arsenal.parts], Vector2(size.x - gap - PLATE.x * _z, size.y - gap - (PLATE.y + 12) * _z), int(8 * _z), AMBER if more else DIM)
 		n = 1
 	for id: String in POWERS:
 		var left := float(player.powers.get(id, 0.0))

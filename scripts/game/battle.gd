@@ -2019,6 +2019,8 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 
 ## A short film at a place, `wide` metres large, `each` seconds for a picture.
 func _effect(id: String, at: Vector3, wide: float, each: float, glow := 1.0) -> void:
+	if id == "blood" and Litter.blood == 0:
+		return
 	var b := Billboard.new().setup("res://assets/sprites/%s.png" % id, FRAMES[id], 1.0, true).as_wide(wide).glowing(glow)
 	b.position = at
 	view.shine_on(b, at)

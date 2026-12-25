@@ -17,7 +17,10 @@ const RUNS := 160  # threads of blood on the walls
 const NEAR := 24.0  # shadows farther away are not drawn
 const PULL := 17.0
 
+static var blood := 2  # of a fight: 2 all of it, 1 little, 0 none; what lay there before stays
+
 var level: Level
+var _ready_made := false
 
 var _view: LevelView
 var _marks: Array[MeshInstance3D] = []
@@ -70,6 +73,7 @@ func setup(view: LevelView) -> void:
 	for p: Dictionary in level.props:
 		if p["what"] == "words":
 			write(p, flat)
+	_ready_made = true
 	for i in old.size():  # these are not used again
 		_marks.pop_front()
 	_next_mark = 0
@@ -108,6 +112,10 @@ func marks() -> int:
 
 ## A mark on the surface at `at`; made smaller or left out where it would stick out over an edge.
 func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0, turn := randf() * TAU) -> bool:
+	if _ready_made and blood < 2 and frame in [SPLAT, SPLAT2, SPLAT3, POOL, DRAG, HAND, STEPS]:
+		if blood == 0 or (frame != POOL and randf() < 0.6):
+			return false
+		size *= 0.6
 	var side := Vector3.UP.cross(normal) if absf(normal.y) < 0.5 else Vector3.RIGHT
 	side = side.rotated(normal, turn)
 	var up := normal.cross(side)
@@ -286,6 +294,8 @@ func bits() -> int:
 
 
 func toss(frame: int, at: Vector3, v: Vector3, seconds: float, size := 1.0, glow := 0.0) -> void:
+	if frame == DROP and blood < 2 and (blood == 0 or randf() < 0.6):
+		return
 	if _bits.size() >= BITS:
 		_bits.pop_front()
 	_bits.append([at, v, seconds, frame, size, glow, false, Color.BLACK, 0.0])

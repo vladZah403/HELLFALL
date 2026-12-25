@@ -16,7 +16,8 @@ const LIGHT := Vector2(20.5, 12.5)
 const RED := Color("f6b64a")
 const INK := Color("aab4b6")
 
-var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0, "motion": 1.0}
+var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0, "motion": 1.0, "cross": 1.0, "colour": 0.0, "blood": 2.0}
+var waits := ""  # what the next key will be for, see Keys
 var page := ""
 var keyboard := true  # tell which keys there are
 var saved := 0  # the level of the saved run, 0 if there is none
@@ -31,6 +32,8 @@ var _scene := MenuScene.new()
 var _centre := CenterContainer.new()
 var _plates := {}  # height -> [at rest, chosen]
 var _box := VBoxContainer.new()
+var _grid: GridContainer  # buttons go in here while there is one
+var _asked: Label
 var _first: Button  # takes the focus when the page opens
 var _sized: Array = []  # [control, what it is]
 
@@ -53,6 +56,7 @@ func _ready() -> void:
 func close() -> void:
 	visible = false
 	page = ""
+	waits = ""
 
 
 ## Escape: one page back; false on a page that has none.
@@ -66,9 +70,9 @@ func back() -> bool:
 			open("main")
 		"pause_options":
 			open("pause")
-		"screen":
+		"screen", "keys", "aim":
 			open("options")
-		"pause_screen":
+		"pause_screen", "pause_keys", "pause_aim":
 			open("pause_options")
 		"pause":
 			chosen.emit("resume")
@@ -80,6 +84,7 @@ func back() -> bool:
 func open(which: String) -> void:
 	var from := page
 	page = which
+	waits = ""
 	visible = true
 	for c in _box.get_children():
 		_box.remove_child(c)
@@ -88,9 +93,9 @@ func open(which: String) -> void:
 	_scene.visible = which in ["main", "maps", "skill", "options"]  # the brightness is set by the look of the game itself
 	_scene.logo = which == "main"
 	_scene.motion = values["motion"] > 0.5
-	if which == "main" and not from in ["maps", "skill", "options", "screen"]:
+	if which == "main" and not from in ["maps", "skill", "options", "screen", "keys", "aim"]:
 		_scene.enter()
-	_shade.color = Color(0.01, 0.01, 0.02, 0.0 if which == "main" else (0.35 if which in ["maps", "skill", "options", "screen", "pause_screen"] else 0.72))
+	_shade.color = Color(0.01, 0.01, 0.02, 0.0 if which == "main" else (0.35 if which in ["maps", "skill", "options", "screen", "pause_screen", "keys", "aim", "pause_aim"] else 0.72))
 	match which:
 		"main":
 			_label("СЕКТОР НОЛЬ", INK, "text")
@@ -138,18 +143,74 @@ func open(which: String) -> void:
 			if not OS.has_feature("web") and not OS.has_feature("mobile"):
 				_button("ВО ВЕСЬ ЭКРАН / ОКНО", func() -> void: chosen.emit("screen"))
 			_button("НАЗАД", back)
+		"keys", "pause_keys":
+			_label("УПРАВЛЕНИЕ", RED, "head")
+			_asked = _label("ВЫБЕРИ, ЧТО ПОМЕНЯТЬ", INK, "text")
+			_grid = GridContainer.new()
+			_grid.columns = 2
+			_box.add_child(_grid)
+			for one: Array in Keys.ALL:
+				_button("%s:  %s" % [one[1], Keys.title(one[0])], _ask.bind(one[0], one[1]))
+			_button("КАК БЫЛО", func() -> void:
+				Keys.reset()
+				changed.emit("keys", 0.0)
+				open(page))
+			_grid = null
+			_button("НАЗАД", back)
+		"aim", "pause_aim":
+			_label("ПРИЦЕЛ И КРОВЬ", RED, "head")
+			var show := Control.new()
+			show.draw.connect(func() -> void:
+				show.draw_rect(Rect2(Vector2.ZERO, show.size), Color(0.16, 0.13, 0.14))
+				Hud.cross(show, (show.size / 2).floor(), show.size.y / 34.0, values["cross"], int(values["colour"])))
+			_box.add_child(show)
+			_sized.append([show, "show"])
+			_slider("РАЗМЕР ПРИЦЕЛА", "cross", 0.5, 2.5)
+			_button("ЦВЕТ: " + Hud.AIMS[int(values["colour"])][0], _next.bind("colour", Hud.AIMS.size()))
+			_button("КРОВЬ В БОЮ: " + ["НЕТ", "МАЛО", "МНОГО"][int(values["blood"])], _next.bind("blood", 3))
+			_button("НАЗАД", back)
 		_:
 			_label("ПАРАМЕТРЫ", RED, "head")
 			_slider("СКОРОСТЬ ПОВОРОТА", "turn", 0.3, 2.5)
 			_slider("ЗВУКИ", "sound", 0.0, 1.0)
 			_slider("МУЗЫКА", "music", 0.0, 1.0)
-			_button("ЭКРАН", func() -> void: open("pause_screen" if which == "pause_options" else "screen"))
+			for other: Array in [["УПРАВЛЕНИЕ", "keys"], ["ПРИЦЕЛ И КРОВЬ", "aim"], ["ЭКРАН", "screen"]]:
+				_button(other[0], func() -> void: open(("pause_" if which == "pause_options" else "") + other[1]))
 			_button("НАЗАД", back)
 	_fit()
 	var at := 1 if which in ["skill", "maps"] else 0
-	var buttons := _box.get_children().filter(func(c: Node) -> bool: return c is Button)
+	var buttons := _sized.map(func(q: Array) -> Control: return q[0]).filter(func(c: Node) -> bool: return c is Button)
 	_first = buttons[at]
 	_focus.call_deferred()
+
+
+## The next of so many choices; the same button stays chosen.
+func _next(id: String, many: int) -> void:
+	_store(id, (int(values[id]) + 1) % many)
+	var at := _box.get_children().find(get_viewport().gui_get_focus_owner())
+	open(page)
+	if at >= 0:
+		_first = _box.get_child(at)
+
+
+func _ask(what: String, title: String) -> void:
+	waits = what
+	_asked.text = "НАЖМИ КЛАВИШУ: %s  (ESC - НЕТ)" % title
+	_asked.add_theme_color_override("font_color", Color("ffe08a"))
+
+
+## A key for what was asked; true if this was one.
+func take(e: InputEvent) -> bool:
+	var c := Keys.pressed(e)
+	if c == 0:
+		return false
+	var at := Keys.ALL.find_custom(func(one: Array) -> bool: return one[0] == waits)
+	if c != KEY_ESCAPE and not Keys.put(waits, c):
+		return true
+	waits = ""
+	open(page)
+	_first = _box.get_child(2).get_child(at)
+	return true
 
 
 func _choose(mode: String) -> void:
@@ -172,8 +233,8 @@ func _leave(action: String) -> void:
 
 func _keys() -> void:
 	if keyboard:
-		for line: String in ["WASD ХОДИТЬ  ПРОБЕЛ ПРЫЖОК", "МЫШЬ СТРЕЛЯТЬ  F УДАР, ПИЛА", "E ДВЕРИ, РЫЧАГИ", "1-5 ОРУЖИЕ  TAB КАРТА"]:
-			_label(line, INK, "text")
+		for line: String in ["{forward}{left}{back}{right} ХОДИТЬ  {jump} ПРЫЖОК", "{fire} СТРЕЛЯТЬ  {bash} УДАР, ПИЛА", "{use} ДВЕРИ, РЫЧАГИ", "1-6 ОРУЖИЕ  {map} КАРТА"]:
+			_label(Lessons.keyed(line), INK, "text")
 
 
 func _focus() -> void:
@@ -184,9 +245,12 @@ func _focus() -> void:
 func _store(id: String, value: float) -> void:
 	values[id] = value
 	changed.emit(id, value)
+	for one: Array in _sized:
+		if one[1] == "show":
+			one[0].queue_redraw()
 
 
-func _label(text: String, color: Color, kind: String) -> void:
+func _label(text: String, color: Color, kind: String) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -195,6 +259,7 @@ func _label(text: String, color: Color, kind: String) -> void:
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	_box.add_child(l)
 	_sized.append([l, kind])
+	return l
 
 
 func _button(text: String, action: Callable, sign := "") -> void:
@@ -219,7 +284,7 @@ func _button(text: String, action: Callable, sign := "") -> void:
 	b.size_flags_horizontal = SIZE_FILL
 	b.mouse_entered.connect(b.grab_focus)
 	b.pressed.connect(action)
-	_box.add_child(b)
+	(_grid if _grid else _box).add_child(b)
 	_sized.append([b, "button"])
 
 
@@ -286,6 +351,8 @@ func _fit() -> void:
 				var both := _boxes(20 * k)
 				for state: String in ["normal", "disabled", "hover", "pressed", "focus"]:
 					c.add_theme_stylebox_override(state, both[0 if state in ["normal", "disabled"] else 1])
+			"show":
+				c.custom_minimum_size = Vector2(180 * k, 34 * k)
 			"slider":
 				c.custom_minimum_size = Vector2(180 * k, 12 * k)
 				for part: String in ["slider", "grabber_area", "grabber_area_highlight"]:

@@ -5,12 +5,12 @@ extends RefCounted
 const LONG := 9.0  # seconds one is shown at most
 const PAUSE := 1.6  # between two
 const ALL := [
-	["move", "WASD", "ИДТИ. МЫШЬ - СМОТРЕТЬ"],
-	["fire", "ЛКМ", "ОГОНЬ. ПКМ - ВТОРОЙ ОГОНЬ"],
-	["dash", "SHIFT", "РЫВОК. ПРОБЕЛ - ПРЫЖОК"],
-	["bash", "F", "УДАР ВБЛИЗИ. РАНЕНОГО - РАСПИЛИТ"],
+	["move", "{forward}{left}{back}{right}", "ИДТИ. МЫШЬ - СМОТРЕТЬ"],
+	["fire", "{fire}", "ОГОНЬ. {second} - ВТОРОЙ ОГОНЬ"],
+	["dash", "{dash}", "РЫВОК. {jump} - ПРЫЖОК"],
+	["bash", "{bash}", "УДАР ВБЛИЗИ. РАНЕНОГО - РАСПИЛИТ"],
 	["swap", "1-6", "ОРУЖИЕ. ИЛИ КОЛЕСО МЫШИ"],
-	["map", "TAB", "КАРТА И ИСПЫТАНИЯ УРОВНЯ"],
+	["map", "{map}", "КАРТА И ИСПЫТАНИЯ УРОВНЯ"],
 ]
 
 signal learnt  # one more: to be written down
@@ -62,9 +62,18 @@ func tick(dt: float) -> void:
 		return
 	for one: Array in ALL:
 		if not one[0] in known and _fits(one[0]):
-			now = one
+			now = one.map(keyed)
 			_for = 0.0
 			return
+
+
+## With the keys the player has chosen.
+static func keyed(text: String) -> String:
+	if ["forward", "left", "back", "right"].any(func(one: String) -> bool: return Keys.title(one).length() > 1):
+		text = text.replace("{forward}{left}{back}{right}", "{forward}, {left}, {back}, {right}")
+	for key: Array in Keys.ALL:
+		text = text.replace("{%s}" % key[0], Keys.title(key[0]))
+	return text
 
 
 func _fits(id: String) -> bool:

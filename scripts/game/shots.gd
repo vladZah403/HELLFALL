@@ -398,7 +398,7 @@ func _arm() -> void:
 
 
 func _menus() -> void:
-	for page: String in ["main", "continue", "skill", "options", "screen", "pause"]:
+	for page: String in ["main", "continue", "skill", "options", "screen", "keys", "aim", "pause"]:
 		g.menu.saved = 2 if page == "continue" else 0
 		g.menu.open("main" if page == "continue" else page)
 		await g.get_tree().process_frame
