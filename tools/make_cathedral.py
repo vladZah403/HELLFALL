@@ -42,8 +42,8 @@ legend = {
     "W": {"floor": 1.8, "ceil": 11, "light": [0.95, 0.85, 0.95], **NAVE},
     # the crypt
     "v": {"stairs": {"dir": "z+", "from": 0, "to": -3}, "ceil": 3, "light": [0.85, 0.55, 0.5], "fx": "flicker", "wall": "wall_flesh", "riser": "riser"},
-    "C": {"floor": -3, "ceil": 0.8, "light": [0.95, 0.68, 0.62], **FLESH},
-    "j": {"floor": -3.5, "ceil": 0.8, **BLOOD},
+    "C": {"floor": -3, "ceil": 2.0, "light": [0.95, 0.68, 0.62], **FLESH},
+    "j": {"floor": -3.5, "ceil": 2.0, **BLOOD},
     # the sacristy
     "R": {**DOOR, "floor": 0.5, "door": {"to": 3.1, "speed": 4, "wait": 4, "key": "red"}, "header": "wall_door_red"},
     "B": {**DOOR, "floor": 0.5, "door": {"to": 3.1, "speed": 4, "wait": 4, "key": "blue"}, "header": "wall_door_blue"},
@@ -328,10 +328,9 @@ m.swap("j", "C")
 for x in (X(24.5), X(37.5)):
     m.pool(x, Z(58.0) + 1.5, 2.9, "j", "C")
 m.pool(X(31.0) - 3, mz, 2.9, "i", "N")  # where the two channels look at each other
-for x in (20.0, 26.0, 31.0, 35.0, 41.0):
+for x in (20.0, 26.0, 32.0, 41.0, 47.0):  # two arcades
     for z in (23.0, 43.0):
-        if x != 31.0:
-            m.column(X(x), Z(z), 1.35, legend, "P", "wall_nave")
+        m.column(x, Z(z), 1.35, legend, "P", "wall_nave")
 for x, z in ((22.0, 56.0), (22.0, 61.0), (39.0, 56.0), (39.0, 61.0)):
     m.column(X(x), Z(z), 1.25, legend, "F", "wall_flesh")
 for a in (30, 90, 150, 210, 270, 330):  # six round the bishop
@@ -360,6 +359,35 @@ lights += [
     *[{"at": [nx, 5.0, Z(z)], "color": "ff9a55", "power": 10, "reach": 12} for z in (23.5, 42.5)],
     {"at": [X(31.0) - 3, -0.4, Z(58.0) + 1.5], "color": AMBER, "power": 10, "reach": 11, "halo": 1.4},
 ]
+
+# ---------- a church, not a hall ----------
+legend["λ"] = {"floor": 0, "ceil": 5.4, "light": [0.9, 0.62, 0.5], "wall": "wall_flesh", "floor_tex": "floor_nave", "riser": "wall_nave"}
+CHAPELS = (19.0, 27.0, 40.0, 45.0)  # four chapels in the south wall
+for x in CHAPELS:
+    m.rect("λ", int(x) - 2, 55, int(x) + 1, 56)
+for x in (29, 38):  # two walls make three chambers of the crypt, two gaps in each
+    for z0, z1 in ((62, 64), (68, 69), (73, 75)):
+        m.rect("F", x, z0, x + 1, z1)
+OUT = [("coffin", 27.0, 40.6), ("coffin", 41.0, 37.4), ("hung", 27.2, 42.4), ("hung", 46.8, 42.2), ("cocoon", 37.4, 75.0), ("bones", 55.0, 8.0), ("bones", 29.0, 73.6), ("canister", 39.0, 74.6)]
+AWAY = {("caller", 51.6, 39.0): (52.9, 36.4), ("medkit_small", 38.8, 64.4): (36.8, 65.0), ("stalker", 39.0, 72.6): (36.0, 71.4), ("crawler", 63.0, 13.6): (61.4, 18.6), ("crawler", 54.9, 12.8): (55.6, 14.4), ("medkit", 34.0, 24.0): (38.6, 25.4), ("barrel", 22.6, 24.0): (18.6, 25.4), ("medkit", 24.0, 24.0): (24.6, 24.4)}
+same = lambda t, q: t[0] == q[0] and abs(t[1] - q[1]) < 0.3 and abs(t[2] - q[2]) < 0.3  # noqa: E731
+for q in [*OUT, *AWAY]:
+    if not any(same(t, q) for t in things):
+        print("NOT THERE:", q)
+things = [t for t in things if not any(same(t, q) for q in OUT)]
+for t in things:
+    for q, (x, z) in AWAY.items():
+        if same(t, q):
+            t[1], t[2] = x, z
+            break
+things += [  # those who came before you
+    ["soldier_headless", 47.6, 37.4, "scrap", 80], ["soldier_half", 24.6, 39.6, "shells", 100], ["soldier_sits", 27.0, 56.3, "bullets", 180], ["soldier_back", 45.6, 18.6, "scrap", 50],
+    ["soldier_sits", 34.6, 75.4, "shells", 180], ["soldier_back", 20.6, 70.4, "scrap", 30], ["soldier_half", 47.6, 72.2, "", 200], ["soldier_face", 57.0, 10.0, "bullets", 20], ["soldier_back", 8.6, 33.6, "", 60],
+]
+lights += [{"at": [x, 3.2, 55.6], "color": "ff8a3a", "power": 7, "reach": 7, "fx": "fire"} for x in CHAPELS]
+lights += [{"at": [34.4, 0.6, 65.0], "color": COLD, "power": 9, "reach": 9, "halo": 1.2}, {"at": [59.0, 4.4, 18.4], "color": AMBER, "power": 8, "reach": 9, "halo": 1.6}]
+props += [vault([a, 62, b, 76], -0.6, 1.85, [a, b], "wall_flesh") for a, b in ((16, 29), (31, 38), (40, 52))]
+props += [*trail((48.6, 38.9), (43.0, 39.4)), stain(POOL, 47.8, 0, 37.6, 1.8), stain(SPLAT, 20.8, -3, 70.6, 1.3)]
 m.settle(things, large=("brute", "bishop", "coffin"))
 
 m.place(things, legend, [
@@ -367,6 +395,15 @@ m.place(things, legend, [
     ["organ", 53.2, 34.5, 270], ["candles", 53.5, 32.7, 270], ["candles", 53.5, 36.4, 270], ["candles", 53.5, 42.6, 270],
     # at the dead: the crypt's shrine, the coffins of the sacristy and the chapel
     ["candles", 7.0, 48.5, 0], ["candles", 57.7, 43.4, 0], ["candles", 60.3, 43.4, 0], ["candles", 57.6, 10.9, 0], ["candles", 60.4, 10.9, 0],
+    # the altar before the red door; all pews look at it
+    ["altar", 51.7, 39.0, 270],
+    *[["pew", x, z, 90] for x in (18.0, 20.2, 22.4, 24.6, 26.8, 41.6, 43.8, 46.0) for z in (35.2, 42.8)],
+    # where one confessed: the north wall; who one prayed to: the chapels
+    *[["booth", x, 23.75, 0] for x in (23.0, 29.2, 34.0, 44.0)],
+    ["statue", 19.0, 56.3, 180], ["statue", 40.0, 56.3, 180], ["coffin", 45.0, 56.2, 0],
+    ["candles", 17.6, 56.4, 180], ["candles", 20.4, 56.4, 180], ["candles", 39.0, 56.4, 180], ["candles", 41.4, 56.4, 180], ["candles", 25.5, 56.5, 180], ["candles", 28.5, 56.5, 180],
+    # the library has books
+    *[["shelf", 63.35, z, 270] for z in (15.7, 17.2)], *[["shelf", x, 16.6, 0] for x in (56.4, 57.9, 60.0, 61.5)],
     # both sides of the last door
     ["candles", 97.5, 36.2, 270], ["candles", 97.5, 41.8, 270],
 ])
