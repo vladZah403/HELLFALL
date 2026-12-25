@@ -287,13 +287,13 @@ class Map:
                     things.append([("gore_sleeve", "gore_arm", "gore_leg")[n % 3] if t[0].startswith("doctor_") else ("gore_leg", "gore_arm", "gore_head", "gore_arm", "gore_leg")[n % 5], round(x, 2), round(z, 2), (n * 137) % 360])
                     break
 
-    def signs(self, things, legend, props, big=4):
-        """The horned skull in blood: over who sits or hangs at a wall, and large where a long wall is bare."""
+    def signs(self, things, legend, props, big=4, behind=()):
+        """The horned skull in blood: over who sits or hangs at a wall, and large where a long wall is bare. `behind`: [x, z] where a pillar of the wall would hide it."""
         said = [p["at"] for p in props if p["what"] == "words"]
         solid = lambda i, j: bool(legend[self.grid[j][i]].get("solid")) and (i, j) not in self.slants  # noqa: E731
 
         def put(which, x, y, z, out, size, apart):
-            if all(hypot(x - p[0], z - p[2]) > apart for p in said):
+            if [round(x, 2), round(z, 2)] not in behind and all(hypot(x - p[0], z - p[2]) > apart for p in said):
                 said.append([x, y, z])
                 props.append(words(which, round(x, 2), round(y, 2), round(z, 2), out, size))
                 return True
@@ -327,7 +327,7 @@ class Map:
         """more: air="sand" and so on, "after": the lines shown when the level is done."""
         if not name.startswith("arena"):
             self.strew(things, legend)
-            self.signs(things, legend, more["props"], 7 if name in ("cathedral", "hell") else 4)
+            self.signs(things, legend, more["props"], 7 if name in ("cathedral", "hell") else 4, {"dock": [[70.2, 34], [86, 72.57]], "plateau": [[47.6, 87]]}.get(name, ()))
         rows = ["".join(r) for r in self.grid]
         missing = {c for r in rows for c in r} - set(legend)
         assert not missing, f"not in the legend: {missing}"

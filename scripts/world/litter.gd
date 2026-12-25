@@ -155,7 +155,7 @@ func write(p: Dictionary, like: ShaderMaterial) -> bool:
 	at = room[0]
 	size *= float(room[1])
 	if float(room[1]) == 0.0:
-		push_warning("no room for the words %s" % p["id"])
+		push_warning("no room for the words %s at %s" % [p["id"], p["at"]])
 		return false
 	var m: ShaderMaterial = like.duplicate()
 	m.set_shader_parameter("tex", tex)
