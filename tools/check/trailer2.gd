@@ -18,18 +18,18 @@ const LONG := [
 	{"id": "w_nailed", "lv": "lab", "at": [48.6, 17.6, -60], "beats": 9, "gun": "shotgun", "fov": 66, "walk": [[0.0, 48.6, 17.6], [0.6, 50.8, 16.6], [1.0, 51.0, 15.5]], "looks": [[0.0, -20, -8], [0.35, -62, -2], [0.6, -88, 4], [1.0, -91, 8]]},
 	{"id": "w_dark", "lv": "lab", "at": [78.0, 67.4, 180], "beats": 15, "gun": "shotgun", "fov": 74, "walk": [[0.0, 78.0, 67.4], [0.6, 73.0, 67.5], [1.0, 72.0, 67.5]],
 		"looks": [[0.0, 178, -3], [0.4, 184, 0], [0.55, 150, 0], [0.7, 206, 0], [0.82, 180, 2], [1.0, 180, 4]], "dark": [[0.36, 0.86]],
-		"actors": [{"id": "hunter", "near": 1.25, "from": 0.86, "act": "strike", "rate": 0.55}]},
-	{"id": "s_fight", "lv": "lab", "at": [73.0, 67.5, 180], "beats": 9, "gun": "shotgun", "go": [0.35, -0.55], "fov": 84,
-		"foes": [["hunter", 2.2, 0.0, 0.3], ["crawler", 5.0, -1.4, 0.4], ["hunter", 7.5, 0.8, 0.3], ["crawler", 6.4, 1.3, 0.4]]},
+		"actors": [{"id": "hunter", "near": 2.3, "from": 0.86, "act": "strike", "rate": 0.55}]},
+	{"id": "s_fight", "lv": "lab", "at": [73.0, 67.5, 180], "off": 0.8, "beats": 9, "gun": "shotgun", "go": [0.3, -0.12], "fov": 84,
+		"foes": [["hunter", 2.2, 0.0, 0.39], ["crawler", 5.0, -1.4, 0.52], ["hunter", 7.5, 0.8, 0.39], ["crawler", 6.4, 1.3, 0.52]]},
 	{"id": "h_forge", "lv": "forge", "at": [19.6, 33.6, 0], "beats": 7, "low": -0.8, "slow": 0.38, "tilt": 0.17, "fov": 60,
 		"foes": [["hunter", 6.4, 0.2, 9], ["hunter", 8.0, -1.8, 9], ["hunter", 9.0, 2.0, 9], ["crawler", 5.8, 1.6, 9], ["crawler", 6.2, -1.6, 9], ["shooter", 10.0, 0.8, 9], ["brute", 11.0, -0.6, 9], ["stalker", 7.4, 3.0, 9]]},
 	# the weapons
-	{"id": "g_pistol", "lv": "dock", "at": [67.6, 50.0, 2], "beats": 5, "gun": "pistol", "part": 1, "go": [0.7, 0.2], "foes": [["hunter", 4.0, 0.3, 0.2], ["shooter", 5.6, -1.6, 0.2], ["hunter", 6.4, 1.6, 0.2], ["crawler", 5.0, 2.4, 0.3]]},
-	{"id": "g_drum", "lv": "lab", "at": [78.0, 45.5, 6], "beats": 5, "gun": "shotgun", "part": 2, "go": [0.4, 0.9], "foes": [["hunter", 3.8, -0.4, 0.4], ["hunter", 5.6, 1.4, 0.4], ["crawler", 4.6, -2.0, 0.5], ["shooter", 7.6, 0.2, 0.4], ["burster", 8.0, -1.4, 0.3]]},
+	{"id": "g_pistol", "lv": "dock", "at": [67.6, 50.0, 2], "off": 0.4, "beats": 5, "gun": "pistol", "part": 1, "go": [-0.5, 0.1], "foes": [["hunter", 4.0, 0.3, 0.40], ["shooter", 5.6, -1.6, 0.40], ["hunter", 6.4, 1.6, 0.40], ["crawler", 5.0, 2.4, 0.60]]},
+	{"id": "g_drum", "lv": "lab", "at": [78.0, 45.5, 6], "off": 0.6, "beats": 5, "gun": "shotgun", "part": 2, "go": [0.4, 0.1], "foes": [["hunter", 3.8, -0.4, 0.96], ["hunter", 5.6, 1.4, 0.96], ["crawler", 4.6, -2.0, 1.20], ["shooter", 7.6, 0.2, 0.96], ["burster", 8.0, -1.4, 0.72]]},
 	{"id": "g_dragon", "lv": "cathedral", "at": [20.0, 41.0, -6], "beats": 5, "gun": "shotgun", "part": 3, "go": [-0.5, 0.5], "foes": [["hunter", 4.0, 0.2, 0.9], ["hunter", 5.2, -1.6, 0.9], ["crawler", 4.6, 1.8, 0.8], ["shooter", 7.4, 0.8, 0.8]]},
 	{"id": "g_rifle", "lv": "plateau", "at": [86.0, 18.7, 180], "beats": 5, "gun": "rifle", "part": 2, "go": [0.9, 0.1], "foes": [["hunter", 5.0, 0.4, 0.5], ["shooter", 8.0, -1.8, 0.5], ["hunter", 6.4, 1.8, 0.5], ["brute", 9.4, 0.2, 0.3], ["crawler", 4.6, -1.6, 0.5]]},
 	{"id": "g_lance", "lv": "mine", "at": [12.0, 37.0, 4], "beats": 5, "gun": "lance", "part": 3, "go": [0.5, 0.4], "foes": [["stalker", 4.6, 0.0, 0.5], ["stalker", 5.2, -1.8, 0.5], ["hunter", 5.6, 1.6, 0.5], ["warder", 7.6, 0.4, 0.4], ["crawler", 4.4, 2.4, 0.5]]},
-	{"id": "g_launch", "lv": "hell", "at": [14.0, 38.0, 4], "beats": 5, "gun": "launcher", "part": 3, "go": [-0.7, 0.2], "foes": [["brute", 7.6, 0.2, 0.3], ["hunter", 7.0, -1.8, 0.4], ["hunter", 8.4, 1.8, 0.4], ["shooter", 9.6, -0.4, 0.4], ["crawler", 6.8, 1.0, 0.4]]},
+	{"id": "g_launch", "lv": "hell", "at": [14.0, 38.0, 4], "off": 0.2, "beats": 5, "gun": "launcher", "part": 3, "go": [-0.7, 0.2], "foes": [["brute", 7.6, 0.2, 0.54], ["hunter", 7.0, -1.8, 0.72], ["hunter", 8.4, 1.8, 0.72], ["shooter", 9.6, -0.4, 0.72], ["crawler", 6.8, 1.0, 0.72]]},
 	{"id": "g_burn", "lv": "forge", "at": [19.0, 37.4, -8], "beats": 5, "gun": "burner", "part": 2, "go": [0.3, 0.6], "foes": [["hunter", 3.4, 0.2, 0.7], ["burster", 5.4, -1.2, 0.5], ["hunter", 4.6, 1.4, 0.7], ["crawler", 3.8, -1.8, 0.7]]},
 	{"id": "g_double", "lv": "dock", "at": [27.0, 87.4, 20], "beats": 5, "gun": "shotgun", "part": 1, "go": [-0.6, 0.6], "dash": 0.5, "foes": [["brute", 4.6, 0.2, 0.25], ["hunter", 3.4, -1.6, 0.4], ["hunter", 6.0, 1.6, 0.4]]},
 	# larger and larger
@@ -39,18 +39,19 @@ const LONG := [
 	{"id": "e_saw", "lv": "cathedral", "at": [30.0, 39.4, 180], "beats": 6, "gun": "shotgun", "part": 3, "saw": true, "slow": 0.42, "fov": 76, "foes": [["lurker", 1.55, 0.0, 0.08]]},
 	# everybody
 	{"id": "x_sea", "lv": "hell", "at": [49.0, 39.0, 172], "beats": 6, "fly": [42.0, 39.0, 184], "low": 2.6, "rise": -1.5, "tilt": -0.1, "fov": 90},
-	{"id": "x_swarm", "lv": "hell", "at": [73.0, 39.0, 0], "beats": 10, "gun": "launcher", "part": 3, "go": [0.8, -0.05], "dash": 2.6,
-		"foes": [["hunter", 7.0, 0.0, 0.5], ["hunter", 8.0, -2.4, 0.5], ["hunter", 8.4, 2.4, 0.5], ["crawler", 6.0, 1.4, 0.5], ["crawler", 6.2, -1.6, 0.5], ["crawler", 7.4, 3.6, 0.5], ["shooter", 11.0, 1.0, 0.5], ["shooter", 11.4, -2.2, 0.5],
-			["brute", 10.0, 0.0, 0.4], ["burster", 9.0, -3.8, 0.5], ["burster", 9.4, 3.8, 0.5], ["moth", 7.0, 0.8, 0.5], ["stalker", 8.8, 1.2, 0.5], ["warder", 12.0, 2.8, 0.5]]},
+	{"id": "x_swarm", "lv": "hell", "at": [73.0, 39.0, 0], "off": 0.2, "beats": 10, "gun": "launcher", "part": 3, "go": [0.8, -0.05], "dash": 2.6,
+		"foes": [["hunter", 7.0, 0.0, 1.10], ["hunter", 8.0, -2.4, 1.10], ["hunter", 8.4, 2.4, 1.10], ["crawler", 6.0, 1.4, 1.10], ["crawler", 6.2, -1.6, 1.10], ["crawler", 7.4, 3.6, 1.10], ["shooter", 11.0, 1.0, 1.10], ["shooter", 11.4, -2.2, 1.10],
+			["brute", 10.0, 0.0, 0.88], ["burster", 9.0, -3.8, 1.10], ["burster", 9.4, 3.8, 1.10], ["moth", 7.0, 0.8, 1.10], ["stalker", 8.8, 1.2, 1.10], ["warder", 12.0, 2.8, 1.10]]},
 	{"id": "x_eye", "lv": "hell", "at": [70.0, 44.6, -34], "beats": 8, "low": -0.9, "tilt": 0.24, "fov": 60, "slow": 0.55, "fly": [74.6, 41.0, -24], "foes": [["lord", 9.4, 0.0, 9]], "attack": "stamp"},
 	{"id": "x_gaze", "lv": "hell", "at": [69.0, 36.6, 12], "beats": 8, "gun": "burner", "part": 2, "go": [-1.0, 0.1], "dash": 1.7, "foes": [["lord", 8.6, 0.0, 9], ["crawler", 5.0, 2.6, 0.4]], "attack": "gaze"},
 	{"id": "x_orbit", "lv": "hell", "at": [73.0, 39.0, 0], "beats": 7, "orbit": -3.4, "low": -0.8, "tilt": 0.22, "fov": 80, "slow": 0.7, "foes": [["lord", 5.6, 0.0, 9], ["hunter", 7.4, 3.4, 9], ["hunter", 7.4, -3.4, 9]], "attack": "halo"},
-	{"id": "x_all", "lv": "hell", "at": [67.6, 40.6, -4], "beats": 11, "gun": "rifle", "part": 2, "go": [1.0, -0.1], "dash": 2.4,
-		"foes": [["lord", 11.0, 0.0, 9], ["hunter", 5.6, 0.8, 0.4], ["hunter", 6.6, -1.8, 0.4], ["crawler", 5.0, -2.8, 0.4], ["crawler", 5.4, 2.8, 0.4], ["shooter", 8.6, 3.2, 0.4], ["shooter", 8.6, -3.4, 0.4], ["burster", 7.6, 1.6, 0.4], ["hunter", 8.0, 0.2, 0.4], ["stalker", 6.8, 3.8, 0.4]], "attack": "fan"},
+	{"id": "x_all", "lv": "hell", "at": [72.6, 39.4, -2], "off": 0.8, "beats": 11, "gun": "rifle", "part": 2, "go": [0.55, 0.1],
+		"foes": [["lord", 11.0, 0.0, 9], ["hunter", 5.6, 0.8, 0.72], ["hunter", 6.6, -1.8, 0.72], ["crawler", 5.0, -2.8, 0.72], ["crawler", 5.4, 2.8, 0.72], ["shooter", 8.6, 3.2, 0.72], ["shooter", 8.6, -3.4, 0.72], ["burster", 7.6, 1.6, 0.72], ["hunter", 8.0, 0.2, 0.72], ["stalker", 6.8, 3.8, 0.72]], "attack": "fan"},
 	{"id": "x_fan", "lv": "hell", "at": [70.0, 38.0, 6], "beats": 8, "gun": "shotgun", "part": 2, "go": [-0.9, 0.5], "dash": 1.3, "foes": [["lord", 6.6, 0.0, 9], ["crawler", 3.6, 2.2, 0.4], ["hunter", 4.4, -2.4, 0.4]], "attack": "claws"},
 ]
 
-var _way := 0.0  # where the view has to be, of the walk
+const ROOM := 3.4  # metres: nobody comes nearer in a fight, else one sees only horns
+const ROOM_BOSS := 6.0
 
 
 func _initialize() -> void:
@@ -67,11 +68,38 @@ func _initialize() -> void:
 			if s.has("walk"):
 				await _walk(s)
 			else:
-				await _scene(s)
+				await _scene(_apart(s))
 	var f := FileAccess.open(_option("--marks="), FileAccess.WRITE)
 	f.store_string(JSON.stringify(marks))
 	f.close()
 	quit()
+
+
+## In a fight they begin farther away than the list says.
+static func _apart(s: Dictionary) -> Dictionary:
+	if not s.has("gun") or s.has("saw"):
+		return s
+	var one := s.duplicate(true)
+	for t: Array in one.get("foes", []):
+		t[1] = float(t[1]) * 1.15 + float(s.get("off", 2.2)) if t[0] != "lord" else maxf(9.0, t[1])
+		t[2] = float(t[2]) * 1.3
+	return one
+
+
+## Whoever is too near is held off, as far as the walls allow.
+func _step(dt: float, go: Vector2, fire: bool, s: Dictionary, k := 0.0) -> void:
+	super(dt, go, fire, s, k)
+	if not s.has("gun") or s.has("saw") or s.has("walk"):
+		return
+	for e in b.enemies:
+		if not e.alive():
+			continue
+		var d := Vector2(e.position.x - p.pos.x, e.position.z - p.pos.z)
+		var least := ROOM_BOSS if e is Boss else ROOM
+		if d.length() < least and d.length() > 0.01:
+			var to := e.position + Vector3(d.x, 0, d.y).normalized() * minf(least - d.length(), 9.0 * dt)
+			if b.level.is_open(to + Vector3(0, 0.5, 0)):
+				e.position = to
 
 
 static func _on(path: Array, k: float, soft := false) -> Array:
