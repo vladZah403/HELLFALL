@@ -295,7 +295,7 @@ E, W, S, N = 90, -90, 0, 180  # where the dead look
 # monsters have a direction; "23" at the end: only on the second and third skill
 things = [
     # the start: nobody alive in the first room but one
-    ["bench", 6.4, 45.5, 0], ["terminal", 7.5, 54.5, "dock1"], ["console", 2.6, 46.6], ["med", 2.6, 49.0], ["locker", 9.4, 45.5, "bullets"], ["locker", 10.3, 45.5], ["box", 11.2, 52.6, "shells"], ["bed", 3.4, 53.6, 90], ["bottle", 10.6, 54.3],
+    ["bench", 8.15, 45.45, 0], ["terminal", 7.5, 54.5, "dock1"], ["console", 2.6, 46.6], ["med", 2.6, 49.0], ["locker", 9.4, 45.5, "bullets"], ["locker", 10.3, 45.5], ["box", 11.2, 52.6, "shells"], ["bed", 3.4, 53.6, 90], ["bottle", 10.6, 54.3],
     ["medkit_small", 2.7, 51.4], ["shells", 9.4, 54.0], ["soldier_dying", 11.7, 47.4, "last_dock", W], ["soldier_face", 9.6, 50.6, "bullets", 100],
     ["armor", 4.2, 40.4], ["shells", 7.4, 40.2], ["bullets", 7.8, 42.2], ["part", 5.6, 39.8], ["console", 3.5, 39.6], ["doctor_sits", 3.3, 42.2, "note:note_keys", E],
     ["crawler", 16.6, 49.6, 180], ["extinguisher", 13.3, 51.6, E],
@@ -424,7 +424,7 @@ props += [
     cable([66.1, 6.4, 16.0], [78.0, 6.9, 19.0], 1.0), cable([81.0, 6.9, 19.0], [91.9, 6.0, 24.0], 1.1), *torn([85.4, 6.95, 24.2], [85.6, 3.6, 24.4]), cargo(74.0, 4.0, 19.4, "green", 90, 6.95),
     stain(POOL, 84.0, 0, 23.0, 1.7), *trail((88.0, 19.0), (91.0, 20.6), (95.6, 20.4)), *torn([106.6, 3.55, 22.4], [106.8, 1.9, 22.2]), stain(SPLAT2, 102.4, 0, 14.6, 1.0), *trail((103.6, 26.4), (103.4, 32.0), (103.6, 37.0)),
     # what they wrote
-    words("back", 2.0, 1.9, 49.6, OUT_E), words("hollow", 8.6, 1.9, 45.0, OUT_S, 0.9), words("breathe", 50.0, 1.1, 62.0, OUT_N, 0.8), words("lever_up", 97.0, 0.2, 91.0, OUT_W), words("dont_open", 57.0, 0.2, 90.4, OUT_E, 0.8), words("counted", 98.0, 1.7, 72.0, OUT_W, 0.9),
+    words("back", 2.0, 1.9, 49.6, OUT_E), words("hollow", 8.6, 2.3, 45.0, OUT_S, 0.75), words("breathe", 50.0, 1.1, 62.0, OUT_N, 0.8), words("lever_up", 97.0, 0.2, 91.0, OUT_W), words("dont_open", 57.0, 0.2, 90.4, OUT_E, 0.8), words("counted", 98.0, 1.7, 72.0, OUT_W, 0.9),
     words("draught", 60.0, 1.9, 58.4, OUT_W), words("run", 18.0, 2.0, 57.4, OUT_E), words("no_down", 34.6, 0.2, 77.0, OUT_S, 0.8), words("days", 112.0, 1.9, 25.6, OUT_W, 0.9), words("hears", 92.0, 1.9, 25.6, OUT_W), words("behind_them", 40.4, 5.4, 22.0, OUT_S),
     words("orders", 88.0, 2.2, 34.0, OUT_S), words("eye", 38.5, -2, 82.6, (0, 1, 0), 0.8), words("sorry", 110.4, 1.9, 8.0, OUT_S, 0.9),
 ]

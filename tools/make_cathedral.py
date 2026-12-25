@@ -141,7 +141,7 @@ rect("%", 52, 26, 53, 26)
 rect("0", 50, 22, 55, 25)
 
 things = [
-    ["bench", 10.5, 28.5, 0], ["terminal", 4.5, 37.5, "cathedral1"], ["terminal", 47.5, 41.5, "cathedral2"],
+    ["bench", 10.5, 28.65, 0], ["terminal", 4.5, 37.5, "cathedral1"], ["terminal", 47.5, 41.5, "cathedral2"],
     # what breaks
     ["statue", 4.5, 25.5], ["statue", 50.5, 57.5], ["statue", 6.5, 37.5], ["statue", 58.5, 37.5], ["statue", 14.5, 25.5], ["statue", 18.5, 53.5], ["statue", 14.5, 38.5], ["statue", 46.5, 45.5], ["statue", 35.5, 53.5], ["statue", 64.5, 19.5], ["statue", 17.5, 18.5], ["statue", 43.5, 20.5],
     ["part", 16.4, 16.4], ["part", 12.4, 61.2],  # in two of the secrets
@@ -303,7 +303,7 @@ for a, b, c in ((14, 47, "N"), (58, 85, "y"), (16, 45, "C"), (48, 57, "δ")):  #
 room(3, 28, 12, 37, 2, 2, 2, 2, flat=True)
 room(14, 20, 47, 45, 7, 2, 7, 3)
 room(20, 4, 41, 18, 4, 2, 5, 0)
-room(16, 53, 45, 63, 4, 4, 5, 0)
+room(16, 53, 45, 63, 0, 4, 5, 0)  # north-west the stairs come in
 room(49, 27, 56, 38, 2, 2, 2, 2, flat=True)
 room(2, 39, 12, 51, 3, 2, 0, 0)
 room(48, 3, 57, 18, 3, 3, 3, 0)

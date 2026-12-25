@@ -266,7 +266,7 @@ E, W, S, N = 90, -90, 0, 180  # where the dead look
 
 things = [
     # the start
-    ["bench", 8.0, 30.5, 0], ["terminal", 7.5, 39.5, "forge1"], ["med", 3.8, 34.0], ["box", 10.6, 31.0, "shells"], ["bones", 8.6, 37.0], ["locker", 3.5, 31.4, "bullets"], ["locker", 3.5, 32.3], ["medkit_small", 3.8, 38.8], ["shells", 10.6, 38.6], ["bullets", 4.6, 30.8],
+    ["bench", 9.0, 30.45, 0], ["terminal", 7.5, 39.5, "forge1"], ["med", 3.8, 34.0], ["box", 10.6, 31.0, "shells"], ["bones", 8.6, 37.0], ["locker", 3.5, 31.4, "bullets"], ["locker", 3.5, 32.3], ["medkit_small", 3.8, 38.8], ["shells", 10.6, 38.6], ["bullets", 4.6, 30.8],
     ["soldier_dying", 11.68, 37.4, "last_forge", W], ["soldier_back", 6.4, 33.6, "shells", 110], ["armor", 4.4, 25.2], ["medkit", 7.0, 25.0], ["cells", 10.2, 25.4], ["bones", 9.4, 27.4], ["extinguisher", 11.7, 32.0, W],
     # the casting hall: they stand on every step
     ["hunter", 26.0, 18.0, 90], ["crawler", 21.0, 44.0, -90], ["crawler", 27.0, 46.0, -110, "23"], ["shooter", 42.0, 22.0, 180], ["crawler", 34.0, 27.0, 180], ["shooter", 35.0, 45.6, -150, "23"], ["crawler", 21.0, 29.6, 180], ["lurker", 40.6, 38.4, 180],
@@ -416,7 +416,7 @@ props += [
     # what they wrote
     words("hot_plates", 12.0, 4.8, 37.6, OUT_W, 0.8), words("feed_fire", 17.0, 4.9, 30.6, OUT_E), words("days", 24.8, 4.9, 51.0, OUT_N), words("draught", 27.6, 4.9, 14.0, OUT_S, 0.9), words("no_exit", 40.0, 3.4, 51.0, OUT_N), words("more_heat", 50.6, 1.9, 14.0, OUT_S), words("no_down", 52.0, 1.9, 51.0, OUT_N, 0.9),
     words("god_below", 80.6, 5.2, 14.0, OUT_S, 0.9), words("hears", 71.0, 1.9, 26.6, OUT_E), words("hollow", 84.0, 1.9, 50.0, OUT_N, 0.9), words("ort", 57.6, -0.7, 57.0, OUT_S, 0.8), words("orders", 68.6, -0.7, 57.0, OUT_S, 0.8), words("feed", 78.0, -0.5, 66.6, OUT_E, 0.8), words("save_us", 109.0, -0.5, 63.6, OUT_W, 0.9),
-    words("saw_door", 9.0, 3.4, 83.0, OUT_N, 0.9), words("behind_them", 8.0, 4.9, 30.0, OUT_S, 0.8), words("dont_wake", 58.0, -4.4, 100.0, OUT_N), words("run", 68.4, -4.4, 100.0, OUT_N), words("eye", 63.0, -6.5, 96.0, (0, 1, 0), 1.1),
+    words("saw_door", 9.0, 3.4, 83.0, OUT_N, 0.9), words("behind_them", 9.0, 5.5, 30.0, OUT_S, 0.8), words("dont_wake", 58.0, -4.4, 100.0, OUT_N), words("run", 68.4, -4.4, 100.0, OUT_N), words("eye", 63.0, -6.5, 96.0, (0, 1, 0), 1.1),
 ]
 props += bled(things, height)
 

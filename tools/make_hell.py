@@ -293,7 +293,7 @@ things += [
     # the ossuary
     ["coffin", ox - 3.8, Z(54.4), 0], ["coffin", ox + 3.8, Z(54.4), 0], ["coffin", ox - 4.6, Z(63.6), 0], ["coffin", ox + 4.6, Z(63.6), 0], ["crawler", ox + 0.4, Z(62.6), 0], ["lurker", ox + 11.0, Z(55.0), 180, "23"], ["medkit_small", ox, Z(54.0)],
     # the throne
-    ["statue", X(60.6), Z(30.4)], ["statue", X(60.6), Z(35.8)], ["bones", mx + 6.4, mz + 3.0], ["bones", mx - 7.0, mz - 3.4], ["cells", mx - 6.6, mz + 0.4], ["medkit", mx + 6.8, mz - 0.6], ["medkit", X(64.6), Z(33.0) + 9.0], ["shield", X(64.6), Z(33.0) - 8.0], ["cocoon", X(84.6), Z(28.0)], ["cocoon", X(84.6), Z(38.0)],
+    ["statue", X(60.6), Z(30.4)], ["statue", X(60.6), Z(35.8)], ["bones", mx + 6.4, mz + 3.0], ["bones", mx - 7.0, mz - 3.4], ["cells", mx - 6.6, mz + 0.4], ["medkit", mx + 6.8, mz - 0.6], ["medkit", X(64.6), Z(33.0) + 9.0], ["shield", X(64.6), Z(33.0) - 8.0], ["cocoon", X(84.6), Z(28.0)], ["cocoon", X(85.4), Z(41.6)],
 ]
 props = [p for p in props if p["what"] != "vault"]
 props += [

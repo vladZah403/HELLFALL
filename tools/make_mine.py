@@ -133,7 +133,7 @@ rect("%", 68, 25, 69, 25)
 rect("0", 66, 22, 71, 24)
 
 things = [
-    ["bench", 8.4, 33.0, -90], ["terminal", 11.5, 34.5, "mine1"], ["terminal", 45.5, 38.5, "mine2"],
+    ["bench", 9.55, 30.1, -90], ["terminal", 11.5, 34.5, "mine1"], ["terminal", 45.5, 38.5, "mine2"],
     # what breaks
     ["crystal", 36.5, 16.5], ["crystal", 56.5, 39.5], ["crystal", 26.5, 18.5], ["crystal", 64.5, 6.5], ["crystal", 11.5, 37.5], ["crystal", 44.5, 36.5], ["crystal", 66.5, 26.5], ["crystal", 11.5, 23.5], ["crystal", 26.5, 31.5], ["crystal", 29.5, 41.5], ["crystal", 44.5, 23.5], ["crystal", 61.5, 23.5], ["console", 39.5, 53.5], ["console", 61.5, 50.5], ["console", 36.5, 44.5], ["bottle", 52.5, 46.5], ["bottle", 46.5, 53.5], ["bottle", 49.5, 38.5],
     ["part", 24.6, 48.4], ["part", 55.0, 52.4],
@@ -234,11 +234,17 @@ props += [stain(5, 10.8, 0, 10.8, 1.7), *trail((11.2, 11.0), (14.6, 11.2), (18.4
 
 # ---------- wider halls, round walls ----------
 X, Z = m.grow({26: 4, 51: 4, 59: 2, 71: 2}, {12: 4, 29: 3, 42: 3}, things, lights, props)
+# the stairs to the ledge begin three metres beside the way out of the drift: one steps out into the open, not against their side
+rect("S", 13, 22, 15, 24)
+rect("s", 16, 22, 22, 24)
+for t in things:
+    if t[0] == "medkit" and abs(t[1] - 21.0) < 0.1 and abs(t[2] - 22.6) < 0.1:
+        t[1] = 24.2
 
 
 def room(x0, z0, x1, z1, *radii, flat=False):
     """In the numbers of the old map."""
-    x0, z0, x1, z1 = round(X(x0)), round(Z(z0)), round(X(x1 + 0.999) - 0.999), round(Z(z1 + 0.999) - 0.999)
+    x0, z0, x1, z1 = round(X(x0)), round(Z(z0)), round(X(x1 + 1)) - 1, round(Z(z1 + 1)) - 1  # with what its last column has grown by
     m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
 
 
@@ -246,14 +252,14 @@ m.swap("H", "S", (round(X(11)), round(Z(18)), round(X(34)), round(Z(45))))  # sq
 m.swap("H", "m", (round(X(36)), round(Z(27)), round(X(46)), round(Z(36))))
 m.swap("H", "C", (round(X(56)), round(Z(26)), round(X(71)), round(Z(46))))
 room(3, 28, 9, 34, 1.5, 1.5, 1.5, 1.5, flat=True)
-room(11, 18, 34, 45, 2, 6, 7, 0)
+room(11, 18, 34, 45, 2, 3, 7, 0)  # no corner may reach a way in: behind it one would look out of the level
 room(36, 27, 46, 36, 2, 2, 2, 2, flat=True)
 room(36, 4, 64, 23, 4, 9, 8, 4)
 room(36, 38, 52, 53, 3, 4, 0, 4)
-room(56, 26, 71, 46, 3, 4, 4, 0)
+room(56, 26, 71, 46, 3, 4, 3, 0)
 room(3, 9, 16, 15, 2, 0, 0, 3)
 room(4, 2, 15, 6, 2, 2, 2, 2)
-room(21, 6, 33, 14, 0, 2, 0, 3)
+room(21, 6, 33, 14, 0, 2, 0, 0)
 for x, z, r in ((17.5, 25.5, 1.9), (18.5, 38.0, 1.8), (13.5, 44.8, 1.6), (25.0, 31.0, 1.5), (25.6, 35.6, 1.6), (30.0, 26.6, 1.5), (30.4, 40.4, 2.2), (22.4, 24.4, 1.2)):
     m.column(X(x), Z(z), r, legend, "H", "wall_ice")
 m.column(X(42.0), Z(32.0), 1.5, legend, "H", "wall_ice")
