@@ -7,6 +7,7 @@ extends Canister
 ## `opens`: then what is in it falls out. `body`: somebody dead; one walks over it, it can be searched and shot to pieces, `talks`: not yet dead. `hatches`: who comes out when the player is near; shot before that, nobody does.
 
 const REACH := 1.5  # of a hand
+const GALLOWS := 3.7  # metres; so high is the arm that somebody hangs from under the open sky
 
 static var _all := {}
 
@@ -50,7 +51,7 @@ static func make(which: String, at: Vector3, b: Battle, holds := "", degrees := 
 	if t.def.has("hatches"):
 		t._drip = 0.1
 	if t.def.has("hangs"):
-		t.position.y = b.level.ceil_h[b.level.cell(at.x, at.z)] - 3.0
+		t.position.y = at.y + GALLOWS - 3.0 if b.level.sky_over(b.level.cell(at.x, at.z)) else b.level.ceil_h[b.level.cell(at.x, at.z)] - 3.0
 		t._hook = t.position
 	if t.def.has("flame"):
 		t._flame = Billboard.new().setup("res://assets/sprites/flame.png", 8).as_wide(t.def["flame"]).glowing(1.0)

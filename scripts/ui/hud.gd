@@ -441,10 +441,10 @@ func _draw_drops() -> void:
 
 
 ## `n` in digits of the plates; ends at `right`.
-func _digits(n: int, right: Vector2, zoom: float, color: Color) -> void:
+func _digits(n: int, right: Vector2, zoom: float, color: Color, step := 15.0) -> void:
 	var text := str(maxi(0, n))
 	for i in text.length():
-		var at := right - Vector2((text.length() - i) * 15 * zoom, 0)
+		var at := right - Vector2((text.length() - i) * step * zoom, 0)
 		draw_texture_rect_region(DIGITS, Rect2(at.round(), Vector2.ONE * 16 * zoom), Rect2(int(text[i]) * 16, 0, 16, 16), color)
 
 
@@ -490,8 +490,8 @@ func _draw_plates() -> void:
 	_digits(ceili(player.hp), at + Vector2(71, 7) * z, z, health)
 	_fields(at + Vector2(9, 28) * z, 14, 118, 5, player.hp / 100.0, _shown / 100.0, health)
 	var steel := Color("7fc4e6")
-	_sign(1, at + Vector2(80, 9) * z, steel if player.armor > 0.0 else Color("39444a"))
-	_digits(ceili(player.armor), at + Vector2(128, 7) * z, z, steel if player.armor > 0.0 else Color("39444a"))
+	_sign(1, at + Vector2(78, 9) * z, steel if player.armor > 0.0 else Color("39444a"))
+	_digits(ceili(player.armor), at + Vector2(128, 7) * z, z, steel if player.armor > 0.0 else Color("39444a"), 13.0 if player.armor > 99.0 else 15.0)  # three of them stand closer, else they cover the shield
 	_fields(at + Vector2(9, 36) * z, 14, 118, 3, player.armor / 100.0, 0.0, steel)
 	for i in a.keys.size():
 		_draw_key(at + Vector2(6 + i * 16, -24) * z, KEY_COLORS[a.keys[i]], _z)

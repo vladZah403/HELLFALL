@@ -75,6 +75,8 @@ func build() -> Faces:
 	for t: Array in level.things:
 		if t[0] == "hung" and not dome_over(t[1], t[2], 0.0).is_empty():  # it hangs from the height of the flat ceiling
 			_hanger(Vector3(t[1], level.ceil_h[level.cell(t[1], t[2])] - 0.05, t[2]))
+		elif t[0] == "hung" and level.sky_over(level.cell(t[1], t[2])):
+			_gallows(Vector3(t[1], level.floor_h[level.cell(t[1], t[2])], t[2]))
 	return faces
 
 
@@ -830,6 +832,31 @@ func _holder(d: Dictionary) -> void:
 		for i in 5:
 			var way := Vector2.from_angle(TAU * i / 5) * 0.115
 			_box(t, Vector3(way.x - 0.01, -0.19, way.y - 0.01), Vector3(way.x + 0.01, 0.14, way.y + 0.01), "trim", own, 1.0, true))
+
+
+## Under the open sky there is no ceiling to hang from: a post with an arm, Thing knows how high.
+func _gallows(foot: Vector3) -> void:
+	var way := Vector3.RIGHT
+	var most := -1.0
+	for d: Vector2 in LevelView.WALL_DIRS:
+		var at := foot + Vector3(d.x, 0, d.y) * 0.62
+		var c := level.cell(at.x, at.z)
+		if c < 0 or level.region[c] < 0 or absf(level.floor_h[c] - foot.y) > 0.01:
+			continue
+		var room := 9.0
+		for o: Array in level.things:
+			if o[0] != "hung" or o[1] != foot.x or o[2] != foot.z:
+				room = minf(room, Vector2(o[1] - at.x, o[2] - at.z).length())
+		if room > most:
+			most = room
+			way = Vector3(d.x, 0, d.y)
+	var own := _under(foot.x, foot.z)
+	var t := Transform3D(Basis(way, Vector3.UP, way.cross(Vector3.UP)), foot)
+	var top := Thing.GALLOWS
+	_box(t, Vector3(0.53, 0, -0.09), Vector3(0.71, top + 0.32, 0.09), "trim", own, 0.7, true)
+	_box(t, Vector3(0.38, 0, -0.24), Vector3(0.86, 0.12, 0.24), "trim", own, 0.7, true)
+	_box(t, Vector3(-0.22, top, -0.07), Vector3(0.9, top + 0.15, 0.07), "trim", own, 1.0, true)
+	_bar(t, Vector3(0.6, top - 0.55, 0), Vector3(0.1, top + 0.02, 0), 0.05, own)
 
 
 ## A rope from the dome down to what was hung from the height of the flat ceiling.
