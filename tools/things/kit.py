@@ -34,10 +34,11 @@ STUFF = {
 BLOOD = rgb("4a0806")
 # paint in five steps, from the seam to the edge that catches the light: whom Vlad drew
 TOON = {
-    "green": ("10170a", "27380f", "42591c", "587527", "86a344"), "tar": ("07070a", "14151b", "22242d", "323542", "4c5162"), "black": ("0a0b0f", "1d1f27", "30333f", "434857", "6a7182"),
+    "green": ("0d1308", "202f0c", "384d18", "4b6521", "748f3a"), "tar": ("07070a", "14151b", "22242d", "323542", "4c5162"), "black": ("0a0b0f", "1d1f27", "30333f", "434857", "6a7182"),
     "steel": ("23262f", "565c6b", "8b92a2", "b9c0cc", "f0f4f8"), "iron": ("111319", "2c303a", "474d5b", "626a7a", "949cac"), "orange": ("4a2206", "9c540e", "d98216", "f3a52a", "ffd878"), "crimson": ("320606", "78100f", "b01a18", "d6302a", "f47a66"),
     "face": ("42200f", "8c5034", "bf7f57", "d99c72", "f3c7a0"), "brow": ("090605", "150e0b", "231812", "33241b", "4a372a"), "eyeball": ("8c8f98", "c4c8d0", "e6e9ee", "f4f6f8", "ffffff"), "iris": ("0a1a38", "12336c", "1f55a8", "2f74d4", "7ab4ff"),
     "brassy": ("4a3208", "8e6614", "c8962a", "e8bc4a", "fff0a8"), "timber": ("24120a", "4e2a16", "7c4624", "9c6034", "c88e58"),
+    "gut": ("260304", "5c0909", "8e1210", "b81f18", "e84a38"), "bone5": ("4a3e2a", "9a8a66", "d2c4a0", "ece2c4", "fffbe8"),
     "white5": ("4c4e66", "8a8da6", "bcc0d2", "dde0ea", "ffffff"), "brown5": ("15100c", "332921", "4e4136", "665748", "8c7a66"), "hair5": ("20222b", "454954", "6a707d", "8f96a3", "c4cad4"),
 }
 STUFF |= {n: (c, "", 0, 0, "toon") for n, c in TOON.items()} | {"lampglass": ("ffc23a", "ffc23a", 0, 0, "glow")}

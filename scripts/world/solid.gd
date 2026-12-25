@@ -6,7 +6,7 @@ extends MeshInstance3D
 const GUN := 1.45
 const NEAR := 45.0  # metres; beyond them the picture: so far that nobody sees one become the other
 
-const LINED := ["rider"]  # drawn with a dark line round them, as the monsters are
+const LINED := ["rider", "soldier_", "doctor_", "gore_"]  # people have a dark line round them, as the monsters do
 
 static var _made := {}  # name -> the meshes of its frames
 static var _rims := {}  # the same with all corners joined: what the line is made of
@@ -14,6 +14,7 @@ static var _rims := {}  # the same with all corners joined: what the line is mad
 var mat := ShaderMaterial.new()
 var _frames: Array
 var _rim: MeshInstance3D
+var _lines: Array
 
 
 static func knows(which: String) -> bool:
@@ -44,11 +45,12 @@ static func make(which: String) -> Solid:
 	s.material_override = s.mat
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # it has its round shadow, see Litter
 	s.visibility_range_end = NEAR
-	if which in LINED:
+	if LINED.any(func(who: String) -> bool: return which.begins_with(who)):
 		if not which in _rims:
 			_rims[which] = s._frames.map(_joined)
 		s._rim = MeshInstance3D.new()
-		s._rim.mesh = _rims[which][0]
+		s._lines = _rims[which]
+		s._rim.mesh = s._lines[0]
 		s._rim.material_override = ShaderMaterial.new()
 		s._rim.material_override.shader = preload("res://shaders/beast_line.gdshader")
 		s._rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -74,7 +76,7 @@ func show_frame(i: int) -> void:
 	if mesh != one:
 		mesh = one
 		if _rim:
-			_rim.mesh = _rims[_rims.find_key(_rims.values().filter(func(all: Array) -> bool: return _rim.mesh in all)[0])][_frames.find(one)]
+			_rim.mesh = _lines[_frames.find(one)]
 
 
 ## The same, loaded only once.

@@ -1,8 +1,9 @@
 """The player (inside Blender), after Vlad's sheet "SOLDIER - MODEL REFERENCE": few, large, faceted blocks. Every limb is a bar with
 eight sides whose girth is told along the way; between the green ones dark joints. The paint is in steps (kit.py, "toon").
-He stands on the origin and looks along +z; 1.84 metres."""
+He stands on the origin and looks along +z; 1.84 metres. fallen() lays his comrades down by their joints, without what they lost."""
 import math
 
+from kit import STAINS
 from mathutils import Vector as V
 
 CUT = 0.56  # how much of a side the corners leave
@@ -68,12 +69,13 @@ def glove(k, wrist, way, back, side, closed=0.55):
     bar(k, b, b + (way * 0.8 - x * 0.1 - back * 0.7 * closed).normalized() * 0.036, back, [(0.0, 0.0125, 0.013), (1.0, 0.009, 0.01)], "tar", 0.003)
 
 
-def boot(k, ankle, way):
-    """Round the ankle; `way`: where the toes are."""
-    way = V(way).normalized()
-    up = V((0, 1, 0))
+def boot(k, ankle, way, up=(0, 1, 0)):
+    """`way`: where the toes are, `up`: where the shin is."""
+    way, up = V(way).normalized(), V(up)
+    up = (up - way * up.dot(way)).normalized()
     x = up.cross(way)
-    p = lambda u, h, d: tuple(V((ankle[0], 0, ankle[2])) + x * u + up * h + way * d)  # noqa: E731
+    foot = V(ankle) - up * 0.12
+    p = lambda u, h, d: tuple(foot + x * u + up * h + way * d)  # noqa: E731
     slab = lambda rows, mat, bevel=0.006: k.loft([[p(-w * 0.7, h0, d), p(w * 0.7, h0, d), p(w, (h0 * 0.6 + h1 * 0.4), d), p(w * 0.8, h1, d), p(-w * 0.8, h1, d), p(-w, (h0 * 0.6 + h1 * 0.4), d)] for d, w, h0, h1 in rows], mat, bevel)  # noqa: E731
     sole = [(-0.115, 0.05), (-0.09, 0.068), (0.0, 0.062), (0.12, 0.078), (0.19, 0.068), (0.222, 0.042)]
     k.loft([[p(-w, 0.0, d), p(w, 0.0, d), p(w, 0.036, d), p(-w, 0.036, d)] for d, w in sole], "black", 0.005)
@@ -84,30 +86,42 @@ def boot(k, ankle, way):
         k.loft([[p(-0.066, 0.05, d + t), p(0.066, 0.05, d + t), p(0.062, h, d + t), p(-0.062, h, d + t)] for t in (-0.013, 0.013)], "black", 0.004)
 
 
-def leg(k, hip, knee, ankle, front, x):
-    """x: 1 the left one."""
+def thigh(k, hip, knee, ankle, front, x, whole=True):
     hip, knee, ankle, front = V(hip), V(knee), V(ankle), V(front)
     bar(k, hip, hip.lerp(knee, 0.8), front, [(0.0, 0.098, 0.115, 0.0, 0.0), (0.18, 0.116, 0.128, x * 0.008), (0.55, 0.114, 0.12, x * 0.01), (0.9, 0.095, 0.1), (1.0, 0.084, 0.09)], "green", 0.009, 0.5)
-    ribs(k, hip.lerp(knee, 0.79), knee.lerp(ankle, 0.12), front, 0.08, 0.078)
+    if whole:
+        ribs(k, hip.lerp(knee, 0.79), knee.lerp(ankle, 0.12), front, 0.08, 0.078)
+        f = frame(knee, ankle, front)
+        block(k, f, knee + f[2] * 0.09 - f[1] * 0.005, (0.066, 0.088, 0.038), "green", 0.009, 0.62, 0.34)  # the knee
+
+
+def shin(k, knee, ankle, front, whole=True):
+    knee, ankle, front = V(knee), V(ankle), V(front)
     f = frame(knee, ankle, front)
-    block(k, f, knee + f[2] * 0.09 - f[1] * 0.005, (0.066, 0.088, 0.038), "green", 0.009, 0.62, 0.34)  # the knee
     bar(k, knee.lerp(ankle, 0.14), knee.lerp(ankle, 0.8), front, [(0.0, 0.074, 0.078), (0.16, 0.092, 0.096, 0.0, -0.006), (0.42, 0.094, 0.1, 0.0, -0.012), (0.75, 0.074, 0.078, 0.0, -0.004), (1.0, 0.066, 0.068)], "green", 0.009, 0.5)
-    bar(k, knee.lerp(ankle, 0.78), knee.lerp(ankle, 0.94), front, [(0.0, 0.072, 0.074), (0.2, 0.084, 0.086), (0.8, 0.084, 0.086), (1.0, 0.074, 0.076)], "green", 0.007)  # the band over the boot
-    at = knee.lerp(ankle, 0.86)
-    block(k, f, at + f[2] * 0.09, (0.04, 0.027, 0.01), "steel", 0.004, 0.86, 0.1)
-    block(k, f, at + f[2] * 0.099, (0.028, 0.0165, 0.006), "orange", 0.003, 0.9, 0.05)
+    if whole:
+        bar(k, knee.lerp(ankle, 0.78), knee.lerp(ankle, 0.94), front, [(0.0, 0.072, 0.074), (0.2, 0.084, 0.086), (0.8, 0.084, 0.086), (1.0, 0.074, 0.076)], "green", 0.007)  # the band over the boot
+        at = knee.lerp(ankle, 0.86)
+        block(k, f, at + f[2] * 0.09, (0.04, 0.027, 0.01), "steel", 0.004, 0.86, 0.1)
+        block(k, f, at + f[2] * 0.099, (0.028, 0.0165, 0.006), "orange", 0.003, 0.9, 0.05)
 
 
-def arm(k, shoulder, elbow, wrist, front, x, back, closed):
+def upper_arm(k, shoulder, elbow, wrist, front, whole=True):
     shoulder, elbow, wrist, front = V(shoulder), V(elbow), V(wrist), V(front)
     bar(k, shoulder, shoulder.lerp(elbow, 0.82), front, [(0.0, 0.06, 0.066), (0.4, 0.068, 0.073), (0.85, 0.07, 0.074), (1.0, 0.061, 0.063)], "green", 0.008, 0.5)
-    ribs(k, shoulder.lerp(elbow, 0.8), elbow.lerp(wrist, 0.2), front, 0.064, 0.064)
+    if whole:
+        ribs(k, shoulder.lerp(elbow, 0.8), elbow.lerp(wrist, 0.2), front, 0.064, 0.064)
+
+
+def forearm(k, elbow, wrist, front, x, back, closed, whole=True):
+    elbow, wrist, front = V(elbow), V(wrist), V(front)
     bar(k, elbow.lerp(wrist, 0.18), elbow.lerp(wrist, 0.96), front, [(0.0, 0.062, 0.064), (0.14, 0.078, 0.08), (0.45, 0.078, 0.08), (0.86, 0.06, 0.062), (0.88, 0.068, 0.07), (1.0, 0.066, 0.068)], "green", 0.008, 0.5)
     f = frame(elbow, wrist, V(back))
     block(k, f, elbow.lerp(wrist, 0.36) + f[2] * 0.08, (0.05, 0.085, 0.018), "green", 0.007, 0.74, 0.3)
     way = (wrist - elbow).normalized()
-    bar(k, wrist - way * 0.012, wrist + way * 0.02, front, [(0.0, 0.05, 0.05), (1.0, 0.042, 0.04)], "tar", 0.003)
-    glove(k, wrist + way * 0.012, way, back, x, closed)
+    if whole:
+        bar(k, wrist - way * 0.012, wrist + way * 0.02, front, [(0.0, 0.05, 0.05), (1.0, 0.042, 0.04)], "tar", 0.003)
+        glove(k, wrist + way * 0.012, way, back, x, closed)
 
 
 def pauldron(k, x):
@@ -140,7 +154,7 @@ def bottles(k, z, out):
         k.box((x, 1.315, z + out * 0.036), (0.045, 0.008, 0.006), "iron", 0.003)
 
 
-def trunk(k):
+def trunk(k, neck=True):
     up, ahead = (0, 1, 0), (0, 0, 1)
     top = lambda h: (0, h, 0)  # noqa: E731
     # hips, waist, the dark body under the vest
@@ -176,15 +190,15 @@ def trunk(k):
         block(k, f, at + V((0, 0.032, 0)) + out * 0.022, (0.042, 0.024, 0.014), mat, 0.005, 0.92, 0.12)
         k.cyl(tuple(at + V((0, 0.016, 0)) + out * 0.03), tuple(at + V((0, 0.016, 0)) + out * 0.043), 0.008, "brassy" if mat == "green" else "iron", n=6, bevel=0.002)
     # neck and collar
-    bar(k, top(1.63), top(1.5), ahead, [(0.0, 0.062, 0.066), (0.5, 0.066, 0.07), (1.0, 0.085, 0.085)], "tar", 0.005)
+    if neck:
+        bar(k, top(1.63), top(1.5), ahead, [(0.0, 0.062, 0.066), (0.5, 0.066, 0.07), (1.0, 0.085, 0.085)], "tar", 0.005)
     bar(k, top(1.585), top(1.52), ahead, [(0.0, 0.082, 0.088), (0.3, 0.092, 0.098), (1.0, 0.115, 0.108)], "black", 0.006)
     for x in (1, -1):
         pauldron(k, x)
 
 
-def head(k, grim=True):
-    """Built round the middle of the skull, half as large again as it would be in earnest."""
-    first = len(k.parts)
+def visage(k, grim=True, awake=True, bloody=True):
+    """The face, round the middle of the skull."""
     # the face: rings from the chin up; a ring: half its width at the back, at the cheeks, how far the front goes, how wide the front is
     rows = []
     for h, cheek, fore, nose in ((-0.132, 0.03, 0.082, 0.022), (-0.122, 0.044, 0.1, 0.034), (-0.09, 0.066, 0.1, 0.04), (-0.05, 0.079, 0.1, 0.044), (-0.012, 0.084, 0.1, 0.046), (0.03, 0.083, 0.094, 0.05), (0.07, 0.08, 0.09, 0.05)):
@@ -192,14 +206,28 @@ def head(k, grim=True):
     k.loft(rows, "face", 0.006)
     k.loft([[(-0.011, 0.026, 0.088), (0.011, 0.026, 0.088), (0.007, 0.026, 0.106), (-0.007, 0.026, 0.106)], [(-0.019, -0.042, 0.09), (0.019, -0.042, 0.09), (0.0105, -0.038, 0.131), (-0.0105, -0.038, 0.131)], [(-0.016, -0.05, 0.09), (0.016, -0.05, 0.09), (0.008, -0.05, 0.12), (-0.008, -0.05, 0.12)]], "face", 0.003)
     for x in (-1, 1):
-        k.box((x * 0.036, 0.003, 0.0955), (0.0195, 0.0095, 0.006), "eyeball", 0.003, turned=(0, x * 16, 0))
-        k.box((x * 0.033, 0.003, 0.1015), (0.0075, 0.0092, 0.0025), "iris", 0.001, turned=(0, x * 16, 0))
+        if awake:
+            k.box((x * 0.036, 0.003, 0.0955), (0.0195, 0.0095, 0.006), "eyeball", 0.003, turned=(0, x * 16, 0))
+            k.box((x * 0.033, 0.003, 0.1015), (0.0075, 0.0092, 0.0025), "iris", 0.001, turned=(0, x * 16, 0))
+        else:
+            k.box((x * 0.036, -0.002, 0.099), (0.0195, 0.0022, 0.003), "brow", 0.001, turned=(0, x * 16, x * -6))
         k.box((x * 0.037, 0.0275 if grim else 0.032, 0.0985), (0.0265, 0.0075, 0.008), "brow", 0.002, turned=(0, x * 16, x * (17 if grim else 4)))
-        k.box((x * 0.036, 0.0135, 0.1005), (0.0215, 0.0028, 0.0035), "brow", 0.001, turned=(0, x * 16, x * 8))
+        if awake:
+            k.box((x * 0.036, 0.0135, 0.1005), (0.0215, 0.0028, 0.0035), "brow", 0.001, turned=(0, x * 16, x * 8))
+        if not bloody:
+            continue
         k.box((x * 0.062, -0.036, 0.0755), (0.016, 0.012, 0.0022), "crimson", 0.001, turned=(0, x * 52, x * 24))  # not all of it is his own
         k.box((x * 0.056, -0.063, 0.081), (0.0055, 0.014, 0.002), "crimson", 0.001, turned=(0, x * 50, x * 10))
     k.box((0, -0.083, 0.1), (0.027, 0.0032, 0.003), "brow", 0.001)
     k.box((0, -0.096, 0.1), (0.018, 0.004, 0.0035), "face", 0.002)
+
+
+def head(k, at=(0, 1.69, 0.012), up=(0, 1, 0), look=(0, 0, 1), awake=True):
+    """The face in its helmet, half as large again as it would be in earnest."""
+    first = len(k.parts)
+    up, look = V(up).normalized(), V(look)
+    look = (look - up * look.dot(up)).normalized()
+    visage(k, True, awake)
     # the helmet: a cap of twelve sides, its brim, the comb
     k.lathe((0, 0, 0), [(0.036, 0.09), (0.036, 0.121), (0.075, 0.124), (0.12, 0.11), (0.15, 0.078), (0.163, 0.036), (0.165, 0.001), (0.145, 0.001), (0.1, 0.09), (0.036, 0.09)], "green", 0.007, n=12)
     k.put(len(k.parts) - 1, ((1, 0, 0), (0, 1, 0), (0, 0, 1.13)), (0, 0, -0.004))
@@ -223,14 +251,141 @@ def head(k, grim=True):
     for a, b in zip(way, way[1:]):
         k.cyl(a, b, 0.0058, "iron", n=6)
     k.box((-0.05, -0.088, 0.131), (0.018, 0.01, 0.01), "black", 0.003, turned=(0, 20, 0))
-    k.put(first, ((1.12, 0, 0), (0, 1.12, 0), (0, 0, 1.12)), (0, 1.69, 0.012))
+    k.put(first, tuple(tuple(a * 1.12) for a in (up.cross(look), up, look)), tuple(at))
+
+
+def stump(k, at, way, r):
+    """Where something was torn off: flesh, two ends of bone, threads."""
+    at, way = V(at), V(way).normalized()
+    x = way.orthogonal().normalized()
+    y = way.cross(x)
+    ring_ = lambda i, share: x * math.cos(i) * r * share + y * math.sin(i) * r * share  # noqa: E731
+    rows = []
+    for d, w in ((-0.7, 0.98), (0.05, 0.94), (0.3, 0.7), (0.36, 0.3)):
+        rows.append([tuple(at + ring_(i * math.tau / 10, w * (1.0 + 0.13 * (-1) ** i * (d > 0))) + way * r * (d + 0.16 * ((i * 7) % 3 - 1) * (d > 0))) for i in range(10)])
+    k.loft(rows, "gut", 0.004)
+    for i, long, thick in ((0.4, 1.35, 0.25), (3.2, 0.85, 0.17)):
+        a = at + ring_(i, 0.24)
+        k.cyl(tuple(a), tuple(a + way * r * long), r * thick, "bone5", r2=r * thick * 0.75, n=7, bevel=0.002)
+        k.cyl(tuple(a + way * r * (long - 0.08)), tuple(a + way * r * (long + 0.05)), r * thick * 0.5, "gut", n=6)
+    for i in range(5):
+        a = at + ring_(i * 1.3 + 0.5, 0.78) + way * r * 0.1
+        k.cyl(tuple(a), tuple(a + way * r * (0.5 + 0.35 * (i % 3) / 2) + ring_(i * 1.3 + 0.5, 0.25)), r * 0.15, "gut", r2=r * 0.07, n=5)
+
+
+def hole(k, at, r, way, side):
+    """Torn open, ribs across it."""
+    at, way = V(at), V(way).normalized()
+    x = V(side)
+    x = (x - way * x.dot(way)).normalized()
+    y = way.cross(x)
+    rows = [[tuple(at + (x * math.cos(a) * 1.15 + y * math.sin(a)) * r * w * (1 + 0.16 * (-1) ** i) + way * r * d) for i, a in enumerate(math.tau * q / 12 for q in range(12))] for d, w in ((-0.5, 0.95), (0.14, 1.0), (0.24, 0.8), (0.1, 0.45))]
+    k.loft(rows, "gut", 0.004)
+    for i in range(3):
+        q = at + way * r * 0.24 + y * (i - 1) * r * 0.5
+        for s, long in ((-1, 0.78), (1, 0.62 - 0.12 * i)):
+            k.cyl(tuple(q + x * s * r * 1.05 - way * r * 0.12), tuple(q + x * s * r * (1.05 - long) + way * r * 0.16), 0.0125, "bone5", r2=0.009, n=6, bevel=0.002)
+
+
+def guts(k, ways, r=0.024):
+    for way in ways:
+        k.tube([tuple(p) for p in way], r, "gut", n=8, smooth=4)
+
+
+def stained(cuts, more=()):
+    """What bled is red round it."""
+    for m in ("green", "tar", "black", "steel", "iron", "face", "white5", "brown5", "hair5"):
+        STAINS[m] = [(tuple(p), r * 2.6) for p, _, r in cuts] + [(tuple(p), r) for p, r in more]
+
+
+def fallen(k, at, front, look=None, lost=None, awake=False, wound=None, more=()):
+    """`at`: his joints, `front`: which way his chest looks, `lost`: {"L": "hand" | "fore" | "arm", "l": "foot" | "shin" | "leg", "head": True}
+    (L, R his arms, l, r his legs), `wound`: (place, radius, which way), `more`: other places that are red: [place, radius]."""
+    v = {n: V(p) for n, p in at.items()}
+    lost = lost or {}
+    spine = (v["chest"] - v["hips"]).normalized()
+    front = V(front)
+    front = (front - spine * front.dot(spine)).normalized()
+    side = spine.cross(front)
+    to = lambda x, y, z: v["hips"] + side * x + spine * (y - 0.93) + front * z  # noqa: E731
+    cuts, later = [], []
+    for q, x in (("L", 1), ("R", -1)):
+        shoulder, elbow, hand = to(x * 0.272, 1.43, 0), v["elbow" + q], v["hand" + q]
+        gone = lost.get(q)
+        if gone == "arm":
+            cuts.append((to(x * 0.315, 1.37, 0), side * x * 0.5 - spine, 0.075))
+        else:
+            later.append((upper_arm, shoulder, elbow, hand, front, gone != "fore"))
+            if gone == "fore":
+                cuts.append((shoulder.lerp(elbow, 0.84), elbow - shoulder, 0.062))
+            else:
+                back = front if abs((hand - elbow).normalized().dot(front)) < 0.85 else spine
+                later.append((forearm, elbow, hand, front, x, back, 0.35, gone != "hand"))
+                if gone == "hand":
+                    cuts.append((elbow.lerp(hand, 0.98), hand - elbow, 0.058))
+        hip, knee, foot = to(x * 0.098, 0.87, 0), v["knee" + q], v["foot" + q]
+        gone = lost.get(q.lower())
+        if gone == "leg":
+            cuts.append((to(x * 0.09, 0.84, 0), -spine, 0.1))
+            continue
+        a, b = (knee - hip).normalized(), (foot - knee).normalized()
+        ahead = (a - b) if (a - b).length > 0.25 else front
+        later.append((thigh, hip, knee, foot, ahead, x, gone != "shin"))
+        if gone == "shin":
+            cuts.append((hip.lerp(knee, 0.82), knee - hip, 0.084))
+            continue
+        later.append((shin, knee, foot, ahead, gone != "foot"))
+        if gone == "foot":
+            cuts.append((knee.lerp(foot, 0.81), foot - knee, 0.066))
+        else:
+            later.append((boot, foot, v["toe" + q] - foot, knee - foot))
+    if lost.get("head"):
+        cuts.append((to(0, 1.6, 0), spine, 0.064))
+    stained(cuts, [*more, *([(wound[0], wound[1] * 2.2)] if wound else [])])
+    for build, *more in later:
+        build(k, *more)
+    first = len(k.parts)
+    trunk(k, not lost.get("head"))
+    k.put(first, (tuple(side), tuple(spine), tuple(front)), tuple(v["hips"] - spine * 0.93))
+    if not lost.get("head"):
+        head(k, v["head"], v["head"] - v["neck"], look or front, awake)
+    for p, way, r in cuts:
+        stump(k, p, way, r)
+    if wound:
+        hole(k, *wound, side)
+
+
+def limb(k, what, a, b, c=None, up=(0, 1, 0)):
+    """What was torn off and lies somewhere: "arm" from a (torn) to the wrist at b, "leg" to the ankle at b, its toes at c."""
+    a, b = V(a), V(b)
+    cut = (a.lerp(b, 0.16), a - b, 0.062 if what == "arm" else 0.076)
+    stained([cut])
+    if what == "arm":
+        forearm(k, a, b, up, 1, up, 0.4)
+    else:
+        shin(k, a, b, up)
+        boot(k, b, V(c) - b, a - b)
+    stump(k, *cut)
+
+
+def rolled(k, at, up, look):
+    up = V(up).normalized()
+    cut = (V(at) - up * 0.15, -up, 0.06)
+    stained([cut])
+    head(k, at, up, look, False)
+    bar(k, V(at) - up * 0.06, V(at) - up * 0.15, look, [(0.0, 0.06, 0.064), (1.0, 0.06, 0.064)], "face", 0.004)
+    stump(k, *cut)
 
 
 def trooper(k):
+    stained([])
     trunk(k)
     head(k)
     for x, knee, ankle, toes in ((1, (0.2, 0.475, 0.05), (0.262, 0.12, 0.0), (0.36, 0, 1)), (-1, (-0.185, 0.475, 0.015), (-0.262, 0.12, -0.07), (-0.46, 0, 1))):
-        leg(k, (x * 0.098, 0.87, 0.0), knee, ankle, (x * 0.2, 0, 1), x)
+        ahead = (x * 0.2, 0, 1)
+        thigh(k, (x * 0.098, 0.87, 0.0), knee, ankle, ahead, x)
+        shin(k, knee, ankle, ahead)
         boot(k, ankle, toes)
-    arm(k, (0.272, 1.43, 0.0), (0.385, 1.165, 0.03), (0.2, 1.1, 0.27), (0, 0, 1), 1, (0.35, -0.55, 0.75), 0.75)
-    arm(k, (-0.272, 1.43, 0.0), (-0.4, 1.15, -0.06), (-0.215, 1.015, 0.165), (0, 0, 1), -1, (-0.75, 0.55, 0.35), 0.85)
+    for x, elbow, wrist, back, closed in ((1, (0.385, 1.165, 0.03), (0.2, 1.1, 0.27), (0.35, -0.55, 0.75), 0.75), (-1, (-0.4, 1.15, -0.06), (-0.215, 1.015, 0.165), (-0.75, 0.55, 0.35), 0.85)):
+        upper_arm(k, (x * 0.272, 1.43, 0.0), elbow, wrist, (0, 0, 1))
+        forearm(k, elbow, wrist, (0, 0, 1), x, back, closed)
