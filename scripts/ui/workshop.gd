@@ -1,7 +1,8 @@
 class_name Workshop
 extends Control
 ## The menu of the workbench at the start of a level: the weapons as bodies one can turn round, the parts that change them
-## (all of them can be had, one is on), and their tuning, paid with scrap. The game stands still meanwhile.
+## (all of them can be had, one is on), and their tuning, paid with scrap. A click chooses, only the button buys. The game
+## stands still meanwhile.
 
 signal closed
 signal built(text: String)
@@ -19,7 +20,8 @@ const DIM := Color("6e5a42")
 
 var _b: Battle
 var _gun := 0
-var _at := 0  # the row on the right; after the last one the button that begins the level
+var _at := 0  # the chosen line; after the last one the button that begins the level
+var _over := Rect2()  # what is under the mouse, only outlined
 var _t := 0.0
 var _said := ""
 var _good := false
@@ -42,6 +44,7 @@ func open(b: Battle) -> void:
 	_at = 0
 	_t = 0.0
 	_said = ""
+	_over = Rect2()
 	visible = true
 	queue_redraw()
 
@@ -139,7 +142,8 @@ func handle(e: InputEvent) -> void:
 		if _drags:
 			_view.grab(e.relative / (_k() / 2.0))
 		elif e is InputEventMouseMotion:
-			_point(e.position)
+			_over = _under(_local(e.position))
+			queue_redraw()
 		return
 	if (e is InputEventMouseButton or e is InputEventScreenTouch) and not e.is_pressed():
 		_drags = false
@@ -156,20 +160,20 @@ func handle(e: InputEvent) -> void:
 					_turn(-1 if up else 1)
 			MOUSE_BUTTON_LEFT:
 				_drags = SHOW.has_point(_local(e.position))
-				if _point(e.position):
-					_press()
+				_click(_local(e.position))
 	elif e is InputEventScreenTouch:
 		_drags = SHOW.has_point(_local(e.position))
-		if _point(e.position):
-			_press()
+		_click(_local(e.position))
 	elif e is InputEventKey and Keys.meaning(Keys.pressed(e)) == "use":  # as it was opened
 		close()
 	elif e is InputEventKey:
 		match e.physical_keycode:
 			KEY_UP, KEY_W:
 				_at = posmod(_at - 1, n)
+				_said = ""
 			KEY_DOWN, KEY_S:
 				_at = posmod(_at + 1, n)
+				_said = ""
 			KEY_LEFT, KEY_A, KEY_Q:
 				_turn(-1)
 			KEY_RIGHT, KEY_D, KEY_TAB:
@@ -204,23 +208,60 @@ func _place(i: int) -> Rect2:
 	return Rect2(one.position + Vector2(0, one.size.y * (part_of(kind) - 1 if part_of(kind) > 0 else i)), one.size - Vector2(0, 2))
 
 
-## Takes what is under the mouse. True: a click there does something.
-func _point(at: Vector2) -> bool:
-	var p := _local(at)
-	queue_redraw()
-	if p.x > 0.0 and p.x < LIST and p.y > 26.0:
-		var i := int((p.y - 26.0) / 27.0)
-		if i < _b.arsenal.weapons.size() and i != _gun:
-			_turn(i - _gun)
-		return false
+func _weapon(i: int) -> Rect2:
+	return Rect2(5, 26.0 + i * 27.0, LIST - 9, 24)
+
+
+## The place of what can be clicked at `p`, or nothing.
+func _under(p: Vector2) -> Rect2:
+	var places: Array[Rect2] = [_buy(), _button()]
+	for i in _b.arsenal.weapons.size():
+		places.append(_weapon(i))
 	for i in rows().size():
-		if _place(i).has_point(p):
-			_at = i
-			return true
-	if _button().has_point(p):
-		_at = rows().size()
-		return true
-	return false
+		places.append(_place(i))
+	for r in places:
+		if r.has_point(p):
+			return r
+	return Rect2()
+
+
+## A weapon or a line is chosen, the two buttons do something.
+func _click(p: Vector2) -> void:
+	if _buy().has_point(p):
+		if _at < rows().size():
+			build(rows()[_at])
+	elif _button().has_point(p):
+		close()
+	else:
+		for i in _b.arsenal.weapons.size():
+			if _weapon(i).has_point(p) and i != _gun:
+				_turn(i - _gun)
+				return
+		for i in rows().size():
+			if _place(i).has_point(p):
+				_at = i
+				_said = ""
+
+
+func _buy() -> Rect2:
+	return Rect2(192, TALL - 23, 150, 17)
+
+
+## What the button that buys says, and whether it does anything.
+func offer() -> Array:
+	if _at >= rows().size():
+		return ["ВЫБЕРИ УЛУЧШЕНИЕ", false]
+	var kind: String = rows()[_at]
+	var part := part_of(kind)
+	if part > 0 and _b.arsenal.owns(gun().id, part):
+		return ["СНЯТЬ" if gun().parts == part else "ПОСТАВИТЬ", true]
+	if part > 0 and _b.arsenal.parts > 0:
+		return ["ПОСТАВИТЬ ДЕТАЛЬ", true]
+	if price(kind) == 0:
+		return ["ПРЕДЕЛ", false]
+	if _b.arsenal.scrap < price(kind):
+		return ["НЕ ХВАТАЕТ %d" % (price(kind) - _b.arsenal.scrap), false]
+	return ["КУПИТЬ ЗА %d" % price(kind), true]
 
 
 func _button() -> Rect2:
@@ -301,14 +342,19 @@ func _draw() -> void:
 		_plate(TELL, Color("0d0a05"))
 		var part := part_of(all[_at])
 		var tells: String = gun().up[part - 1]["says"] if part > 0 else Config.shop()["kinds"][all[_at]]["says"]
-		draw_multiline_string(Hud.FONT, box.position + (TELL.position + Vector2(6, 14)) * k, tells, HORIZONTAL_ALIGNMENT_LEFT, (TELL.size.x - 10) * k, 8 * k, 3, Color("c8ab7c"))
+		if _said != "":  # what has just been done
+			tells = _said
+		draw_multiline_string(Hud.FONT, box.position + (TELL.position + Vector2(6, 14)) * k, tells, HORIZONTAL_ALIGNMENT_LEFT, (TELL.size.x - 10) * k, 8 * k, 3, Color("c8ab7c") if _said == "" else (Color("9fe06a") if _good else Color("ff8a4a")))
 	var go := _button()
 	_plate(go, Color("7a4c12") if _at >= all.size() else Color("3a260c"))
 	_say("В БОЙ", go.position.x + 24, go.position.y + 5, HOT if _at >= all.size() else INK)
-	if _said != "":
-		_say(_said, 8, TALL - 18, Color("9fe06a") if _good else Color("ff8a4a"))
-	else:
-		_say("ТЯНИ МЫШКОЙ: ПОВЕРНУТЬ   КЛИК: ПОСТАВИТЬ", 8, TALL - 18, Color("8a7a62"))
+	var buy := _buy()
+	var what := offer()
+	_plate(buy, Color("2f5a1c") if what[1] else Color("21190f"))
+	_say(what[0], buy.get_center().x - 4.0 * String(what[0]).length(), buy.position.y + 5, Color("d8ffb0") if what[1] else DIM)
+	_say("ТЯНИ МЫШКОЙ: ПОВЕРНУТЬ", 8, TALL - 18, Color("8a7a62"))
+	if _over.has_area():
+		draw_rect(Rect2(box.position + _over.position * k, _over.size * k).grow(-0.5 * k), Color("e0b070", 0.7), false, k)
 
 
 func _draw_gun() -> void:

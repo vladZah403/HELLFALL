@@ -642,6 +642,31 @@ func _bench() -> void:
 	key.pressed = true
 	w.handle(key)
 	check(not w.visible, "E leaves it")
+	b.arsenal.tuned.clear()
+	b.arsenal.scrap = 100
+	b.tinkering.emit()
+	w._t = 1.0
+	w.size = Vector2(1920, 1080)
+	var mouse := func(r: Rect2, click: bool) -> void:
+		var e2: InputEventMouse = InputEventMouseButton.new() if click else InputEventMouseMotion.new()
+		e2.position = w._box().position + r.get_center() * w._k()
+		if click:
+			(e2 as InputEventMouseButton).button_index = MOUSE_BUTTON_LEFT
+			(e2 as InputEventMouseButton).pressed = true
+		w.handle(e2)
+	mouse.call(w._weapon(1), true)
+	mouse.call(w._place(0), true)
+	mouse.call(w._place(1), false)
+	mouse.call(w._weapon(2), false)
+	check(w._at == 0 and w._gun == 1, "the mouse that only passes chooses nothing")
+	mouse.call(w._place(1), true)
+	check(w._at == 1 and b.arsenal.scrap == 100 and w.offer()[1], "a click chooses and does not buy")
+	mouse.call(w._buy(), true)
+	check(b.arsenal.scrap == 10 and b.arsenal.level_of(w.gun().id, w.rows()[1]) == 1, "the button buys")
+	mouse.call(w._buy(), true)
+	check(b.arsenal.scrap == 10 and not w.offer()[1], "not without scrap")
+	mouse.call(w._button(), true)
+	check(not w.visible, "the other one leaves")
 	g.carry = {}
 
 
