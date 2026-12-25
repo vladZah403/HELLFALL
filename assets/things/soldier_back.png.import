@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nv8xm5g28c2s"
-path="res://.godot/imported/soldier_back.png-8c7a8241b3140493af73bdb82e748e62.ctex"
+path.bptc="res://.godot/imported/soldier_back.png-8c7a8241b3140493af73bdb82e748e62.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/things/soldier_back.png"
-dest_files=["res://.godot/imported/soldier_back.png-8c7a8241b3140493af73bdb82e748e62.ctex"]
+dest_files=["res://.godot/imported/soldier_back.png-8c7a8241b3140493af73bdb82e748e62.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

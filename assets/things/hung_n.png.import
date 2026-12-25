@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bukb48fy7dhkt"
-path="res://.godot/imported/hung_n.png-b3760ecd3ec74f98daf9e6325aa8dddc.ctex"
+path.bptc="res://.godot/imported/hung_n.png-b3760ecd3ec74f98daf9e6325aa8dddc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/things/hung_n.png"
-dest_files=["res://.godot/imported/hung_n.png-b3760ecd3ec74f98daf9e6325aa8dddc.ctex"]
+dest_files=["res://.godot/imported/hung_n.png-b3760ecd3ec74f98daf9e6325aa8dddc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

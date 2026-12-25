@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gkb8gt7u8h4k"
-path="res://.godot/imported/rack.png-1f7ff51d6e8fb7ee5ba4ab1519a39072.ctex"
+path.bptc="res://.godot/imported/rack.png-1f7ff51d6e8fb7ee5ba4ab1519a39072.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/things/rack.png"
-dest_files=["res://.godot/imported/rack.png-1f7ff51d6e8fb7ee5ba4ab1519a39072.ctex"]
+dest_files=["res://.godot/imported/rack.png-1f7ff51d6e8fb7ee5ba4ab1519a39072.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -41,6 +41,11 @@ what="${1:-}"; [ $# -gt 0 ] && shift
 case "$what" in
 import)
 	"$GODOT" --headless --path . --import 2>&1 | grep -i "error" | head -20
+	new=$(grep -L "compress/mode=2" assets/things/*.png.import assets/bodies/*.png.import)
+	if [ -n "$new" ]; then  # the paint of the models: with mipmaps, and packed for the graphics card, a quarter of the memory
+		printf '%s\n' "$new" | xargs sed -i 's/compress\/mode=0/compress\/mode=2/; s/high_quality=false/high_quality=true/; s/mipmaps\/generate=false/mipmaps\/generate=true/; s/detect_3d\/compress_to=1/detect_3d\/compress_to=0/'
+		"$GODOT" --headless --path . --import 2>&1 | grep -i "error" | head -20
+	fi
 	;;
 pockets)  # places between things where the player could get stuck
 	python -X utf8 tools/check/pockets.py

@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://booj2trs72rtt"
-path="res://.godot/imported/extinguisher_n.png-7cb77eddc9632481de6374052cc736ea.ctex"
+path.bptc="res://.godot/imported/extinguisher_n.png-7cb77eddc9632481de6374052cc736ea.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/things/extinguisher_n.png"
-dest_files=["res://.godot/imported/extinguisher_n.png-7cb77eddc9632481de6374052cc736ea.ctex"]
+dest_files=["res://.godot/imported/extinguisher_n.png-7cb77eddc9632481de6374052cc736ea.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

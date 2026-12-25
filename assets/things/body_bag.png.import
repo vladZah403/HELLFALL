@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://biotot0xeuyfv"
-path="res://.godot/imported/body_bag.png-2075c8c4a866bc5dd44c88f5e66b6bd8.ctex"
+path.bptc="res://.godot/imported/body_bag.png-2075c8c4a866bc5dd44c88f5e66b6bd8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/things/body_bag.png"
-dest_files=["res://.godot/imported/body_bag.png-2075c8c4a866bc5dd44c88f5e66b6bd8.ctex"]
+dest_files=["res://.godot/imported/body_bag.png-2075c8c4a866bc5dd44c88f5e66b6bd8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
