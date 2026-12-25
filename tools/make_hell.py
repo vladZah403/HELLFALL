@@ -305,6 +305,23 @@ lights += [
     {"at": [X(31.0) + 2.0, 6.4, Z(12.0)], "color": "ff8a50", "power": 10, "reach": 12}, {"at": [mx, 9.0, mz], "color": "ff5030", "power": 14, "reach": 18},
     *[{"at": [ox + a * 7.4, -1.8, oz], "color": "ff3a1a", "power": 5, "reach": 8, "fx": "fire"} for a in (-1, 1)],
 ]
+
+# ---------- a place one remembers ----------
+OUT = [("coffin", 7.4, 23.6), ("cocoon", 9.6, 23.8)]
+same = lambda t, q: t[0] == q[0] and abs(t[1] - q[1]) < 0.3 and abs(t[2] - q[2]) < 0.3  # noqa: E731
+for q in OUT:
+    if not any(same(t, q) for t in things):
+        print("NOT THERE:", q)
+things = [t for t in things if not any(same(t, q) for q in OUT)]
+things += [  # they got this far
+    ["soldier_back", 19.4, 38.0, "scrap", 100], ["soldier_half", 37.6, 38.4, "shells", 80], ["soldier_headless", 50.2, 38.2, "scrap", 270], ["soldier_face", 29.6, 15.4, "bullets", 20], ["soldier_back", 13.2, 22.8 - 1.6, "", 60],
+    ["soldier_sits", 58.8, 47.3, "scrap", 180], ["soldier_back", 28.8, 72.6, "shells", 40], ["soldier_half", 47.0, 65.6, "", 130], ["doctor_back", 7.4, 21.8, "", 300],
+]
+lights += [
+    {"at": [49.0, 2.6, 39.0], "color": "ff5a1c", "power": 7, "reach": 10, "fx": "fire"}, {"at": [96.0, 4.4, 39.0], "color": "ff5a1c", "power": 12, "reach": 11, "fx": "fire"},
+    {"at": [7.0, 2.6, 21.6], "color": "ff7a3a", "power": 6, "reach": 8, "fx": "flicker"},
+]
+props += [stain(POOL, 49.6, 0, 39.0, 2.0), *trail((38.0, 39.6), (43.0, 39.2), (49.0, 39.0)), stain(POOL, 7.4, 0, 22.0, 1.5)]
 m.settle(things, large=("brute", "lord", "coffin"))
 
 legend["∆"] = {**legend["y"], "lift": {"to": -0.5, "speed": 1.4, "wait": 8.0, "trap": "floor"}}
@@ -312,6 +329,14 @@ m.plates("∆", "y", (71, 19, 93, 57))
 m.place(things, legend, [
     # prisoners shown at both gates of the sea
     ["cage", 12.9, 35.6, 90], ["cage", 12.9, 43.2, 90], ["cage", 52.9, 35.4, 270], ["cage", 52.9, 43.6, 270],
+    # the skull over the red door; ribs of something huge over the way to it and out of it
+    ["hellgate", 53.5, 39.0, 270],
+    *[["rib", x, z, turn] for x in (14.8, 17.2, 47.6, 50.2) for z, turn in ((35.9, 0), (42.1, 180))],
+    ["throne", 98.3, 38.9, 270], *[["rib", 97.4, z, turn] for z, turn in ((33.6, 0), (44.4, 180))],
+    # heads on stakes: along the fire, and before the lord
+    *[["stake", x, z, turn] for x, z, turn in ((26.8, 30.5, 270), (37.2, 30.5, 270), (27.0, 46.4, 270), (37.2, 47.6, 270), (46.6, 33.4, 270), (46.6, 44.6, 270), (66.0, 36.4, 90), (66.0, 41.6, 90), (92.6, 34.4, 270), (92.6, 43.6, 270), (20.4, 14.6, 90), (46.4, 9.4, 270))],
+    # the prison in the cave of flesh
+    ["cage", 4.4, 19.7, 0], ["cage", 6.8, 19.6, 0], ["cage", 8.6, 24.3, 180],
     # at the fire, under the hanged
     ["cauldron", 9.4, 7.9, 0], ["cauldron", 43.3, 69.4, 0],
     # among the coffins, and both sides of the throne
