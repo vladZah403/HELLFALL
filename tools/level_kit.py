@@ -4,6 +4,8 @@ import json
 from math import atan2, cos, degrees, hypot, inf, radians, sin
 from pathlib import Path
 
+from rooms import Rooms, lean
+
 # the light: every room has a main colour and one against it
 COLD, FIRE, ACID, ALARM, AMBER, BLUE = "a29cff", "ff8f30", "58ff28", "ff1c08", "ffa63c", "3a6cff"
 DOWN = {"cone": 58, "halo": 2.0}  # a lamp under a shade
@@ -326,6 +328,11 @@ class Map:
     def save(self, name, title, music, start, legend, things, **more):
         """more: air="sand" and so on, "after": the lines shown when the level is done."""
         if not name.startswith("arena"):
+            for what, x, z, a, b in {"lab": [("ammo", 27.0, 59.4, 26.4, 60.7)], "forge": [("ammo", 43.8, 84.0, 43.36, 85.0), ("medkit", 44.0, 85.4, 44.2, 83.6), ("ammo", 82.2, 84.0, 82.64, 84.0)], "cathedral": [("barrel", 51.16, 53.06, 50.3, 52.4), ("box", 52.4, 24.2, 51.3, 24.6)], "hell": [("cocoon", 48.39, 5.44, 47.5, 4.9)]}.get(name, ()):  # what stood in something
+                for t in things:
+                    if t[0] == what and hypot(t[1] - x, t[2] - z) < 0.25:
+                        t[1], t[2] = a, b
+            lean(Rooms(self.grid, legend, self.slants.values()), things)
             self.strew(things, legend)
             self.signs(things, legend, more["props"], 7 if name in ("cathedral", "hell") else 4, {"dock": [[70.2, 34], [86, 72.57]], "plateau": [[47.6, 87]]}.get(name, ()))
         rows = ["".join(r) for r in self.grid]

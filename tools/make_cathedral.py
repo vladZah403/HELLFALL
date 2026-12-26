@@ -403,7 +403,7 @@ m.place(things, legend, [
     ["statue", 19.0, 56.3, 180], ["statue", 40.0, 56.3, 180], ["coffin", 45.0, 56.2, 0],
     ["candles", 17.6, 56.4, 180], ["candles", 20.4, 56.4, 180], ["candles", 39.0, 56.4, 180], ["candles", 41.4, 56.4, 180], ["candles", 25.5, 56.5, 180], ["candles", 28.5, 56.5, 180],
     # the library has books
-    *[["shelf", 63.35, z, 270] for z in (15.7, 17.2)], *[["shelf", x, 16.6, 0] for x in (56.4, 57.9, 60.0, 61.5)],
+    *[["shelf", 63.35, z, 270] for z in (15.7, 17.2)], *[["shelf", x, z, turn] for x in (57.2, 58.66) for z, turn in ((17.75, 0), (17.27, 180))],
     # both sides of the last door
     ["candles", 97.5, 36.2, 270], ["candles", 97.5, 41.8, 270],
 ])

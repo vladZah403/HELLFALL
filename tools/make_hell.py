@@ -307,6 +307,7 @@ lights += [
 ]
 
 # ---------- a place one remembers ----------
+things = [["skulls", *t[1:]] if t[0] == "box" else t for t in things if t[0] != "crystal"]  # neither ice nor crates of ours
 OUT = [("coffin", 7.4, 23.6), ("cocoon", 9.6, 23.8)]
 same = lambda t, q: t[0] == q[0] and abs(t[1] - q[1]) < 0.3 and abs(t[2] - q[2]) < 0.3  # noqa: E731
 for q in OUT:

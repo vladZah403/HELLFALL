@@ -340,7 +340,7 @@ things = [
     ["hunter", 9.0, 27.4, -90], ["crawler", 11.6, 27.0, -90], ["shooter", 13.0, 28.2, -90, "23"],
     # the camp: they dug in here and waited for a ship
     ["checkpoint", 75.0, 18.0, 0], ["sniper", 88.9, 10.9, 90], ["shooter", 84.6, 13.0, 180], ["shooter", 93.0, 17.6, 180, "23"], ["crawler", 79.6, 16.0, 180], ["crawler", 87.6, 21.4, 180], ["hunter", 96.6, 18.0, 180], ["moth", 86.0, 12.0, 180], ["burster", 81.0, 21.6, 180],
-    ["pallet", 77.0, 13.6, 0], ["pallet", 85.6, 24.0, 12], ["pallet", 98.4, 24.0, 90], ["generator", 92.6, 12.4, 0], ["brazier", 85.4, 17.6], ["brazier", 79.0, 19.6], ["barrel", 93.0, 21.4], ["barrel", 93.6, 22.2], ["barrel", 81.6, 13.4], ["bed", 88.0, 15.0, 0], ["bed", 90.6, 15.0, 0], ["vendor", 95.6, 14.4, S], ["ammo", 98.4, 10.6], ["post", 99.0, 12.4], ["post", 99.0, 17.0], ["hung", 76.6, 21.6],
+    ["pallet", 77.0, 13.6, 0], ["pallet", 85.6, 24.0, 12], ["pallet", 98.4, 24.0, 90], ["generator", 92.6, 12.4, 0], ["brazier", 85.4, 17.6], ["brazier", 79.0, 19.6], ["barrel", 93.0, 21.4], ["barrel", 93.6, 22.2], ["barrel", 81.6, 13.4], ["bed", 88.0, 15.0, 0], ["bed", 90.6, 15.0, 0], ["vendor", 96.5, 9.5, S], ["ammo", 98.4, 10.6], ["post", 99.0, 12.4], ["post", 99.0, 17.0], ["hung", 76.6, 21.6],
     ["bones", 84.0, 20.0], ["bones", 90.0, 23.0], ["box", 83.6, 16.6, "bullets"], ["box", 91.0, 20.4, "medkit_small"], ["medkit", 76.0, 23.6], ["shells", 82.8, 14.9], ["cells", 98.0, 20.0], ["grenades", 91.6, 19.5], ["canister", 86.6, 14.0], ["canister", 94.6, 19.0], ["canister", 78.6, 24.6],
     ["soldier_back", 86.4, 19.0, "shells", 40], ["soldier_face", 83.0, 18.4, "", 170], ["soldier_half", 89.0, 17.4, "", W], ["soldier_back", 94.0, 16.4, "scrap", -70], ["doctor_back", 81.0, 24.0, "note:note_camp", 100], ["body_bag", 87.0, 9.4, "", S], ["body_bag", 85.9, 9.5, "", 5], ["body_bag", 84.8, 9.4, "scrap", -4], ["overturned", 97.6, 15.2, 250],
     # the radio house
@@ -366,7 +366,7 @@ things = [
     # the pass
     ["shooter", 87.6, 58.6, 160], ["shooter", 88.8, 59.6, 160, "23"], ["burster", 80.6, 66.0, 180], ["crawler", 79.0, 71.0, 180], ["hunter", 87.0, 70.0, 180], ["crawler", 84.6, 64.0, 180], ["moth", 82.0, 61.0, 180, "23"],
     ["medkit", 74.6, 60.4], ["shells", 86.0, 58.0], ["bullets", 87.6, 72.0], ["grenades", 75.6, 71.4], ["fuel", 79.0, 59.6], ["armor", 94.0, 63.0], ["checkpoint", 95.4, 64.0, 0],
-    ["barrel", 77.8, 65.4], ["barrel", 82.4, 69.6], ["bones", 85.6, 66.4], ["post", 74.0, 66.6], ["overturned", 79.6, 63.0, 190], ["canister", 86.4, 62.6], ["canister", 78.4, 73.0], ["canister", 88.0, 63.4],
+    ["barrel", 78.3, 65.5], ["barrel", 82.4, 69.6], ["bones", 85.6, 66.4], ["post", 74.0, 66.6], ["overturned", 79.6, 63.0, 190], ["canister", 86.4, 62.6], ["canister", 78.4, 73.0], ["canister", 88.0, 63.4],
     ["soldier_back", 75.6, 64.6, "shells", 100], ["soldier_half", 83.0, 65.6, "", 200], ["soldier_sits", 77.4, 65.31, "", S], ["soldier_face", 93.0, 65.2, "scrap", 80],
     # the ravine
     ["brazier", 76.6, 78.0], ["brazier", 86.4, 78.0], ["moth", 87.0, 80.0, -90], ["moth", 78.0, 83.0, -90, "23"], ["shooter", 88.6, 91.4, -90], ["shooter", 85.4, 83.9, -90, "23"], ["crawler", 78.6, 91.0, -90],

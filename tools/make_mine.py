@@ -44,7 +44,7 @@ legend = {
     "j": {"floor": 0, "ceil": 5, "light": [0.8, 0.9, 1.0], "floor_tex": "floor_grate", "riser": "wall_hazard", "wall": "wall_pipes"},
     # down
     "r": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 4, "key": "red"}, "header": "wall_door_red", **DOOR},
-    "v": {"stairs": {"dir": "x-", "from": -4, "to": 0}, "ceil": 3.4, "light": [0.6, 0.76, 1.0], "fx": "flicker", **CAVE},
+    "v": {"stairs": {"dir": "x-", "from": -4, "to": 0}, "ceil": 3.4, "light": [1.0, 1.2, 1.5], **CAVE},
     "C": {"floor": -4, "ceil": 5, "light": [0.6, 0.78, 1.0], "floor_tex": "floor_ice", **CAVE},
     "N": {"floor": -4, "ceil": 5, "light": [0.8, 0.95, 1.1], "floor_tex": "floor_snow", **CAVE},
     "t": {"floor": -3.5, "ceil": 5, "light": [0.8, 0.95, 1.1], "floor_tex": "floor_grate", **{**CAVE, "riser": "wall_hazard"}},
@@ -320,7 +320,6 @@ props += [
     *[timber(44.0, 0, z, "z", 2, 2.9) for z in (28.2, 29.7)], *[timber(x, round(-(x - 52) / 3, 2), 39.0, "x", 4, 3.3) for x in (53.0, 56.0, 59.0, 62.0)],
     timber(12.4, 0, 14.5, "x", 11, 4.9), timber(25.0, 0, 13.0, "x", 14, 4.9), timber(30.4, 0, 13.0, "x", 14, 4.9),
     rails(0, (14.0, 10.4), (14.0, 50.0)), rails(0, (9.6, 14.5), (33.4, 14.5)), rails(-4, (67.6, 52.4), (81.0, 52.4)),
-    {"what": "headframe", "at": [20.0, 0, 35.4], "r": 2.0, "high": 7.6},
     {"what": "icicles", "at": [lx, 0, lz], "all": [q for q in ring(lx, lz, 9.4, 40, 11) if 5 < q[1] < 27]}, {"what": "icicles", "at": [hx, -4, hz], "all": ring(hx, hz, 7.9, 34, 13)},
     {"what": "icicles", "at": [46, 0, 38], "all": [[41.2 + (i * 29 % 95) / 10, 32.0 + (i * 53 % 115) / 10, 0.35 + (i % 5) * 0.12] for i in range(26)]},
     stain(POOL, 27.6, 0, 51.2, 1.5), *trail((27.0, 51.0), (24.4, 47.0), (22.8, 40.0)), stain(SPLAT, 50.0, 0, 53.6, 1.2),
@@ -353,7 +352,7 @@ m.place(things, legend, [
     # at the crystals they were filled with, and one left in the drift
     ["minecart", 14.0, 43.4, 0], ["minecart", 14.0, 48.6, 0], ["minecart", 24.0, 14.5, 90], ["minecart", 42.2, 17.2, 0], ["minecart", 73.6, 52.4, 90], ["post", 72.4, 50.4, 0], ["post", 79.6, 38.4, 200],
     # the shaft: four feet, the cage that came up with one man in it, the winch
-    *[["footing", 20.0 + a * 2, 35.4 + b * 2, 0] for a in (-1, 1) for b in (-1, 1)], ["cage", 20.0, 35.4, 90], ["reel", 24.4, 32.4, 90],
+    ["headframe", 20.0, 35.4, 0], *[["footing", 20.0 + a * 2, 35.4 + b * 2, 0] for a in (-1, 1) for b in (-1, 1)], ["cage", 20.0, 35.4, 90], ["reel", 24.4, 32.4, 90],
     # the camp of the shift round its fire
     ["tent", 18.4, 53.2, 150], ["tent", 27.6, 53.6, 200], ["tent", 30.6, 51.0, 250], ["brazier", 23.4, 53.4, 0],
     # the pumps at their basins
