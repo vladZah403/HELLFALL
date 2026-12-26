@@ -8,6 +8,7 @@ uniform sampler2D relief : filter_nearest_mipmap, repeat_disable;
 uniform vec3 faint = vec3(0.1);
 uniform float glow = 0.0;
 uniform float white = 0.0;
+uniform float burns = 0.0;  // 1: fire, no lamp makes it lighter
 
 void fragment() {
 	vec3 c = texture(tex, UV).rgb;
@@ -15,7 +16,7 @@ void fragment() {
 	vec2 way = m.xy * 2.0 - 1.0;
 	NORMAL = normalize(TANGENT * way.x + BINORMAL * way.y + NORMAL * sqrt(max(0.0, 1.0 - dot(way, way))));
 	float bright = step(0.5, m.b);
-	ALBEDO = c * (1.0 - white);
+	ALBEDO = c * (1.0 - white) * (1.0 - bright * burns);
 	EMISSION = c * (faint + bright * glow * 1.9 * mix(vec3(1.0), c * c, 0.9)) * (1.0 - white);
 	EMISSION += mix(vec3(1.0), c / max(0.04, max(c.r, max(c.g, c.b))), 0.35) * (OUTPUT_IS_SRGB ? white : pow(white, 2.2)) * 0.8;
 }

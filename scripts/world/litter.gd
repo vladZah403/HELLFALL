@@ -2,7 +2,7 @@ class_name Litter
 extends Node3D
 ## What a fight leaves behind: holes, blood and soot on the walls, cartridge
 ## cases and pieces that fly and fall; also the shadows under everything that
-## stands. The pieces and the shadows are a mesh each, however much there is; every
+## stands. The shadows are one mesh, the pieces one for every kind, however much there is; every
 ## mark is one of its own, for the lamps.
 
 signal fell(kind: int, at: Vector3)
@@ -32,15 +32,20 @@ var _flows: Array = []  # those that still run: [thread, seconds, of how many]
 var _drips: Array = []  # [where on the ceiling, seconds until the next drop, drops left]
 var _marked := 0
 var _shadows: MultiMesh
-var _pieces: MultiMesh
-var _bits: Array = []  # [where, velocity, seconds left, frame, size, glow, lies still, its light, seconds until that is looked up again]
+var _pieces: Array[MultiMesh] = []  # one for every kind, from CASE on
+var _dice := RandomNumberGenerator.new()  # its own: what only looks different must not change the fight
+var _bits: Array = []  # [where, velocity, seconds left, frame, size, glow, lies still, its light, seconds until that is looked up again, turned about which axis, how far, how fast]
 
 
 func setup(view: LevelView) -> void:
 	level = view.level
 	_view = view
 	_shadows = _pile(SHADOWS, _look(preload("res://shaders/shadow.gdshader")))
-	_pieces = _pile(BITS, _look(preload("res://shaders/bit.gdshader")))
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/bit.gdshader")
+	paint.set_shader_parameter("tex", preload("res://assets/things/bits.png"))
+	for one: Mesh in Solid.kept("bits"):
+		_pieces.append(_pile(BITS, paint, one))
 	var flat := _look(preload("res://shaders/mark.gdshader"))
 	flat.set_shader_parameter("faint", view.faint_map())
 	var square := QuadMesh.new()
@@ -87,12 +92,12 @@ func _look(shader: Shader) -> ShaderMaterial:
 	return m
 
 
-func _pile(most: int, mat: Material) -> MultiMesh:
+func _pile(most: int, mat: Material, body: Mesh = QuadMesh.new()) -> MultiMesh:
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
 	m.use_custom_data = true
 	m.use_colors = true
-	m.mesh = QuadMesh.new()
+	m.mesh = body
 	m.instance_count = most
 	m.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()
@@ -298,7 +303,8 @@ func toss(frame: int, at: Vector3, v: Vector3, seconds: float, size := 1.0, glow
 		return
 	if _bits.size() >= BITS:
 		_bits.pop_front()
-	_bits.append([at, v, seconds, frame, size, glow, false, Color.BLACK, 0.0])
+	_bits.append([at, v, seconds, frame, size, glow, false, Color.BLACK, 0.0,
+			Vector3(_dice.randf_range(-1, 1), _dice.randf_range(-1, 1), _dice.randf_range(0.01, 1)).normalized(), _dice.randf() * TAU, _dice.randf_range(6.0, 16.0)])
 
 
 func burst(frames: Array, count: int, at: Vector3, speed: float, seconds: float, size := 1.0, glow := 0.0) -> void:
@@ -339,18 +345,27 @@ func tick(dt: float) -> void:
 			if wall["what"] == "floor" and v.length() < 1.0:
 				b[6] = true
 		b[1] = v
+		b[10] += b[11] * dt
 	_bits = _bits.filter(func(b: Array) -> bool: return b[2] > 0.0)
-	for i in _bits.size():
-		var b: Array = _bits[i]
+	var many: Array[int] = []
+	many.resize(_pieces.size())
+	many.fill(0)
+	for b: Array in _bits:
 		var at: Vector3 = b[0]
 		var c := level.cell(at.x, at.z)
 		var r := level.region[c] if c >= 0 else 0
 		if b[6] and r >= 0:
 			at.y = level.floor_h[c] + 0.03  # it rides on lifts
-		_pieces.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(b[4])), at))
-		_pieces.set_instance_custom_data(i, Color(b[3], b[5], 0))
-		_pieces.set_instance_color(i, b[7])
-	_pieces.visible_instance_count = _bits.size()
+		var kind: int = b[3] - CASE
+		var v: Vector3 = b[1]
+		var turned := Basis(Quaternion(Vector3.DOWN, v.normalized())) if kind == DROP - CASE and v.length_squared() > 0.01 else Basis(b[9], b[10])
+		var i := many[kind]
+		many[kind] = i + 1
+		_pieces[kind].set_instance_transform(i, Transform3D(turned * float(b[4]), at))
+		_pieces[kind].set_instance_custom_data(i, Color(b[3], b[5], 0))
+		_pieces[kind].set_instance_color(i, b[7])
+	for k in many.size():
+		_pieces[k].visible_instance_count = many[k]
 
 
 # ---------- shadows ----------

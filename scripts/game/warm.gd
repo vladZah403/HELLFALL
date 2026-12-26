@@ -39,6 +39,9 @@ static func of(battle: Battle) -> Warm:
 					w._want(battle.kept[-1])
 	for id: String in EFFECTS + Battle.FRAMES.keys():
 		w._want(load("res://assets/sprites/%s.png" % id))
+		if Solid.knows(id):  # its models too
+			Solid.kept(id)
+			w._want(load("res://assets/things/%s.png" % id))
 	return w
 
 

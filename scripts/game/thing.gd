@@ -54,7 +54,7 @@ static func make(which: String, at: Vector3, b: Battle, holds := "", degrees := 
 		t.position.y = at.y + GALLOWS - 3.0 if b.level.sky_over(b.level.cell(at.x, at.z)) else b.level.ceil_h[b.level.cell(at.x, at.z)] - 3.0
 		t._hook = t.position
 	if t.def.has("flame"):
-		t._flame = Billboard.new().setup("res://assets/sprites/flame.png", 8).as_wide(t.def["flame"]).glowing(1.0)
+		t._flame = Billboard.new().setup("res://assets/sprites/flame.png", 8).filmed("flame", t.def["flame"], at.x * 5.0).glowing(1.15)
 		t._flame.position.y = 0.72
 		t.add_child(t._flame)
 	return t
