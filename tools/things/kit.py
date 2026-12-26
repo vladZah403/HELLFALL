@@ -34,11 +34,13 @@ STUFF = {
 BLOOD = rgb("4a0806")
 # paint in five steps, from the seam to the edge that catches the light: whom Vlad drew
 TOON = {
-    "green": ("0d1308", "202f0c", "384d18", "4b6521", "748f3a"), "tar": ("07070a", "14151b", "22242d", "323542", "4c5162"), "black": ("0a0b0f", "1d1f27", "30333f", "434857", "6a7182"),
-    "steel": ("23262f", "565c6b", "8b92a2", "b9c0cc", "f0f4f8"), "iron": ("111319", "2c303a", "474d5b", "626a7a", "949cac"), "orange": ("4a2206", "9c540e", "d98216", "f3a52a", "ffd878"), "crimson": ("320606", "78100f", "b01a18", "d6302a", "f47a66"),
+    "moss": ("0d1308", "202f0c", "384d18", "4b6521", "748f3a"), "tar": ("07070a", "14151b", "22242d", "323542", "4c5162"), "black": ("0a0b0f", "1d1f27", "30333f", "434857", "6a7182"),
+    "chrome": ("23262f", "565c6b", "8b92a2", "b9c0cc", "f0f4f8"), "iron": ("111319", "2c303a", "474d5b", "626a7a", "949cac"), "orange": ("4a2206", "9c540e", "d98216", "f3a52a", "ffd878"), "crimson": ("320606", "78100f", "b01a18", "d6302a", "f47a66"),
     "face": ("42200f", "8c5034", "bf7f57", "d99c72", "f3c7a0"), "brow": ("090605", "150e0b", "231812", "33241b", "4a372a"), "eyeball": ("8c8f98", "c4c8d0", "e6e9ee", "f4f6f8", "ffffff"), "iris": ("0a1a38", "12336c", "1f55a8", "2f74d4", "7ab4ff"),
     "brassy": ("4a3208", "8e6614", "c8962a", "e8bc4a", "fff0a8"), "timber": ("24120a", "4e2a16", "7c4624", "9c6034", "c88e58"),
     "gut": ("260304", "5c0909", "8e1210", "b81f18", "e84a38"), "bone5": ("4a3e2a", "9a8a66", "d2c4a0", "ece2c4", "fffbe8"),
+    "bone6": ("1d1712", "5a4a36", "9a8662", "cdbb94", "ece0c0"), "horn5": ("120a08", "2c1c14", "4a3222", "6e4e34", "a07c54"), "rock5": ("0b090a", "1e1a1b", "332c2c", "4b4140", "6e605a"), "rust5": ("140b07", "301b0f", "563319", "7f4e25", "aa7539"),
+    "fur": ("0b0807", "1d1512", "33261f", "4b3a30", "6c5648"), "pink": ("2c100e", "5e2a26", "94504a", "bc7a70", "e0aaa0"),
     "white5": ("4c4e66", "8a8da6", "bcc0d2", "dde0ea", "ffffff"), "brown5": ("15100c", "332921", "4e4136", "665748", "8c7a66"), "hair5": ("20222b", "454954", "6a707d", "8f96a3", "c4cad4"),
 }
 STUFF |= {n: (c, "", 0, 0, "toon") for n, c in TOON.items()} | {"lampglass": ("ffc23a", "ffc23a", 0, 0, "glow")}
@@ -77,8 +79,9 @@ class Nodes:
         return self.new("TexNoise", Vector=where, Scale=scale, Detail=detail, Roughness=rough)
 
 
-def toon(m, n, name, where, steps):
-    """Flat colours with hard borders: which of the five is told by the seams, the edges and a few large strokes."""
+def toon(m, n, name, where, steps, much=0.3, base=0.6):
+    """Flat colours with hard borders: which of the five is told by the seams, the edges and a few large strokes. A `base` right
+    at a border (0.42, 0.6, 0.82) makes a camouflage of every large flat side."""
     soft = n.new("Bevel", own={"samples": 16}, Radius=0.011 * FINE)
     face = n.new("NewGeometry", out=3)
     edge = n.do("SUBTRACT", 1.0, n.new("VectorMath", out=1, own={"operation": "DOT_PRODUCT"}, _0=soft, _1=face))
@@ -86,9 +89,10 @@ def toon(m, n, name, where, steps):
     sides = n.t.nodes.new("ShaderNodeSeparateXYZ")
     n.t.links.new(face, sides.inputs[0])
     lit = n.do("ADD", n.do("MULTIPLY", sides.outputs[1], 0.26), n.do("ADD", n.do("MULTIPLY", n.do("ABSOLUTE", sides.outputs[0]), -0.2), n.do("MULTIPLY", sides.outputs[0], -0.05)))  # from above; every side has a tone of its own
-    strokes = n.do("MULTIPLY", n.do("SUBTRACT", n.noise(where, 6.0 / FINE, 1.0, 0.4), 0.5), 0.3)
+    grain = n.new("Mapping", Vector=where, Scale=(0.14, 1.0, 1.0)) if name == "wood" else where
+    strokes = n.do("MULTIPLY", n.do("SUBTRACT", n.noise(grain, (14.0 if name == "wood" else 6.0) / FINE, 1.0, 0.4), 0.5), much)
     chips = n.step(n.noise(where, 46.0 / FINE, 2.0, 0.6), 0.74, 0.76, 0.0, 0.25)
-    v = n.do("ADD", n.do("ADD", 0.6, lit), strokes)
+    v = n.do("ADD", n.do("ADD", base, lit), strokes)
     v = n.do("ADD", v, n.do("MULTIPLY", n.step(edge, 0.03, 0.05), n.step(shut, 0.5, 0.35, 0.0, 0.27)))  # an edge that stands out is light
     v = n.do("SUBTRACT", v, n.step(shut, 0.4, 0.62, 0.0, 0.75))  # a seam is dark
     v = n.do("SUBTRACT", v, chips)
@@ -128,6 +132,8 @@ def material(name, colour, bare, worn, dirty, kind=""):
     n = Nodes(m.node_tree)
     where = n.new("TexCoord", out=3)
     glow = kind == "glow"
+    if FLAT and not kind:
+        return toon(m, n, name, where, steps(colour, bare, worn), 0.2 if name == "wood" else 0.1, 0.65)
     if kind == "toon":
         return toon(m, n, name, where, colour)
     c = rgb(colour)
@@ -161,6 +167,16 @@ def material(name, colour, bare, worn, dirty, kind=""):
     return m
 
 
+def steps(colour, bare, worn):
+    """Five tones of a paint: its shade goes to violet as the monsters' does, its light to what shows where it is worn."""
+    part = lambda h: [int(h[i:i + 2], 16) for i in (0, 2, 4)]  # noqa: E731
+    c, b = part(colour), part(bare)
+    tone = lambda k, cold: "".join("%02x" % min(255, round(q * k + w * cold)) for q, w in zip(c, (10, 6, 16)))  # noqa: E731
+    top = [q * 1.22 * (1 - worn * 0.55) + w * worn * 0.62 + 14 for q, w in zip(c, b)]
+    return tone(0.13, 0.7), tone(0.42, 0.9), tone(0.74, 0.5), tone(0.98, 0.2), "".join("%02x" % min(255, round(q)) for q in top)
+
+
+FLAT = False  # all paint in five steps; the weapons in the hands keep their own
 FINE = 1.0  # how large the scratches and the dirt are: smaller on a weapon that is seen from close by
 STAINS = {}  # material -> [(place, radius)]: blood
 shapes.material = material
@@ -199,6 +215,16 @@ class Kit(shapes.Gun):
         for p, at in zip(s.bezier_points, way):
             p.co, p.handle_left_type, p.handle_right_type = at, "AUTO", "AUTO"
         return self._turned("tube", curve, mat)
+
+    def horn(self, way, radii, mat, n=8, smooth=3):
+        """A bent bar whose thickness changes from point to point."""
+        curve = bpy.data.curves.new("horn", "CURVE")
+        curve.dimensions, curve.bevel_depth, curve.bevel_resolution, curve.use_fill_caps, curve.resolution_u = "3D", 1.0, max(0, n // 4 - 1), True, smooth
+        s = curve.splines.new("BEZIER")
+        s.bezier_points.add(len(way) - 1)
+        for p, at, r in zip(s.bezier_points, way, radii):
+            p.co, p.radius, p.handle_left_type, p.handle_right_type = at, r, "AUTO", "AUTO"
+        return self._turned("horn", curve, mat)
 
     def words(self, text, at, size, mat, face=(0, 0, 1), deep=0.0006):
         """Letters lying on a side that looks along `face`."""
@@ -256,6 +282,19 @@ class Kit(shapes.Gun):
                 d.texture, d.strength, d.mid_level, d.texture_coords = t, ripple * much * 2, 0.5, "LOCAL"
         self.fewer(o, faces)
         return o
+
+    def hollow(self, o, holes, mat="tar"):
+        """Dents in a grown body: ellipsoids (middle, radii, painted); a painted one is `mat` inside."""
+        o.data.materials.append(material(mat, *STUFF[mat]))
+        for v in o.data.vertices:
+            for c, r, _p in holes:
+                q = Vector([(v.co[i] - c[i]) / r[i] for i in range(3)])
+                if 1e-6 < q.length < 1.0:
+                    q = q.normalized()
+                    v.co = [c[i] + q[i] * r[i] for i in range(3)]
+        for f in o.data.polygons:
+            if any(p and Vector([(f.center[i] - c[i]) / r[i] for i in range(3)]).length < 1.06 for c, r, p in holes):
+                f.material_index = 1
 
     def fewer(self, o, faces):
         bpy.context.view_layer.update()

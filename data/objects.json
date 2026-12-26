@@ -58,7 +58,7 @@
   "drill": {"frames": 2, "radius": 0.5, "height": 2.1, "hp": 40, "glow": 0.8, "light": [0.4, 0.8, 1.0, 0.9, 3.0, ""], "dies": "sparks"},
   "cage": {"radius": 0.46, "height": 2.0},
   "cauldron": {"frames": 2, "radius": 0.46, "height": 0.85, "hp": 40, "glow": 0.9, "light": [0.3, 1.0, 0.4, 1.8, 4.5, "pulse"], "dies": "steam", "steams": 5.0},
-  "skulls": {"frames": 2, "radius": 0.4, "height": 0.6, "hp": 24, "glow": 0.9, "light": [1.0, 0.6, 0.25, 0.45, 3.4, "fire"], "dies": "stone", "stump": 0.2, "shards": [1.2, 10]},
+  "skulls": {"frames": 2, "radius": 0.4, "height": 0.6, "hp": 24, "glow": 0.9, "light": [1.0, 0.6, 0.25, 0.45, 3.4, "fire"], "dies": "stone", "spills": true, "stump": 0.2, "shards": [1.2, 10]},
   "pillar": {"frames": 2, "radius": 0.52, "height": 3.1, "glow": 0.9, "light": [1.0, 0.45, 0.12, 0.8, 3.6, "fire"], "dies": "stone", "stump": 0.45, "shards": [1.6, 25], "falls": true},
   "pew": {"frames": 2, "radius": 0.6, "height": 1.0, "hp": 26, "dies": "boards", "stump": 0.2},
   "altar": {"frames": 2, "radius": 0.85, "height": 1.05, "hp": 120, "glow": 0.9, "light": [1.0, 0.62, 0.26, 2.0, 5.5, "fire"], "dies": "stone", "stump": 0.8, "shards": [1.6, 25]},
@@ -68,6 +68,7 @@
   "pump": {"frames": 2, "radius": 0.8, "height": 1.4, "hp": 90, "glow": 0.9, "light": [0.5, 1.0, 0.7, 0.8, 3.2, ""], "dies": "steam", "steams": 6.0, "stump": 1.0},
   "footing": {"radius": 0.42, "height": 0.8},
   "hellgate": {"radius": 0.0, "height": 9.2, "scenery": true, "glow": 1.0},
+  "headframe": {"radius": 0.0, "height": 9.6, "scenery": true, "glow": 1.0},
   "rib": {"radius": 0.4, "height": 5.8},
   "throne": {"radius": 1.05, "height": 4.6, "glow": 1.0, "light": [1.0, 0.45, 0.15, 1.6, 6.0, "fire"]},
   "stake": {"frames": 2, "radius": 0.22, "height": 2.9, "hp": 24, "dies": "boards", "stump": 0.3}

@@ -111,7 +111,8 @@ func _turn_ring(dt: float) -> void:
 		_rings = JSON.parse_string(FileAccess.get_file_as_string("res://data/halo.json"))
 	var zoom := 64.0 / float(def["pixels"])  # of the figure
 	if not _halo:
-		_halo = Billboard.new().setup("res://assets/sprites/halo.png", 12, 32.0 / float(def["pixels"]), true)
+		_halo = Billboard.new().setup("res://assets/sprites/halo.png", 1, 32.0 / float(def["pixels"]), true)
+		_halo.embody("halo", 0.0)
 		get_parent().add_child(_halo)
 	var busy := _attack == "halo" and (state == WIND or state == STRIKE)
 	_turned += dt * (5.0 + 5.0 * stage + (22.0 if busy else 0.0))
@@ -126,7 +127,8 @@ func _turn_ring(dt: float) -> void:
 	var ahead := (_halo.position - position).dot(Vector3(to.x, 0.0, to.y))
 	if not beast:
 		_halo.moved(Vector3(to.x, 0.0, to.y) * ((0.2 if faces < -0.2 else -0.2) - ahead))
-	_halo.show_frame(int(_turned) % 12)
+	if _halo.solid:
+		_halo.solid.basis = Basis(Vector3.UP, atan2(f.x, f.y)) * Basis(Vector3.BACK, _turned / 12.0 * TAU / 6.0) * Basis.from_scale(Vector3.ONE * zoom)
 	_halo.glowing(0.75 + 0.35 * stage + (0.8 if busy else 0.0) + (1.6 if night > 0.0 else 0.0))
 	_battle.view.shine_on(_halo, position + Vector3.UP)
 	_halo.visible = visible

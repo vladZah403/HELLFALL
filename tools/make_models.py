@@ -23,7 +23,7 @@ from make_steel import BLENDER  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT, FLAT = ROOT / "assets/things", ROOT / "assets/sprites"
 PER = 72  # pixels to the metre in the flat pictures
-SIZE = {**dict.fromkeys(("canister", "box", "tank", "hung", "med", "ammo", "console", "terminal", "shop", "bottle", "statue", "crystal", "locker", "generator", "pallet", "bed", "rack", "cart", "coffin", "cocoon", "overturned", "vendor", "jars", "post", "forklift", "reel", "scanner", "desk", "sandbags", "dish", "anvil", "ingots", "organ", "candles", "minecart", "drill", "cage", "cauldron", "skulls", "pillar", "rider", "pew", "altar", "booth", "shelf", "tent", "pump", "rib", "throne", "stake"), 1024), "hoist": 2048, "hellgate": 2048, "medkit_small": 512, "gurney": 1024, "barrel": 1024, "bench": 1024}  # of the paint; 512 for the rest
+SIZE = {**dict.fromkeys(("canister", "box", "tank", "hung", "med", "ammo", "console", "terminal", "shop", "bottle", "statue", "crystal", "locker", "generator", "pallet", "bed", "rack", "cart", "coffin", "cocoon", "overturned", "vendor", "jars", "post", "forklift", "reel", "scanner", "desk", "sandbags", "dish", "anvil", "ingots", "organ", "candles", "minecart", "drill", "cage", "cauldron", "skulls", "pillar", "rider", "pew", "altar", "booth", "shelf", "tent", "pump", "rib", "throne", "stake"), 1024), "hoist": 2048, "hellgate": 2048, "headframe": 2048, "rat": 256, "bolt": 256, "medkit_small": 512, "gurney": 1024, "barrel": 1024, "bench": 1024}  # of the paint; 512 for the rest
 FLOOR = ("medkit", "medkit_small", "shells", "bullets", "armor", "armor_big", "cells", "fuel", "grenades", "rage", "shield", "double", "part")  # seen more from above
 SIDEWAYS = {"box": 33.0, "forklift": 35.0, "minecart": 30.0, "ingots": 30.0, "reel": 60.0}
 CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bullets": (44, 38), "barrel": (52, 80), "gurney": (152, 84), "bench": (124, 140), "soldier_back": (120, 60), "doctor_back": (120, 60), "soldier_face": (120, 60), "doctor_face": (120, 60),
@@ -33,7 +33,8 @@ CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bul
           "box": (78, 74), "tank": (68, 172), "brazier": (54, 72), "post": (56, 156), "hung": (52, 222), "med": (44, 104), "ammo": (44, 104), "bones": (60, 32), "console": (72, 100), "terminal": (72, 100), "shop": (72, 100),
           "bottle": (56, 96), "statue": (84, 162), "crystal": (90, 124), "locker": (88, 140), "generator": (92, 112), "pallet": (88, 98), "bed": (130, 124), "rack": (64, 148), "cart": (112, 90), "coffin": (144, 82),
           "cocoon": (84, 122), "overturned": (140, 76), "vendor": (72, 146), "jars": (80, 122), "extinguisher": (30, 50),
-          "forklift": (170, 182), "reel": (110, 104), "scanner": (160, 160), "desk": (126, 112), "sandbags": (170, 80), "dish": (118, 156), "anvil": (90, 84), "ingots": (92, 62), "organ": (172, 226), "candles": (78, 132), "minecart": (112, 120), "drill": (112, 180), "cage": (84, 166), "cauldron": (96, 96), "skulls": (84, 66), "pillar": (92, 236), "hoist": (250, 280), "rider": (90, 146), "pew": (160, 96), "altar": (164, 116), "booth": (142, 214), "shelf": (124, 194), "tent": (190, 124), "pump": (150, 118), "footing": (66, 70), "hellgate": (620, 700), "rib": (150, 470), "throne": (250, 390), "stake": (90, 228)}
+          "forklift": (170, 182), "reel": (110, 104), "scanner": (160, 160), "desk": (126, 112), "sandbags": (170, 80), "dish": (118, 156), "anvil": (90, 84), "ingots": (92, 62), "organ": (172, 226), "candles": (78, 132), "minecart": (112, 120), "drill": (112, 180), "cage": (84, 166), "cauldron": (96, 96), "skulls": (84, 66), "pillar": (92, 236), "hoist": (250, 280), "rider": (90, 146), "pew": (160, 96), "altar": (164, 116), "booth": (142, 214), "shelf": (124, 194), "tent": (190, 124), "pump": (150, 118), "footing": (66, 70), "hellgate": (620, 700), "rib": (150, 470), "throne": (250, 390), "stake": (90, 228), "headframe": (420, 760), "rat": (44, 24), "bolt": (72, 72), "fireball": (96, 96), "halo": (100, 100)}
+ROUND = ("bolt", "fireball", "halo")  # their middle is at 0, not their feet
 
 GUNS = {n: g["levels"] + 1 for n, g in json.loads((ROOT / "tools/blender/guns.json").read_text(encoding="utf-8")).items()}  # plain and with every part
 
@@ -83,7 +84,7 @@ def make(name):
             return said
     size, (w, h) = SIZE.get(name, 1024 if name.startswith(("soldier_", "doctor_", "body_")) else 512), CANVAS[name]
     low = name in FLOOR
-    view = {"per": PER, "w": w, "h": h, "foot": 3, "turned": SIDEWAYS.get(name, 18.0 if low else 0.0), "pitch": 16 if low else 8}
+    view = {"per": PER, "w": w, "h": h, "foot": h // 2 if name in ROUND else 3, "turned": SIDEWAYS.get(name, 18.0 if low else 0.0), "pitch": 16 if low else 8}
     with tempfile.TemporaryDirectory() as folder:
         said = blender("bake", name, str(size), folder, json.dumps(view))
         keep(folder, name)
@@ -97,5 +98,12 @@ def make(name):
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(3) as pool:
-        for said in pool.map(make, sys.argv[1:] or list(CANVAS) + list(GUNS)):
-            print(said, flush=True)
+        wanted = sys.argv[1:] or list(CANVAS) + list(GUNS)
+        failed = []
+        for name, job in [(n, pool.submit(make, n)) for n in wanted]:  # one that fails does not stop the others
+            try:
+                print(job.result(), flush=True)
+            except Exception as e:  # noqa: BLE001
+                failed.append(name)
+                print(f"FAILED: {name}: {str(e)[-700:]}", flush=True)
+    sys.exit(f"failed: {' '.join(failed)}" if failed else 0)

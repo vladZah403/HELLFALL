@@ -18,6 +18,7 @@ name, size, out, view = sys.argv[sys.argv.index("--") + 1:]
 size, out, view = int(size), Path(out), json.loads(view)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s = settle()
+kit.FLAT = True
 
 frames = []
 for i, (build, *words) in enumerate(things.THINGS[name]):

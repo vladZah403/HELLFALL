@@ -6,7 +6,7 @@ extends MeshInstance3D
 const GUN := 1.45
 const NEAR := 45.0  # metres; beyond them the picture: so far that nobody sees one become the other
 
-const LINED := ["rider", "soldier_", "doctor_", "gore_"]  # people have a dark line round them, as the monsters do
+const LINE := 26.0  # metres; so near a thing has a dark line round it, as the monsters do
 
 static var _made := {}  # name -> the meshes of its frames
 static var _rims := {}  # the same with all corners joined: what the line is made of
@@ -45,7 +45,7 @@ static func make(which: String) -> Solid:
 	s.material_override = s.mat
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # it has its round shadow, see Litter
 	s.visibility_range_end = NEAR
-	if LINED.any(func(who: String) -> bool: return which.begins_with(who)):
+	if _modelled(which):
 		if not which in _rims:
 			_rims[which] = s._frames.map(_joined)
 		s._rim = MeshInstance3D.new()
@@ -54,6 +54,7 @@ static func make(which: String) -> Solid:
 		s._rim.material_override = ShaderMaterial.new()
 		s._rim.material_override.shader = preload("res://shaders/beast_line.gdshader")
 		s._rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s._rim.visibility_range_end = LINE
 		s.add_child(s._rim)
 	return s
 

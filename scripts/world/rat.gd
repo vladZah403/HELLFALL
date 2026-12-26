@@ -13,6 +13,7 @@ var _t := randf() * 5.0
 static func make(level: Level, at: Vector3) -> Rat:
 	var r := Rat.new()
 	r.setup("res://assets/sprites/rat.png", 4, 0.5)
+	r.embody("rat", randf() * TAU)
 	r.position = at
 	r._level = level
 	return r
@@ -41,5 +42,7 @@ func tick(dt: float, view: LevelView, eye: Vector3) -> void:
 	var side := Vector2(-from.y, from.x).dot(_way)
 	if side != 0.0:
 		tell("mirror", float(side > 0.0))
+	if solid and _way != Vector2.ZERO:
+		solid.rotation.y = lerp_angle(solid.rotation.y, atan2(_way.x, _way.y), minf(1.0, dt * 14.0))
 	show_frame(2 + int(_t * 14.0) % 2 if _way != Vector2.ZERO else int(_t * 1.5) % 2)
 	view.shine_on(self, position + Vector3(0, 0.15, 0))

@@ -1337,6 +1337,7 @@ func _lob(w: Weapon, from: Vector3, f: Vector2) -> void:
 	var ahead := Vector3(f.x, 0, f.y)
 	var out := level.ray(from, ahead, 0.5)
 	var b := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE, true).glowing(0.8)
+	b.embody("charge", randf() * TAU)
 	b.position = from + ahead * maxf(0.0, float(out.get("t", 0.5)) - 0.08) - Vector3(0, 0.1, 0)
 	_world.add_child(b)
 	_charges.append([b, v, 0.0, {"damage": w.damage * _might(), "blast": w.blast, "splits": w.splits, "burns": w.burns, "sticks": w.sticks}, _barrel(w, 1.0) - b.position])
@@ -1373,6 +1374,8 @@ func _tick_charges(dt: float) -> void:
 		if here >= 0 and level.region[here] >= 0:
 			s.position.y = maxf(s.position.y, level.floor_h[here] + 0.04)  # a lift comes up under it
 		c[1] = v
+		if s.solid and v.length() > 0.6:  # it tumbles
+			s.solid.rotate(v.cross(Vector3.UP).normalized() if absf(v.normalized().y) < 0.98 else Vector3.RIGHT, -dt * minf(v.length(), 10.0) * 1.4)
 		s.show_frame(0 if fmod(c[2], 0.2) < 0.12 else 1)
 		s.moved(c[4] * maxf(0.0, 1.0 - float(c[2]) / 0.3))  # it is seen to come out of the barrel
 		view.shine_on(s, s.position)
@@ -1423,6 +1426,9 @@ func _go_bang(c: Array) -> void:
 		_flood(s.position, float(c[3]["burns"]), float(c[3]["blast"]))
 	for i in int(c[3]["splits"]):
 		var small := Billboard.new().setup("res://assets/sprites/charge.png", 2, Pickup.FINE * 0.7, true).glowing(1.0)
+		small.embody("charge", randf() * TAU)
+		if small.solid:
+			small.solid.scale = Vector3.ONE * 0.7
 		small.position = s.position + Vector3(0, 0.2, 0)
 		_world.add_child(small)
 		var way := Vector3.RIGHT.rotated(Vector3.UP, (i + randf() * 0.5) * TAU / float(c[3]["splits"]))
@@ -1704,9 +1710,16 @@ func sniped(from: Vector3, to: Vector3, wall: Dictionary) -> void:
 		noise("ricochet", to, 0.5)
 
 
+const BOLTS := {"bolt": 0.7, "fireball": 0.8}  # metres their models are wide
+
+
 func bolt(e: Enemy, from: Vector3, dir: Vector3, speed: float, damage: float, picture: String, wide: float) -> void:
 	var b := Billboard.new().setup("res://assets/sprites/%s.png" % picture, 2, 1.0, true).as_wide(wide).glowing(1.0)
 	b.position = from
+	b.embody(picture, atan2(dir.x, dir.z))
+	if b.solid:
+		b.solid.basis = Basis.looking_at(-dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT)
+		b.solid.scale = Vector3.ONE * wide / BOLTS[picture]
 	_world.add_child(b)
 	_bolts.append([b, dir, speed, damage, 0.0, e, picture])
 
@@ -1721,6 +1734,8 @@ func _tick_bolts(dt: float) -> void:
 		var gone: bool = not wall.is_empty() or b[4] > 6.0
 		s.position += dir * float(wall.get("t", step))
 		s.show_frame(int(float(b[4]) * 14.0) % 2)
+		if s.solid:
+			s.solid.rotate_object_local(Vector3.BACK, dt * 7.0)
 		s.lit(Color.WHITE)
 		var d := s.position - player.pos
 		if not gone and player.alive and Vector2(d.x, d.z).length() < Player.RADIUS + 0.18 and d.y > -0.1 and d.y < Player.TALL + 0.1:
@@ -1964,6 +1979,10 @@ func _blow_up(c: Canister) -> void:
 	var t := c as Thing
 	if t and t.def.has("dies"):
 		_break(t)
+		if t.def.has("spills") and t.inside != "":  # beside what is left of it, on the side of the player
+			var way := (player.pos - t.position) * Vector3(1, 0, 1)
+			_put(t.inside, t.position + way.normalized() * 0.6)
+			t.inside = ""
 		return
 	if t and t.def.has("breaks"):
 		canisters.erase(t)

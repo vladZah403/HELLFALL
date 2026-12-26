@@ -1094,38 +1094,6 @@ func _icicles(p: Dictionary) -> void:
 		_lathe(Transform3D(Basis.IDENTITY, Vector3(q[0], top + 0.1, q[1])), [Vector2(0.01, -long), Vector2(long * 0.045, -long * 0.6), Vector2(long * 0.11, 0.0)], 6, "wall_ice", _under(q[0], q[1]))
 
 
-## The tower over the shaft: four legs "r" from its middle, a wheel at the top, the rope down to the cage.
-func _headframe(p: Dictionary) -> void:
-	var at := _v(p["at"])
-	var r: float = p["r"]
-	var high: float = p["high"]
-	var own := _inside(p)
-	var on := func(x: int, z: int, k: float) -> Vector3: return at + Vector3(x * lerpf(r, 0.62, k), lerpf(0.55, high, k), z * lerpf(r, 0.62, k))
-	var round_ := [[1, 1], [1, -1], [-1, -1], [-1, 1]]
-	for i in 4:
-		var u: Array = round_[i]
-		var v: Array = round_[(i + 1) % 4]
-		_beam(on.call(u[0], u[1], 0.0), on.call(u[0], u[1], 1.0), 0.13, "trim", own)
-		for k: float in [0.42, 0.66, 0.86]:
-			_beam(on.call(u[0], u[1], k), on.call(v[0], v[1], k), 0.07, "trim", own)
-		for q: Array in [[0.42, 0.66], [0.66, 0.86]]:
-			_beam(on.call(u[0], u[1], q[0]), on.call(v[0], v[1], q[1]), 0.045, "trim", own)
-	_box(Transform3D(Basis.IDENTITY, at + Vector3(0, high, 0)), Vector3(-1.0, 0, -0.85), Vector3(1.0, 0.12, 0.85), "floor_grate", own, 1.0, true)
-	var hub := at + Vector3(0, high + 0.95, 0)
-	for s: float in [-0.35, 0.35]:
-		_beam(at + Vector3(-0.7, high + 0.1, s), hub + Vector3(0, 0, s), 0.06, "trim", own)
-		_beam(at + Vector3(0.7, high + 0.1, s), hub + Vector3(0, 0, s), 0.06, "trim", own)
-	_beam(hub - Vector3(0, 0, 0.45), hub + Vector3(0, 0, 0.45), 0.07, "trim", own)
-	var ring: Array = []
-	for i in 18:
-		ring.append(hub + Vector3(cos(TAU * i / 18), sin(TAU * i / 18), 0) * 0.8)
-	for i in 18:
-		_tube(Transform3D.IDENTITY, [ring[i], ring[(i + 1) % 18]], 0.075, 6, "trim", own)
-		if i % 3 == 0:
-			_beam(hub, ring[i], 0.03, "trim", own)
-	_tube(Transform3D.IDENTITY, [at + Vector3(0, 2.0, 0), at + Vector3(0, high + 0.2, 0)], 0.035, 6, "cable", own)
-
-
 ## A container that hangs on a crane; "at": the middle of its lower side.
 func _cargo(p: Dictionary) -> void:
 	var own := _inside(p)

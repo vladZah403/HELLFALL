@@ -62,6 +62,7 @@ func wear(tex: Texture2D, relief: Texture2D, frame_count: int, rows: int) -> voi
 ## A picture `metres` wide, whatever its pixels.
 func as_wide(metres: float) -> Billboard:
 	var q := mesh as QuadMesh
+	q.center_offset *= metres / q.size.x
 	q.size *= metres / q.size.x
 	extra_cull_margin = metres
 	return self
@@ -70,6 +71,8 @@ func as_wide(metres: float) -> Billboard:
 ## It is seen beside the place where it is.
 func moved(by: Vector3) -> void:
 	tell("shift", by)
+	if solid:
+		solid.position = by
 
 
 func show_frame(i: int) -> void:
