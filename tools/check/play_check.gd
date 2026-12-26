@@ -302,6 +302,8 @@ func _play(goal: Vector3, press := false) -> void:
 		_dodge -= beat
 		go = Vector2(-dir.y, dir.x) * _side - dir * 0.3
 		fire = fire or _dodge > 0.4
+	if p.on_floor and way.has("next") and not foe and b.level.behind_rails(p.pos, p.pos + Vector3(dir.x, 0, dir.y)) != p.pos + Vector3(dir.x, 0, dir.y) and b.level.floor_h[way["next"]] < p.pos.y - Level.DEEP:
+		p.jump()  # over the railing
 	var turn := _turn_to(look)
 	var f := p.forward()
 	go = go.limit_length(1.0)

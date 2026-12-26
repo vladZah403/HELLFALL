@@ -8,6 +8,7 @@
 ],
 "par": 900,
 "lamp_gap": 8,
+"railed": true,
 "legend": {
 "#": {
 "solid": true

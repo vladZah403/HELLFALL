@@ -126,6 +126,8 @@ func tick(dt: float, go: Vector2, slow: bool, solids: Array) -> void:
 		vel = _dash * DASH if _dash_for > 0.0 else _dash * SPEED
 	var was := pos
 	pos = level.slide(pos, vel * dt, RADIUS, TALL, STEP if on_floor else 0.1)
+	if on_floor:
+		pos = level.behind_rails(was, pos)
 	for s: Array in solids:  # [position, radius, height] of things that stand in the way
 		var at: Vector3 = s[0]
 		var d := Vector2(pos.x - at.x, pos.z - at.z)

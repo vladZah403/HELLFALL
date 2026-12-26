@@ -68,6 +68,7 @@ func build() -> Faces:
 		if m.door and not _hidden(m):
 			_frame(m)
 	_edges()
+	_railings()
 	for p: Dictionary in level.props:
 		call("_" + p["what"], p)
 	for d: Dictionary in level.lights:
@@ -532,6 +533,28 @@ func _edges() -> void:
 			if n >= 0 and level.region[n] >= 0 and not view._mover(n) and level.floor_h[n] < level.floor_h[c] - 0.4:
 				var y := level.floor_h[c]
 				_box(_on_wall(c, d), Vector3(0, y - 0.1, -0.06), Vector3(1, y + 0.025, 0.13), "trim", view._own(c), 1.0, true)
+
+
+## Posts, a hand rail, a bar at the knee: open, one sees and shoots through.
+func _railings() -> void:
+	const HIGH := 1.0
+	for c in level.rails.size():
+		for d in 4:
+			if not level.rails[c] & (1 << d):
+				continue
+			var t := _on_wall(c, d)
+			var y := level.floor_h[c]
+			var own := view._own(c)
+			var on := Vector3(0, 0, 0.08)
+			for bar: Array in [[HIGH, 0.035], [HIGH * 0.52, 0.02]]:
+				_bar(t, on + Vector3(0, y + bar[0], 0), on + Vector3(1, y + bar[0], 0), bar[1], own)
+			var x := c % level.w + level.row(c)
+			if x % 2 == 0:  # a post every second metre
+				_box(t, Vector3(0.0, y, 0.05), Vector3(0.06, y + HIGH, 0.11), "trim", own, 1.0, true)
+			for end: float in [0.0, 1.0]:  # and one where it ends
+				var n := level.beside(c, (d + 1) % 4 if end > 0.0 else (d + 3) % 4)
+				if n < 0 or level.region[n] < 0 or not level.rails[n] & (1 << d) or absf(level.floor_h[n] - y) > 0.01:
+					_box(t, Vector3(end * 0.94, y, 0.05), Vector3(end * 0.94 + 0.06, y + HIGH, 0.11), "trim", own, 1.0, true)
 
 
 # ---------- what a level asks for ----------

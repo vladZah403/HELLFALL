@@ -41,6 +41,7 @@ var slants: Array[Slant] = []  # walls that run aslant through open cells: cut c
 var cut := PackedInt32Array()  # the slant of a cell or -1
 var pools: Array[Pool] = []  # round pits with a liquid
 var rim := PackedInt32Array()  # the pool whose edge runs through a cell or -1
+var rails := PackedByteArray()  # for each cell on which of its four sides a railing stands: 1 2 4 8, see SIDES; empty: none in this level
 var tight := PackedByteArray()  # cells with too much wall in them to walk through
 
 
@@ -173,11 +174,77 @@ func _parse(data: Dictionary) -> void:
 	start = Vector3(float(s[0]), 0, float(s[1]))
 	start.y = floor_h[cell(start.x, start.z)]
 	things = data.get("things", [])
+	if data.get("railed", false):
+		_put_rails()
 	for i in things.size():
 		if String(things[i][0]).begins_with("^"):
 			things[i][0] = String(things[i][0]).substr(1)
 			assert(region[cell(things[i][1], things[i][2]) + deck] >= 0, "nothing to stand on: %s" % [things[i]])
 			aloft[i] = true
+
+
+const SIDES: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]  # as LevelView.WALL_DIRS
+const DEEP := 1.5  # a railing stands where it goes down farther than this
+const GAP := 4  # and not where one is to jump across: so many cells
+const HOLDS := 0.3  # so far from the edge it keeps whoever walks
+
+
+## What lies beside a cell on this side, of the storey one would step on; -1 outside.
+func beside(c: int, d: int) -> int:
+	var x := c % w + SIDES[d].x
+	var z := row(c) + SIDES[d].y
+	if x < 0 or z < 0 or x >= w or z >= h:
+		return -1
+	return _storey(z * w + x, floor_h[c], 0.56)
+
+
+func _falls_off(c: int, n: int) -> bool:
+	return n >= 0 and region[n] >= 0 and regions[region[n]].mover == null and floor_h[n] < floor_h[c] - DEEP and ceil_h[n] > floor_h[c] + 1.0
+
+
+## Along every edge over a drop, but for lifts, plates that throw and gaps to jump.
+func _put_rails() -> void:
+	rails.resize(region.size())
+	for c in region.size():
+		if region[c] < 0 or regions[region[c]].mover or legend[kind[c]].has("throw"):
+			continue
+		for d in 4:
+			if not _falls_off(c, beside(c, d)):
+				continue
+			var over := false
+			for i in range(2, GAP + 2):
+				var x := c % w + SIDES[d].x * i
+				var z := row(c) + SIDES[d].y * i
+				if x < 0 or z < 0 or x >= w or z >= h:
+					break
+				var n := _storey(z * w + x, floor_h[c], 0.56)
+				if region[n] < 0:
+					break
+				if absf(floor_h[n] - floor_h[c]) < 0.6:
+					over = true
+					break
+			if not over:
+				rails[c] |= 1 << d
+
+
+## Who walks is held by a railing; who jumps gets over it.
+func behind_rails(was: Vector3, to: Vector3) -> Vector3:
+	if rails.is_empty():
+		return to
+	var c := cell_at(was)
+	if c < 0 or rails[c] == 0:
+		return to
+	var x := float(c % w)
+	var z := float(row(c))
+	if rails[c] & 1:
+		to.z = maxf(to.z, minf(was.z, z + HOLDS))
+	if rails[c] & 2:
+		to.x = minf(to.x, maxf(was.x, x + 1.0 - HOLDS))
+	if rails[c] & 4:
+		to.z = minf(to.z, maxf(was.z, z + 1.0 - HOLDS))
+	if rails[c] & 8:
+		to.x = maxf(to.x, minf(was.x, x + HOLDS))
+	return to
 
 
 ## The rows of the upper floor; a space is where there is none.
