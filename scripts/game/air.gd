@@ -41,12 +41,12 @@ func take(level: Level) -> void:
 	_put(_bed, BEDS[level.music])
 	_put(_wind, "wind")
 	_flesh = level.music == "forge" and level.legend.any(func(d: Dictionary) -> bool: return d.get("floor_tex", "") == "ichor")
-	_sizes.resize(level.w * level.h)
+	_sizes.resize(level.region.size())
 	_sizes.fill(0.0)
-	_steps_to.resize(level.w * level.h)
+	_steps_to.resize(level.region.size())
 	_steps_to.fill(REACH)
 	var todo := PackedInt32Array()
-	for c in level.w * level.h:
+	for c in level.region.size():
 		if level.region[c] < 0:
 			continue
 		if level.room[c] >= 0:

@@ -141,7 +141,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	litter.setup(view)
 	for c in level.region.size():
 		if level.region[c] >= 0 and level.legend[level.kind[c]].has("heat"):
-			_plates.append(Vector3(c % level.w + 0.5, level.floor_h[c], c / level.w + 0.5))
+			_plates.append(Vector3(c % level.w + 0.5, level.floor_h[c], level.row(c) + 0.5))
 	world.add_child(chunks.setup(view, litter))
 	world.add_child(flames)
 	flames.setup(self)
@@ -171,13 +171,13 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 		unpack(carry)
 	for m in level.movers:
 		all_secrets += 1 if m.secret else 0
-	for t: Array in level.things:
+	for no in level.things.size():
+		var t: Array = level.things[no]
 		# the last word: "23" only for the second and third skill, "a" an ambush
 		var mark: String = t[-1] if t[-1] is String and t.size() > 1 and not Thing.knows(t[0]) else ""  # with an object it is what it holds
 		if mark.trim_suffix("a") != "" and not str(skill + 1) in mark and not (plus > 0 and "3" in mark and Enemy.knows(t[0])):
 			continue
-		var at := Vector3(float(t[1]), 0, float(t[2]))
-		at.y = level.floor_h[level.cell_at(at)]
+		var at := level.place_of(no)
 		if t[0] == "gate" or t[0] == "supply":
 			if not waves:
 				waves = Waves.new(self)
@@ -531,7 +531,7 @@ func _let_rats_in() -> void:
 		if level.region[c] < 0 or level.regions[level.region[c]].mover or level.sky_over(c) or level.legend[level.kind[c]].has("hurt"):
 			continue
 		if [c - 1, c + 1, c - level.w, c + level.w].any(func(o: int) -> bool: return o >= 0 and o < level.region.size() and level.region[o] < 0):
-			var r := Rat.make(level, Vector3(c % level.w + 0.5, level.floor_h[c], c / level.w + 0.5))
+			var r := Rat.make(level, Vector3(c % level.w + 0.5, level.floor_h[c], level.row(c) + 0.5))
 			rats.append(r)
 			_world.add_child(r)
 
@@ -677,19 +677,19 @@ func _look_round() -> void:
 		var end: float = wall.get("t", 24.0)
 		var t := 0.0
 		while t < end:
-			level.note(eye.x + dir.x * t, eye.z + dir.z * t)
+			level.note(eye.x + dir.x * t, eye.z + dir.z * t, player.pos.y)
 			t += 0.6
 		if wall.has("cell"):
 			var c: int = wall["cell"]
-			level.note(c % level.w + 0.5, c / level.w + 0.5)
+			level.note(c % level.w + 0.5, level.row(c) + 0.5, player.pos.y)
 	for z in [-1, 0, 1]:
 		for x in [-1, 0, 1]:
-			level.note(player.pos.x + x, player.pos.z + z)
+			level.note(player.pos.x + x, player.pos.z + z, player.pos.y)
 
 
 func _middle(m: Level.Mover) -> Vector3:
 	var c := level.regions[m.region].cells[0]
-	return Vector3(c % level.w + 0.5, player.pos.y, c / level.w + 0.5)
+	return Vector3(c % level.w + 0.5, player.pos.y, level.row(c) + 0.5)
 
 
 # ---------- doors and things to take ----------
@@ -1909,7 +1909,7 @@ func boss_stage(n: int) -> void:
 		if m.trap == "boss_%d" % n and not m.door:
 			for c in level.region.size():
 				if level.region[c] == m.region:
-					_flame(Vector3(c % level.w + 0.5, m.far, c / level.w + 0.5), 1e6, 1.25)
+					_flame(Vector3(c % level.w + 0.5, m.far, level.row(c) + 0.5), 1e6, 1.25)
 
 
 ## Something heavy falls: a pillar the warden has run into.
@@ -1940,7 +1940,7 @@ func crumble(warns: float) -> void:
 func _cracked(m: Level.Mover) -> MeshInstance3D:
 	var box := Rect2(_middle(m).x, _middle(m).z, 0, 0)
 	for c in level.regions[m.region].cells:
-		box = box.merge(Rect2(c % level.w, c / level.w, 1, 1))
+		box = box.merge(Rect2(c % level.w, level.row(c), 1, 1))
 	var plate := MeshInstance3D.new()
 	var quad := PlaneMesh.new()
 	quad.size = box.size
@@ -1963,7 +1963,7 @@ func _tick_floor(dt: float) -> void:
 		var cells: PackedInt32Array = level.regions[m.region].cells
 		for i in 3:
 			var c := cells[randi() % cells.size()]
-			var at := Vector3(c % level.w + randf(), m.pos + 0.05, c / level.w + randf())
+			var at := Vector3(c % level.w + randf(), m.pos + 0.05, level.row(c) + randf())
 			litter.burst([Litter.EMBER], 1, at, 3.2, 0.6, 1.0, 1.0)
 		view.flash(_middle(m) + Vector3.UP * 0.5, 5.0, Color(1.4, 0.45, 0.1), 0.12)
 		((l[2] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("power", clampf(1.0 - float(l[1]) / float(l[3]), 0.0, 1.0))
@@ -1975,8 +1975,8 @@ func _tick_floor(dt: float) -> void:
 		noise("slam", _middle(m), 0.2, 0.7)
 		shook.emit(0.6)
 		for c in cells:
-			if (c % level.w + c / level.w) % 2 == 0:
-				_flame(Vector3(c % level.w + 0.5, m.far, c / level.w + 0.5), m.wait + 0.6, 1.15)
+			if (c % level.w + level.row(c)) % 2 == 0:
+				_flame(Vector3(c % level.w + 0.5, m.far, level.row(c) + 0.5), m.wait + 0.6, 1.15)
 
 
 ## It burns out, and everything it called falls with it.

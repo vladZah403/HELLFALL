@@ -135,7 +135,7 @@ func _picture(c: int, d: int) -> String:
 func _runs() -> Array[Run]:
 	var out: Array[Run] = []
 	var seen := {}
-	for c0 in level.w * level.h:
+	for c0 in level.region.size():
 		for d in 4:
 			if seen.has(c0 * 4 + d) or not _bare(c0, d):
 				continue
@@ -168,7 +168,7 @@ func _goes_on(c: int, n: int, d: int) -> bool:
 ## The frame of a wall: its lower left corner at height 0.
 func _on_wall(c: int, d: int) -> Transform3D:
 	var x := float(c % level.w)
-	var z := float(c / level.w)
+	var z := float(level.row(c))
 	var corner: Vector2 = [Vector2(x, z), Vector2(x + 1, z), Vector2(x + 1, z + 1), Vector2(x, z + 1)][d]
 	var u := LevelView.WALL_DIRS[(d + 1) % 4]
 	var w := LevelView.WALL_DIRS[d]
@@ -222,7 +222,7 @@ func _free(at: Vector3) -> bool:
 		if p.has("at") and _v(p["at"]).distance_to(at) < 1.1:
 			return false
 	for key: Vector2i in cuts:
-		if Vector2(key.x % level.w + 0.5, key.x / level.w + 0.5).distance_to(Vector2(at.x, at.z)) < 1.6:
+		if Vector2(key.x % level.w + 0.5, level.row(key.x) + 0.5).distance_to(Vector2(at.x, at.z)) < 1.6:
 			return false
 	return true
 
@@ -375,12 +375,12 @@ func _pillars() -> void:
 		var alone := true
 		for d in 4:
 			var n := view._next(c, d)
-			alone = alone and n >= 0 and level.region[n] >= 0 and not view._mover(n) and not level.sky_over(n) and level.cut[n] < 0
+			alone = alone and n >= 0 and not level.under_deck(n) and level.region[n] >= 0 and not view._mover(n) and not level.sky_over(n) and level.cut[n] < 0
 		if not alone:
 			continue
 		var n := view._next(c, 0)
 		var own := view._own(n)
-		var t := Transform3D(Basis.IDENTITY, Vector3(c % level.w + 0.5, 0, c / level.w + 0.5))
+		var t := Transform3D(Basis.IDENTITY, Vector3(c % level.w + 0.5, 0, level.row(c) + 0.5))
 		var lo := level.floor_h[n]
 		var hi := level.ceil_h[n]
 		_ring(t, 0.5, 0.68, lo, lo + 0.32, "trim", own, 0.6)
@@ -414,14 +414,14 @@ func _beams() -> void:
 		done[key] = true
 		var box := Rect2i()
 		var cells := {}
-		for c in level.w * level.h:
+		for c in level.region.size():
 			if level.region[c] >= 0 and level.room[c] == key.x and roundi(level.ceil_h[c] * 100.0) == key.y and not level.sky_over(c):
-				cells[c] = true
-				var p := Rect2i(c % level.w, c / level.w, 1, 1)
+				cells[level.row(c) * level.w + c % level.w] = true
+				var p := Rect2i(c % level.w, level.row(c), 1, 1)
 				box = p if box.size == Vector2i.ZERO else box.merge(p)
 		var hi := level.ceil_h[c0]
 		var tall := hi - level.floor_h[c0]
-		if tall < 2.4 or cells.size() < 6 or _vaulted(c0 % level.w + 0.5, c0 / level.w + 0.5):  # a vault hides them
+		if tall < 2.4 or cells.size() < 6 or _vaulted(c0 % level.w + 0.5, level.row(c0) + 0.5):  # a vault hides them
 			continue
 		var arched := tall >= ARCHED
 		var along := box.size.x >= box.size.y  # the long side goes along x
@@ -524,7 +524,7 @@ func _beacon(t: Transform3D, tex: String, own: Vector2i) -> void:
 
 ## A worn steel lip where the floor breaks off.
 func _edges() -> void:
-	for c in level.w * level.h:
+	for c in level.region.size():
 		if level.region[c] < 0 or view._mover(c) or view._tex(c, "wall", "wall_block") in NATURAL or level.sky_over(c):
 			continue
 		for d in 4:

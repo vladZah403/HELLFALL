@@ -52,6 +52,7 @@ static func hidden(l: Level, c: int) -> bool:
 func _paint() -> void:
 	var l := battle.level
 	_picture = Image.create(l.w * CELL, l.h * CELL, false, Image.FORMAT_RGBA8)
+	var above := l.cell_at(battle.player.pos) >= l.deck  # the storey the player is on is drawn, one below it pale
 	var lowest := INF
 	var highest := -INF
 	for c in l.seen.size():
@@ -59,13 +60,16 @@ func _paint() -> void:
 			lowest = minf(lowest, l.floor_h[c])
 			highest = maxf(highest, l.floor_h[c])
 	for c in l.seen.size():
+		if l.deck > 0 and c == l.deck and above:
+			_picture.adjust_bcs(0.45, 1.0, 0.6)
 		if l.seen[c] and not hidden(l, c):
-			_paint_cell(l, c, (l.floor_h[c] - lowest) / maxf(highest - lowest, 1.0))
+			if c < l.deck or l.deck == 0 or above:
+				_paint_cell(l, c, (l.floor_h[c] - lowest) / maxf(highest - lowest, 1.0))
 	_texture = ImageTexture.create_from_image(_picture)
 
 
 func _paint_cell(l: Level, c: int, up: float) -> void:
-	var at := Vector2i(c % l.w, c / l.w)
+	var at := Vector2i(c % l.w, l.row(c))
 	var def := l.legend[l.kind[c]]
 	var m := l.regions[l.region[c]].mover
 	var color := LOW.lerp(HIGH, up)
@@ -79,6 +83,8 @@ func _paint_cell(l: Level, c: int, up: float) -> void:
 	for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 		var n := at + d
 		var i := n.y * l.w + n.x
+		if c >= l.deck and l.deck > 0 and n.x >= 0 and n.y >= 0 and n.x < l.w and n.y < l.h and l.region[i + l.deck] >= 0:
+			i += l.deck
 		var line := Color.TRANSPARENT
 		if n.x < 0 or n.y < 0 or n.x >= l.w or n.y >= l.h or l.region[i] < 0:
 			line = LEVER if n.x >= 0 and n.y >= 0 and n.x < l.w and n.y < l.h and l.legend[l.kind[i]].has("switch") else WALL

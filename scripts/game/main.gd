@@ -149,6 +149,9 @@ func _ready() -> void:
 		arena = true
 		begin()
 	for a in args:
+		if a.begins_with("--ground="):
+			ground = a.trim_prefix("--ground=")
+			begin()
 		if a.begins_with("--level="):
 			level_no = clampi(int(a.trim_prefix("--level=")) - 1, 0, LEVELS.size() - 1)
 			begin()

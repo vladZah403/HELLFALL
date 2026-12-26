@@ -25,6 +25,7 @@ var movers: Array[Mover] = []
 var start := Vector3.ZERO
 var start_angle := 0.0
 var things: Array = []
+var aloft := {}  # the numbers of those on the second floor: "^shooter" in the file
 var lights: Array = []  # see Lamps
 var props: Array = []  # what stands or hangs there for the eye only, see Dressing
 var room := PackedInt32Array()  # cells that the same lamps reach have the same number, doors have -1
@@ -170,6 +171,11 @@ func _parse(data: Dictionary) -> void:
 	start = Vector3(float(s[0]), 0, float(s[1]))
 	start.y = floor_h[cell(start.x, start.z)]
 	things = data.get("things", [])
+	for i in things.size():
+		if String(things[i][0]).begins_with("^"):
+			things[i][0] = String(things[i][0]).substr(1)
+			assert(region[cell(things[i][1], things[i][2]) + deck] >= 0, "nothing to stand on: %s" % [things[i]])
+			aloft[i] = true
 
 
 ## The rows of the upper floor; a space is where there is none.
@@ -317,7 +323,7 @@ func _find_rooms() -> void:
 			var c := todo[todo.size() - 1]
 			todo.remove_at(todo.size() - 1)
 			for n: int in [c - 1, c + 1, c - w, c + w] if deck == 0 else open_to(c):
-				if n >= 0 and n < room.size() and room[n] < 0 and not _between(n) and (absf(ceil_h[n] - ceil_h[c]) <= 2.0 or (deck > 0 and _under_deck(n) != _under_deck(c))):
+				if n >= 0 and n < room.size() and room[n] < 0 and not _between(n) and (absf(ceil_h[n] - ceil_h[c]) <= 2.0 or (deck > 0 and under_deck(n) != under_deck(c))):
 					room[n] = id
 					todo.append(n)
 		id += 1
@@ -388,6 +394,18 @@ func cell_at(p: Vector3) -> int:
 	return c + deck if deck > 0 and c >= 0 and region[c + deck] >= 0 and ceil_h[c] - p.y < LOW else c
 
 
+## Where thing number `i` stands.
+func place_of(i: int) -> Vector3:
+	var at := Vector3(float(things[i][1]), 0, float(things[i][2]))
+	at.y = floor_h[cell(at.x, at.z) + (deck if aloft.has(i) else 0)]
+	return at
+
+
+## Its row on the map, of either storey.
+func row(c: int) -> int:
+	return (c - deck if deck > 0 and c >= deck else c) / w
+
+
 ## The middle of a cell on the map, of either storey.
 func mid(c: int) -> Vector2:
 	if deck > 0:
@@ -395,8 +413,8 @@ func mid(c: int) -> Vector2:
 	return Vector2(c % w + 0.5, c / w + 0.5)
 
 
-func _under_deck(c: int) -> bool:
-	return c < deck and region[c + deck] >= 0
+func under_deck(c: int) -> bool:
+	return deck > 0 and c < deck and region[c + deck] >= 0
 
 
 ## All cells beside this one that its air reaches, of both storeys.

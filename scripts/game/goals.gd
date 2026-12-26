@@ -118,7 +118,7 @@ func place() -> Vector2:
 		if (one.has("exit") and _b.level.legend[r.kind].has("exit")) or (one.has("door") and r.mover and r.mover.key == one["door"]):
 			var sum := Vector2.ZERO
 			for c in r.cells:
-				sum += Vector2(c % _b.level.w + 0.5, c / _b.level.w + 0.5)
+				sum += Vector2(c % _b.level.w + 0.5, _b.level.row(c) + 0.5)
 			_found[no] = sum / r.cells.size()
 			return _found[no]
 	return Vector2.INF

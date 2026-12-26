@@ -143,10 +143,10 @@ func _from_walls() -> void:
 		if level.region[c] >= 0 or not WALLS.has(tex):
 			continue
 		for d in LevelView.WALL_DIRS:
-			var n := level.cell(c % level.w + 0.5 + d.x, c / level.w + 0.5 + d.y)
+			var n := level.cell(c % level.w + 0.5 + d.x, level.row(c) + 0.5 + d.y)
 			if n < 0 or level.room[n] < 0:
 				continue
-			var key := [level.room[n], tex, Vector2i((c % level.w) / 3, (c / level.w) / 3)]
+			var key := [level.room[n], tex, Vector2i((c % level.w) / 3, (level.row(c)) / 3)]
 			if not parts.has(key):
 				parts[key] = [PackedInt32Array(), level.floor_h[n]]
 			if not c in parts[key][0]:
@@ -204,7 +204,7 @@ func _sunny(p: Vector3) -> bool:
 func _middle(cells: PackedInt32Array) -> Vector2:
 	var sum := Vector2.ZERO
 	for c in cells:
-		sum += Vector2(c % level.w + 0.5, c / level.w + 0.5)
+		sum += Vector2(c % level.w + 0.5, level.row(c) + 0.5)
 	return sum / cells.size()
 
 
@@ -212,7 +212,7 @@ func _middle(cells: PackedInt32Array) -> Vector2:
 func _spread(r: Level.Region, every: float) -> Array[Vector2]:
 	var parts := {}
 	for c in r.cells:
-		var key := Vector2i(floori((c % level.w) / every), floori((c / level.w) / every))
+		var key := Vector2i(floori((c % level.w) / every), floori((level.row(c)) / every))
 		if not parts.has(key):
 			parts[key] = PackedInt32Array()
 		parts[key].append(c)
@@ -221,7 +221,9 @@ func _spread(r: Level.Region, every: float) -> Array[Vector2]:
 		var middle := _middle(parts[key])
 		var c := level.cell(middle.x, middle.y)
 		if parts[key].size() * 3.0 > every or out.is_empty():
-			out.append(middle if c >= 0 and level.region[c] >= 0 else Vector2(parts[key][0] % level.w + 0.5, parts[key][0] / level.w + 0.5))
+			if c >= 0 and r.cells[0] >= level.deck:
+				c += level.deck
+			out.append(middle if c >= 0 and level.region[c] >= 0 else Vector2(parts[key][0] % level.w + 0.5, level.row(parts[key][0]) + 0.5))
 	return out
 
 

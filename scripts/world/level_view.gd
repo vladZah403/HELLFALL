@@ -104,12 +104,12 @@ func rebuild() -> void:
 ## Everything that never moves: the switches or all the rest.
 func _still_faces(switches: bool) -> Faces:
 	var faces := Faces.new()
-	for c in level.w * level.h:
+	for c in level.region.size():
 		if level.region[c] >= 0 and not _mover(c):
 			if not switches:
 				_flat(faces, c)
 				if level.cut[c] >= 0:
-					_slant(faces, level.slants[level.cut[c]])
+					_slant(faces, level.slants[level.cut[c]], c)
 			for d in 4:
 				var n := _next(c, d)
 				if level.buried(c, d):
@@ -292,8 +292,11 @@ func _switch(n: int) -> bool:
 
 func _next(c: int, d: int) -> int:
 	var x := c % level.w + WALL_DIRS[d].x
-	var z := c / level.w + WALL_DIRS[d].y
-	return z * level.w + x if x >= 0 and z >= 0 and x < level.w and z < level.h else -1
+	var z := level.row(c) + WALL_DIRS[d].y
+	if x < 0 or z < 0 or x >= level.w or z >= level.h:
+		return -1
+	var n := z * level.w + x
+	return n + level.deck if level.deck > 0 and c >= level.deck and level.region[n + level.deck] >= 0 else n  # beside a slab is what lies below it
 
 
 func _reshape(m: Level.Mover) -> void:
@@ -305,6 +308,8 @@ func _reshape(m: Level.Mover) -> void:
 			_wall(faces, c, n, d)
 			if n >= 0 and level.region[n] >= 0 and level.region[n] != m.region:
 				_wall(faces, n, c, (d + 2) % 4)
+			if n >= 0 and level.deck > 0 and level.region[n + level.deck] >= 0:
+				_wall(faces, n + level.deck, c, (d + 2) % 4)
 	if _shapes:
 		dressing.on_door(faces, m)
 	(_moving[m] as MeshInstance3D).mesh = faces.meshes(_material)[0][0]
@@ -320,7 +325,7 @@ func _own(c: int) -> Vector2i:
 
 func _flat(faces: Faces, c: int) -> void:
 	var x := float(c % level.w)
-	var z := float(c / level.w)
+	var z := float(level.row(c))
 	var fl: Array[Vector3] = []
 	var ce: Array[Vector3] = []
 	var uv: Array[Vector2] = []
@@ -335,7 +340,7 @@ func _flat(faces: Faces, c: int) -> void:
 		_shore(faces, c, under)
 	else:
 		faces.quad(under, fl, uv, Vector3.UP, Vector3.RIGHT, _own(c), _corners(c, true))
-	var dome := dressing.dome_over(x + 0.5, z + 0.5) if _shapes else {}
+	var dome := dressing.dome_over(x + 0.5, z + 0.5) if _shapes and not level.under_deck(c) else {}
 	if not dome.is_empty():
 		_pierced(faces, over, c, level.ceil_h[c], dome["ring"], Vector3.DOWN)
 	else:
@@ -345,7 +350,7 @@ func _flat(faces: Faces, c: int) -> void:
 ## A floor or a ceiling at `y` without what lies inside `ring`.
 func _pierced(faces: Faces, tex: String, c: int, y: float, ring: PackedVector2Array, normal: Vector3) -> void:
 	var x := float(c % level.w)
-	var z := float(c / level.w)
+	var z := float(level.row(c))
 	var box := PackedVector2Array([Vector2(x, z), Vector2(x + 1, z), Vector2(x + 1, z + 1), Vector2(x, z + 1)])
 	for part in Geometry2D.clip_polygons(box, ring):
 		var order := Geometry2D.triangulate_polygon(part)
@@ -364,7 +369,7 @@ func _pierced(faces: Faces, tex: String, c: int, y: float, ring: PackedVector2Ar
 func _shore(faces: Faces, c: int, tex: String) -> void:
 	var pool := level.pools[level.rim[c]]
 	var x := float(c % level.w)
-	var z := float(c / level.w)
+	var z := float(level.row(c))
 	_pierced(faces, tex, c, level.floor_h[c], pool.ring, Vector3.UP)
 	var wet := Vector2i(pool.region, level.room[c])
 	var at: Array[Vector3] = []
@@ -395,7 +400,7 @@ func _shore(faces: Faces, c: int, tex: String) -> void:
 ## The straight step from a liquid up to a cell with a round shore: only where the pool does not reach.
 func _bank(faces: Faces, c: int, n: int, d: int) -> void:
 	var x := float(c % level.w)
-	var z := float(c / level.w)
+	var z := float(level.row(c))
 	var ends: Array = [[Vector2(x, z), Vector2(x + 1, z)], [Vector2(x + 1, z), Vector2(x + 1, z + 1)], [Vector2(x + 1, z + 1), Vector2(x, z + 1)], [Vector2(x, z + 1), Vector2(x, z)]][d]
 	var lo := level.floor_h[c]
 	var hi := level.floor_h[n]
@@ -457,6 +462,9 @@ func _wall(faces: Faces, c: int, n: int, d: int) -> void:
 			return
 		_strip(faces, wall, c, d, lo, hi, 0.0)
 		return
+	if level.deck > 0 and not _mover(n) and (c >= level.deck or n >= level.deck or level.under_deck(c) or level.under_deck(n)):
+		_beside_slab(faces, c, n % level.deck, d)
+		return
 	var fl := level.floor_h[n]
 	var ce := level.ceil_h[n]
 	var m := level.regions[level.region[n]].mover
@@ -484,9 +492,25 @@ func _wall(faces: Faces, c: int, n: int, d: int) -> void:
 			_strip(faces, _tex(n, "header", wall), c, d, from, hi, 0.0)
 
 
+## The same where one of both has a slab: of the side of `c` all is wall that neither storey of `n` leaves open.
+func _beside_slab(faces: Faces, c: int, n: int, d: int) -> void:
+	var lo := level.floor_h[c]
+	var hi := level.ceil_h[c]
+	var wall := _tex(c, "wall", "wall_block")
+	var up := n + level.deck
+	var over := level.region[up] >= 0
+	_strip(faces, _tex(n, "riser", wall), c, d, lo, minf(level.floor_h[n], hi), 0.0)
+	if over:  # the edge of the slab
+		var edge := _tex(up, "edge", "trim")
+		_strip(faces, edge, c, d, maxf(lo, level.ceil_h[n]), minf(hi, level.floor_h[up]), level.floor_h[up])
+	var top := level.ceil_h[up] if over else level.ceil_h[n]
+	if top < hi:
+		var sky := level.sky_over(c) and level.sky_over(up if over else n)
+		_strip(faces, "sky" if sky else _tex(up if over else n, "header", wall), c, d, maxf(top, lo), hi, 0.0)
+
+
 ## A wall that runs through a cell, darker at its foot and under the ceiling like the others.
-func _slant(faces: Faces, s: Level.Slant) -> void:
-	var c := s.cell
+func _slant(faces: Faces, s: Level.Slant, c: int) -> void:
 	var lo := level.floor_h[c]
 	var hi := level.ceil_h[c]
 	var tex := s.wall if s.wall != "" else _tex(c, "wall", "wall_block")
@@ -515,14 +539,14 @@ func _slant(faces: Faces, s: Level.Slant) -> void:
 func _edge(r: int, d: int) -> float:
 	var least := INF
 	for c in level.regions[r].cells:
-		least = minf(least, float(c % level.w if d % 2 == 0 else c / level.w))
+		least = minf(least, float(c % level.w if d % 2 == 0 else level.row(c)))
 	return least
 
 
 func _wide(r: int, d: int) -> float:
 	var most := -INF
 	for c in level.regions[r].cells:
-		most = maxf(most, float(c % level.w if d % 2 == 0 else c / level.w))
+		most = maxf(most, float(c % level.w if d % 2 == 0 else level.row(c)))
 	return most + 1.0 - _edge(r, d)
 
 
@@ -541,7 +565,7 @@ func _strip(faces: Faces, tex: String, c: int, d: int, y0: float, y1: float, peg
 		_strip(faces, tex, c, d, cut.y, y1, peg, from, tall, part)
 		return
 	var x := float(c % level.w)
-	var z := float(c / level.w)
+	var z := float(level.row(c))
 	var a := Vector2(x, z)
 	var b := Vector2(x + 1, z)
 	match d:
