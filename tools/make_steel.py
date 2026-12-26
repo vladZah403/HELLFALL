@@ -53,12 +53,12 @@ def names():
     return Clay({k: "000000" for k in list(guns.PAINT) + [k for k in arms.STUFF if k not in guns.PAINT]}).names
 
 
-def blender(name, job):
+def blender(name, job, **more):
     """What it sees: for every frame of the job the passes C colour, S rough / kind / number, N, O, Z, A."""
     with tempfile.TemporaryDirectory() as folder:
         job["out"] = folder.replace("\\", "/")
         (Path(folder) / "job.json").write_text(json.dumps(job), encoding="utf-8")
-        run = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(arms.ROOT / f"tools/blender/{name}.py"), "--", f"{folder}/job.json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        run = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(arms.ROOT / f"tools/blender/{name}.py"), "--", f"{folder}/job.json"], capture_output=True, text=True, encoding="utf-8", errors="replace", env={**os.environ, **more})
         if run.returncode:
             sys.exit((run.stdout + run.stderr)[-3000:])
         return [dict(np.load(f"{folder}/frame{n}.npz")) for n in range(len(job["frames"]))]
@@ -74,7 +74,7 @@ def seen_from(name, way, per_metre, scale=1):
     aim, mid = np.array(WAYS[way], float), np.array((0, 0.0, -0.09))
     w, h = round((0.24 if way in ("top", "bottom", "front", "back") else 0.82) * per_metre), round((0.82 if way in ("top", "bottom") else 0.36) * per_metre)
     got = blender(name, {"level": 0, "w": w, "h": h, "scale": scale, "focal": per_metre * FAR, "left": -w / 2, "top": -h / 2, "aim": aim.tolist(), "at": (-(aim @ mid) + (0, 0, -FAR)).tolist(),
-                         "frames": [{"slide": 0, "matrix": np.eye(4).tolist()}]})[0]
+                         "frames": [{"slide": 0, "matrix": np.eye(4).tolist()}]}, WHOLE="1")[0]
     j, i = np.mgrid[0:h * scale, 0:w * scale]
     z = got["Z"][..., 0]
     p = np.dstack([((i + 0.5) / scale - w / 2) / (per_metre * FAR) * z, -((j + 0.5) / scale - h / 2) / (per_metre * FAR) * z, FAR - z]) @ aim + mid

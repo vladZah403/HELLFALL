@@ -2,6 +2,7 @@
 Coordinates are those of the game: metres, -z ahead, +y up, +x to the right."""
 
 import math
+import os
 
 import bmesh
 import bpy
@@ -219,7 +220,39 @@ def letter(g, x, y, z, bare="steel"):
     return cuts
 
 
+WHOLE = bool(os.environ.get("WHOLE"))  # seen from the side or turned round, not in the hand: a short stock and a grip (gunbake.py, make_steel.py)
+
+
+def hold(g, mat="rubber", end="dark"):
+    """A pistol's grip behind the trigger, leaning back, with ribs for the fingers."""
+    def ring(y, w, z, d, c=0.006):
+        return [(a, y, z + b) for a, b in ((-w, -d + c), (-w, d - c), (-w + c, d), (w - c, d), (w, d - c), (w, -d + c), (w - c, -d), (-w + c, -d))]
+    g.loft([ring(-0.014, 0.0125, -0.052, 0.022), ring(-0.032, 0.0118, -0.049, 0.0185), ring(-0.07, 0.0126, -0.0385, 0.0195), ring(-0.108, 0.0134, -0.027, 0.0215)], mat, 0.001)
+    g.loft([ring(-0.108, 0.0138, -0.027, 0.022, 0.005), ring(-0.114, 0.0138, -0.0253, 0.022, 0.005)], end, 0.0008)
+    for i in range(5):
+        y = -0.042 - i * 0.012
+        for x in (-1, 1):
+            g.box((x * 0.0126, y, -0.0465 + (-0.032 - y) * 0.29), (0.0012, 0.0022, 0.0125), end, 0.0005)
+
+
+def short_stock(g, mat="rubber", end="dark", w=0.0172):
+    """A cap on the back of the body, a tube, and a light shoulder piece on it."""
+    def ring(z, y, k, up, down, c):
+        return [(a, b, z) for a, b in chamfered(w * k, up, down, c, c, 0, y)]
+    g.loft([ring(-0.0705, 0.0045, 1.03, 0.027, 0.026, 0.0085), ring(-0.05, 0.004, 0.98, 0.024, 0.022, 0.0085), ring(-0.034, 0.005, 0.8, 0.017, 0.015, 0.0075)], end, 0.0008)
+    g.lathe((0, 0.005, 0), [(-0.036, 0.0002), (-0.036, 0.0118), (0.1, 0.0118), (0.1, 0.0002)], "steel", 0.0005, n=32)
+    for i in range(4):
+        g.lathe((0, 0.005, 0), [(-0.024 + i * 0.012, 0.0108), (-0.024 + i * 0.012, 0.0128), (-0.018 + i * 0.012, 0.0128), (-0.018 + i * 0.012, 0.0108)], end, 0.0003, n=32)
+    g.loft([ring(0.03, 0.005, 0.92, 0.0165, 0.0175, 0.007), ring(0.06, 0.004, 1.0, 0.018, 0.024, 0.008), ring(0.135, -0.002, 1.06, 0.025, 0.052, 0.009)], mat, 0.0008)
+    g.bar(chamfered(w * 1.08, 0.026, 0.053, 0.009, 0.009, 0, -0.002), 0.135, 0.139, end, 0.0004)
+    g.bar(chamfered(w * 1.06, 0.0255, 0.0525, 0.009, 0.009, 0, -0.002), 0.139, 0.152, "rubber", 0.002)
+    hold(g, mat, end)
+
+
 def stock(g, mat="rubber", end="dark", w=0.0172):
+    if WHOLE:
+        return short_stock(g, mat, end, w)
+
     def ring(z, y, k, up, down, c):
         return [(a, b, z) for a, b in chamfered(w * k, up, down, c, c, 0, y)]
     g.loft([ring(-0.0705, 0.0045, 1.03, 0.027, 0.026, 0.0085), ring(-0.05, 0.0, 0.96, 0.023, 0.024, 0.0085), ring(-0.01, -0.013, 0.94, 0.0195, 0.0235, 0.0085), ring(0.06, -0.032, 1.0, 0.022, 0.028, 0.009), ring(0.27, -0.074, 1.13, 0.034, 0.05, 0.009)], mat, 0.0008)

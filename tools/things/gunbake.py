@@ -29,6 +29,7 @@ def surface(title, base, rough, metal, more=""):
 
 
 shapes.material = surface
+shapes.WHOLE = True
 plain_add = shapes.Gun.add
 shapes.Gun.add = lambda self, bm, mat, bevel=0, steps=1, cuts=(): plain_add(self, bm, mat, 0, 1, cuts)
 frames = []

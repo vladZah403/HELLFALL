@@ -10,6 +10,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shapes  # noqa: E402
 from shapes import Gun, chamfered, shoot  # noqa: E402
 
 STUFF = {  # colour as it is seen (not linear), rough, metal, surface
@@ -165,6 +166,11 @@ def shells(g, level=0):
 def stock(g):
     def ring(z, y, w, up, down, c):
         return [(a, b, z) for a, b in chamfered(w, up, down, c, c, 0, y)]
+    if shapes.WHOLE:  # for the workshop: shorter, its neck bends down behind the trigger for the hand
+        g.loft([ring(-0.0705, 0.0045, 0.0178, 0.027, 0.026, 0.0085), ring(-0.05, -0.001, 0.0165, 0.023, 0.027, 0.0085), ring(-0.015, -0.015, 0.0158, 0.0195, 0.0285, 0.0085), ring(0.025, -0.027, 0.0165, 0.02, 0.026, 0.0085), ring(0.155, -0.05, 0.0192, 0.031, 0.045, 0.009)], "wood", 0.0008)
+        g.bar(chamfered(0.0192, 0.031, 0.045, 0.009, 0.009, 0, -0.0503), 0.155, 0.159, "dark", 0.0004)
+        g.bar(chamfered(0.0189, 0.0305, 0.0445, 0.009, 0.009, 0, -0.0506), 0.159, 0.173, "rubber", 0.002)
+        return
     g.loft([ring(-0.0705, 0.0045, 0.0178, 0.027, 0.026, 0.0085), ring(-0.05, 0.0, 0.0165, 0.023, 0.024, 0.0085), ring(-0.01, -0.013, 0.0162, 0.0195, 0.0235, 0.0085), ring(0.06, -0.032, 0.0172, 0.022, 0.028, 0.009), ring(0.27, -0.074, 0.0195, 0.034, 0.05, 0.009)], "wood", 0.0008)
     g.bar(chamfered(0.0195, 0.034, 0.05, 0.009, 0.009, 0, -0.0745), 0.27, 0.274, "dark", 0.0004)
     g.bar(chamfered(0.0192, 0.0335, 0.0495, 0.009, 0.009, 0, -0.0748), 0.274, 0.292, "rubber", 0.002)
