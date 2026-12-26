@@ -33,12 +33,8 @@ CANVAS = {"medkit_small": (48, 36), "medkit": (54, 42), "shells": (48, 36), "bul
           "box": (78, 74), "tank": (68, 172), "brazier": (54, 72), "post": (56, 156), "hung": (52, 222), "med": (44, 104), "ammo": (44, 104), "bones": (60, 32), "console": (72, 100), "terminal": (72, 100), "shop": (72, 100),
           "bottle": (56, 96), "statue": (84, 162), "crystal": (90, 124), "locker": (88, 140), "generator": (92, 112), "pallet": (88, 98), "bed": (130, 124), "rack": (64, 148), "cart": (112, 90), "coffin": (144, 82),
           "cocoon": (84, 122), "overturned": (140, 76), "vendor": (72, 146), "jars": (80, 122), "extinguisher": (30, 50),
-          "forklift": (170, 182), "reel": (110, 104), "scanner": (160, 160), "desk": (126, 112), "sandbags": (170, 80), "dish": (118, 156), "anvil": (90, 84), "ingots": (92, 62), "organ": (172, 226), "candles": (78, 132), "minecart": (112, 120), "drill": (112, 180), "cage": (84, 166), "cauldron": (96, 96), "skulls": (84, 66), "pillar": (92, 236), "hoist": (250, 280), "rider": (90, 146), "pew": (160, 96), "altar": (164, 116), "booth": (142, 214), "shelf": (124, 194), "tent": (190, 124), "pump": (150, 118), "footing": (66, 70), "hellgate": (620, 700), "rib": (150, 470), "throne": (250, 390), "stake": (90, 228), "headframe": (420, 760), "rat": (44, 24), "bolt": (72, 72), "fireball": (96, 96), "halo": (100, 100),
-          "flame": (72, 84), "explosion": (76, 76), "blood": (76, 84), "spark": (76, 76), "puff": (76, 76), "smoke": (64, 64), "splat": (64, 64), "bits": (16, 16)}
-ROUND = ("bolt", "fireball", "halo", "explosion", "blood", "spark", "puff", "smoke", "splat", "bits")  # their middle is at 0, not their feet
-
-SEEN = ("smoke", "splat")  # of these the game takes the pictures only
-FILMS = ("flame", "explosion", "blood", "spark", "puff", "bits")
+          "forklift": (170, 182), "reel": (110, 104), "scanner": (160, 160), "desk": (126, 112), "sandbags": (170, 80), "dish": (118, 156), "anvil": (90, 84), "ingots": (92, 62), "organ": (172, 226), "candles": (78, 132), "minecart": (112, 120), "drill": (112, 180), "cage": (84, 166), "cauldron": (96, 96), "skulls": (84, 66), "pillar": (92, 236), "hoist": (250, 280), "rider": (90, 146), "pew": (160, 96), "altar": (164, 116), "booth": (142, 214), "shelf": (124, 194), "tent": (190, 124), "pump": (150, 118), "footing": (66, 70), "hellgate": (620, 700), "rib": (150, 470), "throne": (250, 390), "stake": (90, 228), "headframe": (420, 760), "rat": (44, 24), "bolt": (72, 72), "fireball": (96, 96), "halo": (100, 100)}
+ROUND = ("bolt", "fireball", "halo")  # their middle is at 0, not their feet
 
 GUNS = {n: g["levels"] + 1 for n, g in json.loads((ROOT / "tools/blender/guns.json").read_text(encoding="utf-8")).items()}  # plain and with every part
 
@@ -80,29 +76,6 @@ def keep(folder, title):
     shutil.copy(f"{folder}/model.glb", OUT / f"{title}.glb")
 
 
-def seen(name, pictures):
-    """Smoke has to let light through and blood lies flat on the walls: the game takes only the pictures of these models."""
-    if name == "splat":  # four cells among the marks of litter.png
-        whole = Image.open(FLAT / "litter.png").convert("RGBA")
-        for i, img in enumerate(pictures):
-            whole.paste(img, ((2 + i) * 64, 0))
-        whole.save(FLAT / "litter.png")
-        return
-    whole = Image.new("RGBA", (256, 64))
-    for i, img in enumerate(pictures):
-        a = np.asarray(img.convert("RGBA")).astype(float) / 255
-        grey, there = a[..., :3].mean(2), a[..., 3] > 0.5
-        deep = there.astype(float)  # how far from its edge: thin outside, thick within, in four steps
-        inside = there.copy()
-        for _ in range(9):
-            q = np.pad(inside, 1)
-            inside = inside & q[:-2, 1:-1] & q[2:, 1:-1] & q[1:-1, :-2] & q[1:-1, 2:]
-            deep += inside
-        thick = np.floor(np.clip(deep / 10, 0, 1) ** 1.3 * 5 + 0.5) / 5 * (0.3 + 0.45 * grey)
-        whole.paste(Image.fromarray((np.dstack([grey * 0.55 + 0.4] * 3 + [thick * there]) * 255).clip(0, 255).astype("uint8")), (i * 64, 0))
-    whole.save(FLAT / "smoke.png")
-
-
 def make(name):
     if name in GUNS:
         with tempfile.TemporaryDirectory() as folder:
@@ -111,18 +84,12 @@ def make(name):
             return said
     size, (w, h) = SIZE.get(name, 1024 if name.startswith(("soldier_", "doctor_", "body_")) else 512), CANVAS[name]
     low = name in FLOOR
-    view = {"per": 64 if name in SEEN else PER, "w": w, "h": h, "foot": h // 2 if name in ROUND else 0 if name == "flame" else 3, "turned": SIDEWAYS.get(name, 18.0 if low else 0.0),
-            "pitch": 90 if name == "splat" else 0 if name in FILMS + SEEN else 16 if low else 8}
+    view = {"per": PER, "w": w, "h": h, "foot": h // 2 if name in ROUND else 3, "turned": SIDEWAYS.get(name, 18.0 if low else 0.0), "pitch": 16 if low else 8}
     with tempfile.TemporaryDirectory() as folder:
         said = blender("bake", name, str(size), folder, json.dumps(view))
-        if name not in SEEN:
-            keep(folder, name)
+        keep(folder, name)
         got = dict(np.load(f"{folder}/seen.npz"))
         both = [flat(got, i, w, h) for i in range(sum(q.startswith("C") for q in got))]
-        if name in SEEN:
-            seen(name, [b[0] for b in both])
-        if name in SEEN or name == "bits":
-            return said
         sheet([b[0] for b in both]).save(FLAT / f"{name}.png")
         sheet([b[1].convert("RGBA") for b in both]).convert("RGB").save(FLAT / f"{name}_n.png")
         return said

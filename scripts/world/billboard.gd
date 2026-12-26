@@ -68,19 +68,6 @@ func as_wide(metres: float) -> Billboard:
 	return self
 
 
-## A film of models: fire, a blast, blood. `metres` wide, without a line round it; `turned`: where it looks.
-func filmed(which: String, metres: float, turned := 0.0) -> Billboard:
-	as_wide(metres)
-	if Solid.knows(which):
-		solid = Solid.make(which, false)
-		solid.mat.set_shader_parameter("burns", 1.0)
-		solid.rotation.y = turned
-		solid.scale = Vector3.ONE * metres
-		add_child(solid)
-		visibility_range_begin = Solid.NEAR
-	return self
-
-
 ## It is seen beside the place where it is.
 func moved(by: Vector3) -> void:
 	tell("shift", by)

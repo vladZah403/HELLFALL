@@ -30,7 +30,7 @@ static func _file(which: String) -> String:
 	return which + "_3d" if which.begins_with("gun_") and not which.ends_with("_3d") else which
 
 
-static func make(which: String, lined := true) -> Solid:
+static func make(which: String) -> Solid:
 	var s := Solid.new()
 	if not which in _made:
 		_made[which] = (_laid(which) if which.begins_with("gun_") else meshes(which)) if _modelled(which) else _load(which)
@@ -45,7 +45,7 @@ static func make(which: String, lined := true) -> Solid:
 	s.material_override = s.mat
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # it has its round shadow, see Litter
 	s.visibility_range_end = NEAR
-	if lined and _modelled(which):
+	if _modelled(which):
 		if not which in _rims:
 			_rims[which] = s._frames.map(_joined)
 		s._rim = MeshInstance3D.new()

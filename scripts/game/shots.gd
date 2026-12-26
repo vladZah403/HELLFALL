@@ -76,8 +76,6 @@ func take(game: Variant, to: String) -> void:
 					await _blow(name, _option("--blow=", ""), float(_option("--far=", "3")))
 				elif OS.get_cmdline_user_args().has("--blood"):
 					await _bloody(name)
-				elif OS.get_cmdline_user_args().has("--films"):
-					await _films(name)
 				elif OS.get_cmdline_user_args().has("--bench"):
 					for gun: String in ["rifle", "lance", "launcher", "burner"]:
 						g.battle.arsenal.take_weapon(gun)
@@ -445,28 +443,6 @@ func _menus() -> void:
 		await g.get_tree().process_frame
 		await g.get_tree().process_frame
 		await _shot("menu_" + page)
-
-
-## Fire, a blast, blood, sparks, smoke and all kinds of pieces side by side, at five moments.
-func _films(name: String) -> void:
-	var b: Battle = g.battle
-	_clear()
-	var dir := Vector3(cos(b.player.angle), 0, sin(b.player.angle))
-	var side := Vector3(-dir.z, 0, dir.x)
-	var at := func(far: float, off: float, up: float) -> Vector3: return b.player.pos + dir * far + side * off + Vector3(0, up, 0)
-	b._flame(at.call(4.0, -2.6, 0.0), 9.0, 1.2)
-	for i in 5:
-		b._effect("explosion", at.call(7.0, 0.6, 1.6), 3.8, 0.05)
-		b._effect("blood", at.call(3.4, -1.0, 1.7), 1.9, 0.06, 0.0)
-		b._effect("spark", at.call(3.4, 2.4, 1.9), 0.9, 0.045)
-		b._effect("puff", at.call(3.0, 1.7, 1.1), 0.7, 0.05)
-		b.smoke.puff(at.call(4.5, 3.4, 1.4), Vector3(0, 0.6, 0), 1.6, 0.4, 1.5, 0.6)
-		for kind in range(Litter.CASE, Litter.DROP + 1):
-			b.litter.toss(kind, at.call(1.7, -0.7 + 0.2 * (kind - Litter.CASE), 1.25), Vector3(0, 1.6, 0), 9.0, 1.0, 1.0 if kind == Litter.EMBER else 0.0)
-		_run([1, 6, 12, 19, 27][i])
-		_calm()
-		await _shot("%s_films%d" % [name, i])
-		_run(60)
 
 
 func _run(steps: int, firing_from := 1 << 20, until := Callable()) -> void:

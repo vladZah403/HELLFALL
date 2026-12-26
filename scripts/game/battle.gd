@@ -22,7 +22,7 @@ const HURTS := [0.6, 1.0, 1.15]  # how much of a blow the player feels
 const HEAD := 1.5  # a shot into the head, only with the mouse
 const BUTT := 40.0  # damage of a blow with the gun
 const BUTT_REACH := 1.35
-const FRAMES := {"explosion": 10, "puff": 5, "spark": 5, "blood": 5}  # of the short films, see tools/things/effects.py
+const FRAMES := {"explosion": 10, "puff": 5, "spark": 5, "blood": 5}  # of the short films, see tools/make_things.py
 const LOB := 15.0  # how fast a charge leaves the launcher
 const FALL := 14.0
 const FUSE := 1.7  # seconds until it blows up by itself
@@ -2082,7 +2082,7 @@ func _tick_jets(dt: float) -> void:
 
 func _burn(at: Vector3, seconds: float) -> void:
 	for i in 3:
-		var flame := Billboard.new().setup("res://assets/sprites/flame.png", 8).filmed("flame", randf_range(0.8, 1.3), at.x * 5.0 + i * 2.1).glowing(1.15)
+		var flame := Billboard.new().setup("res://assets/sprites/flame.png", 8).as_wide(randf_range(0.8, 1.3)).glowing(1.0)
 		flame.position = at + Vector3(randf_range(-0.7, 0.7), 0.0, randf_range(-0.7, 0.7)) * minf(i, 1)
 		if not level.is_open(flame.position + Vector3(0, 0.1, 0)):
 			flame.position = at
@@ -2092,7 +2092,7 @@ func _burn(at: Vector3, seconds: float) -> void:
 
 
 func _flame(at: Vector3, seconds: float, wide: float) -> void:
-	var flame := Billboard.new().setup("res://assets/sprites/flame.png", 8).filmed("flame", wide, at.x * 5.0).glowing(1.15)
+	var flame := Billboard.new().setup("res://assets/sprites/flame.png", 8).as_wide(wide).glowing(1.0)
 	flame.position = at
 	_world.add_child(flame)
 	_fires.append([at, seconds, flame, 0.2])
@@ -2160,10 +2160,10 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 
 
 ## A short film at a place, `wide` metres large, `each` seconds for a picture.
-func _effect(id: String, at: Vector3, wide: float, each: float, glow := 1.15) -> void:
+func _effect(id: String, at: Vector3, wide: float, each: float, glow := 1.0) -> void:
 	if id == "blood" and Litter.blood == 0:
 		return
-	var b := Billboard.new().setup("res://assets/sprites/%s.png" % id, FRAMES[id], 1.0, true).filmed(id, wide, atan2(player.pos.x - at.x, player.pos.z - at.z)).glowing(glow)
+	var b := Billboard.new().setup("res://assets/sprites/%s.png" % id, FRAMES[id], 1.0, true).as_wide(wide).glowing(glow)
 	b.position = at
 	view.shine_on(b, at)
 	_world.add_child(b)
