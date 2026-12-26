@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays the real scene without a window: weapons, monsters, blasts, cards,
 ## secrets, death and the way out.
-## godot --headless --path . -s res://tools/check/game_check.gd [-- --part=1..4]
+## godot --headless --path . -s res://tools/check/game_check.gd [-- --part=1..7]
 ## The parts do not depend on each other and can run side by side.
 
 const DT := 1.0 / 60.0
@@ -35,8 +35,9 @@ func _initialize() -> void:
 		[_blows, _end, _menu, _air, _touch, _switches, _campaign, _launcher, _fire, _aim, _map],
 		[_monsters, _pool, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
-		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench, _shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _challenged, _lessons],
-		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled],
+		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench],
+		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled, _voices],
+		[_shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _challenged, _lessons],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -2786,3 +2787,85 @@ func _check_pump() -> void:
 		a.tick(0.001)
 		up += 0.001
 	check(absf(down - 0.15) < 0.003 and absf(up - 0.15) < 0.003, "a weapon goes down and the next comes up in %.3f and %.3f s" % [down, up])
+
+
+## The dispatcher, the loudspeakers and the tapes.
+func _voices() -> void:
+	var v: Voices = g.voices
+	for id: String in Voices.all["lines"]:
+		var one: Dictionary = Voices.all["lines"][id]
+		var at := -1.0
+		var fine: bool = Voices.all["kinds"].has(one["kind"])
+		for part: Array in one["says"]:
+			fine = fine and float(part[0]) > at and float(part[0]) < float(one["long"]) and part[1] != ""
+			at = part[0]
+		check(fine, "%s: its words come one after the other" % id)
+		var path := "res://assets/own/voice/%s.ogg" % id
+		if ResourceLoader.exists(path):
+			check(absf((load(path) as AudioStream).get_length() - float(one["long"])) < 0.2, "%s: as long as the recording" % id)
+	var lie := []
+	for i in g.LEVELS.size():
+		g.level_no = i
+		g.begin()
+		for one: Dictionary in Voices.all["levels"].get(g.LEVELS[i], []):
+			check(Voices.all["lines"].has(one["say"]), "%s: %s is known" % [g.LEVELS[i], one["say"]])
+			if one.has("pressed"):
+				check(g.battle.level.legend.any(func(q: Dictionary) -> bool: return q.has("switch") and q["switch"]["id"] == one["pressed"]), "and there is the lever %s" % one["pressed"])
+		for t: Array in g.battle.level.things:
+			if t[0] == "recorder":
+				lie.append(t[3])
+			elif str(t[0]).begins_with("tape_"):
+				lie.append(t[0])
+	lie.sort()
+	var all := Voices.tape_ids()
+	all.sort()
+	check(lie == all, "every tape lies in a level, once: %s" % [lie])
+	g.level_no = 0
+	g._falls = 0
+	fresh(20.0, 28.0, 0)
+	v.tapes = []
+	v.take(b, "dock", {}, false)
+	p.pos = Vector3(3.5, 0, 49.5)
+	v.tick(1.0, false)
+	check(v.line == "", "first it is quiet")
+	v.tick(1.0, false)
+	v.tick(0.5, false)
+	check(v.line == "di_dock_start_1" and not v.words().is_empty(), "then the dispatcher calls, with words: %s" % [v.words()])
+	v.play_tape("tape_25")
+	check(v.line == "di_dock_start_1" and v.tapes == ["tape_25"], "a tape waits until he has spoken")
+	for i in 100:
+		v.tick(0.1, false)
+	check(v.line == "tape_25", "then it plays")
+	for i in 90:
+		v.tick(0.1, false)
+	check(v.line == "di_dock_start_2", "he breaks in: %s" % v.line)
+	for i in 60:
+		v.tick(0.1, false)
+	check(v.line == "tape_25" and v._t > 3.0, "and it goes on where it was, at %.1f s" % v._t)
+	v.play_tape("tape_25")
+	check(v.line == "", "the key once more stops it")
+	p.pos = Vector3(30, 0, 35)
+	b.kills = 5
+	for i in 40:
+		v.tick(0.1, true)
+	check(v.line == "", "in a fight nobody talks")
+	for i in 35:
+		v.tick(0.1, false)
+	check(v.line == "di_dock_card", "after it he says where the card is")
+	b.arsenal.keys.append("red")
+	v.take(b, "dock", {"at": Vector3.ZERO, "voices": []}, true)
+	for i in 80:
+		v.tick(0.1, false)
+	check(v.line != "di_dock_card" and not "di_dock_start_1" in [v.line], "with the card in hand he does not")
+	v.hush()
+	_thing("recorder", 21.0, 28.0, "tape_17")
+	p.pos = Vector3(20.0, b.level.floor_h[b.level.cell(20.0, 28.0)], 28.0)
+	p.angle = 0.0
+	b.use()
+	check(v.line == "tape_17", "the key of a recorder plays its tape")
+	v.hush()
+	b._put("tape_18", p.pos)
+	run(0.1)
+	check(v.line == "tape_18", "a tape that is found plays by itself")
+	v.hush()
+	v.tapes = []

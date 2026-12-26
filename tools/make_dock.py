@@ -294,6 +294,9 @@ E, W, S, N = 90, -90, 0, 180  # where the dead look
 
 # monsters have a direction; "23" at the end: only on the second and third skill
 things = [
+    # what can be heard, see data/voices.json
+    ["recorder", 5.4, 54.4, "tape_25"], ["recorder", 63.5, 46.5, "tape_26"], ["recorder", 34.6, 69.4, "tape_17"], ["tape_18", 64.4, 62.9],
+    ["loudspeaker", 18.4, 42.0], ["loudspeaker", 59.6, 55.0], ["loudspeaker", 67.5, 44.0], ["loudspeaker", 32.0, 77.5],
     # the start: nobody alive in the first room but one
     ["bench", 8.15, 45.45, 0], ["terminal", 7.5, 54.5, "dock1"], ["console", 2.6, 46.6], ["med", 2.6, 49.0], ["locker", 9.4, 45.5, "bullets"], ["locker", 10.3, 45.5], ["box", 11.2, 52.6, "shells"], ["bed", 3.4, 53.6, 90], ["bottle", 10.6, 54.3],
     ["medkit_small", 2.7, 51.4], ["shells", 9.4, 54.0], ["soldier_dying", 11.7, 47.4, "last_dock", W], ["soldier_face", 9.6, 50.6, "bullets", 100],

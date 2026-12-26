@@ -10,6 +10,7 @@ const BUS := &"Fight"
 const HOLD := 4.0  # seconds the fight goes on after the last monster
 
 var loudness := 0.6
+var _under := 1.0  # it steps back while somebody speaks
 var title := ""
 var song := AudioStreamPlayer.new()
 
@@ -74,6 +75,10 @@ func follow(danger: bool, dt: float, strong := 1.0) -> void:
 	_mix()
 
 
+func under(speaks: bool, dt: float) -> void:
+	_under = move_toward(_under, 0.5 if speaks else 1.0, dt * 1.2)
+
+
 ## How loud the music of the fight is now, 0 to 1.
 func fight() -> float:
 	return sin((_song_heat if song.stream else _heat) * PI / 2)
@@ -85,10 +90,10 @@ func _next_phrase() -> float:
 
 
 func _mix() -> void:
-	volume_db = _db(loudness * 0.8)
+	volume_db = _db(loudness * 0.8 * _under)
 	var open := sqrt(force)
 	_dull.cutoff_hz = 1500.0 * pow(13.0, open)  # up to 19500: all of it
-	song.volume_db = _db(loudness * 0.8 * fight() * lerpf(0.6, 1.0, open))
+	song.volume_db = _db(loudness * 0.8 * _under * fight() * lerpf(0.6, 1.0, open))
 	_both.set_sync_stream_volume(CALM, _db(cos(_heat * PI / 2)))
 	_both.set_sync_stream_volume(FIGHT, _db(0.0 if song.stream else fight() * lerpf(0.6, 1.0, open)))
 

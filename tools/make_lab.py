@@ -287,6 +287,9 @@ rect("o", 107, 94, 110, 99)
 
 # a monster has a direction; "23" at the end: only on the second and third skill; "a": an ambush, noise does not wake it
 things = [
+    # what can be heard, see data/voices.json
+    ["recorder", 26.4, 65.5, "tape_27"], ["recorder", 75.4, 90.5, "tape_04"],
+    ["loudspeaker", 11.4, 48.6], ["loudspeaker", 26.4, 55.0], ["loudspeaker", 44.6, 65.4], ["loudspeaker", 39.4, 94.4], ["loudspeaker", 76.4, 36.6],
     # the way in
     ["med", 2.6, 43.0], ["box", 9.4, 47.4, "shells"], ["bones", 4.0, 45.6], ["locker", 3.5, 40.5, "bullets"], ["console", 2.5, 46.4], ["shells", 2.8, 41.6], ["bullets", 5.0, 41.0],
     ["bench", 7.4, 40.5, 0], ["terminal", 11.5, 41.0, "lab1"], ["bottle", 23.5, 36.6], ["canister", 23.4, 50.8], ["tank", 11.6, 36.6], ["tank", 11.6, 51.4], ["bed", 12.6, 50.0, 90], ["cart", 22.4, 37.6], ["med", 18.5, 51.4], ["bones", 20.6, 41.4],

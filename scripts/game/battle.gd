@@ -10,6 +10,7 @@ signal noted(what: String, n: int)  # something that is counted, see Feats
 signal trading  # the player stands at the shop
 signal tinkering  # the player stands at the workbench
 signal opened(page: String)  # of a terminal, see Story
+signal played(tape: String)  # on a recorder, or found, see Voices
 signal shook(power: float)
 signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
 signal remembered  # the checkpoint is reached, see `reached`
@@ -706,6 +707,11 @@ func use() -> void:
 		sounds.play("switch")
 		opened.emit(post.inside)
 		return
+	if post and post.def.has("plays"):
+		post.show_frame(1)  # it has been heard
+		sounds.play("click")
+		played.emit(post.inside)
+		return
 	if post and post.def.has("talks"):  # the last words
 		post.searched = true
 		post.show_frame(1)
@@ -748,7 +754,7 @@ func use() -> void:
 ## The station in front of the player that still has something, or null.
 func _station() -> Thing:
 	for c in canisters:
-		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("mends") or (c as Thing).def.has("reads") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
+		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("mends") or (c as Thing).def.has("reads") or (c as Thing).def.has("plays") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
 			var d := Vector2(c.position.x - player.pos.x, c.position.z - player.pos.z)
 			if d.length() < Thing.REACH and d.normalized().dot(player.forward()) > 0.5:
 				return c
@@ -833,6 +839,8 @@ func _tick_pickups(dt: float) -> void:
 			said.emit(p.data["say"], 1.8)
 			if p.data.has("weapon") or p.data.has("part"):
 				geared.emit()
+			if p.data.has("tape"):
+				played.emit(p.data["tape"])
 			_spring(p.id)
 			pickups.erase(p)
 			p.queue_free()

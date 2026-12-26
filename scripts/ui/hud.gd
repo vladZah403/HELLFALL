@@ -34,6 +34,7 @@ var levels := 1
 var record := 0  # the best time in this level before, in seconds
 var best := 0  # the record of the arena
 var best_points := 0
+var words: Array = []  # what somebody says: [who, what, colour], see Voices
 var deeds: Array = []  # the challenges of the level just done: [what, done, for the first time]
 var lesson: Array = []  # what a new player is told now, a line of Lessons.ALL
 var _praise: Array = []  # achievements still to be shown: [name, what for, seconds left]
@@ -195,6 +196,7 @@ func _draw() -> void:
 		_text(_message, Vector2(size.x / 2, (34 if _boss_shown() else 16) * k), 1, Color(1, 0.86, 0.55, minf(1.0, _message_for * 2.0)), 0)
 	if player.alive:
 		_draw_lesson()
+		_draw_words()
 	if not player.alive:
 		draw_rect(Rect2(0, 0, size.x, top), Color(0.2, 0.0, 0.0, 0.45))
 		_text("СИГНАЛ ПОТЕРЯН", Vector2(size.x / 2, size.y * 0.36), 2, Color("ff4a2a"), 0)
@@ -371,6 +373,28 @@ func _draw_lesson() -> void:
 	draw_rect(Rect2(at + Vector2(0, 12) * k, Vector2(cap, 2 * k)), Color("8a7a58"))
 	draw_string(FONT, at + Vector2(5, 10) * k, lesson[1], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("1a1610"))
 	_text(lesson[2], at + Vector2(cap + 8 * k, 2 * k), 1, Color("ffe6b0"), 1)
+
+
+## What is said, in up to three lines over the plates, who says it above them.
+func _draw_words() -> void:
+	if words.is_empty():
+		return
+	var px := 8 * k
+	var most := mini(44, int(size.x / px) - 4)
+	var rows: Array[String] = [""]
+	for w: String in str(words[1]).split(" "):
+		if rows[-1] != "" and rows[-1].length() + w.length() + 1 > most:
+			rows.append("")
+		rows[-1] += ("" if rows[-1] == "" else " ") + w
+	var wide := _width(words[0], 5 * k)
+	for r in rows:
+		wide = maxf(wide, _width(r, px))
+	var high := (12.0 + 12.0 * rows.size()) * k
+	var at := Vector2((size.x - wide) / 2, size.y * 0.83 - high).round()
+	draw_rect(Rect2(at - Vector2(6, 4) * k, Vector2(wide + 12 * k, high + 6 * k)), Color(DARK, 0.66))
+	_line(words[0], at + Vector2((wide - _width(words[0], 5 * k)) / 2, 0), 5 * k, words[2])
+	for i in rows.size():
+		_text(rows[i], Vector2(size.x / 2, at.y + (10 + 12 * i) * k), 1, (words[2] as Color).lerp(Color.WHITE, 0.45), 0)
 
 
 func _boss_shown() -> bool:

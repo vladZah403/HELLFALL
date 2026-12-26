@@ -11,6 +11,7 @@ from church import PLACES as CHURCH
 from more import PLACES as MORE
 from inferno import PLACES as INFERNO
 from living import PLACES as LIVING
+from sound import PLACES as SOUND
 from pit import PLACES as PIT
 from stuff import PLACES
 
@@ -502,7 +503,7 @@ THINGS = {  # the frames: what to build with which word
     "gore_arm": [(gore, "arm")], "gore_leg": [(gore, "leg")], "gore_head": [(gore, "head")], "gore_sleeve": [(gore, "sleeve")], "doctor_nailed": [(nailed, "doctor"), (remains,)], "body_bag": [(body_bag,), (remains,)],
     "doctor_dying": [(sitting, "doctor", True), (sitting, "doctor")], "soldier_dying": [(sitting, "soldier", True), (sitting, "soldier")],
 }
-THINGS.update(GOODS | PLACES | MORE | CHURCH | PIT | INFERNO | LIVING)
+THINGS.update(GOODS | PLACES | MORE | CHURCH | PIT | INFERNO | LIVING | SOUND)
 
 import ride  # noqa: E402  it needs hand() and face()
 

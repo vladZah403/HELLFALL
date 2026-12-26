@@ -108,6 +108,22 @@ func take(game: Variant, to: String) -> void:
 					g.shop._at = 3
 					await _shot(name + "_shop")
 					g.shop.visible = false
+				elif _option("--talk=", "") != "":  # --talk=di_dock_card,tape_18 [--at=4]: the words, then the page of the tapes
+					for told in _option("--talk=", "").split(","):
+						g.voices.play_tape(told)
+						g.voices._t = float(_option("--at=", "4"))
+						g.hud.words = g.voices.words()
+						g.hud.queue_redraw()
+						await _shot("talk_" + told)
+						g.voices.hush()
+					g.menu.tapes = ["tape_18", "tape_25", "tape_27"]
+					g.stop()
+					await _shot("pause")
+					g.menu.open("tapes")
+					g.menu.show_words(["", "Руда не бывает тёплой."])
+					await _shot("tapes")
+					g.menu.open("pause_options")
+					await _shot("options")
 				elif OS.get_cmdline_user_args().has("--feats"):
 					for what: Array in [["kills", 412], ["kill_warden", 1], ["heads", 37], ["streak", 7], ["secrets", 12], ["saws", 9], ["elites", 6], ["kill_sniper", 4], ["seconds", 9250], ["levels", 5], ["deaths", 21]]:
 						g.feats.counts[what[0]] = what[1]

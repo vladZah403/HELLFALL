@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Everything that checks the game, one word each. From the project folder, in Git Bash:
 #   bash tools/check/run.sh import              after new pictures, sounds or scripts
-#   bash tools/check/run.sh checks              the levels and the rules, seven processes side by side
+#   bash tools/check/run.sh checks              the levels and the rules, eight processes side by side
 #   bash tools/check/run.sh places              does everything in the levels stand where it can; --level=5: only there
 #   bash tools/check/run.sh reasons             is everything where people would have put it
 #   bash tools/check/run.sh bots 111 432 ...    a bot plays them: level, skill 0-2, seed; "all" = every level and skill with 5 seeds
@@ -60,9 +60,9 @@ pockets)  # places between things where the player could get stuck
 	;;
 checks)
 	timeout ${LONG:-100} "$GODOT" --headless --path . -s res://tools/check/level_check.gd > "$LOGS/level.txt" 2>&1 &
-	for i in 1 2 3 4 5 6; do timeout ${LONG:-100} "$GODOT" --headless --path . -s res://tools/check/game_check.gd -- --part=$i > "$LOGS/part$i.txt" 2>&1 & done
+	for i in 1 2 3 4 5 6 7; do timeout ${LONG:-100} "$GODOT" --headless --path . -s res://tools/check/game_check.gd -- --part=$i > "$LOGS/part$i.txt" 2>&1 & done
 	wait
-	for f in level part1 part2 part3 part4 part5 part6; do echo "== $f"; grep -E 'FAIL|ERROR|error|_check:|at: ' "$LOGS/$f.txt" | head -12; done
+	for f in level part1 part2 part3 part4 part5 part6 part7; do echo "== $f"; grep -E 'FAIL|ERROR|error|_check:|at: ' "$LOGS/$f.txt" | head -12; done
 	;;
 bots)
 	if [ "${1:-}" = all ]; then

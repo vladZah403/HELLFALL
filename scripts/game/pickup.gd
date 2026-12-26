@@ -17,7 +17,11 @@ static func make(which: String, at: Vector3) -> Pickup:
 		_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 	var p := Pickup.new()
 	p.id = which
-	p.data = _all[which]
+	if which.begins_with("tape_"):  # one of data/voices.json
+		p.data = {"tape": which, "say": _all["tape"]["say"]}
+		which = "tape"
+	else:
+		p.data = _all[which]
 	p.setup("res://assets/sprites/%s.png" % which, 1, FINE * (1.25 if which.begins_with("gun_") else 1.0))
 	p.embody(which, fmod(at.x * 7.3 + at.z * 3.1, TAU))
 	p.glowing(0.5)
@@ -32,7 +36,7 @@ static func seconds_of(which: String) -> float:
 func tick(dt: float, view: LevelView) -> void:
 	_time += dt
 	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
-	if data.has("key") or data.has("weapon") or data.has("power") or data.has("part"):
+	if data.has("key") or data.has("weapon") or data.has("power") or data.has("part") or data.has("tape"):
 		position.y += 0.22 + 0.07 * sin(_time * 3.0)
 		if solid:
 			solid.rotation.y = _time * 1.6

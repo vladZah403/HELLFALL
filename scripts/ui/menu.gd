@@ -3,6 +3,7 @@ extends Control
 ## The main menu, the choice of skill, the options and the pause: pages of one
 ## column. Works with the mouse, the arrow keys and touch.
 
+signal tape(id: String)  # to hear it once more
 signal chosen(action: String)  # "play", "plus", "arena", "continue", "resume", "restart", "leave", "feats", "screen", "quit"
 signal changed(id: String, value: float)
 
@@ -16,7 +17,8 @@ const LIGHT := Vector2(20.5, 12.5)
 const RED := Color("f6b64a")
 const INK := Color("aab4b6")
 
-var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0, "motion": 1.0, "cross": 1.0, "colour": 0.0, "blood": 2.0}
+var tapes: Array = []  # found, see Voices
+var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "voice": 1.0, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0, "motion": 1.0, "cross": 1.0, "colour": 0.0, "blood": 2.0}
 var waits := ""  # what the next key will be for, see Keys
 var page := ""
 var keyboard := true  # tell which keys there are
@@ -69,7 +71,7 @@ func back() -> bool:
 			open("maps" if _mode == "arena" else "main")
 		"options":
 			open("main")
-		"pause_options":
+		"pause_options", "tapes":
 			open("pause")
 		"screen", "keys", "aim":
 			open("options")
@@ -131,9 +133,19 @@ func open(which: String) -> void:
 			_label("ПАУЗА", RED, "head")
 			_button("ПРОДОЛЖИТЬ", func() -> void: chosen.emit("resume"))
 			_button("ЗАНОВО", func() -> void: chosen.emit("restart"))
+			_button("КАССЕТЫ  %d/%d" % [tapes.size(), Voices.tape_ids().size()], func() -> void: open("tapes"))
 			_button("ПАРАМЕТРЫ", func() -> void: open("pause_options"))
 			_button("В МЕНЮ", func() -> void: chosen.emit("leave"))
 			_keys()
+		"tapes":
+			_label("КАССЕТЫ", RED, "head")
+			_asked = _label(" ", INK, "text")
+			for id: String in Voices.tape_ids():
+				if id in tapes:
+					_button(Voices.all["lines"][id]["title"], func() -> void: tape.emit(id))
+				else:
+					_label("- НЕ НАЙДЕНА -", Color("5e686c"), "text")
+			_button("НАЗАД", back)
 		"screen", "pause_screen":
 			_label("ЭКРАН", RED, "head")
 			_slider("ШИРИНА ОБЗОРА", "view", 0.85, 1.45)
@@ -177,6 +189,7 @@ func open(which: String) -> void:
 			_slider("СКОРОСТЬ ПОВОРОТА", "turn", 0.3, 2.5)
 			_slider("ЗВУКИ", "sound", 0.0, 1.0)
 			_slider("МУЗЫКА", "music", 0.0, 1.0)
+			_slider("ГОЛОСА", "voice", 0.0, 1.0)
 			for other: Array in [["УПРАВЛЕНИЕ", "keys"], ["ПРИЦЕЛ И КРОВЬ", "aim"], ["ЭКРАН", "screen"]]:
 				_button(other[0], func() -> void: open(("pause_" if which == "pause_options" else "") + other[1]))
 			_button("НАЗАД", back)
@@ -185,6 +198,12 @@ func open(which: String) -> void:
 	var buttons := _sized.map(func(q: Array) -> Control: return q[0]).filter(func(c: Node) -> bool: return c is Button)
 	_first = buttons[at]
 	_focus.call_deferred()
+
+
+## What the tape says, on their page.
+func show_words(words: Array) -> void:
+	if page == "tapes":
+		_asked.text = " " if words.is_empty() else str(words[1]).to_upper()
 
 
 ## The next of so many choices; the same button stays chosen.

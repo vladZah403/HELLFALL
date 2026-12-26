@@ -30,6 +30,7 @@ var _hurt_at_all := false  # in this level
 var touch := TouchPad.new()
 var menu := GameMenu.new()
 var music := Music.new()
+var voices := Voices.new()
 var playing := false
 var level_no := 0
 var arena_no := 0
@@ -100,7 +101,7 @@ func _ready() -> void:
 	_curtain.visible = false
 	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
 	_curtain.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	for c: Node in [_curtain, hud, touch, map, story, shop, bench, menu, feats_page, sounds, music, air]:
+	for c: Node in [_curtain, hud, touch, map, story, shop, bench, menu, feats_page, sounds, music, air, voices]:
 		add_child(c)
 	story.closed.connect(_told)
 	feats.won.connect(func(title: String, text: String) -> void:
@@ -112,6 +113,8 @@ func _ready() -> void:
 	bench.built.connect(func(_t: String) -> void: sounds.play("craft"))
 	bench.closed.connect(_left_bench)
 	lessons.learnt.connect(_save)
+	voices.found.connect(func(_id: String) -> void: _save())
+	menu.tape.connect(voices.play_tape)
 	menu.chosen.connect(_chosen)
 	menu.changed.connect(func(_id: String, _v: float) -> void:
 		_apply()
@@ -167,6 +170,8 @@ func begin() -> void:
 	camera.environment = battle.view.environment()
 	music.take(battle.level.music)
 	air.take(battle.level)
+	voices.take(battle, "" if arena or ground != "" else LEVELS[level_no], carry, _falls > 0)
+	battle.played.connect(voices.play_tape)
 	var p := battle.player
 	_hurt_at_all = not carry.is_empty() and carry.has("at")  # begun before
 	battle.noted.connect(func(what: String, n: int) -> void: feats.add(what, n))
@@ -208,6 +213,7 @@ func begin() -> void:
 	battle.improved.connect(func() -> void: arms.inspect(battle))
 	battle.remembered.connect(func() -> void:
 		battle.reached["start"] = carry.get("start", carry)
+		battle.reached["voices"] = voices.said.duplicate()
 		carry = battle.reached
 		_write_run(level_no))
 	battle.shook.connect(func(k: float) -> void: _shake = maxf(_shake, k))
@@ -539,10 +545,13 @@ func _notification(what: int) -> void:
 
 func stop() -> void:
 	playing = false
+	hud.words = []
+	hud.queue_redraw()
 	map.visible = false
 	touch.release_all()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu.keyboard = not touch.visible
+	menu.tapes = voices.tapes
 	menu.open("pause")
 
 
@@ -578,6 +587,16 @@ func _process(dt: float) -> void:
 	music.follow(playing and not story.visible and battle.in_danger(), dt, battle.heat())
 	air.gale = Level.squall(battle.time) if battle.level.haze == "sand" else 0.0
 	air.follow(playing and not map.visible, battle.player.pos, music.fight(), dt)
+	var still := not playing or bench.visible or shop.visible or story.visible or map.visible or _behind()
+	var alone := menu.visible and menu.page == "tapes"
+	voices.hold(still and not alone)
+	if alone:
+		voices.tick_alone(dt)
+		menu.show_words(voices.words())
+	elif not still:
+		voices.tick(dt, battle.in_danger())
+	hud.words = [] if still else voices.words()
+	music.under(voices.line != "" and (alone or not still), dt)
 	if not playing:
 		arms.visible = hud.visible
 		if not hud.visible:  # behind the main menu: a slow look round the hall
@@ -728,6 +747,9 @@ func _load() -> void:
 		var known: Variant = f.get_value("game", "lessons", [])
 		if known is Array:
 			lessons.known = known
+		var had_tapes: Variant = f.get_value("game", "tapes", [])
+		if had_tapes is Array:
+			voices.tapes = had_tapes.filter(func(id: Variant) -> bool: return id in Voices.tape_ids())
 		for i in ARENAS.size():
 			for one: Array in [[bests, "best"], [scores, "points"]]:
 				var had: Variant = f.get_value(ARENAS[i], one[1], one[0][i])
@@ -741,6 +763,7 @@ func _apply() -> void:
 	hud.queue_redraw()
 	sounds.volume = minf(menu.values["sound"], 1.0)
 	music.loudness = minf(menu.values["music"], 1.0)
+	voices.loudness = minf(menu.values["voice"], 1.0)
 	camera.fov = Battle.FOV * clampf(menu.values["view"], 0.85, 1.45)
 	var light := clampf(menu.values["bright"], 0.7, 1.8)
 	_frame.self_modulate = Color(light, light, light)
@@ -759,6 +782,7 @@ func _save() -> void:
 	f.set_value("levels", "records", records)
 	f.set_value("levels", "deeds", deeds)
 	f.set_value("game", "lessons", lessons.known)
+	f.set_value("game", "tapes", voices.tapes)
 	f.set_value("game", "keys", Keys.pack())
 	f.save(files + "settings.cfg")
 

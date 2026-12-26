@@ -25,7 +25,7 @@ def look(name):
             continue
         if what in STRANGE.get(name, ()):
             yield f"{what} {x}, {z}: does not belong here"
-        if len(t) > 3 and isinstance(t[3], str) and t[3] and what != "terminal" and not what.endswith("_dying") and not any(k in KNOWN[what] for k in ("breaks", "spills", "opens", "searched")):
+        if len(t) > 3 and isinstance(t[3], str) and t[3] and what != "terminal" and not what.endswith("_dying") and not any(k in KNOWN[what] for k in ("plays", "breaks", "spills", "opens", "searched")):
             yield f"{what} {x}, {z}: holds {t[3]}, but nobody can get it out"
         wrong = fault(rooms, t, things)
         if wrong:
