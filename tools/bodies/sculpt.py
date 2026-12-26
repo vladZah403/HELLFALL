@@ -57,7 +57,7 @@ HOW = {  # the pose of the mesh, faces, texels, metres between the points of the
     "shooter": (sealed(), 14000, 1024, 0.0043), "sniper": (sealed(), 14000, 1024, 0.0045), "warder": (sealed((-0.52, -0.14, 0.46), (0.5, -0.26, 0.4)), 15000, 1024, 0.0045),
     "brute": (tank, 15000, 1024, 0.006), "lord": (tank, 17000, 1024, 0.006),
     "crawler": (lambda: F.crawler_moves("idle", 0.0), 12000, 1024, 0.0045),
-    "moth": (None, 9000, 1024, 0.0045), "burster": (None, 11000, 1024, 0.0055), "warden": (None, 16000, 1024, 0.0085),
+    "moth": (None, 9000, 1024, 0.0045), "burster": (None, 11000, 1024, 0.0055), "warden": (None, 24000, 2048, 0.008),
 }
 
 
@@ -128,7 +128,7 @@ def figure(name):
         keys |= {"open": 10, "throw": 10}
     f = M.MONSTERS[name][0]
     rest = f(M.PAIN, 0) if name == "burster" else f(0, {"moth": 0.9, "warden": 1.0}[name])
-    rest.feel = {"warden": {"hide": ("hide", 0.18), "bone": ("bone", 0.13), "steel": ("metal", 0.12)}, "moth": {"husk": ("sinew", 0.14), "wing": ("hide", 0.12)},
+    rest.feel = {"warden": getattr(rest, "feel", None), "moth": {"husk": ("sinew", 0.14), "wing": ("hide", 0.12)},
                  "burster": {"skin": ("hide", 0.16), "vein": ("sinew", 0.1)}}[name]
     return rest, {title: [plain_pose(name, title, q) for q in np.linspace(0, 1, n + 1)] for title, n in keys.items()}
 

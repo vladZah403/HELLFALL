@@ -2055,6 +2055,8 @@ func _boss() -> void:
 	var seen := {}
 	var taken := {"claws": 0.0, "fan": 0.0, "stamp": 0.0, "charge": 0.0, "": 0.0}
 	for i in 60 * 60:
+		if i % 480 == 0:  # from time to time far from it: beside it the claws are all it needs
+			p.pos = Vector3(62.9, -6.5, 75.0 if w.position.z > 82.0 else 90.0)
 		p.hp = 100.0
 		g.tick(DT, Vector2.ZERO, 0.0, false)
 		if w.state == Enemy.STRIKE:

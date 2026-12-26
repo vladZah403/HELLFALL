@@ -11,6 +11,6 @@
 "shooter": {"middle": [0.0, 1.387, 0.024], "behind": 0.349, "size": 1.0},
 "sniper": {"middle": [0.0, 1.325, 0.024], "behind": 0.328, "size": 1.0},
 "stalker": {"middle": [0.0, 1.34, 0.075], "behind": 0.265, "size": 1.0},
-"warden": {"middle": [0.0, 2.035, 0.0], "behind": 0.501, "size": 1.0},
+"warden": {"middle": [0.0, 2.198, 0.0], "behind": 0.685, "size": 1.0},
 "warder": {"middle": [0.0, 1.39, 0.024], "behind": 0.333, "size": 1.0}
 }
