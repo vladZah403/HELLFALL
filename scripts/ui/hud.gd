@@ -34,6 +34,7 @@ var levels := 1
 var record := 0  # the best time in this level before, in seconds
 var best := 0  # the record of the arena
 var best_points := 0
+var _rim: GradientTexture2D
 var blue := 0.0  # the edges of the view in that, see Dose
 var scene := false  # the level begins by itself, see Entry
 var goal := ""  # what is to be done, see Goals
@@ -180,16 +181,16 @@ func _draw() -> void:
 		return
 	var top := size.y
 	if scene:
-		for i in 8 if blue > 0.0 else 0:
-			var w := (8 - i) * 9.0 * k
-			for r: Rect2 in [Rect2(0, 0, size.x, w), Rect2(0, size.y - w, size.x, w), Rect2(0, 0, w, size.y), Rect2(size.x - w, 0, w, size.y)]:
-				draw_rect(r, Color(0.08, 0.16, 1.0, 0.07 * blue))
+		if blue > 0.0:
+			draw_texture_rect(_edges(), Rect2(Vector2.ZERO, size), false, Color(0.08, 0.16, 1.0, 0.62 * blue))
 		var bar := roundf(size.y * 0.1)
 		draw_rect(Rect2(0, 0, size.x, bar), Color.BLACK)
 		draw_rect(Rect2(0, size.y - bar, size.x, bar), Color.BLACK)
 		_line("ПРОБЕЛ - ПРОПУСТИТЬ", Vector2(size.x - _width("ПРОБЕЛ - ПРОПУСТИТЬ", 5 * k) - 6 * k, bar / 2 - 3 * k), 5 * k, DIM)
 		_draw_words()
 		return
+	if player.cyrite.echo > 0.0:
+		draw_texture_rect(_edges(), Rect2(Vector2.ZERO, size), false, Color(Color("3f63ff"), 0.4 * minf(1.0, player.cyrite.echo)))
 	if battle.finished:
 		_draw_results()
 		_draw_praise()
@@ -593,12 +594,29 @@ func _draw_plates() -> void:
 		_line(str(slot), r.position + Vector2(7, 1) * z, int(8 * z), DARK if now else Color(INK if has else (Color("b0492f") if own else Color("333b3f")), see))
 
 
+## White, clear in the middle and thick at the edges.
+func _edges() -> Texture2D:
+	if _rim == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.35, 0.7, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.35), Color(1, 1, 1, 1)])
+		_rim = GradientTexture2D.new()
+		_rim.gradient = g
+		_rim.width = 256
+		_rim.height = 256
+		_rim.fill = GradientTexture2D.FILL_RADIAL
+		_rim.fill_from = Vector2(0.5, 0.5)
+		_rim.fill_to = Vector2(1.1, 0.9)
+	return _rim
+
+
 ## How much of it is in him, a mark where each stage begins.
 func _draw_cyrite(at: Vector2) -> void:
 	var c := player.cyrite
 	var z := float(_z)
 	var deep := Color("3f63ff")
 	var own := _width("ЦИРИТ", int(7 * z)) + 5 * z
+	draw_rect(Rect2(at, Vector2(own, 9 * z)), Color("0a0e1e"))
 	_line("ЦИРИТ", at + Vector2(2, 1) * z, int(7 * z), Color("8ea4ff"))
 	var bar := Rect2(at + Vector2(own, 0), Vector2(PLATE.x * z - own, 9 * z))
 	draw_rect(bar, Color("0a0e1e"))
@@ -606,13 +624,6 @@ func _draw_cyrite(at: Vector2) -> void:
 	draw_rect(Rect2(bar.position + Vector2(z, z), Vector2((bar.size.x - 2 * z) * c.amount / 100.0, bar.size.y - 2 * z)), deep * Color(beat, beat, beat))
 	for i in [25, 50, 75]:
 		draw_rect(Rect2(bar.position + Vector2(roundf(bar.size.x * i / 100.0), 0), Vector2(z, bar.size.y)), Color("8ea4ff", 0.8))
-	if c.echo > 0.0:
-		for i in 3:
-			var w := (3 - i) * 5.0 * k
-			var edge := Color(deep, 0.1 * minf(1.0, c.echo))
-			draw_rect(Rect2(0, 0, size.x, w), edge)
-			draw_rect(Rect2(0, 0, w, size.y), edge)
-			draw_rect(Rect2(size.x - w, 0, w, size.y), edge)
 
 
 const POWERS := {"rage": ["ЯРОСТЬ", Color("ff4a2a")], "shield": ["ЩИТ", Color("6ad8ff")], "double": ["УРОН X2", Color("c77dff")]}

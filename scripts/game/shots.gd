@@ -73,6 +73,10 @@ func take(game: Variant, to: String) -> void:
 			await _shot("entry_" + when)
 		g.get_tree().quit()
 		return
+	if _option("--dose=", "") != "":  # --dose=3,6,12: the syringe in the cage, at these seconds
+		await _dose(_option("--dose=", "").split(","))
+		g.get_tree().quit()
+		return
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--view="):
 			g.menu.close()
@@ -162,6 +166,19 @@ func take(game: Variant, to: String) -> void:
 					g.feats_page.queue_redraw()
 					await _shot(name + "_numbers")
 					g.feats_page.visible = false
+				elif OS.get_cmdline_user_args().has("--echo"):  # by each stage of the poisoning
+					g.battle.player.cyrite.open = true
+					for much in [10.0, 45.0, 80.0]:
+						g.battle.player.cyrite.amount = much
+						g.battle.player.cyrite.echo = 0.0
+						g.battle.player.cyrite._rested = 0.0
+						g.hud.queue_redraw()
+						await g.get_tree().process_frame
+						await _shot(name + "_cyrite%d" % much)
+						g.battle.call_echo()
+						_run(20)
+						_calm()
+						await _shot(name + "_echo%d" % much)
 				elif OS.get_cmdline_user_args().has("--tricks"):
 					await _trick(name)
 				elif OS.get_cmdline_user_args().has("--end"):  # what a new player is told, an ambush, the map, the end of the level
@@ -240,6 +257,33 @@ func take(game: Variant, to: String) -> void:
 	_run(70)
 	await _shot("finish")
 	g.get_tree().quit()
+
+
+func _dose(seconds: PackedStringArray) -> void:
+	g.menu.close()
+	g.hud.visible = true
+	_run(230)
+	var level: Level = g.battle.level
+	for c in level.w * level.h:
+		if level.def_at(Vector3(level.mid(c).x, 0, level.mid(c).y)).has("exit"):
+			_stand(level.mid(c).x, level.mid(c).y, 0.0)
+			break
+	_calm()
+	g.set_process(false)  # it would show the gun again
+	g.arms.visible = false
+	g.hud.scene = true
+	var d := Dose.begin(g.battle)
+	var now := 0.0
+	for when in seconds:
+		while now < float(when):
+			now += 1.0 / 40.0
+			d.tick(1.0 / 40.0)
+		g.hud.words = d.words()
+		g.hud.blue = d.blue
+		g.hud.queue_redraw()
+		g._place_camera()
+		await g.get_tree().process_frame
+		await _shot("dose_" + when)
 
 
 func _option(id: String, otherwise: String) -> String:
