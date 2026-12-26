@@ -83,6 +83,7 @@ func setup(l: Level, doors: Array) -> void:
 		elif not lit.has(level.room[c]) and not level.sky_over(c) and r.cells.size() > 3:
 			for p in _spread(r, 7.0):
 				_hang(r, p, 0.7, tint(r))
+	_under_slabs()
 	_open_sky()
 	_from_walls()
 	for d: Array in doors:
@@ -155,6 +156,24 @@ func _from_walls() -> void:
 		var middle := _middle(parts[key][0])
 		var own: Array = WALLS[key[1]]
 		_make(Vector3(middle.x, parts[key][1] + 1.7, middle.y), own[0], own[1], own[2], "fire" if key[1] == "wall_furnace" else "", middle.x * 3.1 + middle.y, key[0])
+
+
+## The lamps of a high hall do not reach under its galleries: there it has its own, low ones.
+func _under_slabs() -> void:
+	var parts := {}
+	for c in level.deck:
+		if level.under_deck(c) and level.room[c] >= 0 and level.ceil_h[c] - level.floor_h[c] > 2.0:
+			var key := [level.region[c], Vector2i((c % level.w) / 6, level.row(c) / 6)]
+			if not parts.has(key):
+				parts[key] = PackedInt32Array()
+			parts[key].append(c)
+	for key: Array in parts:
+		if parts[key].size() < 5:
+			continue
+		var c: int = parts[key][parts[key].size() / 2]
+		var r := level.regions[key[0]]
+		var p := level.mid(c)
+		_make(Vector3(p.x, level.ceil_h[c] - 0.8, p.y), tint(r), 1.6, 7.5, r.fx, r.phase + p.x, level.room[c]).halo = 0.9
 
 
 ## A lamp that only shines on what is near.

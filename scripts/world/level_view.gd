@@ -335,7 +335,7 @@ func _flat(faces: Faces, c: int) -> void:
 		uv.append(p / M_PER_TEX)
 	var m := level.regions[level.region[c]].mover
 	var under := "coolant" if m and m.crack and m.pos < m.home - 0.15 else _tex(c, "floor_tex", "floor_slab")
-	var over := _tex(c, "ceil_tex", "ceil_panel")
+	var over := _tex(c + level.deck, "under", "ceil_panel") if level.under_deck(c) else _tex(c, "ceil_tex", "ceil_panel")
 	if level.rim[c] >= 0:
 		_shore(faces, c, under)
 	else:
