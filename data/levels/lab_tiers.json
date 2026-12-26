@@ -7,6 +7,7 @@
 0
 ],
 "par": 900,
+"lamp_gap": 8,
 "legend": {
 "#": {
 "solid": true

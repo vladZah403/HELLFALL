@@ -27,6 +27,7 @@ var start_angle := 0.0
 var things: Array = []
 var aloft := {}  # the numbers of those on the second floor: "^shooter" in the file
 var lights: Array = []  # see Lamps
+var lamp_gap := 0.0  # metres: of the lamps that hang by themselves none is nearer to another, for a level that is one big room
 var props: Array = []  # what stands or hangs there for the eye only, see Dressing
 var room := PackedInt32Array()  # cells that the same lamps reach have the same number, doors have -1
 var title := ""
@@ -165,6 +166,7 @@ func _parse(data: Dictionary) -> void:
 			cut[c + deck] = cut[c]
 			tight[c + deck] = tight[c]
 	lights = data.get("lights", [])
+	lamp_gap = float(data.get("lamp_gap", 0.0))
 	props = data.get("props", [])
 	var s: Array = data["start"]
 	start_angle = deg_to_rad(float(s[2]))

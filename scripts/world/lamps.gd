@@ -86,6 +86,8 @@ func setup(l: Level, doors: Array) -> void:
 	_under_slabs()
 	_open_sky()
 	_from_walls()
+	if level.lamp_gap > 0.0:
+		_thin_out(level.lamp_gap)
 	for d: Array in doors:
 		small(d[0], d[1], 2.2, 4.5, d[2], d[3]).halo = 0.9
 	_near = OmniLight3D.new()
@@ -101,6 +103,18 @@ func setup(l: Level, doors: Array) -> void:
 		f.light_specular = 0.6
 		add_child(f)
 		_flashes.append(f)
+
+
+## Every lamp that reaches a place costs time there: the strong ones stay, those near them go.
+func _thin_out(gap: float) -> void:
+	var by_power := all.slice(level.lights.size())
+	by_power.sort_custom(func(a: Lamp, b: Lamp) -> bool: return a.power > b.power)
+	var kept: Array[Lamp] = []
+	for lamp: Lamp in by_power:
+		if kept.any(func(k: Lamp) -> bool: return k.room == lamp.room and absf(k.at.y - lamp.at.y) < 2.5 and Vector2(k.at.x - lamp.at.x, k.at.z - lamp.at.z).length() < gap):
+			put_out(lamp)
+		else:
+			kept.append(lamp)
 
 
 ## Where the lamps of a room leave it dark, small ones hang on its walls. `spots`: where they can [frame on the

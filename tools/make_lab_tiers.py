@@ -200,7 +200,7 @@ things = [
     ["brute", 108.5, 25, 180], ["crawler", 108.5, 27, 180],
 ]
 
-data = {"title": "Лаборатории: три яруса, черновик", "music": "lab", "start": [6, 15.5, 0], "par": 900, "legend": legend,
+data = {"title": "Лаборатории: три яруса, черновик", "music": "lab", "start": [6, 15.5, 0], "par": 900, "lamp_gap": 8, "legend": legend,
         "rows": ["".join(r) for r in low], "upper": ["".join(r) for r in up], "things": things}
 missing = {c for r in low + up for c in r} - set(legend) - {" "}
 assert not missing, missing
