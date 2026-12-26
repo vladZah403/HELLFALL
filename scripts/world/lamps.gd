@@ -45,6 +45,7 @@ class Lamp:
 	var fx := ""
 	var phase := 0.0
 	var shadow := false
+	var sos := false  # it shines only while there is no current
 	var room := 0
 	var halo := 0.0  # metres of shine round it
 	var beam: Array = []  # its light in the dust, see Glare
@@ -242,6 +243,7 @@ func _listed(d: Dictionary) -> Lamp:
 	lamp.halo = d.get("halo", 0.0)
 	lamp.beam = d.get("beam", [])
 	lamp.blades = d.get("blades", 0)
+	lamp.sos = d.get("sos", false)
 	lamp.swing = d.get("swing", 0.0)
 	lamp.rest = lamp.node.basis
 	lamp.spin = d.get("spin", 0.0)
@@ -307,10 +309,14 @@ func faint(r: Level.Region, time: float) -> Color:
 		else:
 			_faints[r] = [tint(r) * k, Color(0.35, 0.33, 1.0) * float(_own["night"][level.music])]
 	var own: Array = _faints[r]
+	if night > 0.0:
+		return (own[0] + own[1]) * lerpf(1.0, NIGHT, night)
 	return own[0] + own[1] if r.fx == "" else own[0] * Level.beat(r.fx, r.phase, time) + own[1]
 
 
 var dark := 1.0  # how much of the light is left, see Ambushes
+var night := 0.0  # 1: the current is gone, the faint light too, and the red lamps for that come on, see Goals
+const NIGHT := 0.3  # what is left of the faint light then
 
 
 ## `flashes`: [position, radius, colour, seconds left, seconds in all] of what burns for a moment.
@@ -333,7 +339,7 @@ func tick(time: float, eye: Vector3, flashes: Array) -> void:
 			lamp.node.basis = Basis(Vector3.RIGHT, sin(time * 1.3 + lamp.phase) * 0.16 * lamp.swing) * Basis(Vector3.BACK, cos(time * 1.05 + lamp.phase) * 0.16 * lamp.swing) * lamp.rest
 		if lamp.spin != 0.0 and near:
 			lamp.node.basis = lamp.rest * Basis(Vector3.BACK, fmod(time * lamp.spin, 1.0) * TAU)
-		var now := lamp.power * Level.beat(lamp.fx, lamp.phase, time) * k
+		var now := lamp.power * Level.beat(lamp.fx, lamp.phase, time) * (float(_own["lamps"][level.music]) * night if lamp.sos else k)
 		if lamp.fx != "" or absf(lamp.node.light_energy - now) > 0.001:
 			lamp.node.light_energy = now
 	if _bolt:

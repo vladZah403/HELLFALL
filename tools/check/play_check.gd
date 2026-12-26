@@ -10,7 +10,7 @@ const LIVES := 8
 
 ## The bot's plan for each level: what to walk to, in this order.
 const PLANS := [
-	["gun_shotgun", "key_red", "gun_rifle", "gun_lance", "wing", "key_blue", "armor_big", "wing2", "exit"],
+	["gun_shotgun", "key_red", "gun_rifle", "gun_lance", "wing", "key_blue", "dock_power", "armor_big", "wing2", "exit"],
 	["wing", "wing2", "key_blue", "bridge", "key_red", "lift", "exit"],
 	["gun_shotgun", "gun_rifle", "wing2", "wing", "key_blue", "gate", "shaft", "exit"],
 	["wing", "key_red", "boss", "exit"],
@@ -20,7 +20,7 @@ const PLANS := [
 ]
 const WINGS := {"1wing": Vector3(106, 0, 21.5), "1wing2": Vector3(94, -2, 90.5), "2wing": Vector3(97.5, 0, 97.5), "2wing2": Vector3(6.0, 0, 101.5), "3wing": Vector3(107.5, 3, 14.5), "3wing2": Vector3(87.5, 3, 17.5), "4wing": Vector3(22.5, 1.5, 73.5),
 		"5wing": Vector3(59, 0, 5), "5wing2": Vector3(7, 0, 59.5), "6wing": Vector3(23, 0, 11.5), "7wing": Vector3(8, 0, 20.5)}  # the parts that lie beside the way; --short leaves them out
-const SWITCHES := {"bridge": Vector3(46.5, 3, 13.2), "lift": Vector3(87.5, 1.5, 14.2), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(83.5, -4, 43.5)}
+const SWITCHES := {"dock_power": Vector3(81.2, 0.5, 20.2), "bridge": Vector3(46.5, 3, 13.2), "lift": Vector3(87.5, 1.5, 14.2), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(83.5, -4, 43.5)}
 const LOOKS := {"gate": PI / 2, "down": 0.0}  # the others are to the north
 const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
 	[["workshop", 65, 0, 92, 33], ["quarters", 92, 0, 120, 46], ["yard", 56, 82, 120, 120], ["last hall", 0, 70, 62, 120], ["store", 60, 33, 120, 82], ["red card", 0, 0, 17, 32], ["gallery", 17, 0, 60, 30], ["quay", 18, 30, 60, 70], ["start", 0, 0, 120, 120]],

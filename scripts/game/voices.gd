@@ -14,7 +14,7 @@ const BUS := &"Horn"
 const APART := 40.0  # seconds from one announcement to the next voice before it
 const AGAIN := 75.0  # until the same one comes again
 const BACK := 0.8  # a tape goes on so long after the dispatcher has spoken
-const FIGHT := 0.5  # how loud a tape is in a fight
+const CALM := 4.0  # seconds without a fight before a tape plays, or goes on
 
 static var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/voices.json"))
 
@@ -84,6 +84,11 @@ func take(b: Battle, level: String, carry: Dictionary, once_more: bool) -> void:
 			_posts.append(t.position + Vector3(0, 2.2, 0))
 
 
+## A tape waits for the end of the fight.
+func waits() -> bool:
+	return not _tape.is_empty() and _quiet < CALM
+
+
 ## The player presses the key of a recorder, or finds a tape. The same once more: it stops.
 func play_tape(id: String) -> void:
 	if not all["lines"].has(id):
@@ -94,8 +99,8 @@ func play_tape(id: String) -> void:
 	if line == id:
 		hush()
 		return
-	if line != "" and all["lines"][line]["kind"] == "radio":
-		_tape = [id, 0.0]  # after him
+	if (line != "" and all["lines"][line]["kind"] == "radio") or (_b and _b.in_danger()):
+		_tape = [id, 0.0]  # after him, after the fight
 		return
 	_tape = []
 	_begin(id)
@@ -132,13 +137,16 @@ func tick(dt: float, fight: bool) -> void:
 	_quiet = 0.0 if fight else _quiet + dt
 	for id: String in _ago:
 		_ago[id] += dt
+	if fight and line != "" and all["lines"][line]["kind"] == "tape":  # nobody could listen now
+		_tape = [line, maxf(0.0, _t - 1.0)]
+		_end()
 	if line != "":
 		_t += dt
 		if _t >= float(all["lines"][line]["long"]):
 			_end()
 	else:
 		_silent += dt
-		if not _tape.is_empty() and _silent > BACK:
+		if not _tape.is_empty() and _silent > BACK and _quiet > CALM:
 			var was := _tape
 			_tape = []
 			_begin(was[0], was[1])
@@ -146,7 +154,7 @@ func tick(dt: float, fight: bool) -> void:
 		_look(dt, fight)
 	elif _b and line != "" and all["lines"][line]["kind"] != "tape":
 		hush()
-	_set_loud(fight)
+	_set_loud()
 
 
 ## Only what was found, in the menu: nothing else happens.
@@ -169,6 +177,8 @@ func _look(dt: float, fight: bool) -> void:
 			said.append(id)
 			_ago[id] = 0.0
 			continue
+		if horn and _b.goals.out:
+			continue  # they have no current
 		if not _may(i, one, horn):
 			_waited[i] = 0.0
 			continue
@@ -230,13 +240,11 @@ func _end() -> void:
 	_player.stop()
 
 
-func _set_loud(fight: bool) -> void:
+func _set_loud() -> void:
 	if line == "":
 		return
 	var loud := loudness
 	match all["lines"][line]["kind"]:
-		"tape":
-			loud *= FIGHT if fight else 1.0
 		"speaker":  # from the nearest post; dull behind walls
 			var near := 30.0
 			var seen := false

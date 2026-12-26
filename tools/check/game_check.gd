@@ -36,7 +36,7 @@ func _initialize() -> void:
 		[_monsters, _pool, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
 		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench],
-		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled, _voices],
+		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled, _voices, _goals],
 		[_shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _challenged, _lessons],
 	]
 	for i in parts.size():
@@ -2842,6 +2842,11 @@ func _voices() -> void:
 	for i in 60:
 		v.tick(0.1, false)
 	check(v.line == "tape_25" and v._t > 3.0, "and it goes on where it was, at %.1f s" % v._t)
+	v.tick(0.1, true)
+	check(v.line == "" and v.waits(), "a fight breaks it off")
+	for i in 45:
+		v.tick(0.1, false)
+	check(v.line == "tape_25", "after the fight it goes on")
 	v.play_tape("tape_25")
 	check(v.line == "", "the key once more stops it")
 	p.pos = Vector3(30, 0, 35)
@@ -2869,3 +2874,63 @@ func _voices() -> void:
 	check(v.line == "tape_18", "a tape that is found plays by itself")
 	v.hush()
 	v.tapes = []
+
+
+## What is to be done, and the current that fails in the dock.
+func _goals() -> void:
+	for i in g.LEVELS.size():
+		g.level_no = i
+		g.begin()
+		var o: Goals = g.battle.goals
+		check(o.list.size() > 2 and o.list[-1].has("exit"), "%s: %d goals, the last is the way out" % [g.LEVELS[i], o.list.size()])
+		for n in o.list.size():
+			o.no = n
+			var at := o.place()
+			check(at.is_finite() and str(o.list[n]["say"]).length() < 36, "%s: %s is at %s" % [g.LEVELS[i], o.list[n]["say"], at])
+			if o.list[n].has("pressed"):
+				var id: String = o.list[n]["pressed"]
+				check(g.battle.level.legend.any(func(q: Dictionary) -> bool: return q.has("switch") and q["switch"]["id"] == id) or g.battle.canisters.any(func(c: Canister) -> bool: return c is Thing and (c as Thing).inside == id), "and %s can be pressed" % id)
+	g.level_no = 0
+	g._falls = 0
+	g.carry = {}
+	g.begin()
+	b = g.battle
+	p = b.player
+	for e in b.enemies:
+		e.queue_free()
+	b.enemies.clear()
+	run(0.2)
+	check(b.goals.no == 0 and b.goals.light == 1.0 and not g.torch.on, "at first there is light")
+	b.arsenal.keys.append("red")
+	run(0.1)
+	check(b.goals.no == 2, "with the red card in hand the door comes next")
+	b.arsenal.keys.append("blue")
+	run(2.0)
+	check(b.goals.out and b.goals.light == 0.0 and g.torch.on and b.view.lamps.night == 1.0, "with the blue one the current is gone, the torch is on")
+	check(b.goals.list[b.goals.no].get("pressed", "") == "dock_power", "the generator is the next goal")
+	p.pos = Vector3(38.5, 0, 69.0)
+	p.angle = PI / 2
+	run(0.1)
+	b.use()
+	run(0.5)
+	check(not b.level.movers.any(func(m: Level.Mover) -> bool: return m.key == "blue" and m.state != Level.Mover.REST), "the blue door is dead")
+	b._remember([p.pos, 0.0])
+	g.begin()
+	b = g.battle
+	p = b.player
+	run(1.5)
+	check(b.goals.out and b.goals.no == 4, "after a fall it is still dark: %s, goal %d, keys %s, light %.2f" % [b.goals.out, b.goals.no, b.arsenal.keys, b.goals.light])
+	p.pos = Vector3(81.2, 0.5, 20.2)
+	p.angle = -PI / 2
+	run(0.1)
+	b.use()
+	run(2.0)
+	check(not b.goals.out and b.goals.light == 1.0 and not g.torch.on and b.goals.no == 5, "the generator brings it back: %s, goal %d, pressed %s, at %s" % [b.goals.out, b.goals.no, b.level.pressed, p.pos])
+	p.pos = Vector3(38.5, 0, 69.0)
+	p.angle = PI / 2
+	run(0.1)
+	b.use()
+	run(0.5)
+	check(b.goals.no == 6, "and the blue door opens")
+	g._falls = 0
+	g.carry = {}

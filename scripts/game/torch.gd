@@ -1,0 +1,34 @@
+class_name Torch
+extends SpotLight3D
+## The weak lamp on the helmet: a few metres, no more. It comes on by itself when the current fails; a key switches it.
+
+const POWER := 5.0
+const WARMS := 6.0  # how fast it comes on
+
+var on := false
+var _out := false  # the current was gone a moment ago
+
+
+func _init() -> void:
+	spot_range = 10.0
+	spot_angle = 27.0
+	spot_angle_attenuation = 0.8
+	spot_attenuation = 1.1
+	light_color = Color("ffe9c4")
+	light_energy = 0.0
+	position = Vector3(0.12, 0.1, 0.0)
+	visible = false
+
+
+func switch() -> void:
+	on = not on
+
+
+## `gone`: there is no current.
+func tick(dt: float, gone: bool, time: float) -> void:
+	if gone != _out:
+		_out = gone
+		on = gone
+	var weak := 0.35 if fmod(time, 7.3) < 0.09 else 1.0
+	light_energy = lerpf(light_energy, POWER * weak if on else 0.0, minf(1.0, dt * WARMS))
+	visible = light_energy > 0.02

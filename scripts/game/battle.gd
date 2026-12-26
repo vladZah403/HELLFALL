@@ -82,6 +82,7 @@ var plus := 0  # how often the game was won before: a new game+
 var skill := 1
 var boss: Boss = null
 var waves: Waves = null  # only in the arena
+var goals: Goals
 var ambushes: Ambushes
 var falls := 0  # how often the player has died in this level
 var tally := {}  # what was done in this level, by what noted() says, and "taken": the health lost
@@ -162,6 +163,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	_let_rats_in()
 	player.spawn(level)
 	player.toughness = HURTS[skill] * (1.0 + float(Config.of("plus")["hurts"]) * plus)
+	goals = Goals.new(self, path.get_file().get_basename())
 	ambushes = Ambushes.new(self, path.get_file().get_basename())
 	noted.connect(func(what: String, n: int) -> void: tally[what] = int(tally.get(what, 0)) + n)
 	player.hurt.connect(func(n: int, _from: Vector3) -> void: tally["taken"] = int(tally.get("taken", 0)) + n)
@@ -284,7 +286,7 @@ func unpack(d: Dictionary) -> void:
 func _remember(mark: Array) -> void:
 	_marks.erase(mark)
 	reached = pack()
-	reached.merge({"at": mark[0], "angle": mark[1], "marks": _marks.duplicate(), "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets, "gained": gained, "falls": falls, "tally": tally.duplicate(), "ambushes": ambushes.done.duplicate(), "best_streak": best_streak,
+	reached.merge({"at": mark[0], "angle": mark[1], "marks": _marks.duplicate(), "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets, "gained": gained, "falls": falls, "tally": tally.duplicate(), "ambushes": ambushes.done.duplicate(), "goal": goals.no, "best_streak": best_streak,
 			"seen": level.seen.duplicate(), "found": [], "sprung": [], "pressed": level.pressed.duplicate(), "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position])})
 	reached["hp"] = 100.0  # a new try begins in good health
 	reached["armor"] = maxf(player.armor, 50.0)
@@ -322,6 +324,7 @@ func _take_up(d: Dictionary) -> void:
 		level.launch(level.movers[i])
 	for id: String in d.get("pressed", []):
 		level.press(id)
+	goals.take_up(int(d.get("goal", 0)))
 	if not level.pressed.is_empty():
 		view.rebuild()
 	for e: Array in d["dead"]:
@@ -428,6 +431,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_greet()
 	if waves:
 		waves.tick(dt)
+	goals.tick(dt)
 	ambushes.tick(dt)
 	_tick_pickups(dt)
 	_tick_effects(dt)
@@ -644,6 +648,11 @@ func _doors() -> void:
 				_refused = m
 				sounds.play("locked")
 				said.emit("НУЖНА %s КАРТА" % KEY_NAMES[m.key], 2.0)
+		elif goals.shut(m.key):
+			if _refused != m:
+				_refused = m
+				sounds.play("locked")
+				said.emit("НЕТ ПИТАНИЯ: ЗАПУСТИ ГЕНЕРАТОР", 2.5)
 		elif m.state == Level.Mover.AWAY:
 			m.timer = maxf(m.timer, 0.8)
 		elif m.state != Level.Mover.GOING:
@@ -707,6 +716,12 @@ func use() -> void:
 		sounds.play("switch")
 		opened.emit(post.inside)
 		return
+	if post and post.def.has("starts"):
+		level.press(post.inside)
+		view.rebuild()
+		sounds.play("switch")
+		_spring(post.inside)
+		return
 	if post and post.def.has("plays"):
 		post.show_frame(1)  # it has been heard
 		sounds.play("click")
@@ -735,7 +750,10 @@ func use() -> void:
 		return
 	if m and Level.opens(m) and m.state != Level.Mover.REST and (m.key == "" or m.key in arsenal.keys):
 		return  # it is open or on its way: it does so by itself
-	if m and m.key != "" and not m.key in arsenal.keys:
+	if m and goals.shut(m.key):
+		sounds.play("locked")
+		said.emit("НЕТ ПИТАНИЯ: ЗАПУСТИ ГЕНЕРАТОР", 2.5)
+	elif m and m.key != "" and not m.key in arsenal.keys:
 		sounds.play("locked")
 		said.emit("НУЖНА %s КАРТА" % KEY_NAMES[m.key], 2.0)
 	elif not m or m.trap != "" or not level.launch(m):
@@ -754,7 +772,7 @@ func use() -> void:
 ## The station in front of the player that still has something, or null.
 func _station() -> Thing:
 	for c in canisters:
-		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("mends") or (c as Thing).def.has("reads") or (c as Thing).def.has("plays") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
+		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("mends") or (c as Thing).def.has("reads") or ((c as Thing).def.has("starts") and goals.waits(c)) or (c as Thing).def.has("plays") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
 			var d := Vector2(c.position.x - player.pos.x, c.position.z - player.pos.z)
 			if d.length() < Thing.REACH and d.normalized().dot(player.forward()) > 0.5:
 				return c

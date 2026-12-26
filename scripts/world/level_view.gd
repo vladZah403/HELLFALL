@@ -224,10 +224,14 @@ func environment() -> Environment:
 
 var _even := false
 var _power := 1.0
+var _night := 0.0
 
 
 func _update_lights() -> void:
 	_even = not _even
+	if lamps.night != _night:
+		_night = lamps.night
+		_told.clear()
 	if _even:  # every other picture is enough for what is so faint
 		for i in level.regions.size():
 			if level.regions[i].fx == "" and _told.get(i) == "":

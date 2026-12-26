@@ -15,6 +15,7 @@ var done: Array = []  # their numbers
 var _b: Battle
 var _queue: Array = []  # [who, where he comes in]
 var _next := 0.0
+var dim := 1.0  # what is left of the lamps
 var _dark := -1.0  # seconds since the light went
 var _long := 0.0
 
@@ -27,10 +28,12 @@ func _init(battle: Battle, id: String) -> void:
 func tick(dt: float) -> void:
 	if _dark >= 0.0:
 		_dark += dt
-		_b.view.lamps.dark = _shine()
+		dim = _shine()
 		if _dark > _long + FAILS * 2.0:
 			_dark = -1.0
-			_b.view.lamps.dark = 1.0
+			dim = 1.0
+	_b.view.lamps.dark = minf(dim, _b.goals.light)
+	_b.view.lamps.night = move_toward(_b.view.lamps.night, float(_b.goals.out), dt * 2.0)
 	if not _queue.is_empty():
 		_next -= dt
 		if _next <= 0.0:

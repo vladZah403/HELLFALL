@@ -68,6 +68,10 @@ func take(game: Variant, to: String) -> void:
 				g.battle.player.pitch = -deg_to_rad(v[3]) if v.size() > 3 else 0.0
 				if ";" in name:
 					name = name.replace(";", "_")
+				if OS.get_cmdline_user_args().has("--night"):  # as after the blue card, without the current
+					if not "blue" in g.battle.arsenal.keys:
+						g.battle.arsenal.keys.append("blue")
+					_run(90)
 				_run(3)
 				_calm()
 				await _shot(name)
@@ -110,7 +114,7 @@ func take(game: Variant, to: String) -> void:
 					g.shop.visible = false
 				elif _option("--talk=", "") != "":  # --talk=di_dock_card,tape_18 [--at=4]: the words, then the page of the tapes
 					for told in _option("--talk=", "").split(","):
-						g.voices.play_tape(told)
+						g.voices._begin(told)
 						g.voices._t = float(_option("--at=", "4"))
 						g.hud.words = g.voices.words()
 						g.hud.queue_redraw()

@@ -118,11 +118,16 @@ func _draw() -> void:
 			var p := at + Vector2(i.position.x, i.position.z) * metre
 			var side := maxf(metre * 1.1, 4.0 * k) * (1.0 if fmod(_time, 0.8) < 0.55 else 0.6)
 			draw_rect(Rect2(p - Vector2(side, side) / 2, Vector2(side, side)), Hud.KEY_COLORS[i.data["key"]])
+	var aim := battle.goals.place()
+	if aim.is_finite():  # what is to be done: a ring that beats
+		draw_arc(at + aim * metre, maxf(metre * 1.6, 7.0 * k) * (1.0 + 0.25 * sin(_time * 5.0)), 0, TAU, 24, Hud.AMBER, 1.5 * k)
 	var me := at + Vector2(battle.player.pos.x, battle.player.pos.z) * metre
 	var f := battle.player.forward() * maxf(metre * 1.3, 5.0 * k)
 	var s := Vector2(-f.y, f.x) * 0.62
 	draw_colored_polygon(PackedVector2Array([me + f, me - f * 0.7 + s, me - f * 0.35, me - f * 0.7 - s]), Color("ffe27a"))
 	_text(l.title, 8 * k, Color("ffd27a"))
+	if battle.goals.now() != "":
+		_text(battle.goals.now(), size.y - 44 * k, Hud.AMBER)
 	if not deeds.is_empty():
 		draw_rect(Rect2(3 * k, 17 * k, 236 * k, (deeds.size() * 13 + 6) * k), Color(0.02, 0.03, 0.035, 0.85))
 	for i in deeds.size():

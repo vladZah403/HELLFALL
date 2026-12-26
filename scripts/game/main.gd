@@ -57,6 +57,7 @@ var _shots: Shots
 var _frame := SubViewportContainer.new()
 var _world := SubViewport.new()
 var arms := Arms.new()
+var torch := Torch.new()
 var _mouse_turn := 0.0
 var _mouse_tilt := 0.0
 var mouse_aim := false  # the mouse has moved the view: shots go where the crosshair is
@@ -97,6 +98,7 @@ func _ready() -> void:
 	camera.far = 120.0
 	_world.add_child(camera)
 	camera.add_child(arms)
+	camera.add_child(torch)
 	_curtain.color = Color.BLACK
 	_curtain.visible = false
 	_curtain.mouse_filter = MOUSE_FILTER_IGNORE
@@ -170,8 +172,12 @@ func begin() -> void:
 	camera.environment = battle.view.environment()
 	music.take(battle.level.music)
 	air.take(battle.level)
+	torch.on = false
 	voices.take(battle, "" if arena or ground != "" else LEVELS[level_no], carry, _falls > 0)
-	battle.played.connect(voices.play_tape)
+	battle.played.connect(func(id: String) -> void:
+		voices.play_tape(id)
+		if battle.in_danger():
+			hud.say("КАССЕТА ЗАИГРАЕТ ПОСЛЕ БОЯ", 2.5))
 	var p := battle.player
 	_hurt_at_all = not carry.is_empty() and carry.has("at")  # begun before
 	battle.noted.connect(func(what: String, n: int) -> void: feats.add(what, n))
@@ -517,6 +523,9 @@ func _do(key: int) -> void:
 			battle.improve()
 		"map":
 			_open_map()
+		"torch":
+			torch.switch()
+			sounds.play("click")
 		"next":
 			battle.arsenal.cycle(1)
 		"":
@@ -655,6 +664,7 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 		battle.player.pitch = clampf(battle.player.pitch + tilt, -Player.LOOK, Player.LOOK)
 	if not battle.finished:
 		battle.tick(dt, go, firing, slow)
+		torch.tick(dt, battle.goals.out, battle.time)
 		_seconds += dt
 		if _seconds >= 1.0:
 			_seconds -= 1.0

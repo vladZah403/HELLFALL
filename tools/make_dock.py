@@ -343,7 +343,7 @@ things = [
     ["soldier_back", 79.4, 90.4, "note:note_lever", 40], ["soldier_sits", 60.0, 90.3, "scrap", S], ["doctor_face", 64.0, 92.6, "", 200], ["body_bag", 69.6, 98.6, "", E], ["body_bag", 69.6, 99.8, "", E], ["soldier_half", 86.0, 88.4, "", W],
     # the workshop: two machines still run, what is needed for them stands on pallets
     ["checkpoint", 79.0, 25.4, -90],
-    ["generator", 77.4, 19.0, 0], ["generator", 81.2, 19.0, 0], ["pallet", 69.0, 26.4, 0], ["pallet", 90.6, 24.0, 90], ["pallet", 84.4, 26.4, 0], ["rack", 71.5, 10.5], ["rack", 72.5, 10.5], ["rack", 85.5, 10.5], ["console", 78.6, 10.6], ["console", 80.6, 10.6],
+    ["generator", 77.4, 19.0, 0], ["genset", 81.2, 19.0, "dock_power", 0], ["pallet", 69.0, 26.4, 0], ["pallet", 90.6, 24.0, 90], ["pallet", 84.4, 26.4, 0], ["rack", 71.5, 10.5], ["rack", 72.5, 10.5], ["rack", 85.5, 10.5], ["console", 78.6, 10.6], ["console", 80.6, 10.6],
     ["barrel", 90.8, 26.4], ["barrel", 73.4, 20.4], ["bottle", 66.6, 26.0], ["bottle", 91.4, 22.8], ["hung", 85.0, 21.0], ["hung", 74.0, 22.6], ["ammo", 66.8, 20.6], ["bones", 84.0, 23.8],
     ["shooter", 76.0, 11.6, 90], ["shooter", 84.0, 11.6, 90, "23"], ["crawler", 71.0, 20.0, 90], ["crawler", 87.0, 21.4, 180], ["hunter", 84.6, 15.0, 180], ["crawler", 70.0, 23.6, 90, "23"], ["hunter", 74.0, 14.6, 90, "3"],
     ["armor", 90.0, 11.0], ["shells", 74.4, 26.4], ["bullets", 82.0, 26.6], ["medkit", 67.2, 11.4], ["doctor_sits", 79.4, 21.0 + 1.3, "scrap", S], ["soldier_back", 88.0, 18.4, "bullets", 120], ["doctor_face", 71.4, 14.4, "", 70], ["extinguisher", 66.3, 22.6, E],
@@ -389,6 +389,9 @@ lights = [
     lamp(29.0, 4.6, 87.0, FIRE, 11, 15, shadow=True), lamp(48.0, 4.6, 87.0, FIRE, 11, 15, shadow=True), shaded(38.5, 4.0, 87.4, -1.5, "ffc27a", 28, 10, 1.0), lamp(38.5, 3.6, 78.4, ALARM, 5, 8, fx="flicker", halo=1.4),
     {"at": [23.4, 3.8, 86.0], "color": BLUE, "power": 8, "reach": 9.5}, {"at": [54.6, 3.8, 88.0], "color": BLUE, "power": 8, "reach": 9.5}, lamp(29.0, 4.6, 79.6, COLD, 5, 11), lamp(49.0, 4.6, 79.6, COLD, 5, 11),
     lamp(38.5, 0.2, 99.0, "38ff94", 6, 9, fx="pulse", halo=2.6),
+    # without the current: a few red ones, and one over the generator that has to run again
+    *[lamp(x, y, z, ALARM, power, 11, fx="pulse", halo=1.8, sos=True) for x, y, z, power in ((91.6, 2.8, 68.4, 7), (91.0, 4.6, 64.6, 9), (69.0, 4.6, 49.6, 9), (78.0, 4.4, 35.0, 11), (78.0, 2.5, 30.4, 5), (62.4, 2.5, 49.4, 5), (57.0, 4.6, 49.4, 10), (38.5, 4.6, 68.4, 11), (22.0, 4.6, 50.0, 9), (38.5, 2.4, 73.0, 5))],
+    lamp(81.2, 3.4, 18.8, AMBER, 8, 9, fx="pulse", halo=2.0, sos=True),
     # the yard
     shaded(64.0, 4.4, 92.4, -2, AMBER, 26, 12, 0.7), shaded(80.6, 4.4, 95.0, -2, COLD, 24, 12, 0.7, fx="flicker", shadow=False), shaded(88.0, 4.4, 87.6, -2, AMBER, 22, 11, 0.7), lamp(94.0, 4.4, 95.4, COLD, 7, 11), lamp(59.4, 4.4, 86.4, COLD, 6, 10),
     *[{"at": [74.8, -1.2, z], "color": ACID, "power": 3.4, "reach": 8, "fx": "pulse"} for z in (86.4, 94.0, 100.0)], lamp(96.4, 1.2, 97.6, ALARM, 6, 8, fx="blink", halo=1.6),
