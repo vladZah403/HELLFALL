@@ -32,8 +32,8 @@ legend = {
     "l": {"floor": 0, "ceil": 8, "light": [0.95, 1.12, 1.22], "wall": "wall_lab", "floor_tex": "floor_tile", "ceil_tex": "ceil_lab_lamp"},
     "p": {"floor": -1.8, "ceil": 10, "light": [0.5, 0.98, 1.15], "fx": "pulse", "wall": "wall_lab_dark", "riser": "wall_lab_dark",
           "floor_tex": "coolant", "ceil_tex": "ceil_lab", "hurt": 10},
-    "i": {"floor": 0, "ceil": 10, "light": [1.15, 1.1, 1.1], "wall": "wall_lab", "riser": "wall_hazard", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab_lamp"},
-    "=": {"floor": -2.1, "ceil": 10, "lift": {"to": 0, "speed": 1.5, "wait": 1e9, "trap": "bridge"}, "light": [0.8, 1.1, 1.2],
+    "i": {"floor": 1.0, "ceil": 10, "light": [1.15, 1.1, 1.1], "wall": "wall_lab", "riser": "wall_hazard", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab_lamp"},
+    "=": {"floor": -2.1, "ceil": 10, "lift": {"to": 0.5, "speed": 1.5, "wait": 1e9, "trap": "bridge"}, "light": [0.8, 1.1, 1.2],
           "wall": "wall_lab", "riser": "lift_side", "floor_tex": "floor_grate", "ceil_tex": "ceil_lab"},
     "s": {"stairs": {"dir": "x-", "from": -1.8, "to": 0}, "ceil": 10, "light": [0.6, 1.0, 1.1], "riser": "riser", "ceil_tex": "ceil_lab"},
     "t": {"stairs": {"dir": "x+", "from": -1.8, "to": 0}, "ceil": 10, "light": [0.6, 1.0, 1.1], "riser": "riser", "ceil_tex": "ceil_lab"},
@@ -139,7 +139,7 @@ rect("h", 26, 28, 67, 63)
 rect("r", 35, 36, 58, 55)
 for x, z in ((28, 42), (65, 42), (46, 30), (37, 58), (56, 58)):
     rect("l", x, z, x + 1, z + 1)
-rect("p", 36, 37, 57, 54)  # wider than one can jump
+rect("p", 36, 37, 57, 54)  # wider than one can jump; the island is too high for a jump out of a dash, the bridge is the step up to it
 for x, z in ((40, 41), (52, 41), (40, 50), (52, 49)):
     rect("ρ", x, z, x + 1, z + 1)
 rect("i", 44, 43, 50, 48)
@@ -292,7 +292,7 @@ things = [
     ["loudspeaker", 11.4, 48.6], ["loudspeaker", 26.4, 55.0], ["loudspeaker", 44.6, 65.4], ["loudspeaker", 39.4, 94.4], ["loudspeaker", 76.4, 36.6],
     # the way in
     ["med", 2.6, 43.0], ["box", 9.4, 47.4, "shells"], ["bones", 4.0, 45.6], ["locker", 3.5, 40.5, "bullets"], ["console", 2.5, 46.4], ["shells", 2.8, 41.6], ["bullets", 5.0, 41.0],
-    ["bench", 7.4, 40.5, 0], ["terminal", 11.5, 41.0, "lab1"], ["bottle", 23.5, 36.6], ["canister", 23.4, 50.8], ["tank", 11.6, 36.6], ["tank", 11.6, 51.4], ["bed", 12.6, 50.0, 90], ["cart", 22.4, 37.6], ["med", 18.5, 51.4], ["bones", 20.6, 41.4],
+    ["bench", 7.4, 40.5, 0], ["terminal", 11.5, 41.0, "lab1"], ["bottle", 23.5, 36.6], ["canister", 23.4, 50.8], ["tank", 11.6, 36.6], ["tank", 11.6, 51.4], ["bed", 12.6, 50.0, 90], ["gurney", 22.4, 37.6, 156], ["med", 18.5, 51.4], ["bones", 20.6, 41.4],
     ["crawler", 22.0, 44.0, 180], ["crawler", 21.6, 48.8, 180, "23"],
     ["armor", 11.0, 32.0], ["cells", 13.0, 31.8], ["medkit", 15.4, 32.0], ["part", 11.0, 33.4],
     # the cryo hall: the one with the card is seen first
@@ -300,12 +300,12 @@ things = [
     ["shooter", 65.6, 54.0, 180], ["crawler", 58.6, 57.6, 180], ["moth", 53.6, 40.0, 180], ["moth", 40.0, 51.6, 180, "23"], ["hunter", 44.0, 57.6, 180, "3"],
     ["shooter", 47.0, 61.6, -90],
     ["tank", 27.0, 35.0], ["tank", 27.0, 53.4], ["tank", 66.8, 40.4], ["tank", 66.8, 50.2], ["tank", 41.0, 63.0], ["tank", 52.6, 63.0], ["barrel", 33.6, 30.4], ["barrel", 60.4, 59.4], ["box", 66.4, 62.4, "cells"], ["ammo", 27.0, 59.4],
-    ["terminal", 59.5, 63.5, "lab2"], ["console", 26.5, 37.0], ["bed", 32.6, 60.6, 0], ["bed", 62.0, 29.6, 0], ["cart", 34.4, 34.0], ["generator", 65.6, 59.0, 0],
+    ["terminal", 59.5, 63.5, "lab2"], ["console", 26.5, 37.0], ["bed", 32.6, 60.6, 0], ["bed", 62.0, 29.6, 0], ["gurney", 34.4, 34.0, 60], ["generator", 65.6, 59.0, 0],
     ["canister", 27.0, 28.8], ["canister", 66.6, 28.8], ["canister", 66.6, 29.8], ["canister", 33.4, 62.8], ["canister", 44.6, 28.8],
     ["medkit_small", 27.2, 62.6], ["shells", 65.8, 41.6], ["medkit", 36.0, 29.0], ["armor", 46.8, 62.8], ["bullets", 60.0, 62.6], ["shells", 27.4, 47.6], ["medkit_small", 58.0, 29.0],
     # the laboratories
     ["crawler", 43.0, 67.4, 180], ["hunter", 74.0, 67.4, 180], ["crawler", 52.0, 66.4, 180, "3"], ["med", 47.4, 70.4], ["box", 23.0, 69.8, "shells"], ["canister", 72.6, 65.8], ["locker", 40.4, 65.5, "bullets"], ["locker", 41.4, 65.5], ["bed", 66.8, 69.4, 0],
-    ["cart", 34.0, 69.2], ["medkit_small", 84.8, 69.8], ["console", 52.5, 65.5],
+    ["gurney", 34.0, 69.2, 58], ["medkit_small", 84.8, 69.8], ["console", 52.5, 65.5],
     ["crawler", 29.0, 79.0, -90], ["crawler", 35.4, 84.4, 180], ["shooter", 22.0, 85.6, -60, "23"], ["gun_shotgun", 21.6, 73.6], ["shells", 36.4, 73.6],
     ["medkit", 21.0, 86.8], ["bullets", 30.0, 86.8], ["tank", 20.7, 82.7], ["tank", 37.0, 86.6], ["bones", 28.4, 82.8], ["bed", 28.6, 75.0, 90], ["bed", 22.4, 84.0, 0], ["console", 20.5, 75.5], ["canister", 26.6, 72.8], ["med", 37.5, 76.0],
     ["hunter", 46.0, 86.6, -90, "a"], ["stalker", 50.6, 86.0, -90], ["shooter", 57.4, 84.6, -120], ["crawler", 42.4, 73.6, 90],
@@ -319,7 +319,7 @@ things = [
     ["armor", 2.8, 85.0], ["medkit", 4.4, 88.0], ["grenades", 6.8, 88.0], ["cells", 9.0, 85.6], ["shells", 2.6, 72.0],
     # machines
     ["hunter", 16.0, 16.0, 90, "a"], ["crawler", 8.4, 13.0, 0, "23a"], ["shooter", 24.0, 7.0, 110], ["crawler", 16.0, 12.0, 90], ["gun_rifle", 8.4, 24.8], ["generator", 15.8, 13.8, 0], ["generator", 15.8, 17.8, 0],
-    ["bullets", 15.6, 6.0], ["medkit", 8.0, 6.0], ["box", 8.0, 9.4, "bullets"], ["barrel", 24.6, 25.4], ["hung", 14.6, 19.6], ["bottle", 12.5, 5.6], ["console", 18.5, 5.5], ["console", 7.5, 18.5], ["rack", 12.5, 26.5], ["rack", 13.5, 26.5], ["rack", 14.5, 26.5], ["canister", 7.8, 7.4], ["canister", 24.4, 22.8], ["cart", 17.8, 23.4],
+    ["bullets", 15.6, 6.0], ["medkit", 8.0, 6.0], ["box", 8.0, 9.4, "bullets"], ["barrel", 24.6, 25.4], ["hung", 14.6, 19.6], ["bottle", 12.5, 5.6], ["console", 18.5, 5.5], ["console", 7.5, 18.5], ["rack", 12.5, 26.5], ["rack", 13.5, 26.5], ["rack", 14.5, 26.5], ["canister", 7.8, 7.4], ["canister", 24.4, 22.8], ["gurney", 17.8, 23.4, 124],
     ["brute", 37.0, 16.0, 180], ["shooter", 51.0, 25.4, 90], ["shooter", 57.0, 17.6, 180, "23"], ["crawler", 45.0, 15.4, 180], ["shells", 58.6, 14.4], ["cells", 35.0, 26.0], ["medkit_small", 58.8, 26.2],
     ["tank", 35.4, 20.0], ["tank", 58.4, 22.0], ["console", 43.5, 13.5], ["console", 49.5, 13.5], ["canister", 48.8, 26.0], ["canister", 49.8, 26.2], ["rack", 55.5, 13.5], ["rack", 56.5, 13.5], ["pallet", 40.0, 25.6],
     ["gun_lance", 2.4, 13.4], ["cells", 2.4, 15.0], ["medkit", 2.4, 16.4],
@@ -334,13 +334,13 @@ things = [
     ["medkit", 77.0, 34.4], ["shells", 94.0, 40.4], ["bullets", 77.0, 42.0], ["cells", 98.8, 27.4], ["armor", 98.6, 15.0], ["medkit", 77.0, 21.0],
     ["medkit_small", 97.4, 46.6, "12"], ["shells", 77.0, 61.0], ["armor", 98.4, 41.4],
     ["tank", 77.0, 60.0], ["tank", 98.8, 47.2], ["barrel", 86.0, 47.0], ["barrel", 93.6, 27.6], ["ammo", 77.0, 53.0], ["med", 99.4, 57.6], ["hung", 85.0, 39.6], ["hung", 93.0, 58.0], ["console", 91.5, 14.5], ["console", 83.5, 14.5],
-    ["generator", 77.6, 38.0, 90], ["rack", 99.4, 60.0], ["cart", 88.0, 54.6], ["pallet", 91.0, 24.4], ["canister", 98.6, 28.0], ["canister", 77.6, 46.9], ["canister", 78.4, 35.0], ["canister", 98.4, 52.8], ["canister", 82.0, 61.4],
+    ["generator", 77.6, 38.0, 90], ["rack", 99.4, 60.0], ["gurney", 88.0, 54.6, 76], ["pallet", 91.0, 24.4], ["canister", 98.6, 28.0], ["canister", 77.6, 46.9], ["canister", 78.4, 35.0], ["canister", 98.4, 52.8], ["canister", 82.0, 61.4],
     ["hunter", 103.4, 24.0, 180], ["crawler", 102.4, 26.2, 180, "23"], ["hunter", 103.0, 54.0, 180, "23"], ["shooter", 103.6, 56.4, 180], ["brute", 72.4, 55.0, 0],
     ["medkit", 71.0, 15.0], ["grenades", 72.6, 15.0], ["armor_big", 71.2, 16.8], ["cells", 74.0, 15.0], ["bullets", 72.0, 18.6],
     ["medkit_small", 92.8, 69.8], ["medkit_small", 98.4, 69.8], ["box", 98.4, 65.0], ["bottle", 92.6, 65.6],
     # where they cut
     ["checkpoint", 81.6, 97.6, 0], ["bed", 65.0, 94.0, 0], ["bed", 73.6, 94.0, 0], ["bed", 65.0, 100.0, 0], ["bed", 73.6, 100.0, 0], ["med", 60.4, 94.4], ["bottle", 79.4, 91.6], ["bottle", 79.4, 102.6], ["console", 70.0, 105.5],
-    ["locker", 61.5, 90.5, "medkit"], ["locker", 62.5, 90.5], ["locker", 76.5, 90.5, "cells"], ["tank", 61.0, 105.2], ["tank", 79.0, 105.2], ["hung", 69.6, 97.0], ["bones", 69.0, 101.6], ["cart", 77.6, 95.0],
+    ["locker", 61.5, 90.5, "medkit"], ["locker", 62.5, 90.5], ["locker", 76.5, 90.5, "cells"], ["tank", 61.0, 105.2], ["tank", 79.0, 105.2], ["hung", 69.6, 97.0], ["bones", 69.0, 101.6], ["gurney", 77.6, 95.0, 3],
     ["shooter", 66.0, 104.8, -90], ["shooter", 74.4, 104.8, -90, "23"], ["crawler", 62.0, 97.4, -90], ["crawler", 77.6, 98.0, 180], ["burster", 69.6, 100.0, -90], ["hunter", 77.6, 92.6, 180, "23"], ["shells", 60.8, 101.6], ["bullets", 78.8, 101.0],
     # where they kept the cold ones
     ["bed", 34.0, 95.4, 90], ["bed", 53.0, 105.0, 90], ["tank", 42.6, 94.6], ["tank", 45.0, 94.6], ["tank", 42.6, 106.4], ["tank", 45.0, 106.4], ["med", 32.4, 103.0], ["bones", 43.6, 101.4], ["crawler", 44.0, 99.6, 180], ["hunter", 52.0, 95.4, 180, "23"],

@@ -2266,7 +2266,7 @@ func _switches() -> void:
 	p.hp = 100.0
 	b.use()
 	run(2.0)
-	check("bridge" in b.level.pressed and absf(bridge.pos) < 0.01, "the switch raises it: %.2f" % bridge.pos)
+	check("bridge" in b.level.pressed and absf(bridge.pos - bridge.far) < 0.01, "the switch raises it: %.2f" % bridge.pos)
 	b.use()
 	check(b.level.pressed.size() == 1, "a switch works once")
 	p.pos = Vector3(47.4, 0, 55.6)

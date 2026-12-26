@@ -22,5 +22,6 @@ void fragment() {
 
 void light() {
 	float k = floor(clamp((dot(NORMAL, LIGHT) + 0.35) / 1.35, 0.0, 1.0) * 6.0 + 0.5) / 6.0;
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * k;
+	vec3 l = LIGHT_COLOR * ATTENUATION / PI * k;
+	DIFFUSE_LIGHT += l * min(1.0, 1.1 / max(0.001, max(l.r, max(l.g, l.b))));  // no lamp burns a white thing out
 }

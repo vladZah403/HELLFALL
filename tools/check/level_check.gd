@@ -7,6 +7,7 @@ const DT := 1.0 / 60.0
 const GROUND := "res://tools/check/ground.json"  # the old, small dock: here it walks, rides and shoots
 
 var bad := 0
+var dashes := false
 
 
 func _init() -> void:
@@ -19,6 +20,15 @@ func _init() -> void:
 	_order_forge()
 	_order_cathedral()
 	_order_hell()
+	dashes = true  # the same order holds for whoever jumps out of a dash
+	_known.clear()
+	_order()
+	_order_lab()
+	_order_plateau()
+	_order_forge()
+	_order_cathedral()
+	_order_hell()
+	dashes = false
 	_jump()
 	_stairs()
 	_pit()
@@ -132,15 +142,16 @@ func _look_for_leaps(l: Level, a: int) -> Array:
 		edge = edge or (l.region[n] >= 0 and absf(l.floor_h[n] - y0) > Player.STEP)
 	if not edge:
 		return out
-	for dz in range(-7, 8):
-		for dx in range(-7, 8):
+	var most := 10 if dashes else 7
+	for dz in range(-most, most + 1):
+		for dx in range(-most, most + 1):
 			var n := (z + dz) * l.w + x + dx
 			if x + dx < 0 or z + dz < 0 or x + dx >= l.w or z + dz >= l.h or l.region[n] < 0:
 				continue
 			var far := maxf(0.0, Vector2(dx, dz).length() - 1.0 - Player.RADIUS * 1.9)  # from edge to edge
 			var up := l.floor_h[n] - y0
 			var under := push * push - 2.0 * Player.GRAVITY * (up - 0.1)
-			if up <= Player.STEP - 8.0 or under < 0.0 or far > Player.LEAP * (push + sqrt(under)) / Player.GRAVITY:
+			if up <= Player.STEP - 8.0 or under < 0.0 or far > Player.LEAP * (push + sqrt(under)) / Player.GRAVITY + ((Player.DASH - Player.LEAP) * Player.DASHES if dashes else 0.0):
 				continue
 			var free := true
 			var steps := int(Vector2(dx, dz).length() * 3.0)
@@ -246,7 +257,7 @@ func _order_lab() -> void:
 	check(r.has(second) and not r.has(at["exit"]), "lab: the red door leads to the second switch")
 	r = _reach(l, ["blue", "red"], false, -1, ["key_blue", "bridge", "lift"])
 	check(r.has(at["exit"]), "lab: which opens the lift")
-	check(l.sees(Vector3(27.0, 1.5, 43.5), Vector3(47.5, 0.5, 45.5)), "lab: the red card is seen on coming in")
+	check(l.sees(Vector3(27.0, 1.5, 43.5), Vector3(47.5, 1.5, 45.5)), "lab: the red card is seen on coming in")
 	_nobody_stuck(l, at["exit"])
 	_everything(l)
 

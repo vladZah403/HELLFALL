@@ -131,7 +131,8 @@ func tick(dt: float, view: LevelView) -> bool:
 		position.y = view.level.floor_h[view.level.cell_at(position)]
 	if def.has("light") and not _lamp and not spent:
 		var l: Array = def["light"]
-		_lamp = view.lamps.small(position + Vector3.UP * minf(height, 1.9), Color(l[0], l[1], l[2]), l[3], l[4], l[5], view.level.room[view.level.cell_at(position)])
+		var over := 0.45 if def.has("wall") and height < 1.2 else 0.0  # not in the white top of a desk
+		_lamp = view.lamps.small(position + Vector3.UP * minf(height + over, 1.9), Color(l[0], l[1], l[2]), l[3], l[4], l[5], view.level.room[view.level.cell_at(position)])
 	view.shine_on(self, position + Vector3.UP * 0.5)
 	if def.has("hatches") and not spent and fuse < 0.0:
 		_drip -= dt
