@@ -33,6 +33,7 @@ varying float rough;
 varying float metal;
 varying float edge;
 varying float open;
+varying float toon; // the hands: flat paint, broad steps of light
 
 void vertex() {
 	vec2 at = VERTEX.xy * 2.0 * place.zw * vec2(aspect, 1.0);
@@ -78,9 +79,11 @@ void fragment() {
 	edge = step(0.5, m.g);
 	metal = step(0.2, m.g - edge * 0.6667);
 	open = m.b;
+	toon = step(0.92, c.a) * step(c.a, 0.97);
+	c.rgb *= mix(1.0, 0.41 / max(power, 0.1), toon); // the hands are equally bright with every weapon
 	vec2 px = 1.0 / vec2(textureSize(tex, 0));
 	vec2 spot = floor(UV / px);
-	if (rough < 0.6 && edge < 0.5 && c.a > 0.9) { // steel and what is painted on it, not cloth, leather or skin
+	if (rough < 0.6 && edge < 0.5 && toon < 0.5 && c.a > 0.9) { // steel and what is painted on it, not cloth, leather or skin
 		float top = max(c.r, max(c.g, c.b));
 		float grey = step((top - min(c.r, min(c.g, c.b))) / max(top, 0.001), 0.45) * step(0.44, m.r); // plain steel, the white paint is smoother
 		float brass = step(c.b, c.r * 0.14) * step(c.r * 0.3, c.g) * step(c.g, c.r * 0.8);
@@ -145,10 +148,11 @@ void fragment() {
 void light() {
 	float nl = dot(NORMAL, LIGHT);
 	float k = floor(clamp((nl + 0.12) / 1.12, 0.0, 1.0) * 14.0 + 0.5) / 14.0;
+	k = mix(k, 0.35 + 0.22 * floor(clamp((nl + 0.25) / 1.25, 0.0, 0.99) * 4.0), toon);
 	vec3 come = min(LIGHT_COLOR * ATTENUATION, vec3(9.0)) * open * power;
 	DIFFUSE_LIGHT += come / PI * k * mix(1.0, bare_light, metal);
 	vec3 f0 = mix(vec3(0.04), ALBEDO * 1.6 + 0.12, metal);
-	float bare = SPECULAR_AMOUNT > 0.01 ? 1.0 : 0.0; // the light round the player gives no highlights
+	float bare = SPECULAR_AMOUNT > 0.01 ? 1.0 - toon : 0.0; // the light round the player gives no highlights
 	SPECULAR_LIGHT += come * bare * (f0 * gloss(NORMAL, LIGHT, rough) * clamp(nl, 0.0, 1.0) * shine
 			+ edge * rim * mix(0.4, 1.0, metal) * smoothstep(0.55, 0.95, nl) * 0.3) / PI; // only where it looks at a lamp
 }

@@ -426,7 +426,7 @@ def draw(h, out, view, scale, field, far, names):
     c, rough, bump = texel(colour_map, uv), texel(rough_map, uv), texel(normal_map, uv) * 2 - 1
     side = np.cross(m, tan) * np.sign(mix(h.s[:, None]))
     # what it is: skin is warm; the glove covers the hand, the rest is the sleeve
-    skin = (c[:, 0] > c[:, 2] * 1.25 + 0.06) & (c[:, 0] > 0.2)
+    skin = (c[:, 0] > c[:, 2] * 1.25 + 0.06) & (c[:, 0] > 0.2) | (c.mean(1) > 0.3)  # or the white gleam on a nail
     fore = mix(np.isin(np.array([x[2:] for x in h.names])[h.joint], ("elbow", "arm")).astype(float).__mul__(h.weight).sum(1)[:, None])[:, 0]
     cloth = ~skin & (fore > 0.5)
     deep = np.where(cloth, 1.7, np.where(skin, 1.0, 1.5))[:, None]

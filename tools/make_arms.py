@@ -480,6 +480,54 @@ def dressed(job):
     return whole
 
 
+# the hands are painted as the people of the complex are: five flat tones and a dark line, the same as in tools/scenes/paint.py
+TONES = {"sleeve": "080b0a 121a16 1e2a22 2e3d31 4c5f4c", "leather": "050507 0c0d11 16171d 24262e 40444f", "flesh": "33180c 63341f 8a5638 a86f4c c08a64"}
+TONES |= {"shell_pad": TONES["leather"], "strap": TONES["leather"]}
+TOON = 0.95  # their alpha: the shader gives them broad steps of light
+
+
+def blurred(v, mask, size):
+    """Only among the pixels of the mask."""
+    r = int(size * 3)
+    k = np.exp(-np.arange(-r, r + 1) ** 2 / (2.0 * size * size))
+    line = lambda q: np.convolve(q, k / k.sum(), "same")
+    f = lambda q: np.apply_along_axis(line, 1, np.apply_along_axis(line, 0, q))
+    return f(np.where(mask, v, 0)) / np.maximum(f(mask.astype(float)), 1e-3)
+
+
+def painted(colour, face, made, best, far, solid, names):
+    kinds = {k: names.index(k) for k in TONES if k in names}
+    hand = solid & np.isin(best, list(kinds.values()))
+    if not hand.any():
+        return
+    part = np.full(best.shape, -1)
+    for no, (k, i) in enumerate(kinds.items()):
+        part[solid & (best == i)] = min(no, 1) if k in ("leather", "shell_pad", "strap") else no
+    n = np.dstack([face[..., 0] * 2 - 1, face[..., 1] * 2 - 1])
+    up = np.sqrt(np.clip(1 - (n ** 2).sum(2), 0, 1))
+    light = (n[..., 0] * -0.42 + n[..., 1] * 0.72 + up * 0.55) * 0.5 + 0.5
+    line = np.zeros(hand.shape, bool)
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            if dx * dx + dy * dy > 4:
+                continue
+            o = lambda q: np.roll(q, (dy, dx), (0, 1))
+            line |= hand & (o(np.where(solid, part, -9)) != part)
+            line |= hand & o(hand) & (o(far) - far > 0.012)  # a finger before another
+    for k, i in kinds.items():
+        own = solid & (best == i)
+        if not own.any():
+            continue
+        v = blurred(light * (0.55 + 0.45 * made[..., 2]), own, 2.2)
+        tones = np.array([[int(q[j:j + 2], 16) / 255 for j in (0, 2, 4)] for q in TONES[k].split()])
+        colour[own, :3] = tones[np.digitize(v[own], (0.34, 0.5, 0.68, 0.84))]
+        for q in (0, 1):  # the light sees large shapes, no folds and no grain
+            face[..., q] = np.where(own, blurred(face[..., q], own, 3.0), face[..., q])
+        made[own] = np.dstack([np.full(own.shape, 0.95), np.zeros(own.shape), 0.6 + 0.4 * blurred(made[..., 2], own, 3.0)])[own]
+        colour[own, 3] = TOON
+    colour[line, :3] = np.array((6, 7, 11)) / 255
+
+
 def smaller(a, c, scale):
     """Rays to pixels: a pixel is made of what most of its rays met. No line round it: its outermost pixels face outwards, for the light."""
     h, w = a.shape[0] // scale, a.shape[1] // scale
@@ -511,6 +559,7 @@ def smaller(a, c, scale):
     face = np.dstack([n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, mean[..., 7]])
     made = np.dstack([mean[..., 9], metal / 3 + edge * 2 / 3, mean[..., 8]])
     face[~solid], made[~solid] = (0.5, 0.5, 0), 0
+    painted(colour, face, made, best, mean[..., 7], solid, c.names)
     return [Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("uint8")) for q in (colour, face, made)]
 
 
