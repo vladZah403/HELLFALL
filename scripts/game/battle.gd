@@ -464,6 +464,9 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	for m: Array in _marks.duplicate():
 		if player.alive and player.on_floor and absf(player.pos.y - m[0].y) < 0.3 and far(m[0]) < 3.0:
 			_remember(m)
+	if dose_due and not _left and player.alive and player.on_floor and level.def_at(player.pos).has("wound"):
+		_left = true
+		leaving.emit()
 	if player.alive and level.def_at(player.pos).has("exit") and player.on_floor and not finished:
 		if boss and boss.alive():  # nobody leaves before it is dead
 			if time > _told_off:

@@ -241,7 +241,7 @@ func begin() -> void:
 		carry = battle.reached
 		_write_run(level_no))
 	battle.dose_due = (telling and ground == "" and not arena and LEVELS[level_no] == "lab") or files == "user://draft_"
-	battle.leaving.connect(func() -> void: entry = Dose.begin(battle))
+	battle.leaving.connect(func() -> void: entry = Wound.begin(battle) if battle.level.def_at(battle.player.pos).has("wound") else Dose.begin(battle))
 	battle.shook.connect(func(k: float) -> void: _shake = maxf(_shake, k))
 	arms.get_ready(battle)
 	hud.setup(battle)
@@ -666,6 +666,11 @@ func _process(dt: float) -> void:
 			hud.blue = (entry as Dose).blue
 			hud.queue_redraw()
 			_place_camera()
+		elif entry is Wound:
+			_shake = maxf(0.0, _shake - dt * 1.6)
+			hud.show_wound(entry as Wound)
+			_place_camera()
+			camera.position.y -= (entry as Wound).low
 		else:
 			tick(dt, Vector2.ZERO, 0.0, false)
 		if entry.over:

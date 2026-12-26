@@ -272,6 +272,9 @@ func _dose(seconds: PackedStringArray) -> void:
 	g.set_process(false)  # it would show the gun again
 	g.arms.visible = false
 	g.hud.scene = true
+	if level.legend.any(func(l: Dictionary) -> bool: return l.has("wound")):
+		await _wound(seconds)
+		return
 	var d := Dose.begin(g.battle)
 	var now := 0.0
 	for when in seconds:
@@ -282,6 +285,24 @@ func _dose(seconds: PackedStringArray) -> void:
 		g.hud.blue = d.blue
 		g.hud.queue_redraw()
 		g._place_camera()
+		await g.get_tree().process_frame
+		await _shot("dose_" + when)
+
+
+func _wound(seconds: PackedStringArray) -> void:
+	_stand(100.5, 79.0, 90.0)
+	_run(20)  # what stands there gets its light
+	_stand(90.5, 74.5, 90.0)
+	var w := Wound.begin(g.battle)
+	var now := 0.0
+	for when in seconds:
+		while now < float(when):
+			now += 1.0 / 40.0
+			w.tick(1.0 / 40.0)
+			g._shake = maxf(0.0, g._shake - 0.04)
+		g.hud.show_wound(w)
+		g._place_camera()
+		g.camera.position.y -= w.low
 		await g.get_tree().process_frame
 		await _shot("dose_" + when)
 

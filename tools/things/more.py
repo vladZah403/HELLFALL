@@ -606,7 +606,35 @@ def skulls(k, whole):
         rubble(k, [(math.cos(i * 2.4) * 0.09 * math.sqrt(i), 0.02, math.sin(i * 2.4) * 0.09 * math.sqrt(i), 0.03) for i in range(24)], "bone6")
 
 
+def injection(k, whole):
+    """A steel table, on it the stand; while `whole`, the injector is in it."""
+    b, c = k.box, k.cyl
+    b((0, 0.83, 0), (0.72, 0.022, 0.36), "navy5", 0.008)
+    b((0, 0.79, 0), (0.68, 0.02, 0.32), "slate5", 0.004)
+    b((0, 0.26, 0), (0.64, 0.012, 0.29), "slate5", 0.004)
+    for x in (-0.65, 0.65):
+        for z in (-0.3, 0.3):
+            c((x, 0.0, z), (x, 0.8, z), 0.024, "iron", n=10)
+    b((-0.3, 0.36, 0.0), (0.2, 0.09, 0.16), "white5", 0.01)
+    b((-0.3, 0.38, 0.162), (0.05, 0.014, 0.003), "crimson", 0.0)
+    b((-0.3, 0.38, 0.162), (0.014, 0.05, 0.003), "crimson", 0.0)
+    b((0.46, 0.862, -0.06), (0.13, 0.008, 0.19), "chrome", 0.004)
+    for i in range(3):
+        c((0.39 + i * 0.06, 0.876, -0.16), (0.39 + i * 0.06, 0.876, 0.04), 0.008, "chrome", n=8)
+    c((0, 0.852, 0.04), (0, 0.866, 0.04), 0.075, "black", n=20)
+    c((0, 0.866, 0.04), (0, 0.93, 0.04), 0.04, "black", n=20)
+    if whole:
+        c((0, 0.93, 0.04), (0, 0.955, 0.04), 0.032, "black", n=16)
+        c((0, 0.955, 0.04), (0, 1.1, 0.04), 0.027, "plasma", n=16)
+        for i in range(3):
+            a = i * TAU / 3
+            c((math.cos(a) * 0.029, 0.95, 0.04 + math.sin(a) * 0.029), (math.cos(a) * 0.029, 1.105, 0.04 + math.sin(a) * 0.029), 0.006, "iron", n=6)
+        c((0, 1.1, 0.04), (0, 1.13, 0.04), 0.032, "black", n=16)
+        c((0, 1.13, 0.04), (0, 1.16, 0.04), 0.017, "crimson", n=12)
+
+
 PLACES = {
+    "injection": [(injection, True), (injection, False)],
     "forklift": [(forklift, False), (forklift, True)], "reel": [(reel, True), (reel, False)], "scanner": [(scanner, True), (scanner, False)], "desk": [(desk, True), (desk, False)],
     "sandbags": [(sandbags,)], "dish": [(dish, True), (dish, False)], "anvil": [(anvil,)], "ingots": [(ingots,)], "pillar": [(pillar, True), (pillar, False)], "organ": [(organ,)], "candles": [(candles, True), (candles, False)],
     "minecart": [(minecart,)], "drill": [(drill, True), (drill, False)], "cage": [(cage,)], "cauldron": [(cauldron, True), (cauldron, False)], "skulls": [(skulls, True), (skulls, False)],

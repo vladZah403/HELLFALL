@@ -22,6 +22,7 @@ STUFFS = {
 STEPS = (0.13, 0.32, 0.62, 1.05)  # of the light on it
 GLOW = "0f7ac8 1f9ce4 36bcf8 86e2ff"
 LINE = (6, 7, 11)
+BRUISED = "1c1030 4a2768 7e4a98 aa70c0 d8a8e4"  # half way from healthy to sick: straight on it would be grey
 
 
 def tones(text):
@@ -48,12 +49,25 @@ def paint(folder, no):
     flat = got["flat_"]
     names = list(STUFFS)
     what = np.argmin([np.linalg.norm(np.sqrt(flat) - np.sqrt(np.array(STUFFS[n][0])), axis=-1) for n in names], axis=0)
-    what = np.asarray(Image.fromarray(what.astype("uint8")).filter(ImageFilter.ModeFilter(5)))
+    what = np.array(Image.fromarray(what.astype("uint8")).filter(ImageFilter.ModeFilter(5)))
+    # between healthy and sick skin there is no other stuff: how far it is, one number for the whole hand
+    a, b = (np.array(STUFFS[n][0]) for n in ("skin", "sick"))
+    part = ((flat - a) @ (b - a)) / ((b - a) @ (b - a))
+    near = np.linalg.norm(flat - a - np.clip(part, 0, 1.05)[..., None] * (b - a), axis=-1) < 0.04
+    turned = near & (part > 0.04)
+    ill = float(np.median(part[turned])) if turned.sum() > 60 else 0.0
+    turned = np.asarray(Image.fromarray((turned * 255).astype("uint8")).filter(ImageFilter.ModeFilter(5))) > 0
+    what[turned] = names.index("sick")
     own = np.array([STUFFS[n][0] for n in names])[what]
+    own[turned] = a + (b - a) * ill
     light = got[""].sum(-1) / np.maximum(own.sum(-1), 0.02)
     light = smooth(np.clip(light, 0, 1.6) / 1.6, 1.6) * 1.6
     step = np.digitize(light, STEPS)
-    out = np.array([tones(STUFFS[n][1]) for n in names])[what, step]
+    ramps = np.array([tones(STUFFS[n][1]) for n in names])
+    ways = (tones(STUFFS["skin"][1]), tones(BRUISED), ramps[names.index("sick")].copy())
+    k = min(1.0, ill) * 2
+    ramps[names.index("sick")] = ways[0] + (ways[1] - ways[0]) * k if k < 1 else ways[1] + (ways[2] - ways[1]) * (k - 1)
+    out = ramps[what, step]
     glow = got["glow_"][..., 2]
     lit = np.asarray(Image.fromarray(((glow > 0.25) * 255).astype("uint8")).filter(ImageFilter.ModeFilter(5))) > 0
     inner = smooth(lit.astype(float), 3.0)

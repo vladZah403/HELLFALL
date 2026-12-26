@@ -82,6 +82,9 @@ legend = {
     "y": flat(0, 10, DAY, "wall_lab_dark"),  # the last hall
     "Y": flat(4, 10, DAY, "wall_lab_dark", "floor_grate", riser="wall_hazard"),
     "s": flat(-4, 10, DARK, "wall_cryo", "floor_tile", riser="wall_lab_dark"),  # the cold store under it
+    "j": {**flat(0, 4.4, [0.55, 0.62, 0.68]), "wound": True},  # here the barrels go up, see scripts/game/wound.gd
+    "O": flat(0, 4.4, [0.55, 0.62, 0.68]),  # before the cage
+    "J": flat(0, 3.6, [0.36, 0.48, 0.62], "wall_lab"),  # the room with the injector
     "5": steps("x-", 7.4), "6": {**steps("x+", 3.4, 0, -4), "wall": "wall_pipes", "ceil_tex": "wall_metal"},
     "q": flat(0, 3.6, DIM, "wall_lab_dark"),  # offices, bedrooms
     "w": flat(0, 4.2, DAY),  # wards
@@ -183,6 +186,11 @@ rect("L", 90, 4, 90, 4)
 rect("E", 89, 52, 92, 52)
 rect("b", 85, 53, 96, 62)
 rect("e", 89, 58, 92, 60)
+rect("O", 85, 53, 96, 62)
+rect("e", 89, 58, 92, 60)
+rect("j", 88, 53, 93, 53)
+rect("J", 98, 54, 105, 61)
+rect("J", 97, 57, 97, 58)
 rect("]", 106, 24, 106, 26)
 rect("m", 107, 22, 110, 28)
 
@@ -287,6 +295,8 @@ things = [
 things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
     # papers and what opens the way
     ["plan", 27, 6], ["^journal", 6.5, 32], ["pass", 68, 6], ["handle", 63.5, 103], ["genset", 98.5, 97.5, "lab_power", 0],
+    # the end: what goes up, and the table
+    ["barrel", 86.6, 77.6], ["barrel", 87.3, 78.4], ["barrel", 86.4, 78.7], ["injection", 104.5, 79.0, -90], ["desk", 100.5, 75.6, 0], ["locker", 105.4, 82.4, "", 180],
     # who worked here
     ["guard_sits", 5.0, 5.5, 90], ["guard_lies", 35, 23.5, 20], ["doctor_sits", 27.5, 14.0, 0], ["doctor_back", 8, 16, 40], ["medic_lies", 36, 7.5, 30], ["medic_sits", 46.2, 18.6, 90], ["doctor_face", 68.8, 7.4, 60], ["worker_sits", 24, 98, 0],
     ["worker_lies", 9, 111, 70], ["foreman_sits", 27.4, 111, -90], ["welder_lies", 84, 98.5, 20], ["hazmat_lies", 82, 93, 80], ["hazmat_sits", 35, 101, 0], ["doctor_back", 53, 101, 120],

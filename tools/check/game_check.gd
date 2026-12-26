@@ -114,6 +114,50 @@ func _dose() -> void:
 		check(skip or (absf(steps * DT - Dose.LONG) < 0.1 and seen == Dose.FIGURES.size()), "it lasts %.0f seconds, %d stand behind the walls" % [steps * DT, seen])
 		run(0.1)
 		check(b.finished and p.cyrite.open and p.cyrite.amount > 14.0, "then he has the echo and the level is done" + (", skipped too" if skip else ""))
+	_wound()
+
+
+## The end of the great laboratories: the barrels, the table, the injector; also when it is skipped at once or later.
+func _wound() -> void:
+	for skip: int in [0, 1, 60, 700]:
+		g.ground = "res://data/levels/lab_tiers.json"
+		g.begin()
+		g.ground = ""
+		b = g.battle
+		p = b.player
+		for e in b.enemies:
+			e.queue_free()
+		b.enemies.clear()
+		b.dose_due = true
+		p.pos = Vector3(100.5, 0.0, 79.0)
+		p.hp = 40.0
+		run(0.2)
+		check(g.entry == null and not b.finished, "the table alone starts nothing")
+		p.pos = Vector3(90.5, 0.0, 74.6)
+		run(0.1)
+		var w := g.entry as Wound
+		check(w != null, "behind the door the scene begins")
+		if w == null:
+			return
+		g.entry = null
+		var steps := 0
+		var least := 100.0
+		var inside := true
+		while not w.over and steps < 4000:
+			steps += 1
+			w.tick(DT)
+			least = minf(least, p.hp)
+			inside = inside and b.level.is_open(p.pos + Vector3(0, 0.5, 0))
+			if steps == skip:
+				w.stop()
+		check(p.alive and inside and (skip > 0 or is_equal_approx(least, Wound.HP)), "he is badly hurt, lives and goes through no wall: %.0f seconds" % (steps * DT))
+		check(is_equal_approx(p.hp, 100.0) and p.cyrite.open and p.cyrite.amount > 14.0 and not b.dose_due and p.lean == 0.0, "then he is whole and the cyrite is in him")
+		check(not b.canisters.any(func(c: Canister) -> bool: return c is Thing and (c as Thing).id == "barrel" and Vector2(c.position.x - 86.9, c.position.z - 78.0).length() < 2.5), "the barrels are gone")
+		run(0.5)
+		check(p.alive and not b.finished and g.entry == null, "it comes once, and he can go on")
+		p.pos = Vector3(90.5, 0.0, 80.0)
+		run(0.2)
+		check(b.finished, "to the cage")
 
 
 ## A new game; without monsters unless asked.

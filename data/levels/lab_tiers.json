@@ -462,6 +462,46 @@
 "ceil_tex": "ceil_lab",
 "riser": "wall_lab_dark"
 },
+"j": {
+"floor": 0,
+"ceil": 4.4,
+"light": [
+0.55,
+0.62,
+0.68
+],
+"wall": "wall_lab",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab",
+"wound": true
+},
+"O": {
+"floor": 0,
+"ceil": 4.4,
+"light": [
+0.55,
+0.62,
+0.68
+],
+"wall": "wall_lab",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab"
+},
+"J": {
+"floor": 0,
+"ceil": 3.6,
+"light": [
+0.36,
+0.48,
+0.62
+],
+"wall": "wall_lab",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab"
+},
 "5": {
 "stairs": {
 "dir": "x-",
@@ -715,16 +755,16 @@
 "####vvvvvKKvvvvvKKvvvvvvbbUbbbccccccccKKcccccccccccccccKKccccccccc##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
 "####vvvvvKKvvvvvKKvvvvvvbbUbbbccccccccKKcccccccccccccccKKccccccccc##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
 "####vvvvvvvvvvvvvvvvvvvvbbUbbbcccccccccccccccccccccccccccccccccccc#######################EEEE###################",
-"####vvvvvvvvvvvvvvvvvvvvbbUbbbcccccccccccccccccc#ccccccccccccccccc###################bbbbbbbbbbbb###############",
-"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbbbbbbbbb###############",
-"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbbbbbbbbb###############",
-"####vvvvvvvvvvvvKKvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbbbbbbbbb###############",
-"####vvv^^vvvvvvvKKvvvvvv############cccc##################cccc#######################bbbbbbbbbbbb###############",
-"####vvv^^vvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbeeeebbbb###############",
-"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbeeeebbbb###############",
-"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbeeeebbbb###############",
-"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbbbbbbbbb###############",
-"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccccccccccccccccccccc###################bbbbbbbbbbbb###############",
+"####vvvvvvvvvvvvvvvvvvvvbbUbbbcccccccccccccccccc#ccccccccccccccccc###################OOOjjjjjjOOO###############",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################OOOOOOOOOOOO#JJJJJJJJ######",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################OOOOOOOOOOOO#JJJJJJJJ######",
+"####vvvvvvvvvvvvKKvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################OOOOOOOOOOOO#JJJJJJJJ######",
+"####vvv^^vvvvvvvKKvvvvvv############cccc##################cccc#######################OOOOOOOOOOOOJJJJJJJJJ######",
+"####vvv^^vvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################OOOOeeeeOOOOJJJJJJJJJ######",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################OOOOeeeeOOOO#JJJJJJJJ######",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################OOOOeeeeOOOO#JJJJJJJJ######",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################OOOOOOOOOOOO#JJJJJJJJ######",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccccccccccccccccccccc###################OOOOOOOOOOOO###############",
 "####vvvvvvvvvvvvvvvvvvvv######cccccKKcccccKKcccccccccccKKccccccccc##############################################",
 "##################UU##########cccccKKcccccKKcccccccccccKKccccccccc##############################################",
 "##################UU##########ccccccccccccccccccccccccccccccKKcccc##############################################",
@@ -1293,6 +1333,40 @@
 97.5,
 "lab_power",
 0
+],
+[
+"barrel",
+86.6,
+77.6
+],
+[
+"barrel",
+87.3,
+78.4
+],
+[
+"barrel",
+86.4,
+78.7
+],
+[
+"injection",
+104.5,
+79.0,
+-90
+],
+[
+"desk",
+100.5,
+75.6,
+0
+],
+[
+"locker",
+105.4,
+82.4,
+"",
+180
 ],
 [
 "guard_sits",
