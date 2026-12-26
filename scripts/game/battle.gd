@@ -2086,6 +2086,7 @@ func _burn(at: Vector3, seconds: float) -> void:
 		flame.position = at + Vector3(randf_range(-0.7, 0.7), 0.0, randf_range(-0.7, 0.7)) * minf(i, 1)
 		if not level.is_open(flame.position + Vector3(0, 0.1, 0)):
 			flame.position = at
+		flame.position.y = level.ground(flame.position, 0.05, 0.1, 0.3)  # who burned may have died in the air or at an edge
 		_world.add_child(flame)
 		_fires.append([flame.position, seconds * randf_range(0.7, 1.0), flame, 0.3])
 

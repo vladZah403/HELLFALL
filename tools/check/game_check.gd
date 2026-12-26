@@ -790,6 +790,10 @@ func _elites() -> void:
 		many += 1 if b._elite("hunter", i) != "" else 0
 		all += 1
 	check(absf(float(many) / all - float(Config.of("elite")["odds"][b.skill])) < 0.03, "so many are elite: %d of %d" % [many, all])
+	b._fires.clear()
+	b._burn(p.pos + Vector3(0, 2.0, 0), 3.0)
+	check(b._fires.all(func(f: Array) -> bool: return absf(f[0].y - b.level.floor_h[b.level.cell(f[0].x, f[0].z)]) < 0.35), "who burns in the air leaves the fire on the floor")
+	check(b._fires.all(func(f: Array) -> bool: var q := f[2].mesh as QuadMesh; return absf(q.center_offset.y - q.size.y / 2) < 0.01), "and a flame of any size stands on its foot")
 
 
 func _dazes() -> void:
