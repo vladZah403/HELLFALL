@@ -41,6 +41,8 @@ TOON = {
     "gut": ("260304", "5c0909", "8e1210", "b81f18", "e84a38"), "bone5": ("4a3e2a", "9a8a66", "d2c4a0", "ece2c4", "fffbe8"),
     "bone6": ("1d1712", "5a4a36", "9a8662", "cdbb94", "ece0c0"), "horn5": ("120a08", "2c1c14", "4a3222", "6e4e34", "a07c54"), "rock5": ("0b090a", "1e1a1b", "332c2c", "4b4140", "6e605a"), "rust5": ("140b07", "301b0f", "563319", "7f4e25", "aa7539"),
     "fur": ("0b0807", "1d1512", "33261f", "4b3a30", "6c5648"), "pink": ("2c100e", "5e2a26", "94504a", "bc7a70", "e0aaa0"),
+    "safety5": ("3a1204", "80300a", "c25414", "e2701e", "ffae62"), "navy5": ("0b0d14", "1c202c", "2f3546", "424a5e", "67718a"), "slate5": ("0e1014", "23272f", "3a404b", "525a67", "7e8795"), "sun5": ("4a2c04", "9a6408", "d89a18", "f2bc34", "ffe58a"),  # the workers, see crew.py
+    "cross5": ("063018", "0f6434", "1fa058", "34c878", "a4f4c4"), "teal5": ("06201d", "124640", "1f6e64", "2f9084", "6cc4b6"), "ivory5": ("4a4434", "8f8668", "c9bf9a", "e6dfc2", "fffbea"), "amber5": ("4a1404", "a23a08", "ee7414", "ff9e34", "ffdc94"), "glass5": ("050a16", "10203c", "1f3f70", "3466a4", "9cc8ff"), "ice5": ("23464a", "4e8a8e", "8cc6c6", "bfe6e2", "ffffff"),
     "white5": ("4c4e66", "8a8da6", "bcc0d2", "dde0ea", "ffffff"), "brown5": ("15100c", "332921", "4e4136", "665748", "8c7a66"), "hair5": ("20222b", "454954", "6a707d", "8f96a3", "c4cad4"),
 }
 STUFF |= {n: (c, "", 0, 0, "toon") for n, c in TOON.items()} | {"lampglass": ("ffc23a", "ffc23a", 0, 0, "glow")}
@@ -345,6 +347,10 @@ class Kit(shapes.Gun):
         m = Matrix.Translation(at) @ Matrix(frame).transposed().to_4x4()
         for o in self.parts[first:]:
             o.data.transform(m)
+
+    def repaint(self, o, mat):
+        o.data.materials.clear()
+        o.data.materials.append(material(mat, *STUFF[mat]))
 
     def joined(self, name):
         """All parts as one mesh."""

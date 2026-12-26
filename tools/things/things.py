@@ -2,6 +2,7 @@
 import math
 
 from goods import GOODS
+import crew
 import scientist
 import trooper
 from kit import STAINS
@@ -352,7 +353,10 @@ def ground(k, first=0):
 
 def person(k, kit, at, front, head_to=None, eyes_open=False, wound=None, lost=None, lies=True, more=()):
     """Somebody who does not get up again. `at`: where the joints are; `front`: which way the chest looks. `kit`: "soldier" or "doctor"."""
-    (trooper if kit == "soldier" else scientist).fallen(k, at, front, head_to, lost, eyes_open, wound, more)
+    if kit in crew.ROLES:
+        crew.fallen(k, kit, at, front, head_to, lost, eyes_open, wound, more)
+    else:
+        (trooper if kit == "soldier" else scientist).fallen(k, at, front, head_to, lost, eyes_open, wound, more)
     if lies:
         ground(k)
 
@@ -360,7 +364,10 @@ def person(k, kit, at, front, head_to=None, eyes_open=False, wound=None, lost=No
 def part(k, kit, what, *where):
     """What was torn off, on the floor."""
     first = len(k.parts)
-    (trooper if kit == "soldier" else scientist).limb(k, what, *where)
+    if kit in crew.ROLES:
+        crew.limb(k, kit, what, *where)
+    else:
+        (trooper if kit == "soldier" else scientist).limb(k, what, *where)
     ground(k, first)
 
 
@@ -433,6 +440,46 @@ def sitting(k, kit, alive=False):
         scientist.tablet(k, (0.56, 0.012, 0.42), 32)  # still on
 
 
+def crew_sits(k, who):
+    """Against a wall, which is behind; each in his own way."""
+    slump = {"worker": (0.05, 1), "foreman": (-0.07, -1), "guard": (0.03, -1), "medic": (-0.05, 1), "hazmat": (0.06, -1), "welder": (0.0, 1)}[who]
+    x, s = slump
+    at = {"hips": (0, 0.18, 0.06), "chest": (x * 0.6, 0.58, -0.02), "neck": (x, 0.785, 0.0), "head": (x * 1.7, 0.885, 0.07),
+          "elbowL": (0.36, 0.37, 0.05), "handL": (0.42, 0.09, 0.24), "elbowR": (-0.33, 0.36, 0.12), "handR": (-0.06, 0.32, 0.27),
+          "kneeL": (0.2, 0.44, 0.42), "footL": (0.23, 0.11, 0.7), "toeL": (0.28, 0.1, 0.83), "kneeR": (-0.17, 0.15, 0.54), "footR": (-0.24, 0.11, 0.95), "toeR": (-0.3, 0.23, 1.0)}
+    if s < 0:  # the other way round
+        at = {(n[:-1] + ("R" if n[-1] == "L" else "L") if n[-1] in "LR" else n): (-p[0], p[1], p[2]) if n[-1] in "LR" else p for n, p in at.items()}
+    lost = {"foreman": {"r": "shin"}, "guard": {"L": "fore"}, "welder": {"L": "hand"}}.get(who, {})
+    if who == "medic":  # her hands over the wound
+        at |= {"elbowL": (0.33, 0.38, 0.1), "handL": (0.07, 0.36, 0.29)}
+    person(k, who, at, (0, 0.12, 1), (0.25 * s, -0.75, 1), wound=None if who == "welder" else ((x * 0.4 - 0.02, 0.41, 0.19), 0.075, (0, 0.2, 1)), lost=lost,
+           more=[((-0.5 * s if who == "foreman" else 0.5, 0.08, 0.6), 0.17)] if lost else [])
+    if who == "foreman":
+        part(k, who, "leg", (0.52, 0.1, 0.5), (0.72, 0.1, 0.8), (0.84, 0.1, 0.86))
+    elif who == "guard":
+        part(k, who, "arm", (0.5, 0.07, 0.34), (0.66, 0.06, 0.56))
+    crew.beside(k, who, (-0.5 if who != "medic" else 0.5, 0, 0.42), 28)
+
+
+def crew_lies(k, who):
+    """On the back or on the face."""
+    if who in ("worker", "hazmat", "medic", "welder"):  # what is on their backs would hold the others up
+        person(k, who, {"hips": (0, 0.17, 0.1), "chest": (0.03, 0.18, -0.3), "neck": (0.05, 0.16, -0.51), "head": (0.09, 0.14, -0.64),
+                        "elbowL": (-0.3, 0.08, -0.6), "handL": (-0.12, 0.06, -0.86), "elbowR": (0.42, 0.08, -0.36), "handR": (0.5, 0.06, -0.64),
+                        "kneeL": (-0.24, 0.11, 0.46), "footL": (-0.1, 0.1, 0.84), "toeL": (-0.16, 0.07, 0.96), "kneeR": (0.16, 0.11, 0.52), "footR": (0.2, 0.1, 0.94), "toeR": (0.26, 0.07, 1.06)},
+               (0, -1, 0), (-0.8, -0.35, -0.3), lost={"worker": {"r": "foot"}, "hazmat": {}, "medic": {"R": "hand"}, "welder": {"r": "shin"}}[who], wound=((-0.1, 0.3, 0.02), 0.07, (0, 1, 0)) if who == "worker" else None,
+               more=[((0.1, 0.05, -0.5), 0.22)] if who == "hazmat" else [((0.52, 0.1, 0.66), 0.17)] if who == "welder" else [])
+        if who == "welder":
+            part(k, who, "leg", (0.5, 0.1, 0.62), (0.66, 0.1, 0.96), (0.76, 0.1, 1.04))
+        crew.beside(k, who, (0.62, 0, -0.1) if who != "medic" else (-0.6, 0, -0.2), -35)
+        return
+    person(k, who, {"hips": (0, 0.17, 0.05), "chest": (-0.02, 0.19, -0.35), "neck": (-0.03, 0.175, -0.56), "head": (-0.06, 0.16, -0.69),
+                    "elbowL": (0.42, 0.09, -0.22), "handL": (0.22, 0.31, -0.06), "elbowR": (-0.48, 0.09, -0.42), "handR": (-0.62, 0.06, -0.68),
+                    "kneeL": (0.24, 0.36, 0.38), "footL": (0.27, 0.11, 0.68), "toeL": (0.31, 0.08, 0.81), "kneeR": (-0.17, 0.12, 0.48), "footR": (-0.24, 0.1, 0.9), "toeR": (-0.33, 0.2, 0.95)},
+           (0, 1, 0), (-0.5, 1, 0.1), wound=((0.04, 0.33, -0.1), 0.09, (0, 1, 0)), lost={"guard": {"r": "foot"}, "foreman": {"R": "fore"}}.get(who, {}))
+    crew.beside(k, who, (0.6, 0, -0.5), 40)
+
+
 def torn_half(k, kit):
     """Pulled out from under his own legs."""
     person(k, kit, {"hips": (0, 0.16, 0.1), "chest": (0, 0.18, -0.28), "neck": (0, 0.16, -0.5), "head": (0.02, 0.16, -0.64),
@@ -494,7 +541,8 @@ def body_bag(k):
     k.words("X-7", (0.077, 0.3045, -0.31), 0.034, "red", face=(0.37, 0.93, 0))
 
 
-THINGS = {  # the frames: what to build with which word
+CREW = {f"{who}_{how}": [(build, who), (remains,)] for who in crew.ROLES for how, build in (("sits", crew_sits), ("lies", crew_lies))}
+THINGS = CREW | {  # the frames: what to build with which word
     "medkit": [(medkit, True)], "medkit_small": [(medkit, False)], "shells": [(shells,)], "bullets": [(bullets,)],
     "barrel": [(barrel, False), (barrel, True)], "gurney": [(gurney, True), (gurney, False)], "bench": [(bench,)],
     "soldier_back": [(on_back, "soldier"), (remains,)], "doctor_back": [(on_back, "doctor"), (remains,)],

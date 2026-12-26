@@ -294,7 +294,7 @@ def guts(k, ways, r=0.024):
 
 def stained(cuts, more=()):
     """What bled is red round it."""
-    for m in ("moss", "tar", "black", "chrome", "iron", "face", "white5", "brown5", "hair5"):
+    for m in ("moss", "tar", "black", "chrome", "iron", "face", "white5", "brown5", "hair5", "safety5", "navy5", "slate5", "sun5", "teal5", "ivory5"):
         STAINS[m] = [(tuple(p), r * 2.6) for p, _, r in cuts] + [(tuple(p), r) for p, r in more]
 
 
