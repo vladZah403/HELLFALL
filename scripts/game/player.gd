@@ -37,6 +37,7 @@ var armor := 0.0
 var alive := true
 var toughness := 1.0  # times every blow
 var powers := {}  # "rage", "shield", "double" -> seconds left
+var cyrite := Cyrite.new()  # how much of the gas is in him
 var guarded := false  # while the cutter works most of a blow goes past
 
 var recoil := 0.0  # the view jumps up after a shot
@@ -112,7 +113,7 @@ func tick(dt: float, go: Vector2, slow: bool, solids: Array) -> void:
 	if not alive:
 		go = Vector2.ZERO
 	var f := forward()
-	var wish := (f * go.y + Vector2(-f.y, f.x) * go.x).limit_length(1.0) * (SLOW if slow else LEAP if _leapt else SPEED) * (1.2 if has_power("rage") else 1.0)
+	var wish := (f * go.y + Vector2(-f.y, f.x) * go.x).limit_length(1.0) * (SLOW if slow else LEAP if _leapt else SPEED) * (1.2 if has_power("rage") else 1.0) * cyrite.times("speed")
 	if on_floor and _in_liquid():  # it holds fast: nobody strolls through
 		wish *= float(level.def_at(pos).get("slows", 1.0))
 	var grip := 11.0 if on_floor else 2.5

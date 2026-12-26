@@ -7,7 +7,7 @@ const ALL := [  # what it is for, its name in the options, the key at first
 	["forward", "ВПЕРЁД", KEY_W], ["back", "НАЗАД", KEY_S], ["left", "ВЛЕВО", KEY_A], ["right", "ВПРАВО", KEY_D],
 	["fire", "ОГОНЬ", -MOUSE_BUTTON_LEFT], ["second", "ВТОРОЙ ОГОНЬ", -MOUSE_BUTTON_RIGHT], ["bash", "УДАР, ПИЛА", KEY_F], ["use", "ДЕЙСТВИЕ", KEY_E],
 	["jump", "ПРЫЖОК", KEY_SPACE], ["dash", "РЫВОК", KEY_SHIFT], ["slow", "МЕДЛЕННО", KEY_C], ["next", "СМЕНА ОРУЖИЯ", KEY_Q],
-	["improve", "ДЕТАЛЬ", KEY_T], ["inspect", "ОСМОТР", KEY_R], ["map", "КАРТА", KEY_TAB], ["torch", "ФОНАРЬ", KEY_L],
+	["improve", "ДЕТАЛЬ", KEY_T], ["inspect", "ОСМОТР", KEY_R], ["map", "КАРТА", KEY_TAB], ["torch", "ФОНАРЬ", KEY_L], ["echo", "ЭХО", KEY_G],
 ]
 const NAMES := {KEY_SPACE: "ПРОБЕЛ", KEY_SHIFT: "SHIFT", KEY_CTRL: "CTRL", KEY_ALT: "ALT", KEY_TAB: "TAB", KEY_ENTER: "ENTER", KEY_BACKSPACE: "BACKSP", KEY_CAPSLOCK: "CAPS",
 	KEY_UP: "ВВЕРХ", KEY_DOWN: "ВНИЗ", KEY_LEFT: "СТР ВЛ", KEY_RIGHT: "СТР ВПР", -MOUSE_BUTTON_LEFT: "ЛКМ", -MOUSE_BUTTON_RIGHT: "ПКМ", -MOUSE_BUTTON_MIDDLE: "СКМ",

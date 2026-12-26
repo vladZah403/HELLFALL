@@ -58,6 +58,7 @@ var enemies: Array[Enemy] = []
 var living: Array[Enemy] = []  # those of them that are alive in this step
 var crowd := {}  # the same by squares of two metres: who can stand in whose way
 var pickups: Array[Pickup] = []
+var echo := Echo.new()
 var kills := 0
 var _gust_in := 0.0
 var _refused: Level.Mover = null  # the locked door the player stands at
@@ -144,6 +145,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 			_plates.append(Vector3(c % level.w + 0.5, level.floor_h[c], level.row(c) + 0.5))
 	world.add_child(chunks.setup(view, litter))
 	world.add_child(flames)
+	world.add_child(echo)
 	flames.setup(self)
 	if _look["extras"]:
 		smoke = Smoke.new()
@@ -169,6 +171,8 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	player.hurt.connect(func(n: int, _from: Vector3) -> void: tally["taken"] = int(tally.get("taken", 0)) + n)
 	if not carry.is_empty():
 		unpack(carry)
+	if path.get_file().get_basename() in ["plateau", "forge", "cathedral", "mine", "hell"]:  # he took the syringe at the end of the laboratories
+		player.cyrite.open = true
 	for m in level.movers:
 		all_secrets += 1 if m.secret else 0
 	for no in level.things.size():
@@ -222,6 +226,7 @@ func hand(id: String) -> void:
 
 
 func free_nodes() -> void:
+	echo.queue_free()
 	view.queue_free()
 	litter.queue_free()
 	chunks.queue_free()
@@ -245,12 +250,13 @@ func pack() -> Dictionary:
 	return {"hp": maxf(player.hp, 50.0), "armor": player.armor, "ammo": arsenal.ammo.duplicate(),
 			"weapons": arsenal.weapons.map(func(w: Weapon) -> String: return w.id), "current": arsenal.current.id,
 			"parts": arsenal.parts, "improved": arsenal.weapons.map(func(w: Weapon) -> int: return w.parts),
-			"scrap": arsenal.scrap, "tuned": arsenal.tuned.duplicate(true), "mods": arsenal.mods.duplicate(true), "plus": plus}
+			"scrap": arsenal.scrap, "tuned": arsenal.tuned.duplicate(true), "mods": arsenal.mods.duplicate(true), "plus": plus, "cyrite": player.cyrite.pack()}
 
 
 func unpack(d: Dictionary) -> void:
 	player.hp = clampf(float(d.get("hp", 100.0)), 1.0, 100.0)
 	player.armor = clampf(float(d.get("armor", 0.0)), 0.0, 100.0)
+	player.cyrite.unpack(d.get("cyrite"))
 	arsenal.scrap = maxi(0, int(d.get("scrap", 0)))
 	arsenal.tuned = {}
 	var had: Variant = d.get("tuned", {})
@@ -391,6 +397,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	if lost:
 		siege.update(player.pos, dt)
 		lost = false
+	_tick_cyrite(dt)
 	_look_round()
 	_gust(dt)
 	_squall(dt)
@@ -844,6 +851,35 @@ func _draw_from(post: Thing) -> void:
 	said.emit(post.def["name"] + ": ПУСТО", 2.0)
 
 
+func _tick_cyrite(dt: float) -> void:
+	var c := player.cyrite
+	var was := c.echo
+	c.tick(dt, in_danger())
+	if was <= 0.0:
+		return
+	if c.echo > 0.0 and player.alive:
+		echo.fade(c.echo)
+	else:
+		c.echo = 0.0
+		echo.hide_all()
+
+
+## The player listens: who is behind the walls?
+func call_echo() -> void:
+	var c := player.cyrite
+	if not c.open or not player.alive:
+		return
+	if not c.can_call():
+		sounds.play("denied")
+		return
+	var further := c.call_echo()
+	echo.show_all(enemies, player.pos, level, c.shows_caches())
+	echo.fade(c.echo)
+	sounds.play("heart", 2.0, 0.6)
+	if further != "":
+		said.emit(further, 3.0)
+
+
 func _tick_pickups(dt: float) -> void:
 	for p: Pickup in pickups.duplicate():
 		var d := p.position - player.pos
@@ -855,6 +891,10 @@ func _tick_pickups(dt: float) -> void:
 		if player.alive and Vector2(d.x, d.z).length() < 0.85 and absf(d.y) < 1.2 and p.give(player, arsenal):
 			sounds.play(p.sound())
 			said.emit(p.data["say"], 1.8)
+			if p.data.has("cyrite"):
+				var further := player.cyrite.add(float(p.data["cyrite"]))
+				if further != "":
+					said.emit(further, 3.0)
 			if p.data.has("weapon") or p.data.has("part"):
 				geared.emit()
 			if p.data.has("tape"):
@@ -1238,7 +1278,7 @@ func _leap_on(w: Weapon) -> void:
 
 ## Twice as strong while that lasts.
 func _might() -> float:
-	return 2.0 if player.has_power("double") else 1.0
+	return (2.0 if player.has_power("double") else 1.0) * player.cyrite.times("damage")
 
 
 func targets() -> Array[Target]:

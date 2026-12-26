@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays the real scene without a window: weapons, monsters, blasts, cards,
 ## secrets, death and the way out.
-## godot --headless --path . -s res://tools/check/game_check.gd [-- --part=1..7]
+## godot --headless --path . -s res://tools/check/game_check.gd [-- --part=1..8]
 ## The parts do not depend on each other and can run side by side.
 
 const DT := 1.0 / 60.0
@@ -38,6 +38,7 @@ func _initialize() -> void:
 		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled, _voices, _goals, _entries],
 		[_shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _challenged, _lessons],
+		[_cyrite],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -46,6 +47,45 @@ func _initialize() -> void:
 	print("game_check: ", "OK" if bad == 0 else "%d FAILED" % bad)
 	g.free()
 	quit(1 if bad else 0)
+
+
+## The blue gas: what a flask does, what the echo costs, what comes of too much.
+func _cyrite() -> void:
+	fresh(20.5, 27.0, 0)
+	var c := p.cyrite
+	g.battle.call_echo()
+	check(c.echo == 0.0 and c.amount == 0.0, "before the syringe there is no echo")
+	c.open = true
+	var e := Enemy.make("crawler", p.pos + Vector3(6, 0, 0), 0.0, b)
+	b.enemies.append(e)
+	g._world.add_child(e)
+	b.call_echo()
+	check(c.echo > 3.9 and is_equal_approx(c.amount, 10.0), "the echo lasts 4 seconds and costs 10")
+	check(e.beast._skins[0].material_overlay != null, "it shows who is there")
+	b.call_echo()
+	check(is_equal_approx(c.amount, 10.0), "not twice at once")
+	run(4.2)
+	check(c.echo == 0.0 and e.beast._skins[0].material_overlay == null, "then he is hidden again")
+	e.queue_free()
+	b.enemies.clear()
+	c.amount = 10.0
+	run(10.0)
+	check(absf(c.amount - 5.0) < 0.2, "out of a fight it fades: %.1f" % c.amount)
+	check(c.add(75.0) != "" and c.stage() == 3 and is_equal_approx(b._might(), 1.3), "too much: stronger")
+	var kit := Pickup.new()
+	kit.data = {"hp": 40}
+	p.hp = 20.0
+	kit.give(p, b.arsenal)
+	check(is_equal_approx(p.hp, 40.0), "and medkits heal half")
+	kit.data = {"hp": 30, "cyrite": 25}
+	kit.give(p, b.arsenal)
+	check(is_equal_approx(p.hp, 70.0), "a flask heals as always")
+	kit.free()
+	var kept := b.pack()
+	c.amount = 0.0
+	c.open = false
+	b.unpack(kept)
+	check(c.open and c.amount > 79.0, "it comes along into the next level")
 
 
 ## A new game; without monsters unless asked.

@@ -560,8 +560,11 @@ func _draw_plates() -> void:
 	_sign(1, at + Vector2(78, 9) * z, steel if player.armor > 0.0 else Color("39444a"))
 	_digits(ceili(player.armor), at + Vector2(128, 7) * z, z, steel if player.armor > 0.0 else Color("39444a"), 13.0 if player.armor > 99.0 else 15.0)  # three of them stand closer, else they cover the shield
 	_fields(at + Vector2(9, 36) * z, 14, 118, 3, player.armor / 100.0, 0.0, steel)
+	var blue := player.cyrite.open or player.cyrite.amount > 0.0
+	if blue:
+		_draw_cyrite(at + Vector2(0, -12) * z)
 	for i in a.keys.size():
-		_draw_key(at + Vector2(6 + i * 16, -24) * z, KEY_COLORS[a.keys[i]], _z)
+		_draw_key(at + Vector2(6 + i * 16, -38 if blue else -24) * z, KEY_COLORS[a.keys[i]], _z)
 	# ammunition and the weapon
 	at = Vector2(size.x - edge - PLATE.x * z, size.y - edge - PLATE.y * z) + shake.round()
 	draw_texture_rect_region(PLATES, Rect2(at, PLATE * z), Rect2(Vector2(PLATE.x, 0), PLATE))
@@ -583,6 +586,28 @@ func _draw_plates() -> void:
 		for i in (own[0].parts if not own.is_empty() else 0):  # the parts on it
 			draw_rect(Rect2(r.position + Vector2(2, 2 + i * 3) * z, Vector2(3, 2) * z), DARK if now else AMBER)
 		_line(str(slot), r.position + Vector2(7, 1) * z, int(8 * z), DARK if now else Color(INK if has else (Color("b0492f") if own else Color("333b3f")), see))
+
+
+## How much of it is in him, a mark where each stage begins.
+func _draw_cyrite(at: Vector2) -> void:
+	var c := player.cyrite
+	var z := float(_z)
+	var deep := Color("3f63ff")
+	var own := _width("ЦИРИТ", int(7 * z)) + 5 * z
+	_line("ЦИРИТ", at + Vector2(2, 1) * z, int(7 * z), Color("8ea4ff"))
+	var bar := Rect2(at + Vector2(own, 0), Vector2(PLATE.x * z - own, 9 * z))
+	draw_rect(bar, Color("0a0e1e"))
+	var beat := 0.75 + 0.25 * sin(_beat * TAU) if c.stage() == 3 else 1.0
+	draw_rect(Rect2(bar.position + Vector2(z, z), Vector2((bar.size.x - 2 * z) * c.amount / 100.0, bar.size.y - 2 * z)), deep * Color(beat, beat, beat))
+	for i in [25, 50, 75]:
+		draw_rect(Rect2(bar.position + Vector2(roundf(bar.size.x * i / 100.0), 0), Vector2(z, bar.size.y)), Color("8ea4ff", 0.8))
+	if c.echo > 0.0:
+		for i in 3:
+			var w := (3 - i) * 5.0 * k
+			var edge := Color(deep, 0.1 * minf(1.0, c.echo))
+			draw_rect(Rect2(0, 0, size.x, w), edge)
+			draw_rect(Rect2(0, 0, w, size.y), edge)
+			draw_rect(Rect2(size.x - w, 0, w, size.y), edge)
 
 
 const POWERS := {"rage": ["ЯРОСТЬ", Color("ff4a2a")], "shield": ["ЩИТ", Color("6ad8ff")], "double": ["УРОН X2", Color("c77dff")]}

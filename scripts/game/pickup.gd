@@ -56,7 +56,7 @@ func give(player: Player, arsenal: Arsenal) -> bool:
 	if data.has("hp"):
 		if player.hp >= 100.0:
 			return false
-		player.hp = minf(100.0, player.hp + float(data["hp"]))
+		player.hp = minf(100.0, player.hp + float(data["hp"]) * (1.0 if data.has("cyrite") else player.cyrite.times("heals")))
 	if data.has("armor"):
 		if player.armor >= 100.0:
 			return false

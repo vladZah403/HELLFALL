@@ -554,6 +554,8 @@ func _do(key: int) -> void:
 		"torch":
 			torch.switch()
 			sounds.play("click")
+		"echo":
+			battle.call_echo()
 		"next":
 			battle.arsenal.cycle(1)
 		"":

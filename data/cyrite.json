@@ -1,0 +1,11 @@
+{
+"most": 100,
+"echo": {"seconds": 4, "costs": 10, "reach": 40, "again": 1.5, "caches": 25},
+"fades": 0.5,
+"stages": [
+  {"from": 0, "damage": 1.0, "speed": 1.0, "heals": 1.0, "say": ""},
+  {"from": 25, "damage": 1.0, "speed": 1.0, "heals": 1.0, "say": "ЦИРИТ В КРОВИ. ЭХО ВИДИТ ТАЙНИКИ"},
+  {"from": 50, "damage": 1.15, "speed": 1.0, "heals": 1.0, "say": "ЦИРИТ 50. УРОН +15%"},
+  {"from": 75, "damage": 1.3, "speed": 1.1, "heals": 0.5, "say": "ПЕРЕГРУЗКА! УРОН +30%, АПТЕЧКИ ЛЕЧАТ ВДВОЕ СЛАБЕЕ"}
+]
+}
