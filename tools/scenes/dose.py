@@ -228,7 +228,7 @@ def rod(z0, z1, r, mat, r2=None, n=20):
     return o
 
 
-rod(-12.5, -8.6, 0.09, STEEL, n=8)
+rod(-12.5, -8.6, 0.17, STEEL, n=8)
 rod(-8.8, -6.6, 0.7, STEEL, 1.55)
 rod(-6.6, -5.4, 1.75, DARK)
 glass = rod(-5.4, 3.6, 1.5, GLASS)
@@ -442,13 +442,44 @@ his.operation = "MULTIPLY"
 t.links.new(bare.outputs[0], his.inputs[0])
 t.links.new(split.outputs[1], his.inputs[1])
 t.links.new(his.outputs[0], sick.inputs[0])
-t.links.new(mixed("MIX", sick.outputs[0], olive, (0.05, 0.3, 0.75, 1)), bsdf.inputs["Base Color"])
+bare_skin = mixed("MIX", bare.outputs[0], (0.045, 0.045, 0.055, 1), (0.6, 0.32, 0.18, 1))  # flat: leather, skin, sleeve; paint.py puts the tones on
+flat_paint = mixed("MIX", split.outputs[0], bare_skin, (0.12, 0.19, 0.06, 1))
+t.links.new(mixed("MIX", sick.outputs[0], flat_paint, (0.05, 0.3, 0.75, 1)), bsdf.inputs["Base Color"])
+for socket in ("Roughness", "Metallic", "Specular IOR Level"):
+    for link in list(bsdf.inputs[socket].links):
+        t.links.remove(link)
+bsdf.inputs["Roughness"].default_value, bsdf.inputs["Metallic"].default_value, bsdf.inputs["Specular IOR Level"].default_value = 0.8, 0.0, 0.25
 
 s.render.engine = "CYCLES"
 s.cycles.samples, s.cycles.use_denoising = 10, True
 s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 800, 450, 100
 s.view_settings.view_transform = "Standard"
 s.render.image_settings.file_format = "PNG"
+
+# beside each picture: its flat colours, where it faces and how far it is, for paint.py
+layer = s.view_layers[0]
+layer.use_pass_diffuse_color = layer.use_pass_normal = layer.use_pass_z = layer.use_pass_emit = True
+s.use_nodes = True
+c = s.node_tree
+seen = next(n for n in c.nodes if n.type == "R_LAYERS")
+files = c.nodes.new("CompositorNodeOutputFile")
+files.base_path = out
+files.format.file_format, files.format.color_depth = "PNG", "16"
+files.file_slots.clear()
+half = c.nodes.new("CompositorNodeMixRGB")
+half.blend_type = "ADD"
+twice = c.nodes.new("CompositorNodeMixRGB")
+twice.blend_type = "MULTIPLY"
+twice.inputs[0].default_value = half.inputs[0].default_value = 1.0
+twice.inputs[2].default_value = half.inputs[2].default_value = (0.5, 0.5, 0.5, 1)
+c.links.new(seen.outputs["Normal"], twice.inputs[1])
+c.links.new(twice.outputs[0], half.inputs[1])
+far = c.nodes.new("CompositorNodeMapRange")
+far.inputs["From Min"].default_value, far.inputs["From Max"].default_value = 5.0, 105.0
+c.links.new(seen.outputs["Depth"], far.inputs["Value"])
+for name, socket in (("flat", seen.outputs["DiffCol"]), ("faces", half.outputs[0]), ("far", far.outputs[0]), ("glow", seen.outputs["Emit"])):
+    files.file_slots.new(name + "_")
+    c.links.new(socket, files.inputs[name + "_"])
 
 ORDER = []
 for b in rig.data.bones:  # parents first
@@ -536,5 +567,6 @@ for sec in np.arange(0.0, LONG, 0.5):  # does anything go through anything?
 first, last = (int(float(a) * FPS) for a in args[2:4]) if len(args) > 3 else (0, int(LONG * FPS))
 for f in range(first, last, every):
     show(f / FPS)
+    s.frame_set(f)
     s.render.filepath = f"{out}/{f:04d}.png"
     bpy.ops.render.render(write_still=True)
