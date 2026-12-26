@@ -84,6 +84,8 @@ func take(game: Variant, to: String) -> void:
 				var v: Array = Array(name.split_floats(";")) if ";" in name else VIEWS[id][name]
 				_stand(v[0], v[1], v[2])
 				g.battle.player.pitch = -deg_to_rad(v[3]) if v.size() > 3 else 0.0
+				if v.size() > 4:  # on the second floor
+					g.battle.player.pos.y = g.battle.level.floor_h[g.battle.level.cell(v[0], v[1]) + g.battle.level.deck]
 				if ";" in name:
 					name = name.replace(";", "_")
 				if OS.get_cmdline_user_args().has("--night"):  # as after the blue card, without the current

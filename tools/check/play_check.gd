@@ -57,6 +57,13 @@ class BotFlow extends Flow:
 		return _lifts[c][end] if _lifts.has(c) else level.floor_h[c]
 
 
+## Drafts that are in no list yet, --ground=NAME: they are played like level 2.
+const DRAFTS := {"lab_tiers": {"plan": ["gun_shotgun", "key_blue", "bridge", "key_red", "lift", "exit"], "switches": {"bridge": Vector3(66.5, 4, 32.5), "lift": Vector3(90.5, 4, 5.5)}, "looks": {"bridge": 0.0},
+		"places": [["office", 0, 0, 30, 26, 3], ["reception", 0, 0, 30, 26, -1], ["gallery", 30, 0, 67, 42, 3], ["cryo hall", 30, 0, 67, 42, -1], ["labs", 30, 42, 76, 76, -9], ["machines", 0, 34, 30, 76, -9], ["last hall, above", 66, 0, 112, 52, 3], ["last hall", 66, 0, 112, 52, -1], ["canals", 0, 0, 76, 42, -9], ["cold store", 76, 0, 102, 40, -9], ["cage", 76, 52, 112, 76, -9]]}}
+
+var draft := {}
+var switches: Dictionary = SWITCHES
+var looks: Dictionary = LOOKS
 var g: Variant
 var no := 0
 var boss_from := 0.0
@@ -122,13 +129,19 @@ func _initialize() -> void:
 		g.carry["tuned"] = _tuned(300 * no)
 	if _arg("plus", 0) > 0:
 		g.carry = GEAR3.merged({"plus": _arg("plus", 0), "tuned": _tuned(300 * no + 1500)}, true)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ground="):
+			g.ground = "res://data/levels/%s.json" % a.get_slice("=", 1)
+			draft = DRAFTS[a.get_slice("=", 1)]
+			switches = draft["switches"]
+			looks = draft["looks"]
 	g.begin()
 	_take_over()
 	if _arg("duels", 0) > 0:
 		_duels(_arg("duels", 0), skill)
 		return
 	var step := 0
-	var plan: Array = PLANS[no]
+	var plan: Array = draft.get("plan", PLANS[no])
 	while step < plan.size() and _clock < LIMIT and deaths.size() < LIVES and not b.finished:
 		_clock += beat
 		if not p.alive:  # like a player: the level again, or on from its checkpoint
@@ -139,8 +152,8 @@ func _initialize() -> void:
 		if goal == Vector3.INF:
 			step += 1
 			continue
-		_look = LOOKS.get(plan[step], -PI / 2)
-		_play(goal, SWITCHES.has(plan[step]))
+		_look = looks.get(plan[step], -PI / 2)
+		_play(goal, switches.has(plan[step]))
 		if OS.get_cmdline_user_args().has("--trace") and int(b.time / 5.0) != int((b.time - beat) / 5.0):
 			print("%3d s, real %d ms: to %s at %s, hp %.0f, foe %s, way %s" % [b.time, Time.get_ticks_msec(), plan[step], p.pos, p.hp, _foe.id if _foe else "-", flow.way(p.pos)])
 	var ok := b.finished
@@ -175,8 +188,8 @@ func _goal(what: String) -> Vector3:
 		if p.pos.distance_to(spot) < 1.6:
 			_been[what] = true
 		return Vector3.INF if _been.has(what) or OS.get_cmdline_user_args().has("--short") else spot
-	if SWITCHES.has(what):
-		return Vector3.INF if what in b.level.pressed else SWITCHES[what]
+	if switches.has(what):
+		return Vector3.INF if what in b.level.pressed else switches[what]
 	if what.begins_with("gun_") and b.arsenal.has(what.trim_prefix("gun_")):
 		return Vector3.INF  # with full pockets it could never take it
 	for i in b.pickups:
@@ -349,6 +362,9 @@ func _take_over() -> void:
 
 
 func _place() -> String:
+	for r: Array in draft.get("places", []):
+		if p.pos.x >= r[1] and p.pos.z >= r[2] and p.pos.x < r[3] and p.pos.z < r[4] and p.pos.y >= (r[5] if r[5] > -9 else -99):
+			return r[0]
 	for r: Array in PLACES[no]:
 		if p.pos.x >= r[1] and p.pos.z >= r[2] and p.pos.x < r[3] and p.pos.z < r[4]:
 			return r[0]
@@ -360,7 +376,7 @@ func _falls(go: Vector2) -> bool:
 	var r := b.level.region_at(at)
 	if b.level.def_at(at).has("hurt") and not b.level.def_at(p.pos).has("hurt"):
 		return true  # nobody steps into fire of their own will
-	return r == null or b.level.floor_h[b.level.cell(at.x, at.z)] < p.pos.y - 0.7
+	return r == null or b.level.floor_h[b.level.cell_at(at)] < p.pos.y - 0.7
 
 
 func _visible_foe() -> Enemy:

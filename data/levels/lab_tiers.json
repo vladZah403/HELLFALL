@@ -1,0 +1,1088 @@
+{
+"title": "Лаборатории: три яруса, черновик",
+"music": "lab",
+"start": [
+6,
+15.5,
+0
+],
+"par": 900,
+"legend": {
+"#": {
+"solid": true
+},
+"C": {
+"solid": true,
+"wall": "wall_cryo"
+},
+"K": {
+"solid": true,
+"wall": "wall_rack"
+},
+"a": {
+"floor": 0,
+"ceil": 7.4,
+"light": [
+0.75,
+0.88,
+0.96
+],
+"wall": "wall_lab",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab"
+},
+"o": {
+"floor": 4,
+"ceil": 7.4,
+"light": [
+1.0,
+0.85,
+0.6
+],
+"wall": "wall_metal",
+"floor_tex": "floor_lift",
+"ceil_tex": "ceil_lab",
+"riser": "wall_metal"
+},
+"b": {
+"floor": 0,
+"ceil": 4.4,
+"light": [
+0.75,
+0.88,
+0.96
+],
+"wall": "wall_lab",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab"
+},
+"h": {
+"floor": 0,
+"ceil": 12,
+"light": [
+0.75,
+0.88,
+0.96
+],
+"wall": "wall_lab",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab"
+},
+"g": {
+"floor": 4,
+"ceil": 12,
+"light": [
+0.75,
+0.88,
+0.96
+],
+"wall": "wall_lab",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab",
+"riser": "wall_hazard"
+},
+"r": {
+"floor": 0,
+"ceil": 12,
+"light": [
+0.75,
+0.88,
+0.96
+],
+"wall": "wall_lab",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab"
+},
+"i": {
+"floor": 1.0,
+"ceil": 12,
+"light": [
+1.0,
+0.85,
+0.6
+],
+"wall": "wall_lab",
+"floor_tex": "floor_lift",
+"ceil_tex": "ceil_lab",
+"riser": "wall_hazard"
+},
+"*": {
+"floor": 1.0,
+"ceil": 12,
+"light": [
+1.2,
+0.9,
+0.5
+],
+"wall": "wall_lab",
+"floor_tex": "floor_pad",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab",
+"throw": 19.0
+},
+"p": {
+"floor": -4.5,
+"ceil": 12,
+"light": [
+0.4,
+0.9,
+1.1
+],
+"wall": "wall_lab_dark",
+"floor_tex": "coolant",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab_dark",
+"hurt": 24,
+"slows": 0.55
+},
+"k": {
+"floor": -4,
+"ceil": 12,
+"light": [
+0.2,
+0.3,
+0.42
+],
+"wall": "wall_lab_dark",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab",
+"riser": "wall_pipes"
+},
+"=": {
+"floor": -4,
+"ceil": 12,
+"lift": {
+"to": 0.5,
+"speed": 1.5,
+"wait": 1000000000.0,
+"trap": "bridge"
+},
+"light": [
+0.8,
+1.1,
+1.2
+],
+"wall": "wall_lab",
+"riser": "lift_side",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab"
+},
+"t": {
+"floor": -4,
+"ceil": -0.6,
+"light": [
+0.2,
+0.3,
+0.42
+],
+"wall": "wall_pipes",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab",
+"riser": "wall_pipes"
+},
+"l": {
+"floor": -4,
+"ceil": 3.6,
+"lift": {
+"to": 0,
+"speed": 2.2,
+"wait": 3
+},
+"light": [
+1.0,
+0.85,
+0.6
+],
+"wall": "wall_metal",
+"riser": "lift_side",
+"floor_tex": "floor_lift",
+"ceil_tex": "ceil_lab"
+},
+"D": {
+"floor": 0,
+"door": {
+"to": 2.6,
+"speed": 4,
+"wait": 4
+},
+"light": 0.8,
+"wall": "wall_metal",
+"header": "wall_door",
+"floor_tex": "floor_lift",
+"ceil_tex": "wall_metal"
+},
+"U": {
+"floor": 0,
+"door": {
+"to": 2.6,
+"speed": 4,
+"wait": 4,
+"key": "blue"
+},
+"light": 0.8,
+"wall": "wall_metal",
+"header": "wall_door_blue",
+"floor_tex": "floor_lift",
+"ceil_tex": "wall_metal"
+},
+"R": {
+"floor": 0,
+"door": {
+"to": 2.6,
+"speed": 4,
+"wait": 4,
+"key": "red"
+},
+"light": 0.8,
+"wall": "wall_metal",
+"header": "wall_door_red",
+"floor_tex": "floor_lift",
+"ceil_tex": "wall_metal"
+},
+"G": {
+"floor": 4,
+"door": {
+"to": 6.6,
+"speed": 4,
+"wait": 1000000000.0,
+"trap": "gallery",
+"shown": true
+},
+"light": 0.8,
+"wall": "wall_metal",
+"header": "wall_door",
+"floor_tex": "floor_lift",
+"ceil_tex": "wall_metal"
+},
+"E": {
+"floor": 0,
+"door": {
+"to": 2.6,
+"speed": 4,
+"wait": 1000000000.0,
+"trap": "lift",
+"shown": true
+},
+"light": 0.8,
+"wall": "wall_metal",
+"header": "wall_door",
+"floor_tex": "floor_lift",
+"ceil_tex": "wall_metal"
+},
+"[": {
+"floor": 0,
+"door": {
+"to": 2.6,
+"speed": 4,
+"wait": 1000000000.0,
+"trap": "key_blue"
+},
+"light": 0.8,
+"wall": "wall_metal",
+"header": "wall_lab",
+"floor_tex": "floor_lift",
+"ceil_tex": "wall_metal"
+},
+"{": {
+"floor": 0,
+"door": {
+"to": 2.6,
+"speed": 4,
+"wait": 1000000000.0,
+"trap": "bridge"
+},
+"light": 0.8,
+"wall": "wall_metal",
+"header": "wall_lab",
+"floor_tex": "floor_lift",
+"ceil_tex": "wall_metal"
+},
+"]": {
+"floor": 0,
+"door": {
+"to": 2.6,
+"speed": 4,
+"wait": 1000000000.0,
+"trap": "lift"
+},
+"light": 0.8,
+"wall": "wall_metal",
+"header": "wall_lab_dark",
+"floor_tex": "floor_lift",
+"ceil_tex": "wall_metal"
+},
+"m": {
+"floor": 0,
+"ceil": 2.8,
+"light": [
+0.7,
+0.3,
+0.26
+],
+"wall": "wall_pipes",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab",
+"riser": "wall_pipes"
+},
+"c": {
+"floor": 0,
+"ceil": 5.2,
+"light": [
+0.75,
+0.88,
+0.96
+],
+"wall": "wall_lab",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab_lamp",
+"riser": "wall_lab"
+},
+"v": {
+"floor": 0,
+"ceil": 9,
+"light": [
+0.5,
+0.62,
+0.7
+],
+"wall": "wall_lab_dark",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab_dark"
+},
+"V": {
+"floor": 4,
+"ceil": 9,
+"light": [
+0.75,
+0.88,
+0.96
+],
+"wall": "wall_lab_dark",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab",
+"riser": "wall_hazard"
+},
+"^": {
+"floor": 0,
+"ceil": 9,
+"light": [
+1.2,
+0.9,
+0.5
+],
+"wall": "wall_lab_dark",
+"floor_tex": "floor_pad",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab_dark",
+"throw": 14.4
+},
+"n": {
+"floor": 4,
+"ceil": 7,
+"light": [
+1.2,
+1.1,
+0.9
+],
+"wall": "wall_hazard",
+"floor_tex": "floor_lift",
+"ceil_tex": "ceil_lab",
+"riser": "wall_hazard"
+},
+"y": {
+"floor": 0,
+"ceil": 10,
+"light": [
+0.75,
+0.88,
+0.96
+],
+"wall": "wall_lab_dark",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab_dark"
+},
+"Y": {
+"floor": 4,
+"ceil": 10,
+"light": [
+0.75,
+0.88,
+0.96
+],
+"wall": "wall_lab_dark",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab",
+"riser": "wall_hazard"
+},
+"s": {
+"floor": -4,
+"ceil": 10,
+"light": [
+0.2,
+0.3,
+0.42
+],
+"wall": "wall_cryo",
+"floor_tex": "floor_tile",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab_dark"
+},
+"1": {
+"stairs": {
+"dir": "z-",
+"from": 0,
+"to": 4
+},
+"ceil": 9,
+"light": [
+0.8,
+0.9,
+1.0
+],
+"wall": "wall_lab",
+"riser": "riser",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab"
+},
+"2": {
+"stairs": {
+"dir": "x+",
+"from": 0,
+"to": 4
+},
+"ceil": 10,
+"light": [
+0.8,
+0.9,
+1.0
+],
+"wall": "wall_lab",
+"riser": "riser",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab"
+},
+"3": {
+"stairs": {
+"dir": "x-",
+"from": 0,
+"to": 4
+},
+"ceil": 10,
+"light": [
+0.8,
+0.9,
+1.0
+],
+"wall": "wall_lab",
+"riser": "riser",
+"floor_tex": "floor_grate",
+"ceil_tex": "ceil_lab"
+},
+"e": {
+"floor": 0,
+"ceil": 3.4,
+"light": [
+0.7,
+1.4,
+0.95
+],
+"wall": "wall_lab_dark",
+"floor_tex": "exit_pad",
+"ceil_tex": "ceil_lab",
+"riser": "wall_lab_dark",
+"exit": true,
+"fx": "pulse"
+},
+"X": {
+"solid": true,
+"wall": "wall_switch",
+"switch": {
+"id": "bridge",
+"say": "МОСТ ПОДНЯТ"
+}
+},
+"L": {
+"solid": true,
+"wall": "wall_switch",
+"switch": {
+"id": "lift",
+"say": "КЛЕТЬ ОТКРЫТА НА ТОМ КОНЦЕ"
+}
+},
+"Z": {
+"solid": true,
+"wall": "wall_switch",
+"switch": {
+"id": "gallery",
+"say": "ДВЕРЬ НА ГАЛЕРЕЮ ОТКРЫТА"
+}
+}
+},
+"rows": [
+"################################################################################################################",
+"################################################################################################################",
+"################################################################################################################",
+"################################################################################################################",
+"##########################################################################################L#####################",
+"##########################################################################################n#####################",
+"####aaaaaaaaaaaaaaaaaaaa######hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaa######hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaaoooooohhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaaoooooohhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaaoooooohhhhkkkkkkkkkkkkkkkkkkkkkkkkkkkkhhhh##########yyyyyyyyyyyyyyyyyyyyy^^yyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaa######hhhhkkkkkkkkkkkkkkkkkkkkkkkkkkkkhhhh##########yyyyyyCCyyyyyyyyyyyyy^^yyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaabbbbbbhhhhkkkkkkkkkkkkkkkkkkkkkkkkkkkkhhhh##########yyyyyyCCyyyyyyyyyyyyyyyyyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaabbbbbbhhhhkkkpppppppppkkkkpppppppppkkkhhhh##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaabbbbbbhhhhkkkpppppppppkkkkpppppppppkkkkkkkttttttttttkkkkssssssssssssssssssssyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaabbbbbbhhhhkkkpppppppppkkkkpppppppppkkkkkkkttttttttttkkkkssssssssssssssssssssyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaabbbbbbhhhhkkkpppkkkkkkkkkkppppkkpppkkkkkkkttttttttttkkkkssssssssssssssssssssyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaabbbbbbhhhhkkkpppkkkkkkkkkkppppkkpppkkkhhhh##########yyyyyyssssssssssssssssssyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaabbbbbbhhhhkkkpppkkppppkkkkppppkkpppkkkhhhh##########yyyyyyssssssssssssssssssyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaabbbbbbhhhhkkkpppkkppppkkkkppppkkpppkkkhhhh##########yyyyyyssssssssssssssssssyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaa######hhhhkkkpppkkppkkkkkkkkppkkpppkkkhhhh##########yyyyyyssssssssssssssssssyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaa######hhhhkkkpppkkppkkkkkkkkppkkpppkkkhhhh##########yyyyyyssssssssssssssssssyyyyyy######",
+"####aaaaaaaaaaaaaaaaaaaa######hhhhkkk=======kkkkkkkkkkkkkkkkkkhhhhbbbbRbbbbbyyyyyyssssssssssssssssssyyyyyy#mmmm#",
+"####aaaaaaaaaaaaaaaaaaaa######hhhhkkk=======kkkCCkkkkkkkkkkkkkhhhhbbbbRbbbbbyyyyyyssssssssssssssssssyyyyyy#mmmm#",
+"####aaaaaaaaaaaaaaaaaaaa######hhhhkkk=======kkkCCkkkkkkkkkkkkkhhhhbbbbRbbbbbyyyyyyssssssssssssssssssyyyyyy]mmmm#",
+"####aaaaaaaaaaaaaaaaaaaa######hhhhkkkpppkkppkkkkkkkkppkkpppkkkhhhhbbbbRbbbbbyyyyyyssssssssssssssssssCCyyyy]mmmm#",
+"############llltttttttttttttttkkkkkkkpppkkppkkkkkkkkppkkpppkkkhhhh##########yyyyyyssssssssssssssssssCCyyyy]mmmm#",
+"############llltttttttttttttttkkkkkkkpppkkppkkkkkkkkppkkpppkkkhhhh#mmmmm####yyyyyyssssssssssssssssssyyyyyy#mmmm#",
+"############llltttttttttttttttkkkkkkkpppkkppppkkkkppppkkpppkkkhhhh{mmmmm####yyyyyyssssssssssssssssssyyyyyy#mmmm#",
+"##############################hhhhkkkpppkkppppkkkkppppkkpppkkkhhhh{mmmmm####yyyyyyssssssssssssssssssyyyyyy######",
+"##############################hhhhkkkkkkkkppppkkkkkkkkkkpppkkkhhhh#mmmmm####yyyyyyssssssssssssssssssyyyyyy######",
+"##############################hhhhkkkkkkkkppppkkkkkkkkkkpppkkkhhhh##########yyyyyyssssssssssssssssssyyyyyy######",
+"##############################hhhhkkkpppppppppkkkkpppppppppkkkhhhhnX########yyyyyyssssssssssssssssssyyyyyy######",
+"##############################hhhhkkkpppppppppkkkkpppppppppkkkhhhh##########yyyyyyssssssssssssssssssyyyyyy######",
+"##############################hhhhkkkpppppppppkkkkpppppppppkkkhhhh##########yyyyyyssssssssssssssssssyyyyyy######",
+"##############################hhhhkkkkkkkkkkkkkkkkkkkkkkkkkkkkhhhh##########yyyyCCssssssssssssssssssyyyyyy######",
+"####vvvvvvvvvvvvvvvvvvvv######hhhhkkkkkkkkkkkkkkkkkkkkkkkkkkkkhhhhoooooooooGyyyyCCssssssssssssssssssyyyyyy######",
+"####vvvvvvvvvvvvvvvvvvvv######hhhhkkkkkkkkkkkkkkkkkkkkkkkkkkkkhhhhoooooooooGyyyyyyssssssssssssssssssyyyyyy######",
+"####vvvvvvvvvvvvvvvvvvvvoooooohhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhoooooooooGyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####vvvvvvvv111vvvvvvvvvoooooohhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####vvvvvvvv111vvvvvvvvvoooooohhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####vvvvvvvv111vvvvvvvvv######hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##########yyyy33333333yyyyyy22222222yyyy######",
+"####vvvvvvvv111vvvvvvvvv################################bbb###############Znyyyy33333333yyyyyy22222222yyyy######",
+"####vvvvvvvv111vvvvvvvvv################################DDD#################yyyy33333333yyyyyy22222222yyyy######",
+"####vvvvvvvv111vvvvvvvvv################################bbb#################yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####vvvvvvvv111vvvvvvvvv################################bbb#################yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####vvvvvvvv111vvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc##########yyyyyyyyyyyyyyCCyyyyyyyyyyyyyy######",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc##########yyyyyyyyyyyyyyCCyyyyyyyyyyyyyy######",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccccccccccccccccccccc##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####vvvvvKKvvvvvKKvvvvvvbbUbbbccccccccKKcccccccccccccccKKccccccccc##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####vvvvvKKvvvvvKKvvvvvvbbUbbbccccccccKKcccccccccccccccKKccccccccc##########yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy######",
+"####vvvvvvvvvvvvvvvvvvvvbbUbbbcccccccccccccccccccccccccccccccccccc#######################EEEE###################",
+"####vvvvvvvvvvvvvvvvvvvvbbUbbbcccccccccccccccccc#ccccccccccccccccc###################bbbbbbbbbbbb###############",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbbbbbbbbb###############",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbbbbbbbbb###############",
+"####vvvvvvvvvvvvKKvvvvvv######cccccccccccccccccc#ccccccccccccccccc###################bbbbbbbbbbbb###############",
+"####vvv^^vvvvvvvKKvvvvvv############cccc##################cccc#######################bbbbbbbbbbbb###############",
+"####vvv^^vvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc#mmmmm#############bbbbeeeebbbb###############",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc#mmmmm#############bbbbeeeebbbb###############",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc[mmmmm#############bbbbeeeebbbb###############",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccc#ccccccccccccccccc[mmmmm#############bbbbbbbbbbbb###############",
+"####vvvvvvvvvvvvvvvvvvvv######cccccccccccccccccccccccccccccccccccc[mmmmm#############bbbbbbbbbbbb###############",
+"####vvvvvvvvvvvvvvvvvvvv######cccccKKcccccKKcccccccccccKKccccccccc#mmmmm########################################",
+"##############################cccccKKcccccKKcccccccccccKKccccccccc#mmmmm########################################",
+"##############################ccccccccccccccccccccccccccccccKKcccc##############################################",
+"##############################cccccccccccccccccc#cccccccccccKKcccc##############################################",
+"##############################cccccccccccccccccc#ccccccccccccccccc##############################################",
+"##############################cccccccccccccccccc#ccccccccccccccccc##############################################",
+"##############################cccccccccccccccccc#ccccccccccccccccc##############################################",
+"################################################################################################################",
+"################################################################################################################",
+"################################################################################################################",
+"################################################################################################################",
+"################################################################################################################",
+"################################################################################################################"
+],
+"upper": [
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"    oooooooooooooooooooo      gggggggggggggggggggggggggggggggggggg          YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY      ",
+"    oooooooooooooooooooo      gggggggggggggggggggggggggggggggggggg          YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY      ",
+"    oooooooooooooooooooo      gggggggggggggggggggggggggggggggggggg          YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY      ",
+"    oooooooooooooooooooo      gggggggggggggggggggggggggggggggggggg          YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY      ",
+"    oooooooooooooooooooo      ggggrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggg          YYYY                      YYYY      ",
+"    oooooooooooooooooooo      ggggrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggg          YYYY                      YYYY      ",
+"    oooooooooooooooooooo      ggggrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggg          YYYY                      YYYY      ",
+"    oooooooooooooooooooo      ggggrrr                      rrrgggg          YYYY                      YYYY      ",
+"    oooooooooooooooooooo      ggggrrr                      rrrrrrr          rrrryyyyyyyyyyyyyyyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr                      rrrrrrr          rrrryyyyyyyyyyyyyyyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr                      rrrrrrr          rrrryyyyyyyyyyyyyyyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr                      rrrgggg          YYYY  yyyyy      yyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr                      rrrgggg          YYYY  yyyyy      yyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr                      rrrgggg          YYYY  yyyyy      yyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr       iiiiiiii       rrrgggg          YYYY  yyyyy      yyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr       iiiiiiii       rrrgggg          YYYY  yyyyy      yyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr       iiiiiiii       rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr       iii  ii*       rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr       iii  ii*       rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"    oooooooooooooooooooo      ggggrrr       iiiiiiii       rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              rrrrrrr       iiiiiiii       rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              rrrrrrr       iiiiiiii       rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              rrrrrrr                      rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              ggggrrr                      rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              ggggrrr                      rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              ggggrrr                      rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              ggggrrr                      rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              ggggrrr                      rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              ggggrrr                      rrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"                              ggggrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"    VVVVVVVVVVVVVVVVVVVV      ggggrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"    VVVVVVVVVVVVVVVVVVVV      ggggrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggg          YYYY  yyyyyyyyyyyyyyyyyy  YYYY      ",
+"    VVVVVVVVVVVVVVVVVVVV      gggggggggggggggggggggggggggggggggggg          YYYY                      YYYY      ",
+"    VVV              VVV      gggggggggggggggggggggggggggggggggggg          YYYY                      YYYY      ",
+"    VVV              VVV      gggggggggggggggggggggggggggggggggggg          YYYY                      YYYY      ",
+"    VVV              VVV      gggggggggggggggggggggggggggggggggggg          YYYY                      YYYY      ",
+"    VVV              VVV                                                    YYYY                      YYYY      ",
+"    VVV              VVV                                                    YYYY                      YYYY      ",
+"    VVV              VVV                                                    YYYY                      YYYY      ",
+"    VVV              VVV                                                    YYYY                      YYYY      ",
+"    VVV              VVV                                                    YYYY                      YYYY      ",
+"    VVV              VVV                                                    YYYY                      YYYY      ",
+"    VVV              VVV                                                    YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY      ",
+"    VVV              VVV                                                    YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY      ",
+"    VVV              VVV                                                    YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY      ",
+"    VVV              VVV                                                    YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY      ",
+"    VVV              VVV                                                                                        ",
+"    VVV              VVV                                                                                        ",
+"    VVV              VVV                                                                                        ",
+"    VVV              VVV                                                                                        ",
+"    VVV              VVV                                                                                        ",
+"    VVV              VVV                                                                                        ",
+"    VVV              VVV                                                                                        ",
+"    VVV              VVV                                                                                        ",
+"    VVV              VVV                                                                                        ",
+"    VVVVVVVVVVVVVVVVVVVV                                                                                        ",
+"    VVVVVVVVVVVVVVVVVVVV                                                                                        ",
+"    VVVVVVVVVVVVVVVVVVVV                                                                                        ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                ",
+"                                                                                                                "
+],
+"things": [
+[
+"gun_shotgun",
+9,
+12
+],
+[
+"shells",
+9,
+14
+],
+[
+"shells",
+9,
+16
+],
+[
+"bullets",
+14,
+22
+],
+[
+"medkit",
+5.5,
+23.5
+],
+[
+"crawler",
+40.5,
+8,
+180
+],
+[
+"shooter",
+63.5,
+30,
+180
+],
+[
+"^shooter",
+47.5,
+7.5,
+90
+],
+[
+"moth",
+47,
+15,
+180
+],
+[
+"hunter",
+60,
+39.5,
+180
+],
+[
+"shells",
+31.5,
+39.5
+],
+[
+"medkit",
+64.5,
+7.5
+],
+[
+"bullets",
+31.5,
+8
+],
+[
+"^key_red",
+45.5,
+21.5
+],
+[
+"crawler",
+52,
+55,
+90
+],
+[
+"shooter",
+63,
+47.5,
+180
+],
+[
+"hunter",
+62,
+67,
+-90
+],
+[
+"shooter",
+51,
+67.5,
+-90
+],
+[
+"crawler",
+45,
+60,
+0
+],
+[
+"shooter",
+32,
+67.5,
+0
+],
+[
+"key_blue",
+33,
+60
+],
+[
+"shells",
+64,
+55
+],
+[
+"bullets",
+50.5,
+59.5
+],
+[
+"medkit",
+46,
+68
+],
+[
+"gun_rifle",
+32,
+48
+],
+[
+"bullets",
+34,
+48
+],
+[
+"crawler",
+69,
+60,
+180
+],
+[
+"hunter",
+69,
+62,
+180
+],
+[
+"hunter",
+20,
+58,
+0
+],
+[
+"crawler",
+10,
+61,
+0
+],
+[
+"^shooter",
+13,
+37.5,
+-90
+],
+[
+"^shooter",
+5.5,
+48,
+0
+],
+[
+"crawler",
+18,
+45,
+0
+],
+[
+"medkit",
+22,
+62
+],
+[
+"shells",
+5.5,
+61.5
+],
+[
+"^bullets",
+5.5,
+37.5
+],
+[
+"cells",
+20,
+37.5
+],
+[
+"^shooter",
+48,
+39.5,
+180
+],
+[
+"^hunter",
+60,
+40,
+180
+],
+[
+"^shooter",
+64,
+24,
+-90
+],
+[
+"^shells",
+64.5,
+40.5
+],
+[
+"^medkit",
+31,
+31
+],
+[
+"^armor",
+6,
+9
+],
+[
+"^cells",
+8,
+23
+],
+[
+"^medkit",
+21,
+23
+],
+[
+"crawler",
+69,
+28.5,
+180
+],
+[
+"hunter",
+69,
+30,
+180
+],
+[
+"lurker",
+56,
+35.5,
+90
+],
+[
+"crawler",
+48,
+11.5,
+0
+],
+[
+"part",
+45.5,
+26
+],
+[
+"armor_big",
+50,
+21.5
+],
+[
+"cells",
+35,
+36
+],
+[
+"medkit",
+35,
+11.5
+],
+[
+"crawler",
+88,
+35,
+90
+],
+[
+"stalker",
+97,
+16,
+180
+],
+[
+"grenades",
+98,
+36
+],
+[
+"gun_lance",
+83.5,
+36
+],
+[
+"cells",
+85,
+36
+],
+[
+"checkpoint",
+77.5,
+23.5,
+0
+],
+[
+"^shooter",
+90,
+7.5,
+-90
+],
+[
+"^shooter",
+104,
+20,
+180
+],
+[
+"^shooter",
+78,
+44,
+0
+],
+[
+"brute",
+92,
+28,
+180
+],
+[
+"^hunter",
+96,
+28,
+180
+],
+[
+"moth",
+90,
+19,
+180
+],
+[
+"^crawler",
+85,
+30,
+180
+],
+[
+"hunter",
+84,
+47,
+0
+],
+[
+"shells",
+77,
+30
+],
+[
+"bullets",
+104,
+47
+],
+[
+"medkit",
+104,
+8
+],
+[
+"medkit",
+77.5,
+50
+],
+[
+"brute",
+108.5,
+25,
+180
+],
+[
+"crawler",
+108.5,
+27,
+180
+]
+]
+}
