@@ -34,7 +34,7 @@
 "levels": {
 	"dock": [
 		{"say": "gr_dock_calm", "box": [2, 86, 13, 97], "wait": 1.5},
-		{"say": "di_dock_start_1", "box": [6, 56, 9, 83], "quiet": 1.0},
+		{"say": "di_dock_start_1", "box": [5, 56, 9, 83], "quiet": 1.0},
 		{"say": "di_dock_start_2", "after": "di_dock_start_1", "wait": 12.0, "quiet": 2.0},
 		{"say": "di_dock_start_3", "box": [13, 46, 18, 53]},
 		{"say": "di_dock_card", "box": [18, 30, 60, 70], "kills": 4, "quiet": 3.0, "unless": "key_red"},
