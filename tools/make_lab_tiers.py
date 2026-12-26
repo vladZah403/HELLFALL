@@ -6,12 +6,17 @@ galleries at +4. A cell has one slab at most, so where a tunnel runs below, the 
 import json
 from pathlib import Path
 
-W, H = 112, 76
+W, H = 112, 118
 low = [["#"] * W for _ in range(H)]
 up = [[" "] * W for _ in range(H)]
 
 
+DOWN = 21  # the old part of the draft was drawn so many cells farther up
+shift = DOWN
+
+
 def rect(letter, x0, z0, x1, z1, grid=low):
+    z0, z1 = z0 + shift, z1 + shift
     assert 0 < x0 <= x1 < W - 1 and 0 < z0 <= z1 < H - 1, f"{letter} {x0},{z0} {x1},{z1} leaves the map"
     for z in range(z0, z1 + 1):
         for x in range(x0, x1 + 1):
@@ -59,11 +64,13 @@ legend = {
     "t": flat(-4, -0.6, DARK, "wall_pipes", "floor_grate"),  # tunnels
     "l": {"floor": -4, "ceil": 3.6, "lift": {"to": 0, "speed": 2.2, "wait": 3}, "light": WARM, "wall": "wall_metal", "riser": "lift_side", "floor_tex": "floor_lift", "ceil_tex": "ceil_lab"},
     "D": door(0),
-    "U": door(0, "wall_door_blue", key="blue"),
+    "U": door(0, "wall_door_blue", key="pass"),
+    "P": door(4, "wall_door_blue", key="pass"),  # from the office of Vern to the gallery
+    "d": door(-4),
     "R": door(0, "wall_door_red", key="red"),
     "G": door(4, "wall_door", trap="gallery", shown=True, wait=1e9),
     "E": door(0, "wall_door", trap="lift", shown=True, wait=1e9),
-    "[": {**door(0, "wall_lab", trap="key_blue", wait=1e9)},
+    "[": {**door(0, "wall_lab", trap="handle", wait=1e9)},
     "{": {**door(0, "wall_lab", trap="bridge", wait=1e9)},
     "]": {**door(0, "wall_lab_dark", trap="lift", wait=1e9)},
     "m": flat(0, 2.8, [0.7, 0.3, 0.26], "wall_pipes", "floor_grate"),
@@ -75,9 +82,14 @@ legend = {
     "y": flat(0, 10, DAY, "wall_lab_dark"),  # the last hall
     "Y": flat(4, 10, DAY, "wall_lab_dark", "floor_grate", riser="wall_hazard"),
     "s": flat(-4, 10, DARK, "wall_cryo", "floor_tile", riser="wall_lab_dark"),  # the cold store under it
+    "5": steps("x-", 7.4), "6": {**steps("x+", 3.4, 0, -4), "wall": "wall_pipes", "ceil_tex": "wall_metal"},
+    "q": flat(0, 3.6, DIM, "wall_lab_dark"),  # offices, bedrooms
+    "w": flat(0, 4.2, DAY),  # wards
+    "f": flat(0, 4.2, WARM),  # the canteen
+    "u": flat(-4, 1.5, DARK, "wall_pipes", "floor_grate"),  # pumps and the generator
     "1": steps("z-", 9), "2": steps("x+", 10), "3": steps("x-", 10),
     "e": {**flat(0, 3.4, [0.7, 1.4, 0.95], "wall_lab_dark", "exit_pad"), "exit": True, "fx": "pulse"},
-    "X": {"solid": True, "wall": "wall_switch", "switch": {"id": "bridge", "say": "МОСТ ПОДНЯТ"}},
+    "X": {"solid": True, "wall": "wall_switch", "switch": {"id": "bridge", "say": "МОСТ ПОДНЯТ", "needs": "handle"}},
     "L": {"solid": True, "wall": "wall_switch", "switch": {"id": "lift", "say": "КЛЕТЬ ОТКРЫТА НА ТОМ КОНЦЕ"}},
     "Z": {"solid": True, "wall": "wall_switch", "switch": {"id": "gallery", "say": "ДВЕРЬ НА ГАЛЕРЕЮ ОТКРЫТА"}},
 }
@@ -125,8 +137,6 @@ rect("c", 36, 57, 39, 57)
 rect("c", 58, 57, 61, 57)
 for x, z in ((38, 50), (55, 50), (35, 63), (42, 63), (55, 63), (60, 65)):
     rect("K", x, z, x + 1, z + 1)
-rect("[", 66, 60, 66, 62)  # behind whoever took the card
-rect("m", 67, 58, 71, 64)
 # the machines
 rect("b", 24, 50, 29, 53)
 rect("U", 26, 50, 26, 53)
@@ -176,19 +186,93 @@ rect("e", 89, 58, 92, 60)
 rect("]", 106, 24, 106, 26)
 rect("m", 107, 22, 110, 28)
 
+# ---------- the rest of the complex, by its own coordinates ----------
+shift = 0
+rect("5", 13, 44, 20, 46)  # up into the office of Vern, his door to the gallery
+slab(" ", 13, 44, 20, 46)
+rect("P", 26, 29, 26, 31)
+rect("b", 4, 22, 72, 25)  # the way along the north
+rect("D", 9, 26, 11, 26)
+rect("D", 46, 26, 49, 26)
+# the administration, the hospital: a front row on the way, a back row behind it
+for x0, x1 in ((4, 11), (13, 20), (22, 29)):
+    rect("q", x0, 13, x1, 20)
+    rect("D", x0 + 3, 21, x0 + 4, 21)
+rect("q", 4, 3, 14, 11)  # the guards
+rect("q", 16, 3, 29, 11)  # the archive
+for x, z in ((7, 12), (17, 12), (25, 12)):
+    rect("D", x, z, x + 1, z)
+rect("D", 15, 6, 15, 7)
+for x in (18, 21, 24):  # its shelves
+    rect("K", x, 5, x, 8)
+for x0, x1 in ((32, 43), (45, 57), (59, 71)):
+    rect("w", x0, 13, x1, 20)
+    rect("D", x0 + 5, 21, x0 + 6, 21)
+for x0, x1 in ((32, 43), (45, 53), (55, 62), (64, 71)):
+    rect("w", x0, 3, x1, 11)
+for x in (37, 48, 60, 67):
+    rect("D", x, 12, x + 1, 12)
+for x in (44, 54, 63):
+    rect("D", x, 6, x, 7)
+# the way along the south, four more laboratories, the stores
+rect("b", 4, 92, 67, 94)
+for x in (38, 57):
+    rect("D", x, 91, x + 1, 91)
+for x0, x1 in ((30, 38), (40, 47), (49, 56), (58, 65)):
+    rect("c", x0, 96, x1, 105)
+for x in (34, 43, 52):
+    rect("D", x, 95, x + 1, 95)
+rect("U", 61, 95, 62, 95)  # number 8
+rect("D", 39, 100, 39, 101)
+rect("D", 48, 100, 48, 101)
+rect("q", 30, 107, 47, 115)
+rect("q", 49, 107, 65, 115)
+rect("D", 34, 106, 35, 106)
+rect("D", 52, 106, 53, 106)
+rect("D", 48, 110, 48, 111)
+for x in (33, 37, 41):
+    rect("K", x, 110, x, 113)
+rect("[", 66, 99, 66, 101)  # behind whoever took the handle
+rect("m", 67, 97, 71, 103)
+# where people lived
+rect("w", 4, 87, 12, 90)
+rect("q", 14, 87, 28, 90)
+rect("D", 13, 88, 13, 89)
+rect("D", 8, 91, 9, 91)
+rect("D", 20, 91, 21, 91)
+rect("U", 18, 85, 19, 86)  # out of the machines
+for z0, z1 in ((96, 105), (107, 115)):
+    rect("q", 4, z0, 14, z1)
+    rect("f", 16, z0, 28, z1)
+for x in (8, 21):
+    rect("D", x, 95, x + 1, 95)
+    rect("D", x, 106, x + 1, 106)
+rect("D", 15, 100, 15, 101)
+# below: the way to the generator, the pumps, a store
+rect("6", 68, 92, 75, 94)
+rect("t", 76, 92, 88, 94)
+rect("d", 89, 92, 89, 94)
+rect("u", 90, 87, 107, 107)
+rect("t", 76, 87, 87, 90)
+rect("t", 80, 91, 81, 91)
+rect("u", 76, 96, 87, 107)
+rect("t", 81, 95, 82, 95)
+rect("d", 88, 101, 89, 102)
+for x, z in ((94, 90), (102, 90), (94, 102), (102, 102), (80, 100), (84, 104)):
+    rect("K", x, z, x + 1, z + 1)
+
 # "^" before a name: it stands on the slab
 things = [
-    ["gun_shotgun", 9, 12], ["shells", 9, 14], ["shells", 9, 16], ["bullets", 14, 22], ["medkit", 5.5, 23.5],
+    ["gun_shotgun", 9, 12], ["shells", 9, 14], ["shells", 9, 16], ["bullets", 11, 22], ["medkit", 5.5, 23.5],
     # the hall as one comes in: a few below, some look down from the gallery
     ["crawler", 40.5, 8, 180], ["shooter", 63.5, 30, 180], ["^shooter", 47.5, 7.5, 90], ["moth", 47, 15, 180], ["hunter", 60, 39.5, 180], ["shells", 31.5, 39.5], ["medkit", 64.5, 7.5], ["bullets", 31.5, 8],
     ["^key_red", 45.5, 21.5],
     # the laboratories
-    ["crawler", 52, 55, 90], ["shooter", 63, 47.5, 180], ["hunter", 62, 67, -90], ["shooter", 51, 67.5, -90], ["crawler", 45, 60, 0], ["shooter", 32, 67.5, 0], ["key_blue", 33, 60], ["shells", 64, 55], ["bullets", 50.5, 59.5], ["medkit", 46, 68], ["gun_rifle", 32, 48], ["bullets", 34, 48],
-    ["crawler", 69, 60, 180], ["hunter", 69, 62, 180],
+    ["crawler", 52, 55, 90], ["shooter", 63, 47.5, 180], ["hunter", 62, 67, -90], ["shooter", 51, 67.5, -90], ["crawler", 45, 60, 0], ["shooter", 32, 67.5, 0], ["shells", 64, 55], ["bullets", 50.5, 59.5], ["medkit", 46, 68], ["gun_rifle", 32, 48], ["bullets", 34, 48],
     # the machines
     ["hunter", 20, 58, 0], ["crawler", 10, 61, 0], ["^shooter", 13, 37.5, -90], ["^shooter", 5.5, 48, 0], ["crawler", 18, 45, 0], ["medkit", 22, 62], ["shells", 5.5, 61.5], ["^bullets", 5.5, 37.5], ["cells", 20, 37.5],
     # the gallery and the office
-    ["^shooter", 48, 39.5, 180], ["^hunter", 60, 40, 180], ["^shooter", 64, 24, -90], ["^shells", 64.5, 40.5], ["^medkit", 31, 31], ["^armor", 6, 9], ["^cells", 8, 23], ["^medkit", 21, 23],
+    ["^shooter", 48, 39.5, 180], ["^hunter", 60, 40, 180], ["^shooter", 64, 24, -90], ["^shells", 64.5, 40.5], ["^medkit", 31, 31], ["^armor", 6, 9], ["^cells", 8, 23], ["^medkit", 22.5, 23],
     # when the bridge is up
     ["crawler", 69, 28.5, 180], ["hunter", 69, 30, 180],
     # the canals: only for whoever wants to
@@ -200,7 +284,23 @@ things = [
     ["brute", 108.5, 25, 180], ["crawler", 108.5, 27, 180],
 ]
 
-data = {"title": "Лаборатории: три яруса, черновик", "music": "lab", "start": [6, 15.5, 0], "par": 900, "lamp_gap": 8, "railed": True, "legend": legend,
+things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
+    # papers and what opens the way
+    ["plan", 27, 6], ["^journal", 6.5, 32], ["pass", 68, 6], ["handle", 63.5, 103], ["genset", 98.5, 97.5, "lab_power", 0],
+    # who worked here
+    ["guard_sits", 5.0, 5.5, 90], ["guard_lies", 35, 23.5, 20], ["doctor_sits", 27.5, 14.0, 0], ["doctor_back", 8, 16, 40], ["medic_lies", 36, 7.5, 30], ["medic_sits", 46.2, 18.6, 90], ["doctor_face", 68.8, 7.4, 60], ["worker_sits", 24, 98, 0],
+    ["worker_lies", 9, 111, 70], ["foreman_sits", 27.4, 111, -90], ["welder_lies", 84, 98.5, 20], ["hazmat_lies", 82, 93, 80], ["hazmat_sits", 35, 101, 0], ["doctor_back", 53, 101, 120],
+    # who walks here now
+    ["crawler", 10, 8, 90], ["shooter", 24.5, 17, 90], ["crawler", 20, 10, 90], ["shooter", 60, 23.5, 180], ["hunter", 39, 17, 90], ["crawler", 50, 6, 90], ["lurker", 58, 7, 90], ["crawler", 65, 17, 90], ["moth", 52, 23.5, 180],
+    ["shooter", 45, 93, 180], ["crawler", 34, 98, -90], ["hunter", 44, 103, -90], ["shooter", 53, 103, -90], ["burster", 40, 109, 0], ["crawler", 60, 112, 180], ["crawler", 69, 99, 180], ["hunter", 69, 101, 180],
+    ["crawler", 24, 89, 90], ["hunter", 22, 103, -90], ["shooter", 8, 103, -90], ["burster", 22, 113, -90], ["crawler", 11, 113, -90],
+    ["crawler", 84, 89, 90], ["lurker", 80, 105, -90],
+    # what they left
+    ["medkit", 34, 14.5], ["medkit", 41, 14.5], ["medkit", 58, 4.5], ["shells", 6, 9], ["bullets", 12, 4.5], ["shells", 18.5, 18.5], ["cells", 47, 4.5], ["bullets", 70, 19], ["armor", 13, 9.5], ["shells", 50.5, 104], ["bullets", 31.5, 97.5],
+    ["shells", 45.5, 114], ["cells", 63, 114], ["medkit", 26.5, 114], ["bullets", 5.5, 97.5], ["shells", 5.5, 114], ["medkit", 5.5, 88], ["grenades", 63, 108.5], ["shells", 77.5, 88], ["bullets", 77.5, 106], ["medkit", 106, 106], ["shells", 106, 88.5],
+]
+
+data = {"title": "Лаборатории: три яруса, черновик", "music": "lab", "start": [6, 15.5 + DOWN, 0], "par": 1500, "lamp_gap": 8, "railed": True, "legend": legend,
         "rows": ["".join(r) for r in low], "upper": ["".join(r) for r in up], "things": things}
 missing = {c for r in low + up for c in r} - set(legend) - {" "}
 assert not missing, missing

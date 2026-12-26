@@ -29,25 +29,26 @@ func _spot(id: String) -> int:
 
 
 func _lab(how: String) -> void:
-	var first := l.cell(66.5, 32.5)
-	var second := l.cell(90.5, 5.5)
-	var office := l.cell(6.5, 9.5) + l.deck
-	var canals := l.cell(45.5, 26.5)
+	var first := l.cell(66.5, 53.5)
+	var second := l.cell(90.5, 26.5)
+	var canals := l.cell(45.5, 47.5)
+	var generator := l.cell(95.5, 95.5)
 	var way_out := -1
 	for r in l.regions:
 		if l.legend[r.kind].has("exit"):
 			way_out = r.cells[0]
 	var r := _reach([], [])
-	check(r.has(_spot("key_blue")) and not r.has(_spot("key_red")) and not r.has(first), how + "at first only the blue card")
-	check(r.has(canals) and not r.has(office), how + "the canals are open, the office is not")
-	r = _reach(["blue"], ["key_blue"])
-	check(r.has(first) and r.has(office) and not r.has(_spot("key_red")), how + "it leads to the switch and the office, the island is cut off")
-	r = _reach(["blue"], ["key_blue", "bridge"])
+	check(["plan", "journal", "pass"].all(func(id: String) -> bool: return r.has(_spot(id))), how + "at first the plan, the journal and the pass")
+	check(not r.has(_spot("handle")) and not r.has(_spot("key_red")) and not r.has(first), how + "but neither the handle, the switch nor the red card")
+	check(r.has(canals) and r.has(generator), how + "the canals and the way to the generator are open")
+	r = _reach(["pass"], ["handle"])
+	check(r.has(_spot("handle")) and r.has(first) and not r.has(_spot("key_red")), how + "the pass leads to the handle and the switch, the island is cut off")
+	r = _reach(["pass"], ["handle", "bridge"])
 	check(r.has(_spot("key_red")) and not r.has(second), how + "the bridge leads to the red card, not into the last hall")
-	r = _reach(["blue", "red"], ["key_blue", "bridge"])
+	r = _reach(["pass", "red"], ["handle", "bridge"])
 	check(r.has(second) and not r.has(way_out), how + "the red door leads to the second switch")
-	var all := ["key_blue", "bridge", "lift", "gallery"]
-	r = _reach(["blue", "red"], all)
+	var all := ["handle", "bridge", "lift", "gallery"]
+	r = _reach(["pass", "red"], all)
 	check(r.has(way_out), how + "which opens the cage")
 	var lost := 0
 	for i in l.things.size():
@@ -56,7 +57,7 @@ func _lab(how: String) -> void:
 			print("    nobody gets to ", l.things[i])
 	check(lost == 0, how + "everything can be reached")
 	var stuck := {}  # from where there is no way back, with what one has by then
-	for stage: Array in [[[], [], _spot("key_blue")], [["blue"], ["key_blue"], first], [["blue"], ["key_blue", "bridge"], _spot("key_red")], [["blue", "red"], ["key_blue", "bridge"], second], [["blue", "red"], ["key_blue", "bridge", "lift"], way_out]]:
+	for stage: Array in [[[], [], _spot("pass")], [["pass"], [], _spot("handle")], [["pass"], ["handle"], first], [["pass"], ["handle", "bridge"], generator], [["pass"], ["handle", "bridge"], _spot("key_red")], [["pass", "red"], ["handle", "bridge"], second], [["pass", "red"], ["handle", "bridge", "lift"], way_out]]:
 		var here := _reach(stage[0], stage[1])
 		var back := _back(stage[2], here)
 		for c: int in here:

@@ -2,6 +2,7 @@ class_name Goals
 extends RefCounted
 ## What the player is to do now, one thing after the other, and the current of the level: when this thing is taken it
 ## `fails`, until the generator `back` runs again; meanwhile `doors` of these colours stay shut. See data/goals.json.
+## `alone`: [x, z, x, z], where the player hears it start without him.
 ## A goal is done with: `key` in hand, `pressed` lever or generator, `door` opened, `boss` dead, the player in `box`.
 ## Who does a later one first has done those before it too.
 
@@ -39,13 +40,15 @@ func tick(dt: float) -> void:
 	_since += dt
 	if _power.is_empty():
 		return
+	if out and _power.has("alone") and _inside(_power["alone"]):
+		_b.level.press(_power["back"])
 	var gone := _gone()
 	if gone != out:
 		out = gone
 		_since = 0.0
 		_b.sounds.play("mover_stop" if out else "mover_start", 2.0, 0.5)
 		_b.shook.emit(0.3)
-		_b.said.emit("ПИТАНИЕ ОТКЛЮЧЕНО" if out else "ПИТАНИЕ ВОССТАНОВЛЕНО", 3.0)
+		_b.said.emit("ПИТАНИЕ ОТКЛЮЧЕНО" if out else str(_power.get("say", "ПИТАНИЕ ВОССТАНОВЛЕНО")), 3.0)
 		_show()
 	var left := 1.0 if _since < FAILS and fmod(_since * 9.0, 1.0) < absf(float(not out) - _since / FAILS) else 0.0
 	light = left if _since < FAILS else float(not out)
@@ -61,7 +64,7 @@ func take_up(n: int) -> void:
 
 
 func _gone() -> bool:
-	return _has(_power["fails"]) and not _power["back"] in _b.level.pressed
+	return (_has(_power["fails"]) or _power["fails"] in _b.level.pressed) and not _power["back"] in _b.level.pressed
 
 
 func _show() -> void:
@@ -94,9 +97,13 @@ func _done(one: Dictionary) -> bool:
 	if one.has("boss"):
 		return _b.boss != null and not _b.boss.alive()
 	if one.has("box"):
-		var p := _b.player.pos
-		return p.x > one["box"][0] and p.z > one["box"][1] and p.x < one["box"][2] and p.z < one["box"][3]
+		return _inside(one["box"])
 	return false
+
+
+func _inside(box: Array) -> bool:
+	var p := _b.player.pos
+	return p.x > box[0] and p.z > box[1] and p.x < box[2] and p.z < box[3]
 
 
 ## Where that is on the map, or INF.

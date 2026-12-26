@@ -139,9 +139,14 @@ func _hurts(c: int) -> bool:
 	return _wet[c] == 1
 
 
+## Is b below a slab that ends at the floor of a? Then there is a wall between them, no edge to drop from.
+func under(a: int, b: int) -> bool:
+	return level.under_deck(b) and level.ceil_h[b] < level.floor_h[a] + HEAD - 0.1 and not level.regions[level.region[a]].mover
+
+
 ## Can one walk from cell a to its neighbour b?
 func passes(a: int, b: int) -> bool:
-	if level.region[a] < 0 or level.region[b] < 0:
+	if level.region[a] < 0 or level.region[b] < 0 or under(a, b):
 		return false
 	if level.floor_h[b] > level.floor_h[a] + STEP:
 		if not (_lifts.has(a) or _lifts.has(b)):

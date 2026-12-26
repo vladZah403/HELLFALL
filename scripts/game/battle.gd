@@ -28,7 +28,7 @@ const FRAMES := {"explosion": 10, "puff": 5, "spark": 5, "blood": 5}  # of the s
 const LOB := 15.0  # how fast a charge leaves the launcher
 const FALL := 14.0
 const FUSE := 1.7  # seconds until it blows up by itself
-const KEY_NAMES := {"red": "КРАСНАЯ", "blue": "СИНЯЯ"}
+const KEY_NAMES := {"red": "НУЖНА КРАСНАЯ КАРТА", "blue": "НУЖНА СИНЯЯ КАРТА", "pass": "НУЖЕН ПРОПУСК ДОКТОРА ВЕРНА", "handle": "У РЫЧАГА НЕТ РУКОЯТИ"}
 
 var _beat := 0
 var second := false  # the right button is held
@@ -661,7 +661,7 @@ func _doors() -> void:
 			if _refused != m:
 				_refused = m
 				sounds.play("locked")
-				said.emit("НУЖНА %s КАРТА" % KEY_NAMES[m.key], 2.0)
+				said.emit(KEY_NAMES[m.key], 2.0)
 		elif goals.shut(m.key):
 			if _refused != m:
 				_refused = m
@@ -755,6 +755,10 @@ func use() -> void:
 		return
 	var m := level.facing(player.pos, player.angle)
 	var lever := {} if m else level.switch_ahead(player.pos, player.angle)
+	if not lever.is_empty() and lever.has("needs") and not lever["needs"] in arsenal.keys:
+		sounds.play("locked")
+		said.emit(KEY_NAMES[lever["needs"]], 2.0)
+		return
 	if not lever.is_empty() and not lever["id"] in level.pressed:
 		level.press(lever["id"])
 		view.rebuild()
@@ -769,7 +773,7 @@ func use() -> void:
 		said.emit("НЕТ ПИТАНИЯ: ЗАПУСТИ ГЕНЕРАТОР", 2.5)
 	elif m and m.key != "" and not m.key in arsenal.keys:
 		sounds.play("locked")
-		said.emit("НУЖНА %s КАРТА" % KEY_NAMES[m.key], 2.0)
+		said.emit(KEY_NAMES[m.key], 2.0)
 	elif not m or m.trap != "" or not level.launch(m):
 		sounds.play("denied")
 	elif m.secret and not m.found:
@@ -904,6 +908,12 @@ func _tick_pickups(dt: float) -> void:
 					said.emit(further, 3.0)
 			if p.data.has("weapon") or p.data.has("part"):
 				geared.emit()
+			if p.data.has("map"):  # the plan of the whole place
+				for c in level.seen.size():
+					if level.region[c] >= 0:
+						level.seen[c] = 1
+			if p.data.has("page"):
+				opened.emit(p.data["page"])
 			if p.data.has("tape"):
 				played.emit(p.data["tape"])
 			_spring(p.id)

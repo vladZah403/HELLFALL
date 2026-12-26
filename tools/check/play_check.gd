@@ -43,6 +43,8 @@ class BotFlow extends Flow:
 	func passes(a: int, b: int) -> bool:
 		if super(a, b):
 			return true
+		if level.region[a] < 0 or level.region[b] < 0 or under(a, b):
+			return false
 		for c: int in [a, b]:
 			if level.region[c] < 0:
 				return false
@@ -58,8 +60,8 @@ class BotFlow extends Flow:
 
 
 ## Drafts that are in no list yet, --on=NAME: they are played like level 2.
-const DRAFTS := {"lab_tiers": {"plan": ["gun_shotgun", "key_blue", "bridge", "key_red", "lift", "exit"], "switches": {"bridge": Vector3(66.5, 4, 32.5), "lift": Vector3(90.5, 4, 5.5)}, "looks": {"bridge": 0.0},
-		"places": [["office", 0, 0, 30, 26, 3], ["reception", 0, 0, 30, 26, -1], ["gallery", 30, 0, 67, 42, 3], ["cryo hall", 30, 0, 67, 42, -1], ["labs", 30, 42, 76, 76, -9], ["machines", 0, 34, 30, 76, -9], ["last hall, above", 66, 0, 112, 52, 3], ["last hall", 66, 0, 112, 52, -1], ["canals", 0, 0, 76, 42, -9], ["cold store", 76, 0, 102, 40, -9], ["cage", 76, 52, 112, 76, -9]]}}
+const DRAFTS := {"lab_tiers": {"plan": ["gun_shotgun", "plan", "journal", "pass", "handle", "bridge", "lab_power", "key_red", "lift", "exit"], "switches": {"bridge": Vector3(66.5, 4, 53.5), "lift": Vector3(90.5, 4, 26.5), "lab_power": Vector3(92.5, -4, 93.5)}, "looks": {"bridge": 0.0},
+		"places": [["north", 0, 0, 76, 26, -9], ["office", 0, 26, 30, 47, 3], ["reception", 0, 26, 30, 47, -1], ["gallery", 30, 26, 67, 63, 3], ["cryo hall", 30, 26, 67, 63, -1], ["labs", 30, 63, 67, 118, -9], ["machines", 0, 55, 30, 86, -9], ["living rooms", 0, 86, 30, 118, -9], ["last hall, above", 66, 26, 112, 73, 3], ["last hall", 66, 26, 112, 73, -1], ["canals", 0, 26, 76, 63, -9], ["cold store", 76, 26, 102, 61, -9], ["cage", 76, 73, 112, 84, -9], ["generator", 66, 84, 112, 118, -9]]}}
 
 var draft := {}
 var switches: Dictionary = SWITCHES

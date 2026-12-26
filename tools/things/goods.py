@@ -134,6 +134,34 @@ def grenades(k):
     k.words("HE", (0, 0.032, 0.1305), 0.04, "stencil")
 
 
+def plan(k):
+    """The plan of the laboratories: a roll of paper with a band, one end open."""
+    k.cyl((-0.24, 0.2, 0), (0.24, 0.2, 0), 0.052, "ivory5", n=14)
+    k.box((0.0, 0.13, 0.045), (0.2, 0.075, 0.004), "ivory5", 0.002)
+    for x in (-0.12, 0.0, 0.12):
+        k.box((x, 0.13, 0.051), (0.045, 0.045, 0.002), "slate5", 0.001)
+    for x in (-0.17, 0.17):
+        k.cyl((x - 0.018, 0.2, 0), (x + 0.018, 0.2, 0), 0.057, "sapphire", n=14)
+
+
+def journal(k):
+    """A thick book with a strap."""
+    k.box((0, 0.27, 0), (0.15, 0.2, 0.036), "ivory5", 0.004)
+    for z in (-1, 1):
+        k.box((0, 0.27, z * 0.041), (0.162, 0.212, 0.008), "slate5", 0.005)
+        k.box((0.02, 0.35, z * 0.051), (0.085, 0.042, 0.003), "ivory5", 0.002)
+    k.box((-0.16, 0.27, 0), (0.01, 0.212, 0.044), "slate5", 0.005)
+    k.box((0.1, 0.27, 0), (0.016, 0.216, 0.054), "dark", 0.004)
+
+
+def handle(k):
+    """The handle of a lever: a steel bar, a red grip, the square end that goes into the switch."""
+    k.cyl((0, 0.1, 0), (0, 0.4, 0), 0.026, "steel", n=12)
+    k.cyl((0, 0.38, 0), (0, 0.58, 0), 0.046, "ruby", n=12)
+    k.cyl((0, 0.575, 0), (0, 0.6, 0), 0.052, "steel", n=12)
+    k.box((0, 0.08, 0), (0.05, 0.045, 0.035), "gun", 0.006)
+
+
 def key(k, light):
     """A pass card in a heavy frame, its light in the colour of the door."""
     k.box((0, 0.29, 0), (0.125, 0.19, 0.014), "gun", 0.014, steps=2)
@@ -275,5 +303,6 @@ def canister(k, bright):
 
 GOODS = {
     "armor": [(armor, "teal")], "armor_big": [(armor, "gold")], "cells": [(cells,)], "fuel": [(fuel,)], "grenades": [(grenades,)], "charge": [(charge, True), (charge, False)],
+    "plan": [(plan,)], "journal": [(journal,)], "pass": [(key, "amber5")], "handle": [(handle,)],
     "key_red": [(key, "ruby")], "key_blue": [(key, "sapphire")], "rage": [(rage,)], "shield": [(shield,)], "double": [(double,)], "part": [(part,)], "canister": [(canister, False), (canister, True)],
 }

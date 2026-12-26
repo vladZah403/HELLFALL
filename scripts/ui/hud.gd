@@ -24,7 +24,7 @@ const PLATE := Vector2(136, 46)
 
 const AMMO_NAMES := {"": "ПАТРОНЫ", "shells": "ДРОБЬ", "bullets": "ПАТРОНЫ", "cells": "ЭНЕРГИЯ", "grenades": "ГРАНАТЫ", "fuel": "ГОРЮЧЕЕ"}
 const AIMS := [["БЕЛЫЙ", "fff4d8"], ["ЗЕЛЁНЫЙ", "4aff6a"], ["ГОЛУБОЙ", "4ae0ff"], ["ЖЁЛТЫЙ", "ffe23c"], ["РОЗОВЫЙ", "ff5ad0"]]  # colours of the crosshair
-const KEY_COLORS := {"red": Color("ff4a2a"), "blue": Color("4a90ff")}
+const KEY_COLORS := {"red": Color("ff4a2a"), "blue": Color("4a90ff"), "pass": Color("ffc046"), "handle": Color("c8d4d6"), "plan": Color("e8dcc4"), "journal": Color("e8dcc4")}
 
 var battle: Battle
 var player: Player
@@ -569,8 +569,9 @@ func _draw_plates() -> void:
 	var blue := player.cyrite.open or player.cyrite.amount > 0.0
 	if blue:
 		_draw_cyrite(at + Vector2(0, -12) * z)
-	for i in a.keys.size():
-		_draw_key(at + Vector2(6 + i * 16, -38 if blue else -24) * z, KEY_COLORS[a.keys[i]], _z)
+	var cards := a.keys.filter(func(id: String) -> bool: return not id in ["plan", "journal"])  # papers open nothing
+	for i in cards.size():
+		_draw_key(at + Vector2(6 + i * 16, -38 if blue else -24) * z, KEY_COLORS[cards[i]], _z)
 	# ammunition and the weapon
 	at = Vector2(size.x - edge - PLATE.x * z, size.y - edge - PLATE.y * z) + shake.round()
 	draw_texture_rect_region(PLATES, Rect2(at, PLATE * z), Rect2(Vector2(PLATE.x, 0), PLATE))
