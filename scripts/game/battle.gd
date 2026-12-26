@@ -177,7 +177,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 		if mark.trim_suffix("a") != "" and not str(skill + 1) in mark and not (plus > 0 and "3" in mark and Enemy.knows(t[0])):
 			continue
 		var at := Vector3(float(t[1]), 0, float(t[2]))
-		at.y = level.floor_h[level.cell(at.x, at.z)]
+		at.y = level.floor_h[level.cell_at(at)]
 		if t[0] == "gate" or t[0] == "supply":
 			if not waves:
 				waves = Waves.new(self)
@@ -218,7 +218,7 @@ func _put(id: String, at: Vector3) -> void:
 
 ## Bought: it lies at the feet of the player, who takes it at once.
 func hand(id: String) -> void:
-	_put(id, Vector3(player.pos.x, level.floor_h[level.cell(player.pos.x, player.pos.z)], player.pos.z))
+	_put(id, Vector3(player.pos.x, level.floor_h[level.cell_at(player.pos)], player.pos.z))
 
 
 func free_nodes() -> void:
@@ -573,7 +573,7 @@ func _ice(m: Level.Mover, what: String) -> void:
 ## In the blizzard: clouds of snow go by at the height of the eyes.
 func _gust(dt: float) -> void:
 	_gust_in -= dt
-	if _gust_in > 0.0 or not smoke or level.haze != "snow" or not level.sky_over(level.cell(player.pos.x, player.pos.z)):
+	if _gust_in > 0.0 or not smoke or level.haze != "snow" or not level.sky_over(level.cell_at(player.pos)):
 		return
 	_gust_in = 0.16
 	var at := player.eye() + Vector3(randf_range(-9, 3), randf_range(-1.2, 1.6), randf_range(-8, 6))
@@ -583,7 +583,7 @@ func _gust(dt: float) -> void:
 
 ## On the plateau the sand comes in squalls: nobody sees far then, and the player is told so the first times.
 func _squall(dt: float) -> void:
-	if level.haze != "sand" or not level.sky_over(level.cell(player.pos.x, player.pos.z)):
+	if level.haze != "sand" or not level.sky_over(level.cell_at(player.pos)):
 		return
 	var thick := Level.squall(time)
 	if thick > 0.3 and Level.squall(time - dt) <= 0.3 and fmod(time, Level.SQUALL) < 24.0 and _warned < 3:
@@ -1048,7 +1048,7 @@ func _pay(e: Enemy) -> void:
 	kinds.sort_custom(func(a: String, c: String) -> bool: return float(arsenal.ammo[a]) / arsenal.most(a) < float(arsenal.ammo[c]) / arsenal.most(c))
 	for i in mini(2, kinds.size()):
 		var at := e.position + Vector3(0.45 - 0.9 * i, 0, 0.3)
-		_put(kinds[i], at if level.region_at(at) and absf(level.floor_h[level.cell(at.x, at.z)] - e.position.y) < 0.4 else e.position)
+		_put(kinds[i], at if level.region_at(at) and absf(level.floor_h[level.cell_at(at)] - e.position.y) < 0.4 else e.position)
 
 
 ## Who cuts one in two gets some of his health back.
@@ -1202,7 +1202,7 @@ func scorch(wall: Dictionary, clings := 0.0) -> void:
 func _flood(at: Vector3, seconds: float, wide: float) -> void:
 	for i in 9:
 		var to := at + Vector3(0, 0.3, 0) + Vector3(wide * sqrt(i / 9.0) * 0.8, 0, 0).rotated(Vector3.UP, i * 2.4)
-		var c := level.cell(to.x, to.z)
+		var c := level.cell_at(to)
 		if level.is_open(to) and level.sees(at + Vector3(0, 0.3, 0), to) and absf(level.floor_h[c] - at.y) < 1.2:
 			_flame(Vector3(to.x, level.floor_h[c], to.z), seconds * randf_range(0.8, 1.0), randf_range(0.9, 1.3))
 	for e in enemies:
@@ -1396,7 +1396,7 @@ func _tick_charges(dt: float) -> void:
 			v = v.bounce(wall["normal"]) * 0.5
 			if wall["what"] == "floor" and v.y < 1.2:
 				v.y = 0.0
-		var here := level.cell(s.position.x, s.position.z)
+		var here := level.cell_at(s.position)
 		if here >= 0 and level.region[here] >= 0:
 			s.position.y = maxf(s.position.y, level.floor_h[here] + 0.04)  # a lift comes up under it
 		c[1] = v
@@ -1696,7 +1696,7 @@ func trod(e: Enemy) -> void:
 
 
 func trod_at(at: Vector3, angle: float, size: float, strong: float) -> void:
-	var c := level.cell(at.x, at.z)
+	var c := level.cell_at(at)
 	if c >= 0 and not level.legend[level.kind[c]].has("hurt"):
 		litter.mark(Litter.STEPS, Vector3(at.x, level.floor_h[c], at.z), Vector3.UP, size, strong, -angle - PI / 2)
 
@@ -1831,7 +1831,7 @@ func rain(count: int, damage: float) -> void:
 	for i in count:
 		var by := Vector3.ZERO if i == 0 else Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
 		var at := player.pos + by + Vector3(player.vel.x, 0, player.vel.y) * 0.3 * float(i % 2)
-		var c := level.cell(at.x, at.z)
+		var c := level.cell_at(at)
 		if c < 0 or level.region[c] < 0:
 			continue
 		at.y = level.floor_h[c]

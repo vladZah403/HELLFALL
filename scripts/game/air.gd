@@ -70,7 +70,7 @@ func take(level: Level) -> void:
 ## `fight`: how loud the music of a fight is, 0 to 1. Without a player (a menu) it all fades out.
 func follow(on: bool, p: Vector3, fight: float, dt: float) -> void:
 	_all = move_toward(_all, 1.0 if on else 0.0, dt * (0.7 if on else 1.6))
-	var c := _level.cell(p.x, p.z)
+	var c := _level.cell_at(p)
 	if c >= 0 and _level.region[c] >= 0:
 		var out := _level.sky_over(c)
 		_open = move_toward(_open, 1.0 if out else 0.0, dt * 0.9)
@@ -95,7 +95,7 @@ func follow(on: bool, p: Vector3, fight: float, dt: float) -> void:
 
 ## What a step sounds like at this place.
 func step(p: Vector3) -> String:
-	var c := _level.cell(p.x, p.z)
+	var c := _level.cell_at(p)
 	if c < 0 or p.y > _level.floor_h[c] + 0.05:
 		return "step"
 	return STEPS.get(_level.def_at(p).get("floor_tex", ""), "step")

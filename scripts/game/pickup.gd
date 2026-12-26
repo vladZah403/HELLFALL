@@ -35,7 +35,7 @@ static func seconds_of(which: String) -> float:
 
 func tick(dt: float, view: LevelView) -> void:
 	_time += dt
-	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
+	position.y = view.level.floor_h[view.level.cell_at(position)]
 	if data.has("key") or data.has("weapon") or data.has("power") or data.has("part") or data.has("tape"):
 		position.y += 0.22 + 0.07 * sin(_time * 3.0)
 		if solid:

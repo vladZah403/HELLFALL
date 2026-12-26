@@ -176,7 +176,7 @@ func take(game: Variant, to: String) -> void:
 						var near: Array = trap.list[n]["near"]
 						var p: Player = g.battle.player
 						p.pos = Vector3((box[0] + box[2]) / 2.0, p.pos.y, (box[1] + box[3]) / 2.0)
-						p.pos.y = g.battle.level.floor_h[g.battle.level.cell(p.pos.x, p.pos.z)]
+						p.pos.y = g.battle.level.floor_h[g.battle.level.cell_at(p.pos)]
 						p.angle = Vector2(near[0] - p.pos.x, near[1] - p.pos.z).angle()
 						trap._spring(n)
 						_run(100)

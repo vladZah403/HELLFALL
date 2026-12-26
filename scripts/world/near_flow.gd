@@ -18,7 +18,7 @@ var _count := 0
 func update(p: Vector3, dt: float) -> void:
 	_age += dt
 	if _new_from < 0:
-		var c := level.cell(p.x, p.z)
+		var c := level.cell_at(p)
 		if c < 0 or level.region[c] < 0 or (not steps.is_empty() and _age < (0.4 if c != _from else 2.0)):
 			return
 		_age = 0.0
@@ -30,7 +30,7 @@ func update(p: Vector3, dt: float) -> void:
 			for a in _wet.size():
 				if _wet[a] == 1 and level.region[a] >= 0:
 					_pools.append(a)
-		_new.resize(level.w * level.h)
+		_new.resize(level.region.size())
 		_new.fill(FAR)
 		_by_count = []
 		_row = 0
@@ -44,13 +44,14 @@ func update(p: Vector3, dt: float) -> void:
 
 func _work(most: int) -> void:
 	var w := level.w
-	while _row < level.h:
+	var rows := level.region.size() / w
+	while _row < rows:
 		if most <= 0:
 			return
 		for x in w:
 			var c := _row * w + x
 			if level.region[c] >= 0 and not _hurts(c) and level.tight[c] == 0:
-				_put(c, int(2.0 * _at.distance_to(Vector2(x + 0.5, _row + 0.5))) + int(PIT * maxf(0.0, _high - level.floor_h[c] - 0.2)))
+				_put(c, int(2.0 * _at.distance_to(Vector2(x + 0.5, _row % level.h + 0.5))) + int(PIT * maxf(0.0, _high - level.floor_h[c] - 0.2)))
 		_row += 1
 		most -= w / 3
 	while _count < _by_count.size():
@@ -73,6 +74,12 @@ func _work(most: int) -> void:
 						_new[b] = _count + 1
 					_put(b, _count + 1)
 				bit *= 2
+			if _edge[a] == 1:
+				for b: int in _over[a]:
+					if _new[b] > _count + 1 and (_wet[b] == 1) == _out and passes(b, a):
+						if _out:
+							_new[b] = _count + 1
+						_put(b, _count + 1)
 		_count += 1
 		_i = 0
 	if not _out:  # who is in what hurts finds the way out of it: on from every shore

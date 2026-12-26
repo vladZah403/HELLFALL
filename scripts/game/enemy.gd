@@ -375,7 +375,7 @@ func _fly(dt: float) -> void:
 	if _half_lies:
 		if not half.beast:
 			half.mat.set_shader_parameter("body", 0.4 * minf((_half_t) * 4.0, 1.0))
-		half.position.y = level.floor_h[level.cell(half.position.x, half.position.z)]  # it rides on lifts
+		half.position.y = level.floor_h[level.cell_at(half.position)]  # it rides on lifts
 		_battle.view.shine_on(half, half.position + Vector3(0, 0.5, 0))
 		return
 	_half_v.y -= Litter.PULL * dt
@@ -554,7 +554,7 @@ func throw(by: Vector2) -> void:
 
 ## Not in the air any more.
 func _lies() -> bool:
-	return position.y - _battle.level.floor_h[_battle.level.cell(position.x, position.z)] < 0.02
+	return position.y - _battle.level.floor_h[_battle.level.cell_at(position)] < 0.02
 
 
 func tick(dt: float) -> void:
@@ -682,10 +682,10 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 		_side = -_side if presses or foe or ring <= 0.0 else _free_side(ahead)
 	var across := Vector2(-ahead.y, ahead.x) * _side
 	if not foe and prey().y - position.y > 0.3:  # out of a pit first, and nobody waits on the stairs
-		var out := paths().way(position)
+		var out := paths().way(position, not self is Flyer)
 		if out.is_empty():  # not to the player, but out of the pit
 			_battle.lost = true
-			out = _battle.siege.way(position)
+			out = _battle.siege.way(position, not self is Flyer)
 		if not out.is_empty() and _climbs(out):
 			_follow(out, far, dt)
 			return
@@ -705,7 +705,7 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 	if not ranged and far < float(def["reach"]) * 0.6 and up < 1.0:
 		_face(to.angle(), dt)
 		return
-	var way := paths().way(position)
+	var way := paths().way(position, not self is Flyer)
 	if foe:
 		if _sees():
 			_go(ahead, speed, dt, false)
@@ -723,13 +723,13 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 func _climbs(way: Dictionary) -> bool:
 	var higher := prey().y - position.y
 	var level := _battle.level  # its cell, not its feet: they are on the next step already when it begins to go up
-	return higher > 1.3 and (not def.has("bolt") or _in_pit()) or higher > 0.3 and level.floor_h[way["next"]] > level.floor_h[level.cell(position.x, position.z)] + 0.2
+	return higher > 1.3 and (not def.has("bolt") or _in_pit()) or higher > 0.3 and level.floor_h[way["next"]] > level.floor_h[level.cell_at(position)] + 0.2
 
 
 ## Those that shoot leave a pit, but do not run up to everybody who stands on a balcony.
 func _in_pit() -> bool:
 	var level := _battle.level
-	return level.legend[level.kind[level.cell(position.x, position.z)]].has("hurt")
+	return level.legend[level.kind[level.cell_at(position)]].has("hurt")
 
 
 func _follow(way: Dictionary, far: float, dt: float) -> void:
@@ -750,7 +750,7 @@ func _follow(way: Dictionary, far: float, dt: float) -> void:
 ## No way leads to the player: it comes as near as it gets, and there it walks from side to side.
 func _prowl(to: Vector2, across: Vector2, far: float, dt: float) -> void:
 	_battle.lost = true
-	var way := _battle.siege.way(position)
+	var way := _battle.siege.way(position, not self is Flyer)
 	if not way.is_empty():
 		_follow(way, far, dt)
 		return
@@ -814,7 +814,7 @@ func _go(dir: Vector2, fast: float, dt: float, down: bool) -> void:
 
 func _is_ledge(to: Vector3) -> bool:
 	var level := _battle.level
-	var c := level.cell(to.x, to.z)
+	var c := level.cell_at(to)
 	return level.floor_h[c] < position.y - STEP - 0.1 or (level.legend[level.kind[c]].has("hurt") and not level.def_at(position).has("hurt"))
 
 
@@ -874,7 +874,7 @@ func _rest_on_floor(dt: float) -> void:
 ## A body does not hang over a pit: it slides back onto the floor it lies on.
 func _off_the_edge(dt: float) -> void:
 	var level := _battle.level
-	var c := level.cell(position.x, position.z)
+	var c := level.cell_at(position)
 	if c < 0 or level.region[c] < 0 or position.y > level.floor_h[c] + STEP:
 		return
 	var away := Vector2.ZERO
@@ -889,7 +889,7 @@ func _off_the_edge(dt: float) -> void:
 
 func _in_acid(at: Vector3) -> bool:
 	var level := _battle.level
-	var c := level.cell(at.x, at.z)
+	var c := level.cell_at(at)
 	return c >= 0 and level.region[c] >= 0 and level.legend[level.kind[c]].has("hurt") and at.y < level.floor_h[c] + 0.1
 
 

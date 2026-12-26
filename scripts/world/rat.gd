@@ -34,7 +34,7 @@ func tick(dt: float, view: LevelView, eye: Vector3) -> void:
 	if _way != Vector2.ZERO:
 		var next := position + Vector3(_way.x, 0, _way.y) * SPEED * dt
 		var ahead := next + Vector3(_way.x, 0, _way.y) * 0.25
-		var c := _level.cell(ahead.x, ahead.z)
+		var c := _level.cell_at(ahead)
 		if c < 0 or _level.region[c] < 0 or absf(_level.floor_h[c] - position.y) > 0.1 or _level.legend[_level.kind[c]].has("hurt") or _level.regions[_level.region[c]].mover:
 			_way = _way.rotated(PI * 0.5 if randf() < 0.5 else -PI * 0.5)  # along the wall
 		else:

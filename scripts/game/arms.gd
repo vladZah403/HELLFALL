@@ -120,7 +120,7 @@ func tick(b: Battle, dt: float, lag: Vector2, screen: Vector2) -> void:
 	if not on:
 		return
 	var eye := p.eye()
-	var layer := b.view.layer_of(b.level.cell(eye.x, eye.z))
+	var layer := b.view.layer_of(b.level.cell_at(eye))
 	var region := b.level.region_at(p.pos)
 	var here := b.view.lamps.sum(eye, b.view.time)
 	_around = _around.lerp(Vector3(here.r, here.g, here.b).limit_length(2.5), 1.0 - exp(-dt / 0.12))

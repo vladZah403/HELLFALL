@@ -70,7 +70,7 @@ func _shine(node: Node3D, looks: Array) -> void:
 	var c := _view.lamps.faint(r, _view.time) if r else Color(0.02, 0.02, 0.03)
 	for m: ShaderMaterial in looks:
 		m.set_shader_parameter("faint", Vector3(c.r, c.g, c.b))
-	(node as MeshInstance3D).layers = _view.layer_of(level.cell(node.position.x, node.position.z)) if r else 1
+	(node as MeshInstance3D).layers = _view.layer_of(level.cell_at(node.position)) if r else 1
 
 
 func tick(dt: float) -> void:
@@ -81,7 +81,7 @@ func tick(dt: float) -> void:
 		var node: MeshInstance3D = b[0]
 		if b[5]:
 			if (_turn + i) % 12 == 0:  # it rides on lifts and sinks in what burns
-				var c := level.cell(node.position.x, node.position.z)
+				var c := level.cell_at(node.position)
 				if c >= 0 and level.region[c] >= 0:
 					node.position.y = level.floor_h[c] + (float(b[4]) if not level.legend[level.kind[c]].has("hurt") else -1.0)
 				_shine(node, b[7])
@@ -104,7 +104,7 @@ func tick(dt: float) -> void:
 			b[3] = float(b[3]) * 0.5
 			if out.y > 0.5 and v.length() < 1.3 or float(b[6]) > 6.0:
 				b[5] = true
-				var under := level.cell(node.position.x, node.position.z)
+				var under := level.cell_at(node.position)
 				if under >= 0 and level.region[under] >= 0:
 					node.position.y = level.floor_h[under] + float(b[4])
 				_litter.pool(node.position, randf_range(0.5, 0.95), 2.0)

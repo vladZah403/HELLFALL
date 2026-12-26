@@ -50,7 +50,7 @@ func _leave_tracks() -> void:
 	_strides = 0.0
 	_foot = -_foot
 	var level := _battle.level
-	var c := level.cell(position.x, position.z)
+	var c := level.cell_at(position)
 	if c < 0 or level.region[c] < 0 or position.y > level.floor_h[c] + 0.1 or level.legend[level.kind[c]].has("hurt"):
 		return
 	var f := Vector2.from_angle(angle)

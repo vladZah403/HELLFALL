@@ -33,10 +33,10 @@ func hit(damage: float, delay := 0.0) -> void:
 ## True: it is time to blow up.
 func tick(dt: float, view: LevelView) -> bool:
 	placed = true
-	position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
+	position.y = view.level.floor_h[view.level.cell_at(position)]
 	show_frame(1 if fmod(view.time + position.x, 1.6) < 0.25 or fuse >= 0.0 else 0)
 	if not _lamp:
-		_lamp = view.lamps.small(position + Vector3.UP * 0.6, SHINE, 1.1, 2.6, "pulse", view.level.room[view.level.cell(position.x, position.z)])
+		_lamp = view.lamps.small(position + Vector3.UP * 0.6, SHINE, 1.1, 2.6, "pulse", view.level.room[view.level.cell_at(position)])
 	_lamp.node.position.y = position.y + 0.6
 	view.shine_on(self, position + Vector3.UP * 0.5)
 	fade_white(dt)

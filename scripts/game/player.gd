@@ -163,7 +163,7 @@ func _leap(dt: float) -> void:
 ## A plate in the floor throws whoever steps on it.
 func _thrown() -> void:
 	var power: float = level.def_at(pos).get("throw", 0.0)
-	if power > 0.0 and on_floor and alive and pos.y < level.floor_h[level.cell(pos.x, pos.z)] + 0.05:
+	if power > 0.0 and on_floor and alive and pos.y < level.floor_h[level.cell_at(pos)] + 0.05:
 		on_floor = false
 		_off = LATE + 1.0
 		fall = -power
@@ -208,11 +208,11 @@ func _walk(dt: float, speed: float) -> void:
 
 
 func _floor_hurts(dt: float) -> void:
-	var c := level.cell(pos.x, pos.z)
+	var c := level.cell_at(pos)
 	var rate: float = level.def_at(pos).get("hurt", 0.0)
 	if level.broken_ice(pos):
 		rate = level.def_at(pos).get("cold", 0.0)
-	if rate <= 0.0 or not alive or pos.y > (level.pools[level.rim[c]].floor_h if level.pool_at(pos.x, pos.z) else level.floor_h[c]) + 0.05:
+	if rate <= 0.0 or not alive or pos.y > (level.pools[level.rim[c]].floor_h if level.pool_at(pos.x, pos.z, pos.y) else level.floor_h[c]) + 0.05:
 		_burn = 0.3  # the first bite comes soon
 		return
 	_burn -= dt
@@ -235,7 +235,7 @@ func damage(amount: float, from := Vector3.INF) -> void:
 
 func eye() -> Vector3:
 	var up := EYE - _dip + _lag + sin(_stride * 2.0) * 0.035 * _bob
-	var c := level.cell(pos.x, pos.z)
+	var c := level.cell_at(pos)
 	var top := level.ceil_h[c] - 0.12 if c >= 0 and level.region[c] >= 0 else INF
 	return Vector3(pos.x, minf(pos.y + up, maxf(top, pos.y + 0.4)), pos.z)
 

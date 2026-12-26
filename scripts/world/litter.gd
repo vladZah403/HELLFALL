@@ -343,7 +343,7 @@ func tick(dt: float) -> void:
 	for i in _bits.size():
 		var b: Array = _bits[i]
 		var at: Vector3 = b[0]
-		var c := level.cell(at.x, at.z)
+		var c := level.cell_at(at)
 		var r := level.region[c] if c >= 0 else 0
 		if b[6] and r >= 0:
 			at.y = level.floor_h[c] + 0.03  # it rides on lifts
@@ -362,7 +362,7 @@ func shade(bodies: Array, eye: Vector3) -> void:
 		var p: Vector3 = b[0]
 		if n >= SHADOWS or p.distance_to(eye) > NEAR:
 			continue
-		var c := level.cell(p.x, p.z)
+		var c := level.cell_at(p)
 		if c < 0 or level.region[c] < 0 or level.legend[level.kind[c]].has("hurt"):
 			continue
 		var y := level.floor_h[c]

@@ -64,7 +64,7 @@ func _fly_on(dt: float) -> void:
 	var level := _battle.level
 	var was := position
 	position = level.slide(position, Vector2(_dive.x, _dive.z) * dt, radius, height, 0.1)
-	var c := level.cell(position.x, position.z)
+	var c := level.cell_at(position)
 	position.y = clampf(position.y + _dive.y * dt, level.floor_h[c] + 0.15, maxf(level.floor_h[c] + 0.15, level.ceil_h[c] - height - 0.1))
 	var at := prey()
 	var d := Vector2(at.x - position.x, at.z - position.z)
@@ -97,7 +97,7 @@ func _rest_on_floor(dt: float) -> void:
 	if state == STRIKE and not held:
 		return
 	var level := _battle.level
-	var c := level.cell(position.x, position.z)
+	var c := level.cell_at(position)
 	var low := level.floor_h[c]
 	var high := level.ceil_h[c]
 	var aim := low + 1.3

@@ -4,6 +4,7 @@ extends RefCounted
 
 const FAR := 1 << 20
 const STEP := 0.56
+const HEAD := 1.8  # so high must be a way from one storey to the other
 
 const AT_ONCE := 260  # cells looked at in one step of the game: a big level takes a few steps
 
@@ -14,6 +15,8 @@ var _age := 0.0
 var _wet := PackedByteArray()  # cells that hurt
 var _ways := PackedByteArray()  # for each cell which of its four neighbours can walk into it: 1 2 4 8, and 16 32 64 128 where a door or a lift decides
 var _shore := PackedInt32Array()  # cells beside those that hurt, found on the way
+var _over := {}  # cell -> the cells of the other storey one can walk or drop into from it
+var _edge := PackedByteArray()  # 1: it is in _over
 var _lifts := {}  # cell -> [lowest, highest]: where a lift takes who stands on it
 # the work that goes on: `steps` stays as it was until it is done
 var _new := PackedInt32Array()
@@ -25,7 +28,7 @@ var _wade := false  # through what hurts, too
 
 func _init(l: Level) -> void:
 	level = l
-	_wet.resize(l.w * l.h)
+	_wet.resize(l.region.size())
 	for c in _wet.size():
 		_wet[c] = 1 if level.legend[level.kind[c]].has("hurt") else 0
 	for m in l.movers:
@@ -39,14 +42,14 @@ func _init(l: Level) -> void:
 func update(p: Vector3, dt: float) -> void:
 	_age += dt
 	if _new_from < 0:
-		var c := level.cell(p.x, p.z)
+		var c := level.cell_at(p)
 		if c < 0 or level.region[c] < 0 or (_age < 0.5 and (c == _from or _age < 0.12)):
 			return
 		_age = 0.0
 		_new_from = c
 		_wade = _hurts(c)  # the player stands in acid: then they follow there too
 		_look_at_ways()
-		_new.resize(level.w * level.h)
+		_new.resize(level.region.size())
 		_new.fill(FAR)
 		_shore.clear()
 		_new[c] = 0
@@ -76,6 +79,15 @@ func _spread(most: int) -> void:
 						if level.tight[b] == 0:  # one may stand there, but not walk through
 							_todo.append(b)
 				bit *= 2
+			if _edge[a] == 1:
+				for b: int in _over[a]:
+					if _new[b] == FAR and passes(b, a):
+						if _wet[b] == 1 and not _wade:
+							_shore.append(a)
+						else:
+							_new[b] = far
+							if level.tight[b] == 0:
+								_todo.append(b)
 		if _wade:
 			break
 		_wade = true  # whoever fell into the acid finds the way out
@@ -93,7 +105,10 @@ func _look_at_ways() -> void:
 	if not _ways.is_empty():
 		return
 	var w := level.w
-	_ways.resize(w * level.h)
+	_ways.resize(level.region.size())
+	_edge.resize(_ways.size())
+	if level.deck > 0:
+		_look_over()
 	for a in _ways.size():
 		if level.region[a] < 0:
 			continue
@@ -105,6 +120,19 @@ func _look_at_ways() -> void:
 				elif passes(b, a):
 					_ways[a] |= bit
 			bit *= 2
+
+
+## Where one storey meets the other: stairs that end at a slab, an edge to drop from.
+func _look_over() -> void:
+	for a in level.region.size():
+		if level.region[a] < 0:
+			continue
+		for b in level.open_to(a):
+			if (a < level.deck) != (b < level.deck) and minf(level.ceil_h[a], level.ceil_h[b]) - maxf(level.floor_h[a], level.floor_h[b]) >= HEAD:
+				if not _over.has(a):
+					_over[a] = []
+				_over[a].append(b)
+				_edge[a] = 1
 
 
 func _hurts(c: int) -> bool:
@@ -129,16 +157,21 @@ func passes(a: int, b: int) -> bool:
 
 
 ## Which way to go from `p`: {dir, next} or {} if there is no way.
-func way(p: Vector3) -> Dictionary:
-	var c := level.cell(p.x, p.z)
+## `falls`: false for those that fly.
+func way(p: Vector3, falls := true) -> Dictionary:
+	var c := level.cell_at(p)
 	if c < 0 or steps.is_empty() or steps[c] == FAR:
 		return {}
+	if falls and _edge[c] == 1 and c < level.deck and p.y > level.floor_h[c] + STEP:  # over the edge of a slab: down first, not back onto it
+		for b: int in _over[c]:
+			if absf(level.floor_h[b] - p.y) < STEP + 0.1:
+				return {"dir": (level.mid(c) - Vector2(p.x, p.z)).normalized(), "next": c}
 	var next := _next(c, _hurts(c) or _hurts(_from))
 	if next < 0 and steps[c] > 0:  # a dry spot with nothing but acid round it: a bridge that is down
 		next = _next(c, true)
 	if next < 0:
 		return {}
-	var to := Vector2(next % level.w + 0.5 - p.x, next / level.w + 0.5 - p.z)
+	var to := level.mid(next) - Vector2(p.x, p.z)
 	return {"dir": to.normalized(), "next": next}
 
 
@@ -159,9 +192,14 @@ func _next(c: int, wet: bool) -> int:
 				continue
 			best = steps[n]
 			next = n
+	if _edge[c] == 1:
+		for n: int in _over[c]:
+			if steps[n] < best and (wet or not _hurts(n)) and (level.tight[n] == 0 or n == _from) and passes(c, n):
+				best = steps[n]
+				next = n
 	return next
 
 
 func steps_from(p: Vector3) -> int:
-	var c := level.cell(p.x, p.z)
+	var c := level.cell_at(p)
 	return steps[c] if c >= 0 and not steps.is_empty() else FAR

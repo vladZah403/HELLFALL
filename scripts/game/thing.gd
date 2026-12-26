@@ -52,7 +52,7 @@ static func make(which: String, at: Vector3, b: Battle, holds := "", degrees := 
 	if t.def.has("hatches"):
 		t._drip = 0.1
 	if t.def.has("hangs"):
-		t.position.y = at.y + GALLOWS - 3.0 if b.level.sky_over(b.level.cell(at.x, at.z)) else b.level.ceil_h[b.level.cell(at.x, at.z)] - 3.0
+		t.position.y = at.y + GALLOWS - 3.0 if b.level.sky_over(b.level.cell_at(at)) else b.level.ceil_h[b.level.cell_at(at)] - 3.0
 		t._hook = t.position
 	if t.def.has("flame"):
 		t._flame = Billboard.new().setup("res://assets/sprites/flame.png", 8).as_wide(t.def["flame"]).glowing(1.0)
@@ -128,10 +128,10 @@ func tick(dt: float, view: LevelView) -> bool:
 	if def.has("hangs"):
 		_sway(dt)
 	else:
-		position.y = view.level.floor_h[view.level.cell(position.x, position.z)]
+		position.y = view.level.floor_h[view.level.cell_at(position)]
 	if def.has("light") and not _lamp and not spent:
 		var l: Array = def["light"]
-		_lamp = view.lamps.small(position + Vector3.UP * minf(height, 1.9), Color(l[0], l[1], l[2]), l[3], l[4], l[5], view.level.room[view.level.cell(position.x, position.z)])
+		_lamp = view.lamps.small(position + Vector3.UP * minf(height, 1.9), Color(l[0], l[1], l[2]), l[3], l[4], l[5], view.level.room[view.level.cell_at(position)])
 	view.shine_on(self, position + Vector3.UP * 0.5)
 	if def.has("hatches") and not spent and fuse < 0.0:
 		_drip -= dt

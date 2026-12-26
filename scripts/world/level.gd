@@ -4,11 +4,17 @@ extends RefCounted
 ## Cells of one letter that touch form a region (one light, one lift or door).
 ## Walking, falling and shots are worked out on this grid, without physics.
 
+## A second floor may lie over the first ("upper" in the file): then every list has the cells twice, the upper ones
+## `deck` further on. Over its slab the upper cell is open to the old ceiling, under it the lower cell ends.
+
 const SOLID := -1
+const THICK := 0.3  # of a slab
+const LOW := 0.5  # with less room than this over its feet nobody is under a slab, but on it
 const MAX_REGIONS := 512
 
 var w := 0
 var h := 0
+var deck := 0  # cells of one storey if there are two, else 0
 var legend: Array[Dictionary] = []  # what a letter of the map means
 var kind := PackedInt32Array()  # legend index of a cell
 var region := PackedInt32Array()  # region of a cell, SOLID in a wall
@@ -145,10 +151,18 @@ func _parse(data: Dictionary) -> void:
 			var c := z * w + x
 			kind[c] = k
 			region[c] = SOLID if legend[k].get("solid", false) else -2
+	if data.has("upper"):
+		_lay_deck(data["upper"], index)
 	_find_regions()
+	if deck > 0:
+		_part_storeys()
 	_find_rooms()
 	_find_slants(data.get("slants", []))
 	_find_pools(data.get("pools", []), index)
+	if deck > 0:  # slanting walls and columns go through both storeys
+		for c in deck:
+			cut[c + deck] = cut[c]
+			tight[c + deck] = tight[c]
 	lights = data.get("lights", [])
 	props = data.get("props", [])
 	var s: Array = data["start"]
@@ -158,8 +172,42 @@ func _parse(data: Dictionary) -> void:
 	things = data.get("things", [])
 
 
+## The rows of the upper floor; a space is where there is none.
+func _lay_deck(rows: Array, index: Dictionary) -> void:
+	assert(rows.size() == h, "the upper floor has other rows")
+	deck = w * h
+	kind.resize(deck * 2)
+	region.resize(deck * 2)
+	floor_h.resize(deck * 2)
+	ceil_h.resize(deck * 2)
+	seen.resize(deck * 2)
+	for z in h:
+		var row: String = rows[z]
+		assert(row.length() == w, "upper row %d is %d long, not %d" % [z, row.length(), w])
+		for x in w:
+			var c := z * w + x
+			kind[c + deck] = kind[c]
+			region[c + deck] = SOLID
+			if row[x] != " ":
+				assert(region[c] != SOLID and x > 0 and z > 0 and x < w - 1 and z < h - 1, "a slab in a wall: %d, %d" % [x, z])
+				kind[c + deck] = index[row[x]]
+				region[c + deck] = -2
+
+
+## The room of a cell is cut in two by its slab.
+func _part_storeys() -> void:
+	for c in deck:
+		var up := c + deck
+		if region[up] < 0:
+			continue
+		assert(regions[region[c]].mover == null and regions[region[up]].mover == null, "a slab and a lift or a door in one place")
+		ceil_h[up] = ceil_h[c]
+		ceil_h[c] = floor_h[up] - THICK
+		assert(ceil_h[c] - floor_h[c] > 0.0 and ceil_h[up] - floor_h[up] > 0.0, "no room at a slab")
+
+
 func _find_regions() -> void:
-	for c0 in w * h:
+	for c0 in region.size():
 		if region[c0] != -2:
 			continue
 		var r := Region.new()
@@ -172,7 +220,7 @@ func _find_regions() -> void:
 			todo.remove_at(todo.size() - 1)
 			r.cells.append(c)
 			for n: int in [c - 1, c + 1, c - w, c + w]:
-				if n >= 0 and n < w * h and region[n] == -2 and kind[n] == r.kind:
+				if n >= 0 and n < region.size() and region[n] == -2 and kind[n] == r.kind:
 					region[n] = id
 					todo.append(n)
 		regions.append(r)
@@ -181,9 +229,9 @@ func _find_regions() -> void:
 
 
 func _find_slants(list: Array) -> void:
-	cut.resize(w * h)
+	cut.resize(region.size())
 	cut.fill(-1)
-	tight.resize(w * h)
+	tight.resize(region.size())
 	for d: Array in list:
 		var s := Slant.new()
 		s.cell = int(d[1]) * w + int(d[0])
@@ -213,7 +261,7 @@ func _find_slants(list: Array) -> void:
 
 
 func _find_pools(list: Array, index: Dictionary) -> void:
-	rim.resize(w * h)
+	rim.resize(region.size())
 	rim.fill(-1)
 	for d: Array in list:
 		var p := Pool.new()
@@ -232,8 +280,8 @@ func _find_pools(list: Array, index: Dictionary) -> void:
 
 
 ## The pool that lies under this place, though its cell is of dry floor.
-func pool_at(x: float, z: float) -> Pool:
-	var c := cell(x, z)
+func pool_at(x: float, z: float, y := -INF) -> Pool:
+	var c := cell_at(Vector3(x, y, z))  # a slab over it is dry
 	if c < 0 or rim[c] < 0 or not pools[rim[c]].holds(x, z):
 		return null
 	return pools[rim[c]]
@@ -257,10 +305,10 @@ func buried(c: int, d: int) -> bool:
 
 ## The level between its doors, also cut where the ceiling comes down.
 func _find_rooms() -> void:
-	room.resize(w * h)
+	room.resize(region.size())
 	room.fill(-1)
 	var id := 0
-	for c0 in w * h:
+	for c0 in region.size():
 		if room[c0] >= 0 or _between(c0):
 			continue
 		room[c0] = id
@@ -268,8 +316,8 @@ func _find_rooms() -> void:
 		while not todo.is_empty():
 			var c := todo[todo.size() - 1]
 			todo.remove_at(todo.size() - 1)
-			for n: int in [c - 1, c + 1, c - w, c + w]:
-				if n >= 0 and n < w * h and room[n] < 0 and not _between(n) and absf(ceil_h[n] - ceil_h[c]) <= 2.0:
+			for n: int in [c - 1, c + 1, c - w, c + w] if deck == 0 else open_to(c):
+				if n >= 0 and n < room.size() and room[n] < 0 and not _between(n) and (absf(ceil_h[n] - ceil_h[c]) <= 2.0 or (deck > 0 and _under_deck(n) != _under_deck(c))):
 					room[n] = id
 					todo.append(n)
 		id += 1
@@ -334,8 +382,38 @@ func cell(x: float, z: float) -> int:
 	return iz * w + ix if ix >= 0 and iz >= 0 and ix < w and iz < h else -1
 
 
-func note(x: float, z: float) -> void:
-	var c := cell(x, z)
+## The cell of the storey on which someone is, by their feet.
+func cell_at(p: Vector3) -> int:
+	var c := cell(p.x, p.z)
+	return c + deck if deck > 0 and c >= 0 and region[c + deck] >= 0 and ceil_h[c] - p.y < LOW else c
+
+
+## The middle of a cell on the map, of either storey.
+func mid(c: int) -> Vector2:
+	if deck > 0:
+		c %= deck
+	return Vector2(c % w + 0.5, c / w + 0.5)
+
+
+func _under_deck(c: int) -> bool:
+	return c < deck and region[c + deck] >= 0
+
+
+## All cells beside this one that its air reaches, of both storeys.
+func open_to(c: int) -> Array[int]:
+	var out: Array[int] = []
+	for n: int in [c - 1, c + 1, c - w, c + w]:
+		if n >= 0 and n < region.size() and region[n] >= 0:
+			out.append(n)
+		if deck > 0:
+			var o := n - deck if n >= deck else n + deck
+			if o >= 0 and o < region.size() and region[o] >= 0 and minf(ceil_h[o], ceil_h[c]) - maxf(floor_h[o], floor_h[c]) > 0.01:
+				out.append(o)
+	return out
+
+
+func note(x: float, z: float, y := -INF) -> void:
+	var c := cell_at(Vector3(x, y, z))
 	if c >= 0 and region[c] >= 0:
 		seen[c] = 1
 
@@ -343,6 +421,8 @@ func note(x: float, z: float) -> void:
 ## In the air of the level: not in a wall, under a floor or above a ceiling.
 func is_open(p: Vector3) -> bool:
 	var c := cell(p.x, p.z)
+	if deck > 0 and c >= 0 and region[c + deck] >= 0 and p.y >= ceil_h[c]:
+		c += deck
 	return c >= 0 and region[c] >= 0 and p.y > floor_h[c] and p.y < ceil_h[c] and not (cut[c] >= 0 and slants[cut[c]].holds(Vector2(p.x, p.z)))
 
 
@@ -360,12 +440,12 @@ func is_sky(hit: Dictionary) -> bool:
 
 
 func region_at(p: Vector3) -> Region:
-	var c := cell(p.x, p.z)
+	var c := cell_at(p)
 	return regions[region[c]] if c >= 0 and region[c] >= 0 else null
 
 
 func def_at(p: Vector3) -> Dictionary:
-	var wet := pool_at(p.x, p.z)
+	var wet := pool_at(p.x, p.z, p.y)
 	if wet:
 		return legend[wet.kind]
 	var r := region_at(p)
@@ -380,7 +460,14 @@ func _blocks(ix: int, iz: int, feet: float, tall: float, step: float) -> bool:
 	var c := iz * w + ix
 	if region[c] < 0:
 		return true
+	if deck > 0 and region[c + deck] >= 0 and floor_h[c + deck] <= feet + step:
+		c += deck
 	return floor_h[c] > feet + step or ceil_h[c] - maxf(floor_h[c], feet) < tall
+
+
+## Of a cell of the map the storey whose floor is under these feet.
+func _storey(c: int, feet: float, step: float) -> int:
+	return c + deck if deck > 0 and region[c + deck] >= 0 and floor_h[c + deck] <= feet + step else c
 
 
 ## Moves a body by `by` (x, z), sliding along whatever it can't step over.
@@ -434,8 +521,8 @@ func _push_out(p: Vector3, radius: float, tall: float, step: float) -> Vector3:
 ## The floor under a body: the highest one it stands on with any part.
 func ground(p: Vector3, radius: float, tall: float, step: float) -> float:
 	var c := cell(p.x, p.z)
-	var best := floor_h[c] if c >= 0 and region[c] >= 0 else p.y
-	var wet := pool_at(p.x, p.z)
+	var best := floor_h[_storey(c, p.y, step)] if c >= 0 and region[c] >= 0 else p.y
+	var wet := pool_at(p.x, p.z, p.y)
 	if wet:
 		best = wet.floor_h
 	var r := radius * 0.95
@@ -445,11 +532,11 @@ func ground(p: Vector3, radius: float, tall: float, step: float) -> float:
 				continue
 			var d := Vector2(p.x - clampf(p.x, ix, ix + 1), p.z - clampf(p.z, iz, iz + 1))
 			var far := d.length()
-			var on := rim[iz * w + ix]
+			var on := rim[_storey(iz * w + ix, p.y, step)]
 			if on >= 0:  # only what is left of the floor holds
 				far = maxf(far, pools[on].r - Vector2(p.x, p.z).distance_to(pools[on].at))
 			if far < r:
-				best = maxf(best, floor_h[iz * w + ix])
+				best = maxf(best, floor_h[_storey(iz * w + ix, p.y, step)])
 	return best
 
 
@@ -458,7 +545,7 @@ func roof(p: Vector3, radius: float) -> float:
 	var low := INF
 	for iz in range(floori(p.z - radius * 0.95), floori(p.z + radius * 0.95) + 1):
 		for ix in range(floori(p.x - radius * 0.95), floori(p.x + radius * 0.95) + 1):
-			var c := cell(ix, iz)
+			var c := cell_at(Vector3(ix, p.y, iz))
 			if c >= 0 and region[c] >= 0 and floor_h[c] < p.y + 0.5:
 				low = minf(low, ceil_h[c])
 	return low
@@ -477,10 +564,14 @@ func ray(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
 	var tx := (ix + (1 if sx > 0 else 0) - from.x) / dir.x if dtx < INF else INF
 	var tz := (iz + (1 if sz > 0 else 0) - from.z) / dir.z if dtz < INF else INF
 	var enter := 0.0
+	var up := 0  # `deck` while the ray is over a slab
+	var c0 := cell(from.x, from.z)
+	if deck > 0 and c0 >= 0 and region[c0 + deck] >= 0 and from.y >= ceil_h[c0]:
+		up = deck
 	while true:
 		if ix < 0 or iz < 0 or ix >= w or iz >= h:
 			return {}
-		var c := iz * w + ix
+		var c := iz * w + ix + up
 		if region[c] < 0:
 			return {}
 		var leave := minf(minf(tx, tz), reach)
@@ -496,7 +587,7 @@ func ray(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
 					return _hit(from, dir, t, Vector3(s.out.x, 0, s.out.y), "wall", c)
 		if y < floor_h[c] and dir.y < 0:
 			var t := (floor_h[c] - from.y) / dir.y
-			var wet := pool_at(from.x + dir.x * t, from.z + dir.z * t) if rim[c] >= 0 else null
+			var wet: Pool = pool_at(from.x + dir.x * t, from.z + dir.z * t) if rim[c] >= 0 else null
 			if not wet:
 				return _hit(from, dir, t, Vector3.UP, "floor", c)
 			t = (wet.floor_h - from.y) / dir.y
@@ -518,6 +609,9 @@ func ray(from: Vector3, dir: Vector3, reach: float) -> Dictionary:
 			normal.z = -sz
 		enter = leave
 		var n := iz * w + ix
+		if deck > 0:
+			up = deck if n >= 0 and n < deck and region[n + deck] >= 0 and y > ceil_h[n] else 0
+			n += up  # the edge of a slab is a wall of the upper cell
 		if ix < 0 or iz < 0 or ix >= w or iz >= h or region[n] < 0 or y < floor_h[n] or y > ceil_h[n]:
 			return _hit(from, dir, leave, normal, "wall", n)
 	return {}

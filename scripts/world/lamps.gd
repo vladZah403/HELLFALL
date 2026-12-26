@@ -374,7 +374,7 @@ func _give_shadows(eye: Vector3) -> void:
 ## What the lamps and flashes give at a place, as the eye sees it: 0 dark, 1 full light.
 func at(p: Vector3, time: float) -> Color:
 	var c := sum(p, time)
-	if _sun and level.sky_over(level.cell(p.x, p.z)) and not _sunny(p):
+	if _sun and level.sky_over(level.cell_at(p)) and not _sunny(p):
 		c -= SUN * _sun.light_energy * 0.35
 	return (c * 0.5).clamp().linear_to_srgb()
 
@@ -389,7 +389,7 @@ func sum(p: Vector3, time: float) -> Color:
 		out += SUN * _sun.light_energy * 0.4
 		if _bolt.visible:
 			out += BOLT * _bolt.light_energy * 0.6
-	var room := level.room[level.cell(p.x, p.z)]
+	var room := level.room[level.cell_at(p)]
 	for lamp: Lamp in (_rooms.get(room, []) if room >= 0 else all):
 		if lamp.node.visible:
 			out += lamp.color * _reaches(lamp.node, p)
