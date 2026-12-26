@@ -3,18 +3,20 @@ dose.py -- OUT_FOLDER [EVERY [FROM TO]]: pictures of every n-th of the 24 frames
 
 World as in the model of the arms: about a centimetre, he looks along -y, +x is his left, +z up. A hand is laid by its
 wrist, the way its knuckles point and the way its palm looks; the elbow follows. Between the keys everything glides.
+The fingers of the right hand bend until their skin touches the glass (`settle_grip`), the thumb until it is on the button.
 """
 import math
 import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector as V
 
 ROOT = Path(__file__).resolve().parents[2]
 args = sys.argv[sys.argv.index("--") + 1:]
 out, every = args[0], int(args[1]) if len(args) > 1 else 2
-FPS, LONG = 24, 10.0
+FPS, LONG = 24, 11.0
 TOP = -21.0  # the table
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -73,20 +75,35 @@ class Hand:
         lift = (self.elbow - self.shoulder).rotation_difference(elbow - behind)
         upper = Matrix.Translation(elbow) @ lift.to_matrix().to_4x4() @ Matrix.Translation(-self.elbow)
         moved = {named(self.side, "arm"): upper, named(self.side, "elbow"): fore, named(self.side, "wrist"): hand, named(self.side, "palm"): hand}
-        flex = self.ahead.cross(self.palm)  # a turn about it brings the tips to the palm
+        moved |= {b: hand @ m for b, m in self.bent(key["angles"] if "angles" in key else self.angles(key["curl"], key["thumb"])).items()}
+        return moved, hand
+
+    def angles(self, curl, thumb):
+        """Degrees of each joint of the four fingers, and of the thumb: two for each of its three."""
+        out = []
+        for f in range(4):
+            c = curl * (1 + 0.06 * f)
+            out += [78 * c, 98 * c, 62 * c]
+        return np.array(out + [22 * thumb, 26 * thumb, 8 * thumb, 34 * thumb, 4 * thumb, 52 * thumb], float)
+
+    def bent(self, angles):
+        """How the bones of the fingers move against the hand."""
+        flex, moved = self.ahead.cross(self.palm), {}  # a turn about it brings the tips to the palm
         for f, name in enumerate(("point", "middle", "ring", "pink")):
-            m, c = hand, key["curl"] + 0.06 * f * key["curl"]
-            for i, most in ((1, 78), (2, 98), (3, 62)):
-                b = named(self.side, f"{name}{i}")
-                m = m @ spin(flex, most * c, JOINT[b])
+            m = Matrix.Identity(4)
+            along = JOINT[named(self.side, f"{name}2")] - JOINT[named(self.side, f"{name}1")]
+            own = along.cross(self.palm).normalized()
+            for i in range(3):
+                b = named(self.side, f"{name}{i + 1}")
+                m = m @ spin(own, angles[f * 3 + i], JOINT[b])
                 moved[b] = m
-        m = hand
-        for i, (a, b_) in enumerate(((22, 26), (8, 34), (4, 52))):
+        m = Matrix.Identity(4)
+        for i in range(3):
             b = named(self.side, f"thumb{i + 1}")
             bone = JOINT[named(self.side, f"thumb{min(i + 2, 3)}")] - JOINT[named(self.side, f"thumb{min(i + 1, 2)}")]
-            m = m @ spin(bone.cross(self.across).normalized(), b_ * key["thumb"], JOINT[b]) @ spin(flex, a * key["thumb"], JOINT[b])
+            m = m @ spin(bone.cross(self.across).normalized(), angles[13 + i * 2], JOINT[b]) @ spin(flex, angles[12 + i * 2], JOINT[b])
             moved[b] = m
-        return moved, hand
+        return moved
 
 
 L, R = Hand("L"), Hand("R")
@@ -96,57 +113,89 @@ def key(t, wrist, ahead, palm, elbow, curl, thumb):
     return {"t": t, "wrist": V(wrist), "ahead": V(ahead).normalized(), "palm": V(palm).normalized(), "elbow": V(elbow), "curl": curl, "thumb": thumb}
 
 
-DOWN, IN_L, IN_R = (0, 0, -1), (-1, 0, -0.3), (1, 0, -0.3)
+DOWN = (0, 0, -1)
 LEFT = [
-    key(0.0, (24, 2, -30), (-0.1, -1, 0.1), DOWN, (30, 28, -34), 0.25, 0.1),
-    key(0.8, (19, -28, -14), (-0.15, -1, -0.25), DOWN, (27, -4, -14), 0.12, 0.0),
-    key(1.1, (19, -29, TOP + 5), (-0.15, -1, -0.12), DOWN, (27, -4, -12), 0.1, 0.0),
-    key(3.6, (19, -28.5, TOP + 5), (-0.15, -1, -0.12), DOWN, (27, -4, -12), 0.14, 0.0),
-    key(4.6, (1, -37, -13), (-1, -0.42, 0.22), (0.0, 0.5, 0.86), (25, -24, -19), 0.3, 0.1),
-    key(5.3, (0, -37, -12), (-1, -0.42, 0.22), (0.0, 0.5, 0.86), (25, -24, -18), 0.75, 0.5),
-    key(5.6, (0, -37, -13), (-1, -0.42, 0.2), (0.0, 0.5, 0.86), (25, -24, -19), 0.95, 0.8),
-    key(7.4, (0, -37, -12.5), (-1, -0.42, 0.22), (0.0, 0.5, 0.86), (25, -24, -18.5), 0.9, 0.8),
-    key(8.4, (4, -36, -10), (-0.8, -0.6, 0.4), (-0.1, 0.6, 0.8), (26, -20, -18), 0.15, 0.0),
-    key(9.1, (4, -36, -10), (-0.8, -0.6, 0.4), (-0.1, 0.6, 0.8), (26, -20, -18), 0.95, 0.8),
-    key(10.0, (24, 0, -34), (-0.2, -1, 0.1), DOWN, (30, 28, -36), 0.6, 0.4),
+    key(0.0, (25, 4, -32), (-0.1, -1, 0.1), DOWN, (31, 30, -36), 0.25, 0.1),
+    key(1.1, (20, -26, TOP + 12), (-0.15, -1, -0.1), DOWN, (28, -3, -13), 0.14, 0.0),
+    key(1.7, (20, -28, TOP + 8.8), (-0.15, -1, -0.02), DOWN, (28, -4, -13), 0.08, 0.0),
+    key(4.3, (20, -28, TOP + 8.8), (-0.15, -1, -0.02), DOWN, (28, -4, -13), 0.1, 0.0),
+    key(5.6, (1, -40, -17), (-1, -0.42, 0.2), (0.0, 0.5, 0.86), (25, -27, -20), 0.4, 0.2),
+    key(6.4, (0, -41, -17.5), (-1, -0.42, 0.2), (0.0, 0.5, 0.86), (25, -28, -20.5), 0.62, 0.5),
+    key(8.4, (0, -41, -17.5), (-1, -0.42, 0.2), (0.0, 0.5, 0.86), (25, -28, -20.5), 0.68, 0.6),
+    key(9.6, (4, -36, -11), (-0.8, -0.6, 0.4), (-0.1, 0.6, 0.8), (26, -20, -18), 0.12, 0.0),
+    key(10.4, (5, -34, -12), (-0.75, -0.65, 0.35), (-0.1, 0.6, 0.8), (26, -18, -19), 0.62, 0.5),
+    key(11.5, (24, 0, -34), (-0.2, -1, 0.1), DOWN, (30, 28, -36), 0.4, 0.3),
 ]
-STAB = V((13.0, -31.0, -11.0))  # on the sleeve of the left forearm
-RIGHT = [
-    key(0.0, (-24, 4, -32), (0.1, -1, 0.1), DOWN, (-30, 30, -34), 0.3, 0.1),
-    key(1.3, (-17, -22, -12), (0.25, -1, -0.2), DOWN, (-27, 0, -16), 0.12, 0.0),
-    key(2.0, (-11, -30, TOP + 7.2), (0.1, -1, -0.32), DOWN, (-26, -6, -14), 0.16, 0.0),
-    key(2.4, (-11, -30, TOP + 6.0), (0.1, -1, -0.32), DOWN, (-26, -6, -14), 0.62, 0.55),
-    key(3.3, (-9, -33, -9), (0.75, -0.75, 0.25), (0.65, 0.65, 0.1), (-25, -10, -20), 0.64, 0.6),
-    key(4.2, (-9, -33, -8), (0.8, -0.7, 0.25), (0.6, 0.7, 0.1), (-25, -10, -19), 0.64, 0.6),
-    key(4.9, (2, -27, 1), (0.85, -0.5, 0.05), (0.45, 0.88, 0.0), (-20, -10, -8), 0.64, 0.5),
-    key(5.3, (3, -27, 5.7), (0.85, -0.5, 0.05), (0.45, 0.88, 0.0), (-20, -10, -6), 0.64, 0.3),
-    key(5.45, (3.5, -27.5, 1.0), (0.85, -0.5, 0.0), (0.45, 0.88, 0.0), (-20, -10, -8), 0.66, 0.3),
-    key(5.9, (3.5, -27.5, 0.8), (0.85, -0.5, 0.0), (0.45, 0.88, 0.0), (-20, -10, -8), 0.66, 0.85),
-    key(7.3, (3.5, -27.5, 1.0), (0.85, -0.5, 0.0), (0.45, 0.88, 0.0), (-20, -10, -8), 0.66, 0.85),
-    key(7.7, (-6, -28, -1), (0.7, -0.7, 0.1), (0.5, 0.7, -0.2), (-24, -8, -12), 0.6, 0.4),
-    key(8.3, (-16, -26, -10), (0.3, -1, 0.0), (0.5, 0.0, -0.8), (-27, -4, -20), 0.1, 0.0),
-    key(9.0, (-24, -4, -32), (0.1, -1, 0.1), DOWN, (-30, 24, -34), 0.3, 0.1),
-    key(10.0, (-24, 4, -34), (0.1, -1, 0.1), DOWN, (-30, 30, -36), 0.3, 0.1),
-]
-GRAB, PRESS, EMPTY, DROP = 2.4, 5.7, 7.2, 8.05
+STAND = V((-9.0, -36.0, TOP + 13.6))  # the middle of the injector before he takes it
+FROM_RIGHT = ((0.1, -1, 0.0), (1, 0.1, 0))  # ahead, palm
+
+
+def held_key(t, where, look, elbow, grip, press):
+    """As key(), but `where` is the middle of the injector; grip 0 open .. 1 round the glass, press: the thumb on the button."""
+    return {"t": t, "wrist": V(where), "ahead": V(look[0]).normalized(), "palm": V(look[1]).normalized(), "elbow": V(elbow), "grip": grip, "press": press}
+
+
+SHOW, OVER = ((0.55, -0.85, 0.1), (0.82, 0.55, 0.1)), ((0.85, -0.5, 0.05), (0.45, 0.88, 0.0))
+
+
+def right_keys(stab):
+    """`stab`: the middle of the injector when its nose is on the sleeve."""
+    back = V((0.5, 0.6, 3.6))
+    return [
+        held_key(0.0, (-26, 0, -30), FROM_RIGHT, (-32, 32, -36), 0.35, 0.0),
+        held_key(1.6, STAND + V((-9, 3, 2)), FROM_RIGHT, (-29, -4, -15), 0.0, 0.0),
+        held_key(2.4, STAND, FROM_RIGHT, (-27, -8, -14), 0.05, 0.0),
+        held_key(3.0, STAND, FROM_RIGHT, (-27, -8, -14), 1.0, 0.0),
+        held_key(4.0, (-5, -36, -4), SHOW, (-26, -10, -18), 1.0, 0.0),
+        held_key(4.8, (-4, -35.5, -3.4), SHOW, (-26, -10, -18), 1.0, 0.2),
+        held_key(5.35, stab + back * 1.7, OVER, (-23, -9, -14), 1.0, 0.6),
+        held_key(6.25, stab + back * 1.1, OVER, (-23, -9, -13.5), 1.0, 0.6),
+        held_key(6.55, stab, OVER, (-23, -9, -15), 1.0, 0.7),
+        held_key(6.9, stab, OVER, (-23, -9, -15), 1.0, 1.0),
+        held_key(8.3, stab, OVER, (-23, -9, -15), 1.0, 1.0),
+        held_key(9.0, stab + V((-9, 2, 3)), SHOW, (-26, -8, -16), 1.0, 0.2),
+        held_key(9.6, (-20, -30, -12), FROM_RIGHT, (-30, -4, -20), 0.0, 0.0),
+        held_key(10.5, (-28, -4, -34), FROM_RIGHT, (-34, 26, -36), 0.3, 0.0),
+        held_key(11.5, (-28, 2, -36), FROM_RIGHT, (-34, 30, -38), 0.3, 0.0),
+    ]
+
+
+GRAB, PRESS, EMPTY, DROP = 3.0, 6.75, 8.2, 9.2
+
+
+def slopes(x, y):
+    """Of a smooth line through all keys that never swings past one (Fritsch and Carlson)."""
+    h, d = np.diff(x), np.diff(y) / np.diff(x)
+    m = np.zeros(len(x))
+    for i in range(1, len(x) - 1):
+        if d[i - 1] * d[i] > 0:
+            a, b = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            m[i] = (a + b) / (a / d[i - 1] + b / d[i])
+    return m
+
+
+_lines = {}
 
 
 def at(keys, t):
-    b = next((i for i, k in enumerate(keys) if k["t"] >= t), len(keys) - 1)
-    a = max(b - 1, 0)
-    p, q = keys[a], keys[b]
-    u = 0.0 if a == b else min(1.0, max(0.0, (t - p["t"]) / (q["t"] - p["t"])))
-    u = u * u * (3 - 2 * u)
-    mix = lambda n: p[n].lerp(q[n], u) if isinstance(p[n], V) else p[n] + (q[n] - p[n]) * u
-    k = {n: mix(n) for n in ("wrist", "ahead", "palm", "elbow", "curl", "thumb")}
+    if id(keys) not in _lines:
+        x = np.array([k["t"] for k in keys])
+        names = [n for n in keys[0] if n != "t"]
+        _lines[id(keys)] = keys, x, {n: [(y, slopes(x, y)) for y in np.array([list(k[n]) if isinstance(k[n], V) else [k[n]] for k in keys], float).T] for n in names}
+    _, x, lines = _lines[id(keys)]
+    i = int(np.clip(np.searchsorted(x, t) - 1, 0, len(x) - 2))
+    h = x[i + 1] - x[i]
+    u = min(1.0, max(0.0, (t - x[i]) / h))
+    line = lambda y, m: (1 + 2 * u) * (1 - u) ** 2 * y[i] + u * (1 - u) ** 2 * h * m[i] + u * u * (3 - 2 * u) * y[i + 1] + u * u * (u - 1) * h * m[i + 1]
+    k = {n: V([line(*c) for c in cs]) if len(cs) == 3 else float(line(*cs[0])) for n, cs in lines.items()}
     k["ahead"].normalize()
     return k
 
 
 def shaking(k, t, much, no):
-    """He is badly wounded: the hands tremble until it works."""
-    k["wrist"] = k["wrist"] + V((math.sin(t * 41 + no), math.sin(t * 37 + no * 2), math.sin(t * 47 + no * 3))) * 0.16 * much
-    k["curl"] += math.sin(t * 33 + no) * 0.012 * much
+    """He is badly wounded: the hands tremble softly until it works."""
+    wave = lambda a: math.sin(t * 11 + a) * 0.6 + math.sin(t * 17.3 + a * 2.1) * 0.4
+    k["wrist"] = k["wrist"] + V((wave(no), wave(no + 2), wave(no + 4))) * 0.13 * much
     return k
 
 
@@ -195,18 +244,127 @@ for i in range(3):  # ribs that hold the glass
 button = rod(5.2, 7.0, 0.95, RED)
 fluid_z = fluid.location.z
 
-# where it lies in the fist: across the palm, the needle on the side of the little finger
+THICK = 1.86  # of the glass with its ribs
+
+# ---------- the grip: bent until the skin touches ----------
+_names = [b.name for b in rig.data.bones]
+_rest = np.array([[*(arms.matrix_world @ v.co), 1.0] for v in arms.data.vertices])
+_weight = np.zeros((len(_rest), len(_names)))
+for v in arms.data.vertices:
+    for g in v.groups:
+        n = arms.vertex_groups[g.group].name
+        if n in REST:
+            _weight[v.index, _names.index(n)] = g.weight
+_weight /= np.maximum(_weight.sum(1, keepdims=True), 1e-9)
+
+
+def skin(angles, only):
+    """Where the skin of the right hand is, against the hand at rest; `only`: rows of _rest."""
+    moved = R.bent(angles)
+    m = np.array([np.array(moved.get(n) or moved.get(UP[n] or "") or Matrix.Identity(4)) for n in _names])
+    return np.einsum("vb,bij,vj->vi", _weight[only], m, _rest[only])[:, :3]
+
+
+def of(*parts):
+    cols = [i for i, n in enumerate(_names) if any(n.startswith(f"R_{p}") for p in parts)]
+    return np.where(_weight[:, cols].sum(1) > 0.5)[0]
+
+
+flat = R.ahead.cross(R.palm)
+flat = flat if flat.dot(R.across) > 0 else -flat
+needle = (flat + R.across).normalized()  # between the line of the knuckles and square to the fingers
+side = (R.palm - needle * R.palm.dot(needle)).normalized()
 knuckles = (JOINT[named("R", "point1")] + JOINT[named("R", "pink1")]) / 2
-needle = R.across
-side = R.palm - needle * R.palm.dot(needle)
-side.normalize()
-IN_HAND = Matrix.Translation(knuckles + R.palm * 2.9 + R.ahead * 0.6 + needle * 2.2) @ Matrix((side, (-needle).cross(side), -needle)).transposed().to_4x4()
+axis = np.array(needle)
+palm_skin = _rest[of("wrist", "palm")][:, :3]
+
+
+def gap(points, middle):
+    """How far from the glass; beyond its ends nothing touches."""
+    d = points - np.array(middle)
+    along = d @ axis
+    far = np.linalg.norm(d - along[:, None] * axis, axis=1) - THICK
+    return np.where((along > -7.0) & (along < 6.6), far, 9.0)
+
+
+middle = knuckles - R.ahead * 0.9 + R.palm * 6.0 + needle * 1.6
+while gap(palm_skin, middle).min() > 0.05:
+    middle = middle - side * 0.05
+IN_HAND = Matrix.Translation(middle) @ Matrix((side, (-needle).cross(side), -needle)).transposed().to_4x4()
+
+
+def settle_grip():
+    grip = R.angles(0.0, 0.0)
+    for f, name in enumerate(("point", "middle", "ring", "pink")):
+        parts, free = [of(f"{name}{q}") for q in (1, 2, 3)], 0
+        while free < 3:  # all joints together; where a part of it touches, that and those before it stay
+            was = grip.copy()
+            for i in range(free, 3):
+                grip[f * 3 + i] = min(grip[f * 3 + i] + (1.0, 1.3, 0.8)[i], (88, 108, 75)[i])
+            on = [i for i in range(free, 3) if gap(skin(grip, parts[i]), middle).min() < 0.03]
+            if on:
+                grip = was
+                free = max(on) + 1
+            elif (grip == was).all():
+                break
+    rows, tip = of("thumb"), of("thumb3", "thumb4")
+    end = np.array(JOINT[named("R", "thumb3")])
+    tip = tip[np.argsort(-np.linalg.norm(_rest[tip][:, :3] - end, axis=1))[:25]]
+    dice = np.random.default_rng(3)
+
+    def thumb(goal):
+        def cost(a):
+            g = grip.copy()
+            g[12:] = a
+            p = skin(g, rows)
+            d = p - np.array(middle)
+            through = np.maximum(0.0, 0.05 - gap(p, middle)).max()
+            on_top = np.linalg.norm(d + (d @ axis * -1)[:, None] * axis, axis=1) < 0.95
+            top = -(d @ axis)
+            pushed = np.where(on_top & (top > 4), np.maximum(0, goal[1] - top), 0).max()
+            return np.linalg.norm(skin(g, tip).mean(0) - goal[0]) + through * 30 + pushed * 30 + np.abs(a).sum() * 0.002
+        best = np.array([10.0, 10, 5, 10, 0, 10])
+        low, wide = cost(best), 28.0
+        for i in range(900):
+            new = np.clip(best + dice.normal(0, wide, 6) * (dice.random(6) < 0.5), (-45, -30, -25, -20, -10, -10), (60, 70, 40, 70, 20, 80))
+            c = cost(new)
+            if c < low:
+                best, low = new, c
+            wide = max(2.0, wide * 0.996)
+        print("thumb", round(float(low), 2), best.round())
+        return best
+    c = np.array(middle)
+    rest_on = grip.copy()
+    rest_on[12:] = thumb((c - axis * 5.4 + np.array(side) * 2.7, 7.2))  # beside the button
+    press_on = grip.copy()
+    press_on[12:] = thumb((c - axis * 6.5, 5.85))  # on it
+    print("grip", grip[:12].round())
+    return rest_on, press_on
+
+
+HOLD, PUSH = settle_grip()
+OPEN = R.angles(0.1, 0.0)
+
+
+def right_at(keys, sec, much=0.0):
+    k = shaking(at(keys, sec), sec, much, 5)
+    g = k["grip"]
+    p = k["press"]
+    k["angles"] = OPEN + (HOLD - OPEN) * g + (PUSH - HOLD) * p * g
+    turn = basis(k["ahead"], k["palm"]) @ R.rest.transposed()
+    k["wrist"] = k["wrist"] - turn @ (V(middle) - R.wrist)
+    return k
+
 
 # ---------- table, room, light, eye ----------
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -52, TOP - 2))
 table = bpy.context.object
 table.scale = (110, 52, 4)
 table.data.materials.append(paint("table", (0.16, 0.2, 0.23), 0.5, 0.6))
+for z, high, wide in ((TOP + 0.6, 1.2, 4.2), (TOP + 3.6, 5.0, 2.3)):  # what it stands in
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=wide, depth=high, location=(STAND.x, STAND.y, z))
+    bpy.context.object.data.materials.append(DARK)
+
 bpy.ops.mesh.primitive_plane_add(size=600, location=(0, -150, 40), rotation=(math.pi / 2, 0, 0))
 bpy.context.object.data.materials.append(paint("wall", (0.07, 0.1, 0.12), 0.9))
 
@@ -300,9 +458,9 @@ back = M.inverted()
 
 def show(sec):
     moved = {}
-    much = 1.0 - min(1.0, max(0.0, (sec - 7.4) / 1.0))
-    left, _ = L.pose(shaking(at(LEFT, sec), sec, much * (1.0 if sec < 5.4 else 2.2), 1))
-    right, hand = R.pose(shaking(at(RIGHT, sec), sec, much, 5))
+    much = 1.0 - min(1.0, max(0.0, (sec - 8.2) / 1.0))
+    left, _ = L.pose(shaking(at(LEFT, sec), sec, much, 1))
+    right, hand = R.pose(right_at(RIGHT, sec, much))
     moved |= left | right
     world = {}
     for n in ORDER:
@@ -317,26 +475,63 @@ def show(sec):
         rig.pose.bones[n].matrix_basis = local
     held = hand @ IN_HAND
     if sec < GRAB:
-        _, h = R.pose(at(RIGHT, GRAB))
-        held = h @ IN_HAND
+        held = R.pose(right_at(RIGHT, GRAB))[1] @ IN_HAND
     elif sec > DROP:
-        _, h = R.pose(at(RIGHT, DROP))
+        h = R.pose(right_at(RIGHT, DROP))[1]
         fall = sec - DROP
         held = Matrix.Translation((-fall * 14, -fall * 6, -fall * fall * 490)) @ h @ IN_HAND @ Matrix.Rotation(fall * 5, 4, "X")
     injector.matrix_world = held
     full = 1.0 - min(1.0, max(0.0, (sec - PRESS) / (EMPTY - PRESS)))
     fluid.scale.z = max(full, 0.002)
     fluid.location.z = -5.3 + (fluid_z + 5.3) * full
-    button.location.z = 6.1 - 1.2 * min(1.0, max(0.0, (sec - PRESS + 0.1) / 0.2))
+    button.location.z = 6.1 - 1.2 * min(1.0, max(0.0, (sec - PRESS + 0.1) / 0.25))
     shine.location = held @ V((0, 0, -1)) + V((0, 4, 3))
     shine.data.energy = 2500 * full
-    sick.inputs[1].default_value = 0.65 * min(1.0, max(0.0, (sec - PRESS - 0.4) / 1.5)) * (1.0 - 0.6 * min(1.0, max(0.0, (sec - 8.6) / 1.4)))
+    sick.inputs[1].default_value = 0.65 * min(1.0, max(0.0, (sec - PRESS - 0.4) / 1.5)) * (1.0 - 0.6 * min(1.0, max(0.0, (sec - 10.0) / 1.4)))
     sway = V((math.sin(sec * 1.3) * 0.5, 0, math.sin(sec * 1.9) * 0.6)) * (0.4 + much)
-    jolt = max(0.0, 1.0 - abs(sec - 5.5) * 6) * 1.2
+    ease = lambda a, b: (lambda u: u * u * (3 - 2 * u))(min(1.0, max(0.0, (sec - a) / (b - a))))
+    jolt = 0.9 * ease(6.45, 6.6) * (1 - ease(6.6, 7.3))
     eye.location = V((0, 6, 14)) + sway + V((0, 0, jolt))
-    look = V((0, -38, -15)) if sec < 8.6 else V((0, -38, -15)).lerp(V((0, -60, 6)), min(1.0, (sec - 8.6) / 1.4))
+    look = V((0, -38, -15)).lerp(V((0, -40, -11)), ease(5.0, 6.2) * (1 - ease(8.5, 9.5))).lerp(V((0, -60, 6)), ease(10.0, 11.5))
     eye.rotation_euler = (look + sway * 0.6 - eye.location).to_track_quat("-Z", "Y").to_euler()
 
+
+def skin_now():
+    bpy.context.view_layer.update()
+    o = arms.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    m = o.to_mesh()
+    p = np.empty(len(m.vertices) * 3)
+    m.vertices.foreach_get("co", p)
+    o.to_mesh_clear()
+    return p.reshape(-1, 3) @ np.array(arms.matrix_world.to_3x3()).T + np.array(arms.matrix_world.translation)
+
+
+# where the nose meets the sleeve: the left arm alone, looked at along the needle
+RIGHT = right_keys(V((60, 60, 60)))
+show(7.0)
+bpy.context.view_layer.update()
+turn = basis(V(OVER[0]).normalized(), V(OVER[1]).normalized()) @ R.rest.transposed()
+down = (turn @ needle).normalized()
+aim = V((13.5, -34.0, -20.0))
+skins = skin_now()
+near = skins[(skins[:, 0] > 2) & (skins[:, 2] > -40)]
+d = near - np.array(aim)
+line = np.linalg.norm(d - (d @ np.array(down))[:, None] * np.array(down), axis=1)
+top = (d @ np.array(down))[line < 2.2].min()
+RIGHT = right_keys(aim + down * float(top) - down * 8.5)
+print("the needle goes", [round(v, 2) for v in down], "sleeve", round(float(top), 2))
+_left, _right = of("wrist", "palm", "point", "middle", "ring", "pink", "thumb"), None
+_right = _left
+_left = np.where((_rest[:, 0] > 0) & (_rest[:, 1] < -28))[0]
+for sec in np.arange(0.0, LONG, 0.5):  # does anything go through anything?
+    show(float(sec))
+    p = skin_now()
+    q = np.array(injector.matrix_world.inverted())
+    c = p[_right] @ q[:3, :3].T + q[:3, 3]
+    far = np.linalg.norm(c[:, :2], axis=1) - 1.5
+    far = far[(c[:, 2] > -5.4) & (c[:, 2] < 5.2)]
+    on = p[:, 1] < -26
+    print("at %4.1f: skin to glass %5.2f, left hand over the table %5.2f, right %5.2f" % (sec, far.min() if len(far) else 9, p[_left][:, 2].min() - TOP, p[_right][:, 2].min() - TOP))
 
 first, last = (int(float(a) * FPS) for a in args[2:4]) if len(args) > 3 else (0, int(LONG * FPS))
 for f in range(first, last, every):
