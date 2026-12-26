@@ -155,6 +155,27 @@ def boxed(letter, x, z, long, wide, *steps):
         rect(kind, sx, sz, sx + (1 if long < wide else 0), sz + (0 if long < wide else 1))
 
 
+# where the lift arrives: its cage, the hall before it, a long corridor with a room here and there, nobody about at first
+legend.update({
+    "λ": {"floor": 0, "ceil": 3.4, "light": 0.8, "wall": "wall_metal", "floor_tex": "floor_lift"},
+    "ν": {"floor": 0, "ceil": 4.4, "light": 0.7, "wall": "wall_metal", "floor_tex": "floor_slab"},
+    "μ": {"floor": 0, "ceil": 3.0, "light": 0.55, "wall": "wall_pipes", "floor_tex": "floor_grate"},
+    "ξ": {"floor": 0, "ceil": 3.2, "light": 0.6, "wall": "wall_block"},
+})
+rect("λ", 5, 98, 8, 101)
+rect("D", 6, 97, 7, 97)
+rect("ν", 2, 86, 12, 96)
+rect("D", 6, 85, 7, 85)
+rect("μ", 6, 56, 8, 84)
+rect("D", 6, 55, 7, 55)
+rect("ξ", 2, 77, 4, 83)  # the booth of the guard
+rect("D", 5, 80, 5, 81)
+rect("ξ", 10, 76, 16, 83)  # where the loaders had their break
+rect("D", 9, 79, 9, 80)
+rect("ξ", 2, 65, 4, 71)  # first aid
+rect("D", 5, 68, 5, 69)
+rect("ξ", 10, 62, 16, 70)  # the pumps
+rect("D", 9, 65, 9, 66)
 # the start: the room where the shift waited, and the way out of it
 rect("a", 2, 45, 11, 54)
 rect("b", 5, 47, 6, 52)
@@ -295,10 +316,19 @@ E, W, S, N = 90, -90, 0, 180  # where the dead look
 # monsters have a direction; "23" at the end: only on the second and third skill
 things = [
     # what can be heard, see data/voices.json
-    ["recorder", 5.4, 54.4, "tape_25"], ["recorder", 63.5, 46.5, "tape_26"], ["recorder", 34.6, 69.4, "tape_17"], ["tape_18", 64.4, 62.9],
+    ["recorder", 2.6, 78.4, "tape_17"], ["recorder", 13.4, 76.6, "tape_18"], ["recorder", 63.5, 46.5, "tape_26"], ["recorder", 100.6, 29.4, "tape_25"], ["loudspeaker", 11.4, 86.6],
     ["loudspeaker", 18.4, 42.0], ["loudspeaker", 59.6, 55.0], ["loudspeaker", 67.5, 44.0], ["loudspeaker", 32.0, 77.5],
+    # where the lift arrives: the squad came through here, and so did something else
+    ["hung", 4.2, 90.6], ["hung", 9.8, 88.8], ["hung", 10.6, 93.4], ["soldier_face", 4.4, 94.2, "bullets", 40], ["body_bag", 11.4, 90.8, "", S], ["body_bag", 11.5, 92.4, "", S], ["pallet", 3.2, 87.4, 0], ["box", 3.0, 95.6], ["overturned", 9.0, 95.0, 30], ["barrel", 2.7, 92.4],
+    # the booth: he counted the containers all night
+    ["console", 2.6, 80.6], ["doctor_sits", 3.6, 82.6, "bullets", N], ["bottle", 2.6, 77.6], ["medkit_small", 4.2, 77.8],
+    # the break of the two loaders: the freight is open, they lie beside it
+    ["box", 15.4, 82.4], ["box", 14.4, 82.5], ["bench", 11.6, 76.45, 0], ["doctor_back", 12.2, 79.6, "scrap", 70], ["doctor_face", 14.6, 80.4, "", 200], ["bottle", 10.6, 76.6], ["cocoon", 15.8, 77.0], ["shells", 15.6, 79.0],
+    # first aid, the pumps
+    ["med", 2.6, 67.0], ["bed", 3.2, 70.6, 90], ["medkit_small", 3.6, 65.8], ["soldier_sits", 2.4, 68.4, "", E], ["console", 13.4, 62.6], ["barrel", 15.6, 63.0], ["barrel", 15.8, 69.4], ["bullets", 15.4, 66.4], ["rack", 11.0, 62.5], ["bones", 12.4, 68.8],
+    ["crawler", 13.6, 67.6, 90], ["crawler", 7.4, 58.6, -90, "23"], ["soldier_half", 7.6, 63.4, "", N], ["extinguisher", 8.7, 74.0, W],
     # the start: nobody alive in the first room but one
-    ["bench", 8.15, 45.45, 0], ["terminal", 7.5, 54.5, "dock1"], ["console", 2.6, 46.6], ["med", 2.6, 49.0], ["locker", 9.4, 45.5, "bullets"], ["locker", 10.3, 45.5], ["box", 11.2, 52.6, "shells"], ["bed", 3.4, 53.6, 90], ["bottle", 10.6, 54.3],
+    ["bench", 8.15, 45.45, 0], ["terminal", 4.6, 54.5, "dock1"], ["console", 2.6, 46.6], ["med", 2.6, 49.0], ["locker", 9.4, 45.5, "bullets"], ["locker", 10.3, 45.5], ["box", 11.2, 52.6, "shells"], ["bed", 3.4, 53.6, 90], ["bottle", 10.6, 54.3],
     ["medkit_small", 2.7, 51.4], ["shells", 9.4, 54.0], ["soldier_dying", 11.7, 47.4, "last_dock", W], ["soldier_face", 9.6, 50.6, "bullets", 100],
     ["armor", 4.2, 40.4], ["shells", 7.4, 40.2], ["bullets", 7.8, 42.2], ["part", 5.6, 39.8], ["console", 3.5, 39.6], ["doctor_sits", 3.3, 42.2, "note:note_keys", E],
     ["crawler", 16.6, 49.6, 180], ["extinguisher", 13.3, 51.6, E],
@@ -371,6 +401,10 @@ props = []
 lights = [
     # the start: one lamp still works, more or less; the alarm over the door goes on and on
     lamp(5.6, 3.0, 47.6, COLD, 3.8, 9, fx="flicker", halo=2.0), lamp(6.0, 3.0, 52.8, COLD, 2.2, 7.5), lamp(11.2, 2.8, 49.9, ALARM, 8, 11, fx="blink"),
+    # where the lift arrives: little light, and none of it steady
+    lamp(7.0, 3.1, 100.0, COLD, 3.4, 7, halo=1.6), lamp(7.0, 4.0, 91.4, COLD, 5.5, 11, fx="flicker", shadow=True), lamp(7.0, 2.9, 86.5, ALARM, 4, 7, fx="blink", halo=1.4), lamp(11.4, 3.6, 95.0, AMBER, 2.4, 6, halo=1.2),
+    lamp(7.5, 2.7, 82.6, COLD, 2.6, 7, halo=1.4), lamp(7.5, 2.7, 72.0, COLD, 3.2, 8, fx="flicker", halo=1.4), lamp(7.5, 2.7, 60.6, ALARM, 4.2, 8, fx="pulse", halo=1.4),
+    lamp(3.5, 2.8, 79.4, "20e0b8", 2.4, 6, halo=1.0), lamp(13.4, 2.8, 79.4, AMBER, 4.2, 8, halo=1.6, shadow=True), lamp(3.5, 2.8, 68.2, COLD, 3, 6, fx="flicker", halo=1.2), lamp(13.4, 2.8, 66.2, ALARM, 4, 8, fx="pulse", halo=1.4),
     # the quay: cold lamps under the roof, warm ones where somebody worked, the acid from below
     lamp(22.0, 7.8, 36.0, COLD, 17, 16), lamp(36.0, 7.8, 37.4, COLD, 19, 17, shadow=True), lamp(51.0, 7.8, 41.6, COLD, 16, 16, fx="flicker"), lamp(22.0, 7.8, 62.6, COLD, 17, 16), lamp(38.0, 7.8, 61.0, COLD, 19, 17, shadow=True),
     lamp(54.0, 7.8, 56.0, COLD, 16, 16), lamp(50.0, 7.8, 67.0, COLD, 12, 13), lamp(20.6, 7.6, 49.6, COLD, 13, 14),
@@ -418,6 +452,9 @@ props += [
     # the start: cables torn out of the ceiling, somebody was dragged out of the door
     cable([6.6, 3.46, 48.0], [11.95, 3.3, 51.7], 0.4), cable([2.06, 3.3, 46.2], [6.0, 3.46, 46.0], 0.42), *torn([8.9, 3.48, 46.6], [9.1, 1.95, 46.9]), {"what": "pipe", "path": [[2.0, 3.25, 45.14], [12.0, 3.25, 45.14]], "r": 0.1}, {"what": "pipe", "path": [[2.0, 3.0, 45.1], [12.0, 3.0, 45.1]], "r": 0.06},
     stain(SPLAT2, 7.2, 0, 49.4, 1.1), *trail((7.4, 49.4), (11.4, 49.9)), *trail((13.4, 50.0), (19.0, 49.4), (22.0, 50.4)), stain(SPLAT, 7.0, 1.2, 45.0, 1.1, out=OUT_S), *[stain(STEPS, 14.0 + i * 1.3, 0, 47.6 + i % 2 * 0.2, 0.75, turn=-90) for i in range(3)],
+    # where the lift arrives: somebody was dragged along the whole corridor
+    *trail((7.0, 98.4), (6.0, 93.0), (6.8, 88.0), (7.0, 84.0)), *trail((7.4, 82.0), (7.8, 74.0), (7.2, 66.0), (6.8, 57.0)), stain(SPLAT2, 5.0, 0, 90.8, 1.1), stain(POOL, 9.9, 0, 89.0, 1.4), stain(SPLAT, 5.0, 1.4, 86.0, 1.1, out=OUT_S), stain(HAND, 8.6, 1.4, 86.0, 0.6, out=OUT_S, turn=0),
+    stain(SPLAT3, 13.4, 0, 80.2, 1.3), stain(POOL, 3.4, 0, 81.8, 1.1), *trail((9.6, 79.6), (12.0, 79.8)), cable([2.1, 4.1, 89.0], [12.9, 4.0, 94.0], 0.8), *torn([8.2, 4.35, 92.4], [8.4, 2.3, 92.6]), *torn([6.6, 2.95, 71.0], [6.7, 1.7, 71.2]),
     # the quay
     stain(SPLAT3, 24.0, 0, 42.6, 1.3), *trail((51.2, 50.4), (55.0, 50.0), (58.8, 49.4)), stain(SPLAT2, 34.0, 0, 38.6, 1.0), *trail((33.2, 60.4), (37.8, 65.0)), stain(SPLAT, 49.0, 0, 40.0, 1.0), stain(SPLAT3, 40.0, 0.01, 49.9, 1.0), stain(HAND, 37.2, 1.3, 64.0, 0.62, out=OUT_N, turn=0),
     # the store
@@ -473,5 +510,5 @@ m.place(things, legend, [
     ["reel", 58.6, 58.0, 90], ["reel", 24.8, 92.1, 90], ["reel", 71.0, 26.9, 0], ["reel", 72.1, 27.2, 20], ["reel", 64.5, 100.2, 0],
 ])
 
-m.save("dock", "Сектор Ноль: погрузочный док", "dock", [3.5, 49.5, 0], legend, things,
-       lights=lights, props=props, par=640, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])
+m.save("dock", "Сектор Ноль: погрузочный док", "dock", [7.0, 100.0, -90], legend, things,
+       lights=lights, props=props, par=720, after=["Док пуст. Клеть идёт вниз, в лаборатории:", "оттуда сигнал и пропал."])

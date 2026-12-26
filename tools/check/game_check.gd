@@ -36,7 +36,7 @@ func _initialize() -> void:
 		[_monsters, _pool, _turns, _siege, _quarrels, _skills],
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
 		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench],
-		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled, _voices, _goals],
+		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled, _voices, _goals, _entries],
 		[_shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _challenged, _lessons],
 	]
 	for i in parts.size():
@@ -390,6 +390,7 @@ func _tricks() -> void:
 		if won:
 			e.hit(140.0)
 			check(e.stunned > 1.0, "hits bring it back and it reels")
+			run(0.1)
 		else:
 			run(9.0)
 		check(e.night <= 0.0 and b.view.lamps.dark == 1.0, "and there is light")
@@ -419,7 +420,7 @@ func _ambushed() -> void:
 		g.begin()
 		b = g.battle
 		p = b.player
-		check(b.ambushes.list.size() == 2, "%s: two ambushes" % g.LEVELS[no])
+		check(b.ambushes.list.size() == (3 if no == 0 else 2), "%s: %d ambushes" % [g.LEVELS[no], b.ambushes.list.size()])
 		for i in b.ambushes.list.size():
 			var a: Dictionary = b.ambushes.list[i]
 			var l := b.level
@@ -2825,10 +2826,10 @@ func _voices() -> void:
 	fresh(20.0, 28.0, 0)
 	v.tapes = []
 	v.take(b, "dock", {}, false)
-	p.pos = Vector3(3.5, 0, 49.5)
-	v.tick(1.0, false)
+	p.pos = Vector3(7.5, 0, 70.0)
+	v.tick(0.5, false)
 	check(v.line == "", "first it is quiet")
-	v.tick(1.0, false)
+	v.tick(0.6, false)
 	v.tick(0.5, false)
 	check(v.line == "di_dock_start_1" and not v.words().is_empty(), "then the dispatcher calls, with words: %s" % [v.words()])
 	v.play_tape("tape_25")
@@ -2836,7 +2837,7 @@ func _voices() -> void:
 	for i in 100:
 		v.tick(0.1, false)
 	check(v.line == "tape_25", "then it plays")
-	for i in 90:
+	for i in 120:
 		v.tick(0.1, false)
 	check(v.line == "di_dock_start_2", "he breaks in: %s" % v.line)
 	for i in 60:
@@ -2934,3 +2935,23 @@ func _goals() -> void:
 	check(b.goals.no == 6, "and the blue door opens")
 	g._falls = 0
 	g.carry = {}
+
+
+## He walks out of the lift by himself, on open floor, and nobody harms him.
+func _entries() -> void:
+	for id: String in Entry.WAYS:
+		g.level_no = g.LEVELS.find(id)
+		g.begin()
+		b = g.battle
+		p = b.player
+		var e := Entry.of(id, p)
+		var free := true
+		var steps := 0
+		while not e.over and steps < 1000:
+			steps += 1
+			e.tick(DT)
+			run(DT)
+			free = free and b.level.is_open(p.pos + Vector3(0, 0.5, 0))
+		check(e.over and free and p.hp == 100.0, "%s begins by itself for %.0f seconds, on open floor" % [id, steps * DT])
+		check(not b.in_danger(), "%s: and nobody is about" % id)
+	g.level_no = 0

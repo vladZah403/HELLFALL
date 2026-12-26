@@ -55,6 +55,24 @@ func take(game: Variant, to: String) -> void:
 				await _gun(w, VIEWS[id][_option("--view=", VIEWS[id].keys()[1])], OS.get_cmdline_user_args().has("--brief"))
 			g.get_tree().quit()
 			return
+	if _option("--entry=", "") != "":  # --entry=2,5,8: how the level begins, at these seconds
+		g.menu.close()
+		g.hud.visible = true
+		g.arms.visible = false
+		g.hud.scene = true
+		var e := Entry.of(id, g.battle.player)
+		var now := 0.0
+		for when in _option("--entry=", "").split(","):
+			while now < float(when):
+				now += 1.0 / 40.0
+				e.tick(1.0 / 40.0)
+				_run(1)
+				g.voices.tick(1.0 / 40.0, false)
+			g.hud.words = g.voices.words()
+			g.hud.queue_redraw()
+			await _shot("entry_" + when)
+		g.get_tree().quit()
+		return
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--view="):
 			g.menu.close()

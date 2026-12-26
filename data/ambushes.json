@@ -1,5 +1,6 @@
 {
 "dock": [
+	{"box": [67, 34, 84, 62], "after": "key_blue", "near": [94, 40], "foes": ["crawler", "crawler", "hunter"], "say": "КТО-ТО ДЫШИТ В ТЕМНОТЕ"},
 	{"box": [48, 42, 59, 58], "after": "key_red", "near": [38, 64], "foes": ["hunter", "crawler", "crawler"], "dark": 6, "say": "СВЕТ ПОГАС. ОНИ ЗДЕСЬ"},
 	{"box": [78, 84, 90, 101], "near": [66, 94], "foes": ["burster", "shooter", "hunter"], "say": "СЗАДИ!"}
 ],

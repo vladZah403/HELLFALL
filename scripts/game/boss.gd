@@ -100,7 +100,7 @@ func tick(dt: float) -> void:
 ## Its body is cleared away: the ring does not stay in the air.
 func _exit_tree() -> void:
 	if night > 0.0 and _battle.view:
-		_battle.view.lamps.dark = 1.0
+		_battle.ambushes.gloom = 1.0
 	if is_instance_valid(_halo):
 		_halo.queue_free()
 
@@ -198,7 +198,7 @@ func _reels(seconds: float, says: String) -> void:
 func _darken(dt: float) -> void:
 	var own: Dictionary = def["attacks"]["night"]
 	night -= dt
-	_battle.view.lamps.dark = move_toward(_battle.view.lamps.dark, 0.1, dt * 1.8)
+	_battle.ambushes.gloom = move_toward(_battle.ambushes.gloom, 0.1, dt * 1.8)
 	_hops -= dt
 	if _hops <= 0.0 and state == CHASE and stunned <= 0.0:
 		_hops = float(own["blinks"])
@@ -209,7 +209,7 @@ func _darken(dt: float) -> void:
 
 func _dawn(won: bool) -> void:
 	night = 0.0
-	_battle.view.lamps.dark = 1.0
+	_battle.ambushes.gloom = 1.0
 	_battle.view.flash(position + Vector3(0, height, 0), 16.0, Color(1.5, 1.2, 0.8), 0.6)
 	if won:
 		_battle.noise("crack", position, 0.3, 0.6)

@@ -15,6 +15,7 @@ var out := false  # there is no current
 var light := 1.0  # what is left of the lamps
 var _b: Battle
 var _power: Dictionary
+var _found := {}  # goal -> its place
 var _since := 99.0  # the current went or came back
 
 
@@ -111,10 +112,13 @@ func place() -> Vector2:
 				return Vector2(i.position.x, i.position.z)
 	if one.has("boss") and _b.boss:
 		return Vector2(_b.boss.position.x, _b.boss.position.z)
+	if _found.has(no):  # doors and the way out stay where they are
+		return _found[no]
 	for r in _b.level.regions:
 		if (one.has("exit") and _b.level.legend[r.kind].has("exit")) or (one.has("door") and r.mover and r.mover.key == one["door"]):
 			var sum := Vector2.ZERO
 			for c in r.cells:
 				sum += Vector2(c % _b.level.w + 0.5, c / _b.level.w + 0.5)
-			return sum / r.cells.size()
+			_found[no] = sum / r.cells.size()
+			return _found[no]
 	return Vector2.INF

@@ -58,6 +58,7 @@ var _frame := SubViewportContainer.new()
 var _world := SubViewport.new()
 var arms := Arms.new()
 var torch := Torch.new()
+var entry: Entry  # while the level begins by itself
 var _mouse_turn := 0.0
 var _mouse_tilt := 0.0
 var mouse_aim := false  # the mouse has moved the view: shots go where the crosshair is
@@ -234,6 +235,7 @@ func begin() -> void:
 		battle.said.emit("НОВАЯ ИГРА+ %d" % battle.plus, 3.5)
 	_over_for = 0.0
 	_done = false
+	entry = Entry.of(LEVELS[level_no], p) if telling and not arena and ground == "" and not carry.has("at") and _falls == 0 else null
 	if curtained:
 		_lower(LEVELS[level_no] if not arena else ARENA)
 
@@ -507,6 +509,10 @@ func _input(e: InputEvent) -> void:
 
 
 func _do(key: int) -> void:
+	if entry and not _behind() and not key in [KEY_ESCAPE, KEY_P]:
+		if key in [KEY_SPACE, KEY_ENTER, KEY_E]:
+			entry.stop()
+		return
 	match Keys.meaning(key):
 		"jump":
 			battle.player.jump()
@@ -620,6 +626,20 @@ func _process(dt: float) -> void:
 	if bench.visible or shop.visible or story.visible or map.visible or _behind():
 		_mouse_turn = 0.0
 		_mouse_tilt = 0.0
+		return
+	hud.scene = entry != null
+	if entry:
+		_mouse_turn = 0.0
+		_mouse_tilt = 0.0
+		arms.visible = false
+		if touch.take_use() or touch.firing:
+			entry.stop()
+		entry.tick(dt)
+		tick(dt, Vector2.ZERO, 0.0, false)
+		if entry.over:
+			entry = null
+			arms.visible = true
+			arms.get_ready(battle)
 		return
 	var firing := touch.firing
 	battle.second = Keys.held("second")

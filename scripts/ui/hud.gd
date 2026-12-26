@@ -34,6 +34,7 @@ var levels := 1
 var record := 0  # the best time in this level before, in seconds
 var best := 0  # the record of the arena
 var best_points := 0
+var scene := false  # the level begins by itself, see Entry
 var goal := ""  # what is to be done, see Goals
 var goal_way := 0.0  # where that is from where the player looks
 var _goal_for := 0.0  # how long it has been known
@@ -177,6 +178,13 @@ func _draw() -> void:
 	if not player:
 		return
 	var top := size.y
+	if scene:
+		var bar := roundf(size.y * 0.1)
+		draw_rect(Rect2(0, 0, size.x, bar), Color.BLACK)
+		draw_rect(Rect2(0, size.y - bar, size.x, bar), Color.BLACK)
+		_line("ПРОБЕЛ - ПРОПУСТИТЬ", Vector2(size.x - _width("ПРОБЕЛ - ПРОПУСТИТЬ", 5 * k) - 6 * k, bar / 2 - 3 * k), 5 * k, DIM)
+		_draw_words()
+		return
 	if battle.finished:
 		_draw_results()
 		_draw_praise()

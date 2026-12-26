@@ -1,0 +1,59 @@
+class_name Entry
+extends RefCounted
+## How a level begins, seen with his own eyes: he walks and looks by himself, then the player takes over. A key ends it.
+
+const WAYS := {  # [seconds, x, z, looks (degrees), up (degrees)]
+	"dock": [[0.0, 7.0, 100.0, -90, 0], [1.2, 7.0, 100.0, -90, 0], [3.4, 7.0, 95.8, -90, 2], [4.8, 6.9, 94.6, -126, 9], [6.0, 6.9, 94.4, -126, 11], [7.4, 6.9, 93.8, -52, 7], [8.5, 6.9, 93.6, -52, 5], [9.7, 6.9, 93.0, -92, -30], [10.7, 6.9, 92.8, -90, -24], [11.7, 6.9, 92.0, -90, 0]],
+}
+const STEP := 0.62  # seconds from one step to the next
+
+var over := false
+var _way: Array
+var _t := 0.0
+var _next := 1.3
+var _p: Player
+
+
+static func of(level: String, p: Player) -> Entry:
+	if not WAYS.has(level):
+		return null
+	var e := Entry.new()
+	e._way = WAYS[level]
+	e._p = p
+	return e
+
+
+func tick(dt: float) -> void:
+	_t += dt
+	var last: Array = _way[-1]
+	var from: Array = last
+	var to: Array = last
+	for i in _way.size() - 1:
+		if _t < _way[i + 1][0]:
+			from = _way[i]
+			to = _way[i + 1]
+			break
+	var k := smoothstep(0.0, 1.0, inverse_lerp(from[0], to[0], _t)) if to[0] > from[0] else 1.0
+	var at := Vector2(from[1], from[2]).lerp(Vector2(to[1], to[2]), k)
+	var speed := Vector2(from[1], from[2]).distance_to(Vector2(to[1], to[2])) / maxf(0.1, float(to[0]) - float(from[0]))
+	_stand(at, lerpf(from[3], to[3], k), lerpf(from[4], to[4], k) + sin(_t * TAU / STEP) * 0.35 * minf(1.0, speed))
+	_next -= dt
+	if _next <= 0.0:
+		_next = STEP
+		if speed > 0.5:
+			_p.stepped.emit()
+	if _t >= last[0]:
+		stop()
+
+
+## He stands where it ends.
+func stop() -> void:
+	var last: Array = _way[-1]
+	_stand(Vector2(last[1], last[2]), last[3], last[4])
+	over = true
+
+
+func _stand(at: Vector2, looks: float, up: float) -> void:
+	_p.pos = Vector3(at.x, _p.pos.y, at.y)
+	_p.angle = deg_to_rad(looks)
+	_p.pitch = deg_to_rad(up)
