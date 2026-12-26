@@ -2269,6 +2269,12 @@ func _switches() -> void:
 	check("bridge" in b.level.pressed and absf(bridge.pos - bridge.far) < 0.01, "the switch raises it: %.2f" % bridge.pos)
 	b.use()
 	check(b.level.pressed.size() == 1, "a switch works once")
+	p.pos = Vector3(38.0, -1.8, 52.0)
+	p.vel = Vector2.ZERO
+	p.armor = 0.0
+	run(2.0, false, Vector2(0, 1))
+	check(p.hp < 62.0 and p.hp > 25.0 and p.alive and 52.0 - p.pos.z < 8.5, "the coolant bites and holds: hp %.0f after %.1f m" % [p.hp, 52.0 - p.pos.z])
+	p.hp = 100.0
 	p.pos = Vector3(47.4, 0, 55.6)
 	p.vel = Vector2.ZERO
 	run(1.5, false, Vector2(0, 1))

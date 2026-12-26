@@ -113,6 +113,8 @@ func tick(dt: float, go: Vector2, slow: bool, solids: Array) -> void:
 		go = Vector2.ZERO
 	var f := forward()
 	var wish := (f * go.y + Vector2(-f.y, f.x) * go.x).limit_length(1.0) * (SLOW if slow else LEAP if _leapt else SPEED) * (1.2 if has_power("rage") else 1.0)
+	if on_floor and _in_liquid():  # it holds fast: nobody strolls through
+		wish *= float(level.def_at(pos).get("slows", 1.0))
 	var grip := 11.0 if on_floor else 2.5
 	vel = vel.lerp(wish, 1.0 - exp(-grip * dt))
 	for id: String in powers:
@@ -207,12 +209,17 @@ func _walk(dt: float, speed: float) -> void:
 		stepped.emit()
 
 
-func _floor_hurts(dt: float) -> void:
+## With the feet down in what is on the floor here, not over it.
+func _in_liquid() -> bool:
 	var c := level.cell_at(pos)
+	return c >= 0 and level.region[c] >= 0 and pos.y <= (level.pools[level.rim[c]].floor_h if level.pool_at(pos.x, pos.z, pos.y) else level.floor_h[c]) + 0.05
+
+
+func _floor_hurts(dt: float) -> void:
 	var rate: float = level.def_at(pos).get("hurt", 0.0)
 	if level.broken_ice(pos):
 		rate = level.def_at(pos).get("cold", 0.0)
-	if rate <= 0.0 or not alive or pos.y > (level.pools[level.rim[c]].floor_h if level.pool_at(pos.x, pos.z, pos.y) else level.floor_h[c]) + 0.05:
+	if rate <= 0.0 or not alive or not _in_liquid():
 		_burn = 0.3  # the first bite comes soon
 		return
 	_burn -= dt
