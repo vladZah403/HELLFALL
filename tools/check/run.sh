@@ -101,8 +101,8 @@ exe)
 	[ -d assets/own ] && cp -r assets/own "$copy/assets/own"
 	cp -r .godot "$copy/.godot"; mkdir -p "$copy/export/windows"
 	cd "$copy" || exit 1
-	timeout 200 "$GODOT" --headless --path . --import 2>&1 | grep -i "^error" | head -3
-	timeout 300 "$GODOT" --headless --path . --export-release Windows 2>&1 | grep -i "error\|warn" | head -5
+	timeout 600 "$GODOT" --headless --path . --import 2>&1 | grep -i "^error" | head -3
+	timeout 900 "$GODOT" --headless --path . --export-release Windows 2>&1 | grep -i "error\|warn" | head -5
 	cd export/windows || exit 1
 	printf '[display]\n\nwindow/size/no_focus=true\n' > override.cfg
 	nice -n 10 timeout ${LONG:-100} ./HELLFALL.exe --resolution 640x360 --position 4000,0 -- --shots="$(cygpath -m "$shots")" --level=1 --gun=pistol --size=1280x720 > "$shots/log.txt" 2>&1
