@@ -87,6 +87,9 @@ def but(shape):
     return lambda x, z: -shape(x, z)
 
 
+LACKS = {"soldier_headless": "gore_head", "soldier_half": "gore_leg"}  # the other dead have their torn limb beside them, see tools/things/things.py
+
+
 class Map:
     def __init__(self, w, h):
         self.w, self.h = w, h
@@ -278,15 +281,14 @@ class Map:
         return None if (i, j) in self.slants or q.get("solid") or any(k in q for k in ("door", "lift", "hurt", "stairs", "exit", "switch", "throw")) else q["floor"]
 
     def strew(self, things, legend):
-        """Beside every second of the dead lies what was torn off somebody."""
-        dead = [t for t in things if t[0].startswith(("soldier_", "doctor_", "body_bag"))]
-        for n, t in enumerate(dead[::2]):
+        """What was torn off lies near him: only what he lacks and what his own model does not show lying there already."""
+        for n, t in enumerate([t for t in things if t[0] in LACKS]):
             floor = legend[self.grid[int(t[2])][int(t[1])]].get("floor")
             for i in range(14):
                 a, far = radians(n * 77 + i * 101), 1.25 + 0.12 * i
                 x, z = t[1] + cos(a) * far, t[2] + sin(a) * far
                 if all(self._plain(legend, x + u, z + v) == floor for u in (-0.4, 0, 0.4) for v in (-0.4, 0, 0.4)) and all(hypot(o[1] - x, o[2] - z) > 0.85 for o in things):
-                    things.append([("gore_sleeve", "gore_arm", "gore_leg")[n % 3] if t[0].startswith("doctor_") else ("gore_leg", "gore_arm", "gore_head", "gore_arm", "gore_leg")[n % 5], round(x, 2), round(z, 2), (n * 137) % 360])
+                    things.append([LACKS[t[0]], round(x, 2), round(z, 2), (n * 137) % 360])
                     break
 
     def signs(self, things, legend, props, big=4, behind=()):

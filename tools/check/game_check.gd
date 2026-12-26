@@ -2271,7 +2271,7 @@ func _switches() -> void:
 	check(b.level.pressed.size() == 1, "a switch works once")
 	p.pos = Vector3(47.4, 0, 55.6)
 	p.vel = Vector2.ZERO
-	run(1.2, false, Vector2(0, 1))
+	run(1.5, false, Vector2(0, 1))
 	check("red" in b.arsenal.keys or p.pos.z < 48.5, "one can walk over to the island: z %.1f" % p.pos.z)
 	g.level_no = 0
 

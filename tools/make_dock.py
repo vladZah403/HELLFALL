@@ -316,7 +316,7 @@ E, W, S, N = 90, -90, 0, 180  # where the dead look
 # monsters have a direction; "23" at the end: only on the second and third skill
 things = [
     # what can be heard, see data/voices.json
-    ["recorder", 1.6, 78.4, "tape_17"], ["recorder", 13.4, 76.6, "tape_18"], ["recorder", 63.5, 46.5, "tape_26"], ["recorder", 100.6, 29.4, "tape_25"], ["loudspeaker", 10.6, 86.6],
+    ["recorder", 1.6, 78.4, "tape_17"], ["recorder", 63.5, 46.5, "tape_26"], ["recorder", 100.6, 29.4, "tape_25"], ["loudspeaker", 10.6, 86.6],
     ["loudspeaker", 18.4, 42.0], ["loudspeaker", 59.6, 55.0], ["loudspeaker", 67.5, 44.0], ["loudspeaker", 32.0, 77.5],
     # where the lift arrives: the squad came through here, and so did something else
     ["hung", 4.2, 90.6], ["hung", 9.2, 88.8], ["hung", 10.2, 93.4], ["soldier_face", 4.4, 94.2, "bullets", 40], ["body_bag", 10.8, 90.6, "", S], ["body_bag", 10.9, 92.2, "", S], ["pallet", 3.2, 87.4, 0], ["box", 3.0, 95.6], ["overturned", 9.0, 95.0, 30], ["barrel", 2.7, 92.4],
@@ -324,6 +324,8 @@ things = [
     ["console", 1.6, 80.6], ["doctor_sits", 2.6, 83.6, "bullets", N], ["bottle", 1.6, 77.6], ["medkit_small", 3.2, 77.8],
     # the break of the two loaders: the freight is open, they lie beside it
     ["box", 15.4, 82.4], ["box", 14.4, 82.5], ["bench", 11.6, 76.45, 0], ["doctor_back", 12.2, 79.6, "scrap", 70], ["doctor_face", 14.6, 80.4, "", 200], ["bottle", 10.6, 76.6], ["cocoon", 15.8, 77.0], ["shells", 15.6, 79.0],
+    # their talk was left where the crane is worked from, far from the first tape
+    ["recorder", 16.4, 22.4, "tape_18"],
     # first aid, the pumps
     ["med", 1.6, 67.0], ["bed", 2.2, 70.6, 90], ["medkit_small", 2.6, 65.8], ["soldier_sits", 1.4, 68.4, "", E], ["console", 13.4, 62.6], ["barrel", 15.6, 63.0], ["barrel", 15.8, 69.4], ["bullets", 15.4, 66.4], ["rack", 11.0, 62.5], ["bones", 12.4, 68.8],
     ["crawler", 13.6, 67.6, 90], ["crawler", 7.4, 58.6, -90, "23"], ["soldier_half", 7.6, 63.4, "", N], ["extinguisher", 8.7, 74.0, W],

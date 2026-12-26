@@ -140,7 +140,7 @@ func _look_for_leaps(l: Level, a: int) -> Array:
 			var far := maxf(0.0, Vector2(dx, dz).length() - 1.0 - Player.RADIUS * 1.9)  # from edge to edge
 			var up := l.floor_h[n] - y0
 			var under := push * push - 2.0 * Player.GRAVITY * (up - 0.1)
-			if up <= Player.STEP - 8.0 or under < 0.0 or far > Player.SPEED * (push + sqrt(under)) / Player.GRAVITY:
+			if up <= Player.STEP - 8.0 or under < 0.0 or far > Player.LEAP * (push + sqrt(under)) / Player.GRAVITY:
 				continue
 			var free := true
 			var steps := int(Vector2(dx, dz).length() * 3.0)
@@ -396,7 +396,7 @@ func _stairs() -> void:
 	run(p, 2.5)
 	check(absf(p.pos.y) < 0.01, "and back down: y %.2f" % p.pos.y)
 	p = fresh(25.0, 12.0, 90)
-	run(p, 1.6)
+	run(p, 2.0)
 	check(p.pos.y < 0.01 and p.on_floor, "one can jump off the gallery: y %.2f" % p.pos.y)
 	p = fresh(25.0, 16.5, -90)
 	run(p, 1.5)

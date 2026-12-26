@@ -13,8 +13,9 @@ const RADIUS := 0.35
 const TALL := 1.7
 const EYE := 1.48
 const STEP := 0.56  # the highest step taken without a lift
-const SPEED := 7.6
-const SLOW := 4.0
+const SPEED := 6.3
+const LEAP := 7.6  # in a jump, so that it carries as far as the levels are built for
+const SLOW := 3.4
 const GRAVITY := 22.0
 const JUMP := 5.9  # metres a second upwards: 0.79 m high
 const EARLY := 0.12  # seconds a jump is remembered before the floor is reached
@@ -48,6 +49,7 @@ var _stride := 0.0
 var _burn := 0.0
 var _wants := 0.0  # to jump, for so long
 var _off := 0.0  # seconds since the floor was left
+var _leapt := false  # in the air by a jump of his own
 var _dash := Vector2.ZERO
 var _dash_for := 0.0
 var _rested := 0.0  # until it can dash again
@@ -70,6 +72,7 @@ func spawn(l: Level) -> void:
 	_rested = 0.0
 	powers.clear()
 	on_floor = true
+	_leapt = false
 
 
 func jump() -> void:
@@ -109,7 +112,7 @@ func tick(dt: float, go: Vector2, slow: bool, solids: Array) -> void:
 	if not alive:
 		go = Vector2.ZERO
 	var f := forward()
-	var wish := (f * go.y + Vector2(-f.y, f.x) * go.x).limit_length(1.0) * (SLOW if slow else SPEED) * (1.2 if has_power("rage") else 1.0)
+	var wish := (f * go.y + Vector2(-f.y, f.x) * go.x).limit_length(1.0) * (SLOW if slow else LEAP if _leapt else SPEED) * (1.2 if has_power("rage") else 1.0)
 	var grip := 11.0 if on_floor else 2.5
 	vel = vel.lerp(wish, 1.0 - exp(-grip * dt))
 	for id: String in powers:
@@ -134,6 +137,7 @@ func tick(dt: float, go: Vector2, slow: bool, solids: Array) -> void:
 	_leap(dt)
 	_thrown()
 	_gravity(dt)
+	_leapt = _leapt and not on_floor
 	_walk(dt, real.length())
 	_floor_hurts(dt)
 
@@ -150,6 +154,9 @@ func _leap(dt: float) -> void:
 	_wants = 0.0
 	on_floor = false
 	fall = -JUMP
+	_leapt = true
+	if vel.length() <= SPEED * 1.2 + 0.1:  # not out of a dash
+		vel *= LEAP / SPEED
 	jumped.emit()
 
 
