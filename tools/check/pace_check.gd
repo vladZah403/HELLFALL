@@ -26,6 +26,7 @@ func _initialize() -> void:
 	g.arena_no = maxi(0, _arg("arena", 1) - 1)
 	g.carry = GEAR3
 	g.curtained = true
+	_draft()
 	g.begin()
 	var t2 := Time.get_ticks_usec()
 	_take_over()

@@ -131,7 +131,15 @@ func _ready() -> void:
 			_look["extras"] = a == "--look=all"
 		if a.begins_with("--rows="):
 			_look["rows"] = int(a.trim_prefix("--rows="))
+	var draft := ""  # a level that is no part of the game yet, to try it: with the settings of the player, but its own saves
+	for a in args:
+		if a.begins_with("--draft="):
+			draft = a.trim_prefix("--draft=")
+			files = "user://"
 	_load()
+	if draft != "":
+		files = "user://draft_"
+		feats.open(files + "feats.cfg")
 	if _look["extras"]:
 		_frame.material = _grade
 		for id: String in ["contrast", "colour", "vignette"]:
@@ -155,6 +163,12 @@ func _ready() -> void:
 		if a.begins_with("--level="):
 			level_no = clampi(int(a.trim_prefix("--level=")) - 1, 0, LEVELS.size() - 1)
 			begin()
+	if draft != "":
+		ground = "res://data/levels/%s.json" % draft
+		telling = false
+		level_no = 1
+		begin()
+		resume()
 	for a in args:
 		if a.begins_with("--shots="):
 			_shots = Shots.new()
@@ -366,6 +380,11 @@ func _go_on() -> void:
 	if arena:
 		begin()
 		return
+	if battle.finished and ground != "":  # it leads nowhere: once more
+		carry = {}
+		_falls = 0
+		begin()
+		return
 	var last := level_no + 1 >= LEVELS.size()
 	if battle.finished and _tell("end" if last else LEVELS[level_no + 1]):
 		return
@@ -552,7 +571,7 @@ func _open_map() -> void:
 		touch.release_all()
 		sounds.play("click")
 		lessons.did("map")
-		map.deeds = [] if arena else Challenges.of(LEVELS[level_no]).map(func(one: Array) -> Array: return [one, one[0] in deeds.get(LEVELS[level_no], [])])
+		map.deeds = [] if arena or ground != "" else Challenges.of(LEVELS[level_no]).map(func(one: Array) -> Array: return [one, one[0] in deeds.get(LEVELS[level_no], [])])
 		map.open(battle, hud.k)
 
 

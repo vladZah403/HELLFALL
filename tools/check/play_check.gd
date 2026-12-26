@@ -57,7 +57,7 @@ class BotFlow extends Flow:
 		return _lifts[c][end] if _lifts.has(c) else level.floor_h[c]
 
 
-## Drafts that are in no list yet, --ground=NAME: they are played like level 2.
+## Drafts that are in no list yet, --on=NAME: they are played like level 2.
 const DRAFTS := {"lab_tiers": {"plan": ["gun_shotgun", "key_blue", "bridge", "key_red", "lift", "exit"], "switches": {"bridge": Vector3(66.5, 4, 32.5), "lift": Vector3(90.5, 4, 5.5)}, "looks": {"bridge": 0.0},
 		"places": [["office", 0, 0, 30, 26, 3], ["reception", 0, 0, 30, 26, -1], ["gallery", 30, 0, 67, 42, 3], ["cryo hall", 30, 0, 67, 42, -1], ["labs", 30, 42, 76, 76, -9], ["machines", 0, 34, 30, 76, -9], ["last hall, above", 66, 0, 112, 52, 3], ["last hall", 66, 0, 112, 52, -1], ["canals", 0, 0, 76, 42, -9], ["cold store", 76, 0, 102, 40, -9], ["cage", 76, 52, 112, 76, -9]]}}
 
@@ -129,12 +129,7 @@ func _initialize() -> void:
 		g.carry["tuned"] = _tuned(300 * no)
 	if _arg("plus", 0) > 0:
 		g.carry = GEAR3.merged({"plus": _arg("plus", 0), "tuned": _tuned(300 * no + 1500)}, true)
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--ground="):
-			g.ground = "res://data/levels/%s.json" % a.get_slice("=", 1)
-			draft = DRAFTS[a.get_slice("=", 1)]
-			switches = draft["switches"]
-			looks = draft["looks"]
+	_draft()
 	g.begin()
 	_take_over()
 	if _arg("duels", 0) > 0:
@@ -321,6 +316,15 @@ func _play(goal: Vector3, press := false) -> void:
 	_last_hp = p.hp
 	if not p.alive:
 		deaths.append(_place())
+
+
+func _draft() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--on="):
+			g.ground = "res://data/levels/%s.json" % a.get_slice("=", 1)
+			draft = DRAFTS[a.get_slice("=", 1)]
+			switches = draft["switches"]
+			looks = draft["looks"]
 
 
 func _turn_to(look: float) -> float:

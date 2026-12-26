@@ -77,13 +77,13 @@ func _turn_to(look: float) -> float:
 
 
 func _on() -> void:
-	var plan: Array = PLANS[no]
+	var plan: Array = draft.get("plan", PLANS[no])
 	while _step < plan.size() - 1 and _goal(plan[_step]) == Vector3.INF:
 		_step += 1
-	_look = LOOKS.get(plan[_step], -PI / 2)
 	p.hp = 100.0  # the film goes on
 	b.arsenal.ammo[b.arsenal.current.ammo] = maxi(20, b.arsenal.left(b.arsenal.current))
-	_play(_goal(plan[_step]), SWITCHES.has(plan[_step]))
+	_look = looks.get(plan[_step], -PI / 2)
+	_play(_goal(plan[_step]), switches.has(plan[_step]))
 
 
 func _choose(_far: float) -> void:
