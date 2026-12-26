@@ -34,6 +34,7 @@ var levels := 1
 var record := 0  # the best time in this level before, in seconds
 var best := 0  # the record of the arena
 var best_points := 0
+var blue := 0.0  # the edges of the view in that, see Dose
 var scene := false  # the level begins by itself, see Entry
 var goal := ""  # what is to be done, see Goals
 var goal_way := 0.0  # where that is from where the player looks
@@ -179,6 +180,10 @@ func _draw() -> void:
 		return
 	var top := size.y
 	if scene:
+		for i in 8 if blue > 0.0 else 0:
+			var w := (8 - i) * 9.0 * k
+			for r: Rect2 in [Rect2(0, 0, size.x, w), Rect2(0, size.y - w, size.x, w), Rect2(0, 0, w, size.y), Rect2(size.x - w, 0, w, size.y)]:
+				draw_rect(r, Color(0.08, 0.16, 1.0, 0.07 * blue))
 		var bar := roundf(size.y * 0.1)
 		draw_rect(Rect2(0, 0, size.x, bar), Color.BLACK)
 		draw_rect(Rect2(0, size.y - bar, size.x, bar), Color.BLACK)

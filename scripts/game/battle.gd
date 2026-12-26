@@ -13,6 +13,7 @@ signal opened(page: String)  # of a terminal, see Story
 signal played(tape: String)  # on a recorder, or found, see Voices
 signal shook(power: float)
 signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
+signal leaving  # he stands in the cage and `dose_due` is set: see Dose
 signal remembered  # the checkpoint is reached, see `reached`
 
 const DOOR_NEAR := 2.6  # metres at which a door opens by itself
@@ -59,6 +60,8 @@ var living: Array[Enemy] = []  # those of them that are alive in this step
 var crowd := {}  # the same by squares of two metres: who can stand in whose way
 var pickups: Array[Pickup] = []
 var echo := Echo.new()
+var dose_due := false
+var _left := false
 var kills := 0
 var _gust_in := 0.0
 var _refused: Level.Mover = null  # the locked door the player stands at
@@ -467,6 +470,10 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 				_told_off = time + 4.0
 				sounds.play("denied")
 				said.emit("СНАЧАЛА УБЕЙ БОССА", 2.5)
+		elif dose_due:
+			if not _left:
+				_left = true
+				leaving.emit()
 		else:
 			finished = true
 

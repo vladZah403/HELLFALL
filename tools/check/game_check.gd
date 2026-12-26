@@ -38,7 +38,7 @@ func _initialize() -> void:
 		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled, _voices, _goals, _entries],
 		[_shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _challenged, _lessons],
-		[_cyrite],
+		[_cyrite, _dose],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -86,6 +86,34 @@ func _cyrite() -> void:
 	c.open = false
 	b.unpack(kept)
 	check(c.open and c.amount > 79.0, "it comes along into the next level")
+
+
+## The syringe: the level ends only after it, also when it is skipped.
+func _dose() -> void:
+	for skip: bool in [false, true]:
+		fresh(20.5, 27.0, 0)
+		var called := [0]
+		b.leaving.connect(func() -> void: called[0] += 1)
+		b.dose_due = true
+		for r in b.level.regions:
+			if b.level.legend[r.kind].has("exit"):
+				var m := b.level.mid(r.cells[0])
+				p.pos = Vector3(m.x, b.level.floor_h[r.cells[0]], m.y)
+		run(0.5)
+		check(called[0] == 1 and not b.finished, "the syringe comes before the end of the level")
+		var d := Dose.begin(b)
+		g.entry = null
+		var seen := 0
+		var steps := 0
+		while not d.over and steps < 2000:
+			steps += 1
+			d.tick(DT)
+			seen = maxi(seen, b.echo.get_child_count())
+			if skip and steps == 60:
+				d.stop()
+		check(skip or (absf(steps * DT - Dose.LONG) < 0.1 and seen == Dose.FIGURES.size()), "it lasts %.0f seconds, %d stand behind the walls" % [steps * DT, seen])
+		run(0.1)
+		check(b.finished and p.cyrite.open and p.cyrite.amount > 14.0, "then he has the echo and the level is done" + (", skipped too" if skip else ""))
 
 
 ## A new game; without monsters unless asked.

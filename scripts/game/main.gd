@@ -240,6 +240,8 @@ func begin() -> void:
 		battle.reached["voices"] = voices.said.duplicate()
 		carry = battle.reached
 		_write_run(level_no))
+	battle.dose_due = (telling and ground == "" and not arena and LEVELS[level_no] == "lab") or files == "user://draft_"
+	battle.leaving.connect(func() -> void: entry = Dose.begin(battle))
 	battle.shook.connect(func(k: float) -> void: _shake = maxf(_shake, k))
 	arms.get_ready(battle)
 	hud.setup(battle)
@@ -659,7 +661,13 @@ func _process(dt: float) -> void:
 		if touch.take_use() or touch.firing:
 			entry.stop()
 		entry.tick(dt)
-		tick(dt, Vector2.ZERO, 0.0, false)
+		if entry is Dose:  # the game stands still
+			hud.words = (entry as Dose).words()
+			hud.blue = (entry as Dose).blue
+			hud.queue_redraw()
+			_place_camera()
+		else:
+			tick(dt, Vector2.ZERO, 0.0, false)
 		if entry.over:
 			entry = null
 			arms.visible = true

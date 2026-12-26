@@ -39,6 +39,21 @@ func show_all(enemies: Array[Enemy], from: Vector3, level: Level, caches: bool) 
 		add_child(node)
 
 
+## The first time: `who` stands in a ring in the walls round `at`, still, and all look at him.
+func figures(who: Array, at: Vector3) -> void:
+	hide_all()
+	for i in who.size():
+		var a := TAU * i / who.size() - PI / 2.0
+		var far := 6.5 + 2.5 * (i % 3)
+		var b := Beast.make(who[i])
+		add_child(b)
+		b.position = at + Vector3(cos(a), 0, sin(a)) * far
+		b.rotation.y = atan2(-cos(a), -sin(a))  # their faces are to +z
+		b.act("idle", 0.0, 0.0)
+		for m in b._skins:
+			m.material_override = _mat
+
+
 func hide_all() -> void:
 	for m in _on:
 		if is_instance_valid(m):
