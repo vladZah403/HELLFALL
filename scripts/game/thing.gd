@@ -45,7 +45,7 @@ static func make(which: String, at: Vector3, b: Battle, holds := "", degrees := 
 	t.setup("res://assets/sprites/%s.png" % look, int(t.def.get("frames", 1)), Pickup.FINE)
 	t.embody(look, t._turned(at) if is_nan(degrees) else deg_to_rad(degrees))
 	t.glowing(float(t.def.get("glow", 0.0)))
-	if which == "tank" and t.solid:
+	if look == "tank" and t.solid:
 		t._glaze()
 	t.radius = t.def.get("radius", 0.0)
 	t.height = t.def.get("height", 0.0)
@@ -155,7 +155,7 @@ func tick(dt: float, view: LevelView) -> bool:
 	view.shine_on(self, position + Vector3.UP * 0.5)
 	if def.has("hatches") and not spent and fuse < 0.0:
 		_drip -= dt
-		if solid:  # it breathes, faster when somebody comes
+		if solid and id == "cocoon":  # it breathes, faster when somebody comes
 			var near := _b.far(position) < 7.0
 			var k := sin(view.time * (9.0 if near else 2.2) + position.x) * (0.05 if near else 0.025)
 			solid.scale = Vector3(1.0 + k, 1.0 - k * 0.6, 1.0 + k)

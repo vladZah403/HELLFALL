@@ -84,6 +84,10 @@ var _kit := Vector3.INF  # the medkit it is on its way to
 var _side := 1.0
 var _side_for := 0.0
 var _stuck := 0.0
+var _in_vain: Enemy = null
+var _vain_hp := 0.0
+var _vain_for := 0.0
+var _leave := {}  # who is left alone, and until when
 var _was := Vector3.ZERO
 var _dodge := 0.0
 var _foe: Enemy = null
@@ -235,6 +239,16 @@ func _play(goal: Vector3, press := false) -> void:
 	_enough = _enough and _detour > 0.5
 	flow.update(goal, beat)
 	var foe := _visible_foe()
+	if foe:  # it fires and fires and nothing comes of it: something stands between them, so it goes on its way
+		if foe != _in_vain or foe.hp != _vain_hp:
+			_in_vain = foe
+			_vain_hp = foe.hp
+			_vain_for = 0.0
+		_vain_for += beat
+		if _vain_for > 12.0:
+			_leave[foe.get_instance_id()] = b.time + 8.0
+			_in_vain = null
+			foe = null
 	_seen_for = _seen_for + beat if foe and foe == _foe else 0.0
 	_foe = foe
 	var go := Vector2.ZERO
@@ -369,6 +383,8 @@ func _take_over() -> void:
 	_last_hp = p.hp
 	_foe = null
 	_above = {}
+	_leave = {}
+	_in_vain = null
 	_kit = Vector3.INF
 
 
@@ -392,7 +408,7 @@ func _visible_foe() -> Enemy:
 	var near := 34.0
 	for e in b.enemies:
 		var far := e.position.distance_to(p.pos) + (6.0 if e is Boss else 0.0)  # helpers first
-		if e.alive() and far < near and b.level.sees(p.eye(), e.chest()):
+		if e.alive() and far < near and b.time > float(_leave.get(e.get_instance_id(), -1.0)) and b.level.sees(p.eye(), e.chest()):
 			near = far
 			best = e
 	return best

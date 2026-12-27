@@ -1,8 +1,8 @@
 class_name Torch
 extends SpotLight3D
-## The weak lamp on the helmet: a few metres, no more. A key switches it; when the current comes back it goes out by itself.
+## The lamp on the helmet: it lights a room, not a hall. A key switches it; when the current comes back it goes out by itself.
 
-const POWER := 5.0
+const POWER := 13.0
 const WARMS := 6.0  # how fast it comes on
 
 var on := false
@@ -10,10 +10,10 @@ var _out := false  # the current was gone a moment ago
 
 
 func _init() -> void:
-	spot_range = 10.0
-	spot_angle = 27.0
+	spot_range = 18.0
+	spot_angle = 33.0
 	spot_angle_attenuation = 0.8
-	spot_attenuation = 1.1
+	spot_attenuation = 0.9
 	light_color = Color("ffe9c4")
 	light_energy = 0.0
 	position = Vector3(0.12, 0.1, 0.0)

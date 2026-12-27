@@ -11,8 +11,8 @@ from pathlib import Path
 
 from rooms import BACKED, KNOWN
 
-DEEP = {"desk": 0.55, "tank": 0.62, "tank_empty": 0.62, "bed": 0.5, "pallet": 0.72, "generator": 0.6, "scanner": 0.95, "reel": 0.7, "pump": 0.95, "gurney": 0.55, "cocoon": 0.5, "box": 0.5, "barrel": 0.45, "cart": 0.6}
-WIDE = {"desk": 0.9, "shelf": 0.72, "stacks": 0.76, "bench": 0.9, "bed": 0.5, "scanner": 1.1, "reel": 0.7, "pump": 1.0, "tank": 0.58, "pallet": 0.62, "generator": 0.62, "console": 0.52, "rack": 0.48, "vendor": 0.5, "locker": 0.42, "jars": 0.55, "bottle": 0.42, "gurney": 0.5, "table": 0.85, "chair": 0.28}
+DEEP = {"desk": 0.55, "tank": 0.62, "tank_empty": 0.62, "tank_live": 0.62, "gastap": 0.3, "bed": 0.5, "pallet": 0.72, "generator": 0.6, "scanner": 0.95, "reel": 0.7, "pump": 0.95, "gurney": 0.55, "cocoon": 0.5, "box": 0.5, "barrel": 0.45, "cart": 0.6}
+WIDE = {"desk": 0.9, "shelf": 0.72, "stacks": 0.76, "bench": 0.9, "bed": 0.5, "scanner": 1.1, "reel": 0.7, "pump": 1.0, "tank": 0.58, "pallet": 0.62, "generator": 0.62, "console": 0.52, "rack": 0.48, "vendor": 0.5, "locker": 0.42, "microscope": 0.72, "centrifuge": 0.44, "fumehood": 0.8, "fridge": 0.44, "board": 0.85, "decon": 0.68, "stove": 0.96, "sofa": 1.08, "basin": 0.78, "tank_live": 0.58, "gastap": 0.42, "terminal": 0.52, "jars": 0.55, "bottle": 0.42, "gurney": 0.5, "table": 0.85, "chair": 0.28}
 GROUPS = {  # what stands in the middle: (name, x, z, degrees) round 0
     "stores": [("pallet", -0.6, 0.0, 8), ("pallet", 0.62, 0.15, 95), ("box", 0.1, 1.15, 20)],
     "stores2": [("pallet", 0.0, 0.0, 4), ("barrel", 1.0, 0.1, 0), ("barrel", 0.85, 0.85, 0)],
@@ -24,6 +24,17 @@ GROUPS = {  # what stands in the middle: (name, x, z, degrees) round 0
     "capsules": [("tank", -0.75, 0.0, 0), ("tank", 0.75, 0.0, 0)],
     "capsules3": [("tank", -1.3, 0.0, 0), ("tank", 0.0, 0.0, 0), ("tank", 1.3, 0.0, 0)],
     "power": [("generator", 0.0, 0.0, 0), ("barrel", 1.0, 0.2, 0)],
+    "arm": [("manipulator", 0.0, 0.0, 0), ("bed", 0.0, 1.35, 90)],
+    "pens": [("pen", -0.72, 0.0, 0), ("pen", 0.72, 0.1, 4)],
+    "pens3": [("pen", -1.4, 0.0, 0), ("pen", 0.0, 0.08, 3), ("pen", 1.4, 0.0, -4)],
+    "morgue": [("bodycart", 0.0, 0.0, 5), ("gurney", 0.1, 1.15, 84)],
+    "carts": [("bodycart", 0.0, 0.0, 8)],
+    "lounge": [("sofa", 0.0, -0.95, 0), ("table", 0.0, 0.15, 0), ("chair", 0.3, 0.98, 185)],
+    # what happened here: somebody lies there with a page, "name:what is found"
+    "op": [("bed", 0.0, 0.0, 90), ("gurney", 0.1, -1.3, 84), ("doctor_back:note:note_surgery", 0.1, 1.35, 80)],
+    "supper": [("table", -0.86, 0.0, 0), ("table", 0.86, 0.04, 2), ("chair", -1.2, 0.84, 185), ("chair", -0.4, 0.82, 172), ("chair", 0.7, 0.86, 190), ("chair", -0.9, -0.84, 5), ("chair", 1.1, -0.82, 350), ("worker_lies:note:note_supper", 0.6, 1.95, 70)],
+    "barricade": [("overturned", -1.3, 0.0, 5), ("overturned", 0.35, 0.12, 352), ("box", 1.65, 0.1, 20), ("chair", -0.4, 0.75, 130), ("guard_lies:note:note_barricade", 0.5, 1.35, 60)],
+    "escape": [("gurney", 0.0, 0.0, 8), ("medic_lies:note:note_escape", 0.1, 1.3, 70)],
     "cover": [("overturned", 0.0, 0.0, 15), ("chair", 0.9, 0.7, 130)],
 }
 
@@ -79,8 +90,7 @@ class Furnish:
         x0, z0, x1, z1 = box
         put = 0
         for names in row:
-            deep = max(BACKED.get(n, DEEP.get(n, 0.5)) for n in names)
-            long = sum(2 * WIDE.get(n, size(n) + 0.06) for n in names)
+            long = sum(2 * WIDE.get(n, size(n) + 0.06) for n in (q.partition(":")[0] for q in names))
             spots = []
             for side, turn in (("n", 0), ("s", 180), ("w", 90), ("e", 270)):
                 a, b = (x0, x1 + 1) if side in "ns" else (z0, z1 + 1)
@@ -91,7 +101,8 @@ class Furnish:
             self.dice.shuffle(spots)
             for side, turn, t in spots:
                 new, ok = [], True
-                for n in names:
+                for full in names:
+                    n, _, inside = full.partition(":")
                     w, d = WIDE.get(n, size(n) + 0.06), max(BACKED.get(n, DEEP.get(n, 0.5)) + 0.08, size(n) * 0.72 + 0.06)
                     m = t + w
                     t += 2 * w
@@ -102,7 +113,7 @@ class Furnish:
                     if c is None or any(q is not None for q in behind) or not self.level(x, z, 0.25, slab) or not self.free(x, z, size(n), 0.12, slab):
                         ok = False
                         break
-                    new.append([("^" if slab else "") + n, round(x, 2), round(z, 2), turn])
+                    new.append([("^" if slab else "") + n, round(x, 2), round(z, 2), *([inside] if inside else []), turn])
                 if ok:
                     self.things += new
                     self.own += new
@@ -115,11 +126,11 @@ class Furnish:
     def middle(self, box, groups, slab=False, way=1.05):
         x0, z0, x1, z1 = box
         for g in groups:
-            parts = [p for p in GROUPS[g] if p[0] in KNOWN]
+            parts = [p for p in GROUPS[g] if p[0].partition(":")[0] in KNOWN]
             for _ in range(500):
                 x, z, a = self.dice.uniform(x0 + 0.8, x1 + 0.2), self.dice.uniform(z0 + 0.8, z1 + 0.2), self.dice.choice((0, 90, 180, 270)) + self.dice.uniform(-7, 7)
                 s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
-                new = [[("^" if slab else "") + n, round(x + u * c + v * s, 2), round(z - u * s + v * c, 2), round(q + a) % 360] for n, u, v, q in parts]
+                new = [[("^" if slab else "") + n.partition(":")[0], round(x + u * c + v * s, 2), round(z - u * s + v * c, 2), *([n.partition(":")[2]] if ":" in n else []), round(q + a) % 360] for n, u, v, q in parts]
                 if all(self.level(t[1], t[2], size(t[0]) + 0.3, slab) and self.free(t[1], t[2], size(t[0]), way, slab) for t in new) and all(self.off(t, slab) for t in new):
                     for t in new:
                         if t[0].endswith("box"):
@@ -134,6 +145,24 @@ class Furnish:
         """Far enough from the walls to walk round it."""
         r = size(t[0]) + 0.85
         return all(self.at(t[1] + r * math.sin(i * math.pi / 4), t[2] + r * math.cos(i * math.pi / 4), slab) is not None for i in range(8))
+
+    def once(self):
+        """Each page is found in one place only: the next terminal with it is a console, the next board goes, the next of the dead has parts."""
+        read = {t[3] for t in self.things if t not in self.own and len(t) > 3 and isinstance(t[3], str)}
+        for t in list(self.own):
+            what, page = t[0].lstrip("^"), t[3] if len(t) > 4 and isinstance(t[3], str) else ""
+            if not (what in ("terminal", "board") or page.startswith("note:")):
+                continue
+            if page not in read:
+                read.add(page)
+            elif what == "terminal":
+                t[0] = t[0].replace("terminal", "console")
+                del t[3]
+            elif what == "board":
+                self.own.remove(t)
+                self.things.remove(t)
+            else:
+                t[3] = "scrap"
 
     def clear(self, data):
         """Takes away again what shuts a corner in, see check/pockets.py."""

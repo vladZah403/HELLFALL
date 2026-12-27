@@ -5,7 +5,7 @@ from pathlib import Path
 
 KNOWN = json.loads((Path(__file__).resolve().parent.parent / "data/objects.json").read_text(encoding="utf-8"))
 # half their depth, metres
-BACKED = {"locker": 0.24, "rack": 0.42, "jars": 0.3, "vendor": 0.42, "shelf": 0.24, "stacks": 0.25, "console": 0.4, "terminal": 0.4, "med": 0.24, "ammo": 0.24, "bench": 0.4, "organ": 0.6, "booth": 0.55, "recorder": 0.3, "loudspeaker": 0.26, "extinguisher": 0.14, "bottle": 0.26}
+BACKED = {"locker": 0.24, "rack": 0.42, "jars": 0.3, "vendor": 0.42, "shelf": 0.24, "stacks": 0.25, "microscope": 0.35, "centrifuge": 0.36, "fumehood": 0.4, "fridge": 0.34, "board": 0.3, "decon": 0.6, "stove": 0.36, "sofa": 0.4, "basin": 0.24, "console": 0.4, "terminal": 0.4, "med": 0.24, "ammo": 0.24, "bench": 0.4, "organ": 0.6, "booth": 0.55, "recorder": 0.3, "loudspeaker": 0.26, "extinguisher": 0.14, "bottle": 0.26}
 SITS = {"soldier_sits": 0.3, "doctor_sits": 0.3, "soldier_dying": 0.3, "doctor_dying": 0.3}
 SLACK = 0.45  # so much air may be behind
 
@@ -75,6 +75,8 @@ def fault(rooms, t, things):
         return None if leans or near < deep + SLACK else f"sits against nothing ({near:.1f} m)"
     if what == "shelf" and any(o is not t and o[0] == what and math.hypot(o[1] - x, o[2] - z) < 0.6 for o in things):
         return None  # back to back with another
+    if what == "sofa" and any(o[0] == "table" and math.hypot(o[1] - x, o[2] - z) < 1.5 for o in things):
+        return None  # it stands at a table
     if near > deep + SLACK:
         return f"no wall at its back ({near:.1f} m)"
     turn = turn_of(t)

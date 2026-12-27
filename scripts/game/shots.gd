@@ -93,6 +93,9 @@ func take(game: Variant, to: String) -> void:
 				if OS.get_cmdline_user_args().has("--night"):  # as after the blue card, without the current
 					if not "blue" in g.battle.arsenal.keys:
 						g.battle.arsenal.keys.append("blue")
+					if not "bridge" in g.battle.level.pressed:  # in the laboratories it goes with the bridge
+						g.battle.level.press("bridge")
+					g.torch.on = OS.get_cmdline_user_args().has("--torch")
 					_run(90)
 				_run(3)
 				_calm()

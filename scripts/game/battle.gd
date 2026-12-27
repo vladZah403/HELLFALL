@@ -777,6 +777,12 @@ func use() -> void:
 		noise("gurgle", post.position, 0.35, 0.7)
 		opened.emit(post.inside)
 		return
+	if post and post.def.has("vents"):  # it hisses, then it blows up
+		post.hit(post.hp)
+		post.searched = true
+		noise("steam", post.position)
+		said.emit("ГАЗ ПОШЁЛ: ОТОЙДИ!", 2.5)
+		return
 	if post and post.def.has("opens"):
 		_open_up(post)
 		return
@@ -821,7 +827,7 @@ func use() -> void:
 func _station() -> Thing:
 	_look_about()
 	for c in _close:
-		if absf(c.position.x - player.pos.x) < Thing.REACH and c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("mends") or (c as Thing).def.has("reads") or ((c as Thing).def.has("starts") and goals.waits(c)) or (c as Thing).def.has("plays") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
+		if absf(c.position.x - player.pos.x) < Thing.REACH and c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("mends") or (c as Thing).def.has("reads") or ((c as Thing).def.has("starts") and goals.waits(c)) or (c as Thing).def.has("plays") or (c as Thing).def.has("opens") or (c as Thing).def.has("vents") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
 			var d := Vector2(c.position.x - player.pos.x, c.position.z - player.pos.z)
 			if d.length() < Thing.REACH and d.normalized().dot(player.forward()) > 0.5:
 				return c
