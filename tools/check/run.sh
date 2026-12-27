@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Everything that checks the game, one word each. From the project folder, in Git Bash:
 #   bash tools/check/run.sh import              after new pictures, sounds or scripts
-#   bash tools/check/run.sh checks              the levels and the rules, eight processes side by side
+#   bash tools/check/run.sh checks              the levels and the rules, three processes side by side
 #   bash tools/check/run.sh places              does everything in the levels stand where it can; --level=5: only there
 #   bash tools/check/run.sh reasons             is everything where people would have put it
 #   bash tools/check/run.sh bots 111 432 ...    a bot plays them: level, skill 0-2, seed; "all" = every level and skill with 5 seeds
@@ -59,10 +59,13 @@ pockets)  # places between things where the player could get stuck
 	python -X utf8 tools/check/pockets.py
 	;;
 checks)
-	timeout ${LONG:-100} "$GODOT" --headless --path . -s res://tools/check/level_check.gd > "$LOGS/level.txt" 2>&1 &
-	for i in 1 2 3 4 5 6 7 8; do timeout ${LONG:-100} "$GODOT" --headless --path . -s res://tools/check/game_check.gd -- --part=$i > "$LOGS/part$i.txt" 2>&1 & done
-	wait
-	for f in level part1 part2 part3 part4 part5 part6 part7 part8; do echo "== $f"; grep -E 'FAIL|ERROR|error|_check:|at: ' "$LOGS/$f.txt" | head -12; done
+	part() {
+		what=${1%[0-9]}
+		timeout ${LONG:-170} "$GODOT" --headless --path . -s res://tools/check/$([ "$what" = level ] && echo level_check || echo game_check).gd -- --part=${1#$what} > "$LOGS/$1.txt" 2>&1
+	}
+	export -f part  # three at a time: eight ate the memory
+	printf '%s\n' level2 level3 part3 part1 part2 part4 part5 part6 part7 part8 level1 | xargs -P 3 -I{} bash -c 'part {}'
+	for f in level1 level2 level3 part1 part2 part3 part4 part5 part6 part7 part8; do echo "== $f"; grep -E 'FAIL|ERROR|error|_check:|at: ' "$LOGS/$f.txt" | head -12; done
 	;;
 bots)
 	if [ "${1:-}" = all ]; then

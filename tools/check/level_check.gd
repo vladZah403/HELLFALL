@@ -1,7 +1,7 @@
 extends SceneTree
 ## Looks through the maps of all levels, then walks, rides and shoots through the
 ## dock without a window:
-## godot --headless --path . -s res://tools/check/level_check.gd
+## godot --headless --path . -s res://tools/check/level_check.gd [-- --part=1..3]
 
 const DT := 1.0 / 60.0
 const GROUND := "res://tools/check/ground.json"  # the old, small dock: here it walks, rides and shoots
@@ -11,32 +11,39 @@ var dashes := false
 
 
 func _init() -> void:
-	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell", "arena", "arena_ice", "arena_flesh"]:
-		_map(id)
-	_order()
-	_order_lab()
-	_order_plateau()
-	_order_arena()
-	_order_forge()
-	_order_cathedral()
-	_order_hell()
-	dashes = true  # the same order holds for whoever jumps out of a dash
-	_known.clear()
-	_order()
-	_order_lab()
-	_order_plateau()
-	_order_forge()
-	_order_cathedral()
-	_order_hell()
-	dashes = false
-	_jump()
-	_stairs()
-	_pit()
-	_lift()
-	_door()
-	_far_lift()
-	_rays()
-	_walls_hold()
+	var part := 0  # they do not depend on each other and can run side by side
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--part="):
+			part = int(a.trim_prefix("--part="))
+	if part in [0, 1]:
+		for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell", "arena", "arena_ice", "arena_flesh"]:
+			_map(id)
+		_jump()
+		_stairs()
+		_pit()
+		_lift()
+		_door()
+		_far_lift()
+		_rays()
+		_walls_hold()
+	if part in [0, 2]:
+		_order()
+		_order_lab()
+		_order_plateau()
+		_order_arena()
+		_order_forge()
+		_order_cathedral()
+		_order_hell()
+	if part in [0, 3]:
+		dashes = true  # the same order holds for whoever jumps out of a dash
+		_known.clear()
+		_order()
+		_order_lab()
+		_order_plateau()
+		_order_forge()
+		_order_cathedral()
+		_order_hell()
+		dashes = false
 	print("level_check: ", "OK" if bad == 0 else "%d FAILED" % bad)
 	quit(1 if bad else 0)
 
