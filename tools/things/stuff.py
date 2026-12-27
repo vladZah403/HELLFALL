@@ -57,8 +57,8 @@ def box(k):
     k.words("07", (0, 0.6975, 0.02), 0.16, "stencil", face=(0, 1, 0))
 
 
-def tank(k, whole):
-    """Somebody in a glass cylinder; the game puts the glass round it."""
+def tank(k, whole, empty=False):
+    """Somebody in a glass cylinder; the game puts the glass round it. `empty`: it got out, forwards."""
     k.lathe((0, 0, 0), [(0.0, 0.001), (0.0, 0.42), (0.05, 0.42), (0.09, 0.39), (0.12, 0.37), (0.2, 0.37), (0.225, 0.352), (0.26, 0.352), (0.26, 0.31), (0.245, 0.3), (0.245, 0.001)], "gun", n=36)
     ringed(k, 0.125, 0.145, 0.36, 0.382, "steel", 36)
     k.lathe((0, 0, 0), [(1.86, 0.001), (1.86, 0.352), (1.9, 0.38), (1.98, 0.38), (2.02, 0.33), (2.08, 0.31), (2.08, 0.001)], "gun", n=36)
@@ -82,6 +82,24 @@ def tank(k, whole):
         k.cyl((0.06 + i * 0.03, 0.2, 0.445), (0.06 + i * 0.03, 0.2, 0.455), 0.009, ("green", "amber", "ruby")[i] if whole or i == 2 else "dark", n=8)
         k.box((0.06 + i * 0.03, 0.155, 0.448), (0.008, 0.014, 0.004), "stencil", 0.001)
     k.words("SPECIMEN", (0, 1.935, 0.393), 0.05, "stencil")
+    if empty:
+        def pane(i, foot, tops):  # a piece of the round wall, its edge runs on into the next one
+            at = lambda j, r, y: round_(r, (i + j) * TAU / 22, y)  # noqa: E731
+            k.loft([[at(0, 0.322, y0), at(1, 0.322, y1), at(1, 0.334, y1), at(0, 0.334, y0)] for y0, y1 in ((foot, foot), tops)], "ice", 0.0)
+
+        def edge(i):  # low in front, behind it still stands
+            back = 0.5 - 0.5 * round_(1.0, i * TAU / 22, 0.0)[2]
+            return 0.29 + back ** 1.5 * (0.5 + 0.22 * (-1) ** (i // 2) * abs(math.sin(i * 1.7 + 0.6))) + 0.05 * abs(math.sin(i * 2.3))
+        for i in range(22):
+            pane(i, 0.245, (edge(i), edge((i + 1) % 22)))
+            pane(i, 1.875, tuple(1.84 - 0.16 * abs(math.sin((j % 22) * 1.9)) for j in (i, i + 1)))
+        k.lathe((0, 0, 0), [(0.24, 0.001), (0.24, 0.3), (0.255, 0.3), (0.257, 0.001)], "brine", n=28)
+        for i in range(8):  # pieces before it
+            x, z, r = 0.5 * math.sin(i * 2.4), 0.56 + 0.4 * abs(math.sin(i * 1.3)), 0.055 + 0.04 * abs(math.sin(i * 1.9))
+            k.loft([[(x + q * math.cos(i + t), y, z + q * math.sin(i + t)) for t, q in ((0.0, r), (1.9, r * 0.6), (3.6, r * 0.9))] for y in (0.004, 0.02)], "ice", 0.0)
+        k.tube([(0.02, 1.87, 0.1), (0.03, 1.7, 0.13), (0.07, 1.45, 0.1), (0.05, 1.22, 0.15)], 0.013, "rubber", n=6)  # torn off
+        k.tube([(-0.1, 1.87, 0.12), (-0.11, 1.66, 0.14), (-0.06, 1.52, 0.17)], 0.008, "red", n=6)
+        return
     if not whole:
         for i in range(22):  # what is left of the glass
             a, h = i * TAU / 22, 0.05 + 0.2 * abs(math.sin(i * 2.3)) * abs(math.cos(i * 0.9))
@@ -971,7 +989,7 @@ def extinguisher(k, whole):
 
 
 PLACES = {
-    "box": [(box,)], "tank": [(tank, True), (tank, False)], "brazier": [(brazier,)], "post": [(post, True), (post, False)], "hung": [(hung,)],
+    "box": [(box,)], "tank": [(tank, True), (tank, False)], "tank_empty": [(tank, False, True)], "brazier": [(brazier,)], "post": [(post, True), (post, False)], "hung": [(hung,)],
     "med": [(station, "med", True), (station, "med", False)], "ammo": [(station, "ammo", True), (station, "ammo", False)],
     "console": [(console, True, "sapphire"), (console, False, "sapphire")], "terminal": [(console, True, "green")], "shop": [(console, True, "amber")],
     "bottle": [(bottle, True), (bottle, False)], "locker": [(locker, True), (locker, False)], "generator": [(generator, False), (generator, True)], "pallet": [(pallet,)],

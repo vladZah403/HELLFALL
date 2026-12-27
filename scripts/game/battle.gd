@@ -198,8 +198,6 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 		elif Thing.knows(t[0]):
 			var one := Thing.make(t[0], at, self, t[3] if t.size() > 3 and t[3] is String else "", float(t[-1]) if t.size() > 3 and not t[-1] is String else NAN)
 			world.add_child(one)
-			if one.inside == "broken":  # long before the player came
-				one.put_down(view)
 			if one.def.has("scenery"):
 				scenery.append(one)
 				one.tick(0.0, view)

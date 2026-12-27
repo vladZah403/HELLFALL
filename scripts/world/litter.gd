@@ -8,7 +8,7 @@ extends Node3D
 signal fell(kind: int, at: Vector3)
 
 enum { HOLE, HOLE2, SPLAT, SPLAT2, SPLAT3, POOL, SOOT, SHADOW, CASE, SHELL, MEAT, MEAT2, BONE, EMBER, SCRAP, DROP,
-		DRAG, HAND, STEPS }
+		DRAG, HAND, STEPS, BARE }
 
 const MARKS := 600
 const BITS := 520
@@ -112,7 +112,7 @@ func marks() -> int:
 
 ## A mark on the surface at `at`; made smaller or left out where it would stick out over an edge.
 func mark(frame: int, at: Vector3, normal: Vector3, size: float, opaque := 1.0, turn := randf() * TAU) -> bool:
-	if _ready_made and blood < 2 and frame in [SPLAT, SPLAT2, SPLAT3, POOL, DRAG, HAND, STEPS]:
+	if _ready_made and blood < 2 and frame in [SPLAT, SPLAT2, SPLAT3, POOL, DRAG, HAND, STEPS, BARE]:
 		if blood == 0 or (frame != POOL and randf() < 0.6):
 			return false
 		size *= 0.6

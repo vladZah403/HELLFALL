@@ -7,7 +7,7 @@ import json
 from math import cos, radians, sin
 from pathlib import Path
 
-from level_kit import DRAG, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, cable, stain, torn, trail
+from level_kit import BARE, DRAG, POOL, SPLAT, SPLAT2, SPLAT3, cable, stain, torn, trail
 
 W, H = 112, 118
 low = [["#"] * W for _ in range(H)]
@@ -338,7 +338,7 @@ things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
     # the four laboratories in the south
     ["desk", 31.6, 96.5, 0], ["rack", 30.5, 99.0, 90], ["rack", 30.5, 100.0, 90], ["jars", 30.5, 103.4, 90], ["tank", 38.2, 105.2], ["console", 41.0, 96.5, 0], ["tank", 40.6, 105.4], ["tank", 43.0, 105.0], ["tank", 45.0, 105.0], ["tank", 47.4, 105.4], ["gurney", 42.0, 102.2, 80],
     ["scanner", 56.1, 98.4, 270], ["gurney", 54.6, 103.6, 5], ["jars", 50.2, 96.5, 0], ["rack", 58.5, 98.0, 90], ["rack", 58.5, 99.0, 90], ["console", 61.0, 105.5, 180], ["tank", 64.8, 96.9], ["tank", 58.8, 105.2], ["loudspeaker", 46.4, 92.4, 0],
-    ["tank", 62.1, 100.6, "broken"],  # number 9
+    ["tank_empty", 62.1, 100.6, 180],  # number 9
     # the stores
     ["pallet", 44.4, 108.2, 0], ["pallet", 46.8, 114.6, 0], ["box", 31.0, 115.2, "bullets"], ["shelf", 30.5, 110.4, 90], ["forklift", 58.0, 110.6, 0], ["pallet", 58.0, 113.0, 0], ["pallet", 60.8, 108.2, 0], ["pallet", 49.6, 115.4, 0], ["reel", 55.0, 114.9, 0], ["box", 65.2, 107.8, "shells"], ["barrel", 50.0, 112.6],
     # where people lived
@@ -375,8 +375,8 @@ props += [
     # how they were dragged, and where somebody still ran
     *trail((62.5, 18.0), (64.6, 20.6), (65.0, 23.6), (68.0, 23.6)), *trail((36.4, 17.6), (38.0, 20.4), (38.2, 23.0)), *trail((8.4, 9.6), (9.6, 5.4)), *trail((48.0, 93.2), (55.0, 93.4)), *trail((21.6, 106.8), (21.4, 109.6)), *trail((93.6, 100.6), (93.2, 98.0), y=-4),
     stain(SPLAT, 40.2, 0, 8.0, 1.2), stain(SPLAT2, 12.0, 0, 6.4, 1.0), stain(SPLAT3, 33.6, 0, 93.4, 1.1), stain(SPLAT, 43.0, 0, 102.0, 1.2), stain(SPLAT2, 25.0, 0, 103.4, 1.0), stain(SPLAT3, 60.4, 0, 71.4, 1.1),
-    # steps from the capsule of number 9 out of the laboratory
-    *[stain(STEPS, round(62.0 + (i % 2) * 0.12, 2), 0, round(99.6 - i * 0.9, 2), 0.75, turn=0) for i in range(7)], *[stain(STEPS, round(61.0 - i * 0.95, 2), 0, round(93.2 + (i % 2) * 0.12, 2), 0.75, turn=90) for i in range(4)],
+    # bare feet from the capsule of number 9 out of the laboratory
+    *[stain(BARE, round(62.0 + (i % 2) * 0.12, 2), 0, round(99.6 - i * 0.9, 2), 0.75, turn=0) for i in range(7)], *[stain(BARE, round(61.0 - i * 0.95, 2), 0, round(93.2 + (i % 2) * 0.12, 2), 0.75, turn=90) for i in range(4)],
     # cables that came down
     *torn([20.0, 4.35, 23.4], [20.2, 2.3, 23.6]), *torn([58.0, 4.35, 23.6], [58.2, 2.4, 23.4]), *torn([30.0, 4.35, 93.2], [30.2, 2.2, 93.4]), cable([33.0, 5.1, 80.0], [44.0, 5.1, 86.0], 0.9), cable([51.0, 5.1, 70.0], [63.0, 5.1, 75.0], 0.9),
 ]

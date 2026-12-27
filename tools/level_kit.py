@@ -11,7 +11,7 @@ COLD, FIRE, ACID, ALARM, AMBER, BLUE = "a29cff", "ff8f30", "58ff28", "ff1c08", "
 DOWN = {"cone": 58, "halo": 2.0}  # a lamp under a shade
 
 # the marks of scripts/world/litter.gd
-SPLAT, SPLAT2, SPLAT3, POOL, SOOT, DRAG, HAND, STEPS = 2, 3, 4, 5, 6, 16, 17, 18
+SPLAT, SPLAT2, SPLAT3, POOL, SOOT, DRAG, HAND, STEPS, BARE = 2, 3, 4, 5, 6, 16, 17, 18, 19
 
 
 def stain(frame, x, y, z, size, **more):

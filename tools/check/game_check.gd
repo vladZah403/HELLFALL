@@ -133,7 +133,7 @@ func _wound() -> void:
 		p.hp = 40.0
 		run(0.2)
 		check(g.entry == null and not b.finished, "the table alone starts nothing")
-		check(b.canisters.filter(func(c: Canister) -> bool: return c is Thing and (c as Thing).inside == "broken" and (c as Thing).spent).size() == 1, "the capsule of number 9 is broken from the start")
+		check(b.canisters.filter(func(c: Canister) -> bool: return c is Thing and (c as Thing).id == "tank_empty").size() == 1, "the capsule of number 9 stands empty")
 		p.pos = Vector3(90.5, 0.0, 74.6)
 		run(0.1)
 		var w := g.entry as Wound

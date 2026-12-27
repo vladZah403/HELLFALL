@@ -1212,6 +1212,24 @@ def boots(seed):
     return img
 
 
+def bare(seed):
+    """Two steps of bare feet in blood, a left one and a right one: heel, the outer edge, the ball, five toes."""
+    img, r = Image.new("RGBA", (64, 64)), rng(seed)
+    d = ImageDraw.Draw(img)
+    red = [tuple(int(v) for v in rgb(c)) + (255,) for c in RED]
+    for x, y, s in ((25, 33, -1), (40, 5, 1)):  # s: where the little toe is
+        d.ellipse([x - 3, y + 17, x + 3, y + 24], fill=red[1])
+        d.line([x + s * 2, y + 19, x + s * 3, y + 9], fill=red[2], width=3)
+        d.ellipse([x - 5, y + 5, x + 5, y + 12], fill=red[2])
+        d.ellipse([x - s * 4 - 2, y - 1, x - s * 4 + 1, y + 3], fill=red[1])  # the big one
+        for k in range(4):
+            tx, ty = x - s * 1 + s * k * 2, y + (0, 0, 1, 3)[k]
+            d.line([tx, ty, tx, ty + 1], fill=red[1])
+        for _ in range(8):
+            d.point([x + r.uniform(-5, 5), y + r.uniform(5, 24)], fill=(0, 0, 0, 0))
+    return img
+
+
 def soot():
     y, x = np.mgrid[0:64, 0:64] - 31.5
     a, d = np.arctan2(y, x), np.hypot(x, y)
@@ -1249,7 +1267,7 @@ def litter():
              small(["..111..", ".12321.", "1234321", "0123320", ".012210", "..000.."], meat), small([".110.", "12321", "13431", "01220", ".000."], meat),
              small(["11....", "1221..", ".1221.", "..1221", "....11"], ["6a6050", "b8ad96", "e6dcc4"]), small([".1.", "121", ".1."], ["ff9020", "ff9020", "ffe88c"]),
              small(["110.", ".121", "..10"], ["3a3a3c", "77787c", "a8aab0"]), small([".1", "12", "01"], ["520908", "8a120e", "b8281c"]),
-             drag(71), hand(72), boots(73)]
+             drag(71), hand(72), boots(73), bare(74)]
     out = Image.new("RGBA", (512, 192))
     for i, c in enumerate(cells):
         out.paste(c, (i % 8 * 64, i // 8 * 64))
