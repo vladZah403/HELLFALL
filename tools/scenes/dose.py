@@ -1,6 +1,6 @@
 """Runs inside Blender: the hands of the player at the end of the laboratories: he takes the injector off the table and uses it.
 dose.py -- OUT_FOLDER [EVERY [FROM TO [mask]]]: pictures of every n-th of the 24 frames a second; mask: only over_NUMBER.png, what of them
-stands before the table and the shadow it throws, and eye.json, where he looks from: the game shows its own table under the hands. The arms are those of tools/hands.py.
+(a hole where the injector is: the game shows its own there) stands before the table and the shadow it throws, and eye.json, where he looks from: the game shows its own table under the hands. A word more, `walk`: his hands on the way there, a round without end. The arms are those of tools/hands.py.
 
 World as in the model of the arms: about a centimetre, he looks along -y, +x is his left, +z up. A hand is laid by its
 wrist, the way its knuckles point and the way its palm looks; the elbow follows. Between the keys everything glides.
@@ -17,7 +17,8 @@ from mathutils import Matrix, Quaternion, Vector as V
 ROOT = Path(__file__).resolve().parents[2]
 args = sys.argv[sys.argv.index("--") + 1:]
 out, every = args[0], int(args[1]) if len(args) > 1 else 2
-FPS, LONG = 24, 12.0
+FPS, LONG = 24, 9.8
+ROUND = 2.5  # seconds of one round of `walk`
 TOP = -21.0  # the table
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -568,6 +569,32 @@ for sec in np.arange(0.0, LONG, 0.5):  # does anything go through anything?
     on = p[:, 1] < -26
     print("at %4.1f: skin to glass %5.2f, left hand over the table %5.2f, right %5.2f" % (sec, far.min() if len(far) else 9, p[_left][:, 2].min() - TOP, p[_right][:, 2].min() - TOP))
 
+walks = "walk" in args
+if walks:  # one hand on the wound, the other feels its way
+    LONG = ROUND
+    table.hide_render = True
+    for o in [*injector.children, *(bpy.data.objects[n] for n in SETTING)]:
+        o.hide_render = True
+
+    def show(sec, _table=show):
+        _table(0.0)
+        a = sec / ROUND * math.tau
+        w = lambda n, by: math.sin(a * n + by)  # noqa: E731
+        l = key(0, (13.5 + 0.5 * w(1, 0), -31 + 0.4 * w(2, 1), 1.0 + 0.9 * w(1, 0.6)), (-1, -0.12, 0.05), (0.05, 1, -0.15), (31, -14, -15), 0.34 + 0.05 * w(2, 0), 0.25)
+        r = key(0, (-20 + 1.6 * w(1, 2.0), -38 + 1.6 * w(1, 0.8), 3.5 + 1.5 * w(1, 2.4) + 0.3 * w(3, 0)), (0.28, -1, 0.3), (0.45, -0.3, -1), (-28, -10, -14), 0.3 + 0.07 * w(2, 1.0), 0.15)
+        moved = L.pose(l)[0] | R.pose(r)[0]
+        done = {}
+        for n in ORDER:
+            up = UP[n]
+            mine = moved.get(n, done[up][1] if up else Matrix.Identity(4))
+            done[n] = (back @ mine @ REST[n], mine)
+            rest = rig.data.bones[n].matrix_local
+            local = (rig.data.bones[up].matrix_local.inverted() @ rest).inverted() @ done[up][0].inverted() @ done[n][0] if up else rest.inverted() @ done[n][0]
+            rig.pose.bones[n].matrix_basis = local
+        shine.data.energy = 0
+        sick.inputs[1].default_value = 0.0
+        eye.location = V((0, 6, 14))
+        eye.rotation_euler = (V((0, -40, 12)) - eye.location).to_track_quat("-Z", "Y").to_euler()
 masks = "mask" in args
 if masks:
     import json
@@ -576,8 +603,9 @@ if masks:
     s.render.image_settings.color_mode = "RGBA"
     s.cycles.samples = 8
     table.is_shadow_catcher = True
+    GLASS.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 1.0
     for o in bpy.data.objects:
-        if o.type == "MESH" and o.name in SETTING:
+        if o.type == "MESH" and (o.name in SETTING or o.parent is injector):
             o.is_holdout = True
 first, last = (int(float(a) * FPS) for a in args[2:4]) if len(args) > 3 else (0, int(LONG * FPS))
 for f in range(first, last, every):
@@ -587,15 +615,22 @@ for f in range(first, last, every):
     bpy.ops.render.render(write_still=True)
 
 
+def held():
+    game = lambda v: (-v.y, v.z, -v.x)  # noqa: E731
+    m = injector.matrix_world
+    return *(v / 100 for v in game(m.translation - V((STAND.x, STAND.y, TOP)))), *game(m.to_3x3() @ V((0, 0, 1))), *game(m.to_3x3() @ V((1, 0, 0)))
+
+
 def looks():
-    """Where the eye is against the foot of the stand on the table, in metres: ahead, up, to the right; then degrees: to the right, up, leaning."""
+    """Where the eye is against the foot of the stand on the table, in metres: ahead, up, to the right; then degrees: to the right, up, leaning;
+    where the middle of the injector is, metres, which way its button and its side look."""
     bpy.context.view_layer.update()
     here, m = eye.matrix_world.translation, eye.matrix_world.to_3x3()
     ahead, top = m @ V((0, 0, -1)), m @ V((0, 1, 0))
     yaw, pitch = math.atan2(-ahead.x, -ahead.y), math.asin(ahead.z)
     level = V((math.sin(yaw) * math.sin(pitch), math.cos(yaw) * math.sin(pitch), math.cos(pitch)))
     lean = math.atan2(level.cross(top).dot(ahead), top.dot(level))
-    return [round(v, 4) for v in (-(here.y - STAND.y) / 100, (here.z - TOP) / 100, -(here.x - STAND.x) / 100, math.degrees(yaw), math.degrees(pitch), math.degrees(lean))]
+    return [round(v, 4) for v in (-(here.y - STAND.y) / 100, (here.z - TOP) / 100, -(here.x - STAND.x) / 100, math.degrees(yaw), math.degrees(pitch), math.degrees(lean), *held())]
 
 
 if masks:

@@ -125,6 +125,7 @@ var _told_floor := 0
 var _fires: Array = []  # what still burns: [where, seconds left, its picture, until it bites again]
 var _rain: Array = []  # fire about to come down: [seconds, where, damage]
 var rats: Array[Rat] = []
+var first_echo := false  # the cyrite is in him, but he has not called yet
 var _torn: Array = []  # cables that throw sparks: [where, seconds until the next]
 
 
@@ -887,7 +888,12 @@ func call_echo() -> void:
 		sounds.play("denied")
 		return
 	var further := c.call_echo()
-	echo.show_all(enemies, player.pos, level, c.shows_caches())
+	if first_echo:  # there are more in the walls than he will ever meet
+		first_echo = false
+		echo.figures(Wound.FIGURES, player.pos)
+		sounds.play("pulse", 0.0, 0.8)
+	else:
+		echo.show_all(enemies, player.pos, level, c.shows_caches())
 	echo.fade(c.echo)
 	sounds.play("heart", 2.0, 0.6)
 	if further != "":

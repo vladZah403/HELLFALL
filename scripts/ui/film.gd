@@ -4,7 +4,8 @@ extends RefCounted
 
 var long := 0.0  # seconds
 var _file: FileAccess
-var _eyes := PackedFloat32Array()  # six numbers for each picture: from where it is seen
+var _eyes := PackedFloat32Array()  # for each picture: from where it is seen, and where the injector is
+var _numbers := 0
 var _starts := PackedInt32Array()
 var _fps := 24
 var _shown := -1
@@ -22,10 +23,10 @@ static func of(path: String) -> Film:
 	file.get_32()
 	file.get_32()
 	f._fps = file.get_32()
-	var numbers := file.get_32()
+	f._numbers = file.get_32()
 	for i in count + 1:
 		f._starts.append(file.get_32())
-	f._eyes = file.get_buffer(4 * numbers * count).to_float32_array()
+	f._eyes = file.get_buffer(4 * f._numbers * count).to_float32_array()
 	f.long = float(count) / f._fps
 	return f
 
@@ -44,12 +45,14 @@ func at(seconds: float) -> Texture2D:
 	return _look
 
 
-## Ahead, up, to the right of what it is measured from, in metres; degrees to the right, up, leaning.
+## Six numbers of the eye: ahead, up, to the right of what it is measured from, in metres; degrees to the right, up, leaning.
+## Then nine of the injector, just as in the picture that is shown: its middle, which way its button and its side look.
 func eye(seconds: float) -> PackedFloat32Array:
-	var last := _eyes.size() / 6 - 1
+	var last := _eyes.size() / _numbers - 1
 	var t := clampf(seconds * _fps, 0.0, last)
-	var i := mini(int(t), last - 1)
-	var out := _eyes.slice(i * 6, i * 6 + 6)
+	var i := mini(int(t), last)
+	var out := _eyes.slice(i * _numbers, (i + 1) * _numbers)
+	var then := mini(i + 1, last) * _numbers
 	for n in 6:
-		out[n] = lerpf(out[n], _eyes[i * 6 + 6 + n], t - i)
+		out[n] = lerpf(out[n], _eyes[then + n], t - i)
 	return out

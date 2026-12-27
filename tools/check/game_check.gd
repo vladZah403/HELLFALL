@@ -119,7 +119,7 @@ func _dose() -> void:
 
 ## The end of the great laboratories: the barrels, the table, the injector; also when it is skipped at once or later.
 func _wound() -> void:
-	for skip: int in [0, 1, 60, 700]:
+	for skip: int in [0, 1, 60, 700, 2200]:
 		g.ground = "res://data/levels/lab_tiers.json"
 		g.begin()
 		g.ground = ""
@@ -143,7 +143,7 @@ func _wound() -> void:
 		var steps := 0
 		var least := 100.0
 		var inside := true
-		while not w.over and steps < 4000:
+		while not w.over and steps < 5000:
 			steps += 1
 			w.tick(DT)
 			least = minf(least, p.hp)
@@ -155,6 +155,9 @@ func _wound() -> void:
 		check(not b.canisters.any(func(c: Canister) -> bool: return c is Thing and (c as Thing).id == "barrel" and Vector2(c.position.x - 86.9, c.position.z - 78.0).length() < 2.5), "the barrels are gone")
 		run(0.5)
 		check(p.alive and not b.finished and g.entry == null, "it comes once, and he can go on")
+		check(b.first_echo and not p.cyrite.echo > 0.0, "the echo waits for him")
+		b.call_echo()
+		check(not b.first_echo and p.cyrite.echo > 0.0 and b.echo.get_child_count() >= Wound.FIGURES.size(), "he calls it, and they stand in the walls")
 		p.pos = Vector3(90.5, 0.0, 80.0)
 		run(0.2)
 		check(b.finished, "to the cage")

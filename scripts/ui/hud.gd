@@ -111,7 +111,7 @@ func _draw_wound() -> void:
 	if wound.film:
 		var by := maxf(size.x / wound.film.get_width(), size.y / wound.film.get_height())
 		var all := wound.film.get_size() * by
-		draw_texture_rect(wound.film, Rect2((size - all) / 2 + Vector2(0, all.y * 0.6 * wound.rises), all), false)
+		draw_texture_rect(wound.film, Rect2((size - all) / 2 + Vector2(0, all.y * 0.62 * wound.rises), all), false)
 	var there := wound.red
 	if there > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.42, 0.0, 0.01, there * 0.55))
@@ -135,10 +135,26 @@ func _draw_wound() -> void:
 			draw_rect(Rect2(at, far - px * 5, head, px * 6), Color("7a0a0c", see * 0.9))
 			draw_rect(Rect2(at + px, far + px, head - 2 * px, px), Color("5a0608", see * 0.9))
 			draw_rect(Rect2(at + px, far - px * 4, px, px * 2), Color("d6302a", see * 0.8))
+	if wound.black > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, wound.black))
 	if wound.lids > 0.0:
-		var down := size.y * 0.52 * wound.lids
-		draw_rect(Rect2(0, 0, size.x, down), Color.BLACK)
-		draw_rect(Rect2(0, size.y - down, size.x, down), Color.BLACK)
+		_draw_lid(wound.lids * 1.12, Color(0.05, 0.0, 0.005, 0.55))
+		_draw_lid(wound.lids * 1.04, Color(0.02, 0.0, 0.002, 0.8))
+		_draw_lid(wound.lids, Color.BLACK)
+
+
+## His lids, 0 open to 1 shut: two bows that meet in the middle.
+func _draw_lid(shut: float, colour: Color) -> void:
+	if shut >= 0.995:
+		draw_rect(Rect2(Vector2.ZERO, size), colour)
+		return
+	var open := size.y * 0.95 * (1.0 - shut)
+	for side: float in [-1.0, 1.0]:
+		var edge := PackedVector2Array([Vector2(size.x, size.y / 2 + side * size.y), Vector2(0, size.y / 2 + side * size.y)])
+		for i in 33:
+			var x := i / 32.0
+			edge.append(Vector2(size.x * x, size.y / 2 + side * open * (1.0 - 0.45 * (2.0 * x - 1.0) * (2.0 * x - 1.0))))
+		draw_colored_polygon(edge, colour)
 
 
 ## How far the weapon hangs behind the view.

@@ -637,6 +637,8 @@ func _process(dt: float) -> void:
 	elif not still:
 		voices.tick(dt, battle.in_danger())
 	hud.words = [] if still else voices.words()
+	if hud.words.is_empty() and not still and battle and battle.first_echo:
+		hud.words = ["", "НАЖМИ %s: ЭХО" % Keys.title("echo"), Color("8ea4ff")]
 	music.under(voices.line != "" and (alone or not still), dt)
 	if not playing:
 		arms.visible = hud.visible

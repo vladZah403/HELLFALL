@@ -606,8 +606,8 @@ def skulls(k, whole):
         rubble(k, [(math.cos(i * 2.4) * 0.09 * math.sqrt(i), 0.02, math.sin(i * 2.4) * 0.09 * math.sqrt(i), 0.03) for i in range(24)], "bone6")
 
 
-def injection(k, whole):
-    """A steel table, on it the stand; while `whole`, the injector is in it."""
+def injection(k):
+    """A steel table, on it the stand of the injector."""
     b, c = k.box, k.cyl
     b((0, 0.83, 0), (0.72, 0.022, 0.36), "tar", 0.008)
     b((0, 0.79, 0), (0.68, 0.02, 0.32), "slate5", 0.004)
@@ -624,19 +624,27 @@ def injection(k, whole):
     # as large as in tools/scenes/dose.py: there the hands take it
     c((0, 0.852, 0.04), (0, 0.864, 0.04), 0.042, "black", n=24)
     c((0, 0.864, 0.04), (0, 0.913, 0.04), 0.023, "black", n=20)
-    if whole:
-        foot = 0.852 + 0.136
-        c((0, foot - 0.066, 0.04), (0, foot - 0.054, 0.04), 0.0175, "black", n=18)
-        c((0, foot - 0.054, 0.04), (0, foot + 0.036, 0.04), 0.0145, "plasma", n=18)
-        for i in range(3):
-            a = i * TAU / 3
-            c((math.cos(a) * 0.016, foot - 0.055, 0.04 + math.sin(a) * 0.016), (math.cos(a) * 0.016, foot + 0.037, 0.04 + math.sin(a) * 0.016), 0.002, "iron", n=6)
-        c((0, foot + 0.036, 0.04), (0, foot + 0.052, 0.04), 0.0175, "black", n=18)
-        c((0, foot + 0.052, 0.04), (0, foot + 0.07, 0.04), 0.0095, "crimson", n=14)
+
+
+def injector(k, left):
+    """As in tools/scenes/dose.py, where the hands take it; its needle down, the middle of it 12.5 cm high. `left`: how much is in it, 0 to 1."""
+    b, c = k.box, k.cyl
+    mid = 0.125
+    c((0, mid - 0.125, 0), (0, mid - 0.086, 0), 0.0017, "chrome", n=8)
+    k.lathe((0, mid, 0), [(-0.088, 0.007), (-0.066, 0.0155)], "steel", n=20)
+    c((0, mid - 0.066, 0), (0, mid - 0.054, 0), 0.0175, "gun", n=20)
+    c((0, mid - 0.054, 0), (0, mid + 0.036, 0), 0.0125, "black", n=20)
+    if left:
+        c((0, mid - 0.0545, 0), (0, mid - 0.0535 + 0.09 * left, 0), 0.0148, "plasma", n=20)
+    c((0, mid + 0.036, 0), (0, mid + 0.052, 0), 0.0175, "gun", n=20)
+    for i in range(3):  # ribs that hold the glass
+        a = i * TAU / 3
+        b((math.cos(a) * 0.016, mid - 0.009, math.sin(a) * 0.016), (0.0018, 0.046, 0.0018), "steel", 0.0005)
+    c((0, mid + 0.052, 0), (0, mid + (0.07 if left == 1 else 0.058), 0), 0.0095, "crimson", n=16)
 
 
 PLACES = {
-    "injection": [(injection, True), (injection, False)],
+    "injection": [(injection,)], "injector": [(injector, 1), (injector, 0.66), (injector, 0.33), (injector, 0.1)],
     "forklift": [(forklift, False), (forklift, True)], "reel": [(reel, True), (reel, False)], "scanner": [(scanner, True), (scanner, False)], "desk": [(desk, True), (desk, False)],
     "sandbags": [(sandbags,)], "dish": [(dish, True), (dish, False)], "anvil": [(anvil,)], "ingots": [(ingots,)], "pillar": [(pillar, True), (pillar, False)], "organ": [(organ,)], "candles": [(candles, True), (candles, False)],
     "minecart": [(minecart,)], "drill": [(drill, True), (drill, False)], "cage": [(cage,)], "cauldron": [(cauldron, True), (cauldron, False)], "skulls": [(skulls, True), (skulls, False)],
