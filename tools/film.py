@@ -19,15 +19,15 @@ def shoot(godot, options, avi, script="film"):
     quiet.write_text("[display]\n\nwindow/size/no_focus=true\n", encoding="utf-8")
     try:
         subprocess.run([godot, "--path", str(ROOT), "--resolution", "1280x720", "--position", "4000,0", "--disable-vsync", "--fixed-fps", "60", "--write-movie", str(avi),
-                        "-s", f"res://tools/check/{script}.gd", "--", *options], check=True, stdout=subprocess.DEVNULL, timeout=280)
+                        "-s", f"res://tools/check/{script}.gd", "--", *options], check=True, stdout=subprocess.DEVNULL, timeout=560)
     finally:
         quiet.unlink()
 
 
-def small(avi, out):
+def small(avi, out, rate="12M"):
     with av.open(str(avi)) as film, av.open(str(out), "w", options={"movflags": "faststart"}) as to:
         seen = film.streams.video[0]
-        picture = to.add_stream("libx264", 60, options={"crf": "28", "preset": "fast", "maxrate": "12M", "bufsize": "16M"})
+        picture = to.add_stream("libx264", 60, options={"crf": "28", "preset": "fast", "maxrate": rate, "bufsize": "16M"})
         picture.width, picture.height, picture.pix_fmt = seen.width, seen.height, "yuv420p"
         voice = to.add_stream("aac", 48000)
         voice.layout = "stereo"
@@ -56,6 +56,8 @@ if __name__ == "__main__":
         avi = Path(d) / "film.avi"
         if "--menu" in sys.argv:  # the main menu, see tools/check/menu_film.gd
             shoot(sys.argv[1], ["--film"], avi, "menu_film")
+        elif "--scene" in sys.argv:  # the end of the great laboratories, see tools/check/scene_film.gd
+            shoot(sys.argv[1], ["--film"], avi, "scene_film")
         else:
             shoot(sys.argv[1], sys.argv[3:], avi)
-        small(avi, sys.argv[2])
+        small(avi, sys.argv[2], "6M" if "--scene" in sys.argv else "12M")  # Telegram takes 50 MB from a bot
