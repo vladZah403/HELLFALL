@@ -9,7 +9,7 @@ const VOICES := 18
 const SIDES := 4  # buses to the left and as many to the right
 const WIDEST := 0.8
 const ROOM := &"Room"
-const DRY := ["click", "pickup", "key", "secret", "denied", "locked", "hurt", "heart", "pulse", "ringing", "breath", "jab", "heal", "ammo", "armor", "arm", "craft"]  # not a sound of the room
+const DRY := ["click", "pickup", "key", "secret", "denied", "locked", "hurt", "heart", "pulse", "knock", "gasp", "ringing", "breath", "jab", "heal", "ammo", "armor", "arm", "craft"]  # not a sound of the room
 
 var volume := 0.8
 var echo: AudioEffectReverb
@@ -66,6 +66,12 @@ func play(id: String, far := 0.0, pitch := 1.0, side := 0.0) -> void:
 	v.volume_db = linear_to_db(loud)
 	v.pitch_scale = pitch * randf_range(0.96, 1.05)
 	v.play()
+
+
+## Silence at once.
+func hush() -> void:
+	for v in _voices:
+		v.stop()
 
 
 ## A recording that goes on and on, after its end from `back` seconds. It ends two samples early: the engine

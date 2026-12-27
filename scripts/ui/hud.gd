@@ -103,6 +103,9 @@ func show_wound(w: Wound) -> void:
 	wound = null if w.over else w
 	words = w.words()
 	blue = w.blue
+	_pain = 0.0  # what hurt him in there is over when the fight goes on
+	_jump = 0.0
+	_blows.clear()
 	queue_redraw()
 
 
@@ -116,25 +119,14 @@ func _draw_wound() -> void:
 	if there > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.42, 0.0, 0.01, there * 0.55))
 		draw_texture_rect(_edges(), Rect2(Vector2.ZERO, size), false, Color(0.35, 0.0, 0.0, minf(1.0, there * 1.7)))
-	if wound.runs >= 0.0 and Litter.blood != 0:
+	if wound.runs >= 0.0 and Litter.blood != 0:  # it runs into his eyes: stains that grow in from the edges
+		var sheet: Texture2D = preload("res://assets/ui/blood_edge.png")
+		var one := Vector2(sheet.get_width() / 6.0, sheet.get_height())
+		var stage := minf(wound.runs / 2.6, 5.0)
 		var see := minf(1.0, there * 2.0)
-		var px := 2.0 * k
-		for i in 17:
-			var n := fmod(absf(sin(i * 12.9898 + 4.1) * 43758.5453), 1.0)
-			var m := fmod(absf(sin(i * 78.233 + 1.7) * 12543.853), 1.0)
-			var since := wound.runs - m * 12.0
-			if since <= 0.0:
-				continue
-			var x := roundf((n * 0.36 if i % 2 else 1.0 - n * 0.36) * size.x / px) * px  # hardly any in the middle
-			var goes := (0.12 + 0.62 * m * (1.0 - n * 0.5)) * (1.0 - exp(-since * (0.07 + 0.12 * n)))
-			var far := roundf(size.y * (0.1 + goes) / px) * px
-			var head := px * (3 + i % 3)
-			var at := x - roundf((head / px - 2) / 2) * px
-			draw_rect(Rect2(x, 0, px * 2, far), Color("6e080a", see * 0.62))  # the trail it leaves
-			draw_rect(Rect2(x - px, 0, px * 4, far * 0.35), Color("5a0608", see * 0.6))
-			draw_rect(Rect2(at, far - px * 5, head, px * 6), Color("7a0a0c", see * 0.9))
-			draw_rect(Rect2(at + px, far + px, head - 2 * px, px), Color("5a0608", see * 0.9))
-			draw_rect(Rect2(at + px, far - px * 4, px, px * 2), Color("d6302a", see * 0.8))
+		for i: int in [int(stage), mini(int(stage) + 1, 5)]:
+			var part := see * (1.0 if i == int(stage) else fmod(stage, 1.0))
+			draw_texture_rect_region(sheet, Rect2(Vector2.ZERO, size), Rect2(Vector2(one.x * i, 0), one), Color(1, 1, 1, part))
 	if wound.black > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, wound.black))
 	if wound.lids > 0.0:

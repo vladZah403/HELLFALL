@@ -14,7 +14,6 @@ uniform float far = 24.0; // metres until all is dark
 uniform float seams = 0.0; // 1: the wall of a vessel, UV its cells
 uniform float grown = 1000.0; // threads: UV.x says how far each bit is from the root
 uniform float shine = 0.0; // light from everywhere
-uniform float beat = 0.0;
 uniform float wave = 0.0; // where the pulse is in the vessel, metres
 uniform float swell = 0.0;
 
@@ -25,12 +24,11 @@ float dice(vec3 p) {
 }
 
 void vertex() {
-	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	at = along > 0.5 ? (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz : VERTEX; // the heart beats: its stains go with it
 	if (along > 0.5) {
 		float off = (from.z - at.z - wave) * 0.45;
 		VERTEX += NORMAL * swell * exp(-off * off); // the normals look inward: the pulse narrows it
 	}
-	VERTEX *= 1.0 + beat;
 }
 
 void fragment() {

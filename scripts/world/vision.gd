@@ -3,12 +3,20 @@ extends Node3D
 ## What he sees while he lies on the floor, the cyrite in him (after Vlad's draft): down a vessel, the blue overtakes him with its
 ## blades, then the heart, which turns blue, grows spikes and threads, stands still, and beats once more.
 
-const LONG := 14.6
 const HEART := 6.0  # seconds: he is out of the vessel
-const TURNS := 8.3  # the blue has reached it
-const STILL := 12.7
-const LAST := 13.8
-const BEATS := [0.5, 1.6, 2.7, 3.7, 4.6, 5.4, 6.7, 7.6, 8.5, 9.3, 10.0, 10.6, 11.15, 11.65, 12.1, 12.45, LAST]
+const TURNS := 9.2  # the blue has reached it, with the first strong beat
+const GROWS := 11.6  # the crystals come out, one after the other
+const LAST := 14.93
+const CUT := LAST + 0.13  # all is black and silent, in the middle of a beat
+const LONG := CUT + 1.0
+## When it beats and how hard, 0 to 1: the picture, the sound, the crystals and the eye all go by this. Down the vessel hardly
+## heard, then two weak ones and silence between them; from the first strong one on they come faster and faster.
+const BEATS := [
+	[0.6, 0.3], [2.0, 0.3], [3.4, 0.3], [4.8, 0.3], [6.9, 0.4], [8.2, 0.4],
+	[9.2, 1.0], [9.9, 1.0], [10.56, 1.0], [11.17, 1.0], [11.72, 1.0], [12.21, 1.0], [12.65, 1.0], [13.04, 1.0], [13.39, 1.0], [13.71, 1.0], [14.0, 1.0], [14.25, 1.0], [14.49, 1.0], [14.71, 1.0], [LAST, 1.0],
+]
+const SQUEEZE := 0.14  # of its width, at a strong beat
+const STRETCH := 0.05  # and so much longer it gets
 const INLET := Vector3(-1.62, 1.9, 0.22)  # of assets/scenes/heart.glb
 const WIDE := 1.7  # half of the vessel, metres
 const SIDES := 11
@@ -22,6 +30,7 @@ var _cords: ShaderMaterial
 var _threads: ShaderMaterial
 var _tube: Node3D
 var _body: Node3D
+var _pump: Node3D
 var _cells: MultiMesh
 var _blades: MultiMesh
 var _floating: MultiMesh
@@ -40,6 +49,8 @@ func _init() -> void:
 	add_child(_tube)
 	_body = Node3D.new()
 	add_child(_body)
+	_pump = Node3D.new()  # what beats
+	_body.add_child(_pump)
 	_vessel()
 	_beating()
 	var sky := SphereMesh.new()  # dark flesh all round
@@ -168,7 +179,7 @@ func _vessel() -> void:
 func _beating() -> void:
 	var glb: Node = (load("res://assets/scenes/heart.glb") as PackedScene).instantiate()
 	var paints := {
-		"heart": {"full": Color(0.72, 0.05, 0.03), "deep": Color(0.09, 0.002, 0.005), "full_blue": Color(0.03, 0.2, 0.72)},
+		"heart": {"full": Color(0.72, 0.05, 0.03), "deep": Color(0.09, 0.002, 0.005), "full_blue": Color(0.1, 0.42, 0.86), "deep_blue": Color(0.002, 0.012, 0.085)},
 		"veins": {"full": Color(0.2, 0.006, 0.01), "deep": Color(0.05, 0.0, 0.002), "full_blue": Color(0.5, 0.95, 1.0), "deep_blue": Color(0.1, 0.5, 1.0)},
 	}
 	var corners := PackedVector3Array()
@@ -179,7 +190,7 @@ func _beating() -> void:
 		m.set_shader_parameter("ragged", 0.28)
 		m.set_shader_parameter("far", 22.0)
 		var one := Solid._joined(n.mesh)
-		_show(one, m, _body, which == "heart")
+		_show(one, m, _pump, which == "heart")
 		if which == "heart":
 			_heart = m
 			corners = one.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -194,19 +205,23 @@ func _beating() -> void:
 		_float_at.append([Vector3(cos(a) * _dice.randf_range(3.0, 8.0), _dice.randf_range(-4.0, 4.0), -absf(sin(a)) * _dice.randf_range(1.5, 8.0) + 1.5), Basis.from_euler(Vector3(_dice.randf(), _dice.randf(), _dice.randf()) * TAU), _dice.randf_range(0.25, 0.6)])
 	var ice := _paint({"spread": 9999.0, "ragged": 0.0, "far": 24.0, "full_blue": Color(0.5, 0.92, 1.0), "deep_blue": Color(0.02, 0.16, 0.7)})
 	_coming = _many(_blade_mesh(), 26, ice, _body)
-	_spikes = _many(_blade_mesh(), 44, ice, _body)
+	_spikes = _many(_blade_mesh(), 34, ice, _body)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)
 	var tries := 0
-	while _spike_at.size() < 44 and tries < 4000:
+	while _spike_at.size() < 34 and tries < 4000:
 		tries += 1
 		var i := _dice.randi() % corners.size()
 		var p := corners[i]
 		var n := normals[i]
+		var before := n.z > 0.5  # they would hide the heart
+		if before and (_spike_at.filter(func(s: Array) -> bool: return s[1].z > 0.5).size() >= 5 or absf(p.x) < 0.35 and p.y > -1.1):
+			continue
 		if p.y > 1.2 or n.dot(Vector3(0, 0, 1)) < -0.3 or _spike_at.any(func(s: Array) -> bool: return s[0].distance_to(p) < 0.3):
 			continue
 		_spike_at.append([p, (n + Vector3(_dice.randf() - 0.5, _dice.randf() - 0.5, _dice.randf() - 0.5) * 0.7).normalized(), _dice.randf_range(0.3, 0.6) * (1.7 if _spike_at.size() % 5 == 0 else 1.0)])
+	_spike_at.sort_custom(func(a: Array, b: Array) -> bool: return a[0].distance_to(INLET) < b[0].distance_to(INLET))
 	for i in 15:
 		var k := _dice.randi() % corners.size()
 		var n := normals[k]
@@ -214,7 +229,7 @@ func _beating() -> void:
 		_thread(st, corners[k], n.normalized(), 0.0, 0.05, 0)
 	_threads = _paint({"spread": 9999.0, "ragged": 0.0, "far": 22.0, "full_blue": Color(0.12, 0.62, 1.0), "deep_blue": Color(0.01, 0.1, 0.5), "grown": -1.0})
 	st.generate_normals()
-	_show(st.commit(), _threads, _body, false)
+	_show(st.commit(), _threads, _pump, false)
 
 
 ## A thread of cyrite: short straight bits, each a little thinner, that part now and then.
@@ -242,19 +257,20 @@ func _thread(st: SurfaceTool, at: Vector3, way: Vector3, gone: float, wide: floa
 		wide = thin
 
 
-static func _pulse(t: float) -> float:  # two knocks, as a heart has
-	var all := 0.0
-	for b: float in BEATS:
-		var s := t - b
-		if s > 0.0 and s < 0.7:
-			all += exp(-pow((s - 0.07) * 17.0, 2.0)) + 0.6 * exp(-pow((s - 0.27) * 15.0, 2.0))
-	return all
+## How far it is drawn together: quickly, then it lets go; 0 to 1.
+static func beat(t: float) -> float:
+	var most := 0.0
+	for b: Array in BEATS:
+		var s: float = t - b[0]
+		if s >= 0.0 and s < 0.8:
+			most = maxf(most, b[1] * (sin(s / 0.055 * PI / 2) if s < 0.055 else exp(-(s - 0.055) * 9.0)))
+	return most
 
 
 ## `t`: seconds since it began.
 func show_at(t: float) -> void:
 	var p := global_position
-	var knock := _pulse(t)
+	var knock := beat(t)
 	_tube.visible = t < HEART
 	_body.visible = not _tube.visible
 	if _tube.visible:
@@ -282,28 +298,29 @@ func show_at(t: float) -> void:
 			_blades.set_instance_transform(i, Transform3D(_upright(up, c[5] * 9.0 + t * (0.0 if c[4] else 2.0)).scaled(Vector3.ONE * maxf(size, 0.0001)), _way(s) + c[1]))
 		return
 	var u := t - HEART
-	var spread := maxf(0.0, t - TURNS) * 1.25 + 0.7 * smoothstep(TURNS, TURNS + 3.0, t) if t > TURNS else -1.0
+	var by := Vector3(1.0 - SQUEEZE * knock, 1.0 + STRETCH * knock, 1.0 - SQUEEZE * knock)
+	_pump.scale = by
+	var spread := (t - TURNS) * 1.9 if t > TURNS else -1.0
 	for m: ShaderMaterial in [_heart, _cords]:
-		m.set_shader_parameter("from", p + INLET)
+		m.set_shader_parameter("from", INLET)
 		m.set_shader_parameter("spread", spread)
-		m.set_shader_parameter("beat", -0.055 * knock)
 	for i in _float_at.size():
 		var c: Array = _float_at[i]
-		var stands := minf(t, STILL)
+		var stands := t
 		_floating.set_instance_transform(i, Transform3D((Basis(Vector3(0.3, 0.8, 0.5).normalized(), stands * 0.8 + i) * c[1] as Basis).scaled(Vector3.ONE * c[2]), c[0] + Vector3(sin(stands * 0.5 + i) * 0.3, stands * 0.12, 0)))
 	for i in _coming.instance_count:  # in a row into the vessel
 		var s := (u - 0.7 - i * 0.12) / 1.7
 		var a := Vector3(-6.5, 4.4, 2.6) + Vector3(sin(i * 2.4), cos(i * 1.7), sin(i * 3.1)) * 0.5
 		var there := a.lerp(INLET, clampf(s, 0.0, 1.0))
 		_coming.set_instance_transform(i, Transform3D(_upright((INLET - a).normalized(), i).scaled(Vector3.ONE * (0.42 if s > 0.0 and s < 1.0 else 0.0001)), there))
-	var by := 1.0 - 0.055 * knock
 	for i in _spike_at.size():
 		var c: Array = _spike_at[i]
-		var since: float = spread - (c[0] as Vector3).distance_to(INLET) - 0.35
-		var grown := smoothstep(0.0, 0.9, since)
-		grown *= 1.0 + 0.35 * smoothstep(LAST, LAST + 0.12, t)
-		_spikes.set_instance_transform(i, Transform3D(_upright(c[1], i).scaled(Vector3(1.9, 1.0, 1.9) * maxf(c[2] * grown, 0.0001)), (c[0] as Vector3) * by + (c[1] as Vector3) * 0.25 * c[2] * grown))
-	_threads.set_shader_parameter("grown", maxf(0.0, minf(t, STILL) - TURNS - 1.7) * 1.5 + 1.2 * smoothstep(LAST, LAST + 0.2, t) if t > TURNS + 1.7 else -1.0)
+		var since: float = t - GROWS - 2.0 * i / _spike_at.size()
+		var grown := 0.0 if since <= 0.0 else minf(1.0, since / 0.16) * (1.0 + 0.25 * exp(-since * 7.0))
+		var out: Vector3 = c[1]
+		var size: float = c[2] * grown * (1.0 + 0.16 * knock)
+		_spikes.set_instance_transform(i, Transform3D(_upright(out, i).scaled(Vector3(1.9, 1.0, 1.9) * maxf(size, 0.0001)), (c[0] as Vector3) * by + out * (0.25 * size)))
+	_threads.set_shader_parameter("grown", (t - GROWS - 0.5) * 1.15 if t > GROWS + 0.5 else -1.0)
 
 
 static func _upright(up: Vector3, turn: float) -> Basis:
@@ -323,14 +340,17 @@ func place(camera: Camera3D, t: float) -> void:
 		camera.look_at_from_position(global_position + here, global_position + _way(s + 5.0), Vector3(sin(t * 0.7) * 0.5, 1, 0).normalized())
 		camera.fov = 78.0
 		return
-	var u := clampf((t - HEART) / (STILL - HEART), 0.0, 1.0)
-	var near := lerpf(9.0, 4.5, 1.0 - pow(1.0 - u, 2.4)) - 0.9 * smoothstep(LAST, LAST + 0.7, t)
+	var u := clampf((t - HEART) / (LAST - HEART), 0.0, 1.0)
+	var knock := beat(t)
+	var near := lerpf(9.0, 4.9, 1.0 - pow(1.0 - u, 2.4)) + 0.13 * knock  # each beat goes through him
 	var a := lerpf(0.5, -0.16, u)
 	var mid := Vector3(-0.1, 0.12, 0)
-	camera.look_at_from_position(global_position + mid + Vector3(sin(a) * near, 0.35, cos(a) * near), global_position + mid, Vector3(0.06 * sin(t * 0.8), 1, 0).normalized())
+	camera.look_at_from_position(global_position + mid + Vector3(sin(a) * near, 0.35 - 0.05 * knock, cos(a) * near), global_position + mid + Vector3(0, 0.05 * knock, 0), Vector3(0.06 * sin(t * 0.8) + 0.022 * knock, 1, 0).normalized())
 	camera.fov = 50.0
 
 
-## How bright all of it is: dark between the vessel and the heart, a flash at the last beat.
+## How dark it is: at first, between the vessel and the heart, and all at once in the last beat.
 static func dark(t: float) -> float:
-	return maxf(maxf(1.0 - smoothstep(0.0, 0.7, t), smoothstep(HEART - 0.3, HEART - 0.05, t) * (1.0 - smoothstep(HEART, HEART + 0.6, t))), smoothstep(LAST + 0.35, LONG - 0.1, t))
+	if t >= CUT:
+		return 1.0
+	return maxf(1.0 - smoothstep(0.0, 0.7, t), smoothstep(HEART - 0.3, HEART - 0.05, t) * (1.0 - smoothstep(HEART, HEART + 0.6, t)))

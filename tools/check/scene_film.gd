@@ -41,7 +41,7 @@ func _initialize() -> void:
 	var after := 0
 	var seen := false
 	var frames := 0
-	while after < 200 and frames < 3900:
+	while after < 480 and frames < 4300:
 		frames += 1
 		if g.entry:
 			g.playing = true
@@ -50,12 +50,16 @@ func _initialize() -> void:
 		else:
 			g.playing = false
 			g.hud.scene = false  # as the game does in its next picture
-			g.hud.words = []
+			g.hud.words = ["", "%s: ЭХО" % Keys.title("echo"), Color("8ea4ff")] if seen and b.first_echo else []  # as main.gd does
+			if after == 170:  # he presses it
+				b.call_echo()
 			after += 1 if seen else 0
 			g.tick(BEAT, Vector2.ZERO if seen else Vector2(0, 0.75), 0.0, false)
 		b.view._process(BEAT)
-		g.music.follow(false, BEAT, 0.0)
-		g.air.follow(true, b.player.pos, 0.0, BEAT)
+		if not g.entry:
+			g.playing = true
+			g._follow_sounds(BEAT)
+			g.playing = false
 		await process_frame
-	print("scene_film: %d pictures, the scene %s" % [frames, "is over" if after >= 200 else "HANGS"])
+	print("scene_film: %d pictures, the scene %s" % [frames, "is over" if after >= 480 else "HANGS"])
 	quit()

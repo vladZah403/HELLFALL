@@ -163,6 +163,8 @@ NEW = {
     "downed": ([[one((FREE, "417994"))]], -10.5),
     "leak": ([[one((FREE, "477846"))]], -14.0),
     "pulse": ([[one((HEART, "heartbeat_slow_0"))]], -14.0),
+    "knock": ([[one((HEART, "heartbeat_slow_0"), 0.29, 0.56, 1.1)]], -9.5),
+    "gasp": ([[one((FREE, "509880"), k=1.45)]], -12.0),
     "jab": ([[one((FREE, "131302"), 0, 1.2, 0.8)]], -16.0),
 }
 # what goes on and on: seconds, layers of (recording, from, to, how much slower, weight, low, high), how much of the game's own; each layer is laid

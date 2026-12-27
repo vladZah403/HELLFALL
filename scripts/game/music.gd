@@ -17,6 +17,7 @@ var song := AudioStreamPlayer.new()
 var _heat := 0.0  # 0 calm, 1 fight
 var _song_heat := 0.0
 var _hold := 0.0
+var quiet := 0.0  # 1: not to be heard, see Wound
 var force := 1.0  # how strong the fight is, see Battle.heat
 var _dull: AudioEffectLowPassFilter
 var _both := AudioStreamSynchronized.new()
@@ -90,10 +91,10 @@ func _next_phrase() -> float:
 
 
 func _mix() -> void:
-	volume_db = _db(loudness * 0.8 * _under)
+	volume_db = _db(loudness * 0.8 * _under * (1.0 - quiet))
 	var open := sqrt(force)
 	_dull.cutoff_hz = 1500.0 * pow(13.0, open)  # up to 19500: all of it
-	song.volume_db = _db(loudness * 0.8 * _under * fight() * lerpf(0.6, 1.0, open))
+	song.volume_db = _db(loudness * 0.8 * _under * (1.0 - quiet) * fight() * lerpf(0.6, 1.0, open))
 	_both.set_sync_stream_volume(CALM, _db(cos(_heat * PI / 2)))
 	_both.set_sync_stream_volume(FIGHT, _db(0.0 if song.stream else fight() * lerpf(0.6, 1.0, open)))
 

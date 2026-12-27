@@ -35,7 +35,7 @@ const RISES := [  # seconds from WAKES
 	[0.0, 101.4, 79.2, 8, -8, 1.31, 67], [2.0, 101.4, 79.2, 8, -8, 1.31, 66], [3.6, 101.6, 79.1, 40, -18, 0.75, 20], [5.6, 102.2, 79.0, 178, -2, 0.0, 0], [6.2, 102.2, 79.0, 180, 0, 0.0, 0],
 ]
 const LIDS := [  # his eyes close: from, to, how long that takes
-	[4.4, 5.1, 0.3], [5.6, 5.95, 0.2], [10.75, 11.0, 0.16], [OUT + 1.2, OUT + 1.4, 0.2], [OUT + 3.3, DREAM - 0.02, 0.45], [WAKES - 0.6, WAKES + 0.5, 0.55], [WAKES + 1.5, WAKES + 1.65, 0.18],
+	[4.4, 5.1, 0.3], [5.6, 5.95, 0.2], [10.75, 11.0, 0.16], [OUT + 1.2, OUT + 1.4, 0.2], [OUT + 3.3, DREAM - 0.02, 0.45], [WAKES - 0.6, WAKES + 0.45, 0.55], [WAKES + 1.5, WAKES + 1.65, 0.18],
 ]
 const SAYS := [
 	[6.4, 9.6, "ДИСПЕТЧЕР", "Капрал?.. Ты ранен. Рядом лаборатория, там инъектор."],
@@ -53,6 +53,7 @@ var red := 0.0  # over all that he sees
 var runs := -1.0  # seconds since blood runs over it
 var lids := 0.0
 var black := 0.0
+var quiet := false  # neither music nor the sounds of the place
 var blue := 0.0
 var rises := 0.0  # the hands are so far below, 1: gone
 var _wide := 0.0  # what the eye sees otherwise, degrees
@@ -142,6 +143,7 @@ func tick(dt: float) -> void:
 		_b.sounds.play("downed", 0.0, 0.9)
 	blue = smoothstep(FILM + PUSHED, FILM + PUSHED + 2.0, _t) * (1.0 - smoothstep(WAKES + 3.0, WAKES + 5.0, _t)) * 0.75
 	black = 0.0
+	quiet = false
 	_see()
 	blue *= 1.0 - lids
 	if _t >= WAKES + RISES[-1][0]:
@@ -233,24 +235,26 @@ func _see() -> void:
 		_b._world.add_child(_dream)
 		_dream.position = Vector3(90, -400, 80)
 	_dream.show_at(t)
-	lids = smoothstep(Vision.LONG - 0.6, Vision.LONG - 0.05, t)
+	lids = 0.0 if t < Vision.CUT else 1.0
+	quiet = t > Vision.HEART - 0.4
 	black = Vision.dark(t)
 	blue = 0.0
 	red = 0.0
 	for i in Vision.BEATS.size():
-		if _once("dream%d" % i, DREAM + Vision.BEATS[i]):
-			_b.sounds.play("pulse", 0.0, 0.75 if i < Vision.BEATS.size() - 1 else 0.5)
+		var b: Array = Vision.BEATS[i]
+		if _once("dream%d" % i, DREAM + b[0]):
+			_b.sounds.play("knock", 0.0 if b[1] >= 1.0 else 14.0, 1.0 if b[1] >= 1.0 else 0.82)
 	if _once("ice0", DREAM + 2.4):
 		_b.sounds.play("ice", 1.0, 0.7)
 	if _once("ice1", DREAM + 4.2):
 		_b.sounds.play("ice", 0.0, 0.55)
 	for i in 5:
-		if _once("ice_%d" % i, DREAM + Vision.TURNS + 0.9 + i * 0.7):
-			_b.sounds.play("ice", 1.0, 0.6 + 0.12 * i)
-	if _once("groan", DREAM + Vision.TURNS):
-		_b.sounds.play("far_groan", 0.0, 0.6)
-	if _once("last", DREAM + Vision.LAST):
-		_b.sounds.play("boom", 2.0, 0.5)
+		if _once("ice_%d" % i, DREAM + Vision.GROWS + i * 0.42):
+			_b.sounds.play("ice", 4.0, 0.8 + 0.12 * i)
+	if _once("silence", DREAM + Vision.CUT):  # the sound breaks off with the picture
+		_b.sounds.hush()
+	if _once("gasp", WAKES - 0.12):
+		_b.sounds.play("gasp")
 
 
 func _walk() -> void:
@@ -355,6 +359,7 @@ func stop() -> void:
 	runs = -1.0
 	blue = 0.0
 	black = 0.0
+	quiet = false
 	lids = 0.0
 	film = null
 	_stand(Vector2(102.2, 79.0), 180.0, 0.0)

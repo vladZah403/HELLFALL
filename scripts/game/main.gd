@@ -619,15 +619,21 @@ func _walk_keys() -> Vector2:
 
 # ---------- the game ----------
 
+func _follow_sounds(dt: float) -> void:
+	var hushed := entry is Wound and (entry as Wound).quiet
+	music.quiet = 1.0 if hushed else move_toward(music.quiet, 0.0, dt * 0.4)
+	music.follow(playing and not story.visible and battle.in_danger(), dt, battle.heat())
+	air.gale = Level.squall(battle.time) if battle.level.haze == "sand" else 0.0
+	air.follow(playing and not map.visible and not hushed, battle.player.pos, music.fight(), dt)
+
+
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	if _warm or _down > 0.0:
 		_lift(dt)
 	touch.modulate.a = 0.0 if menu.visible else 1.0
 	battle.view.set_process(playing or menu.page in ["main", "maps", "skill", "options", "screen", "keys", "aim"])
-	music.follow(playing and not story.visible and battle.in_danger(), dt, battle.heat())
-	air.gale = Level.squall(battle.time) if battle.level.haze == "sand" else 0.0
-	air.follow(playing and not map.visible, battle.player.pos, music.fight(), dt)
+	_follow_sounds(dt)
 	var still := not playing or bench.visible or shop.visible or story.visible or map.visible or _behind()
 	var alone := menu.visible and menu.page == "tapes"
 	voices.hold(still and not alone)
@@ -638,7 +644,7 @@ func _process(dt: float) -> void:
 		voices.tick(dt, battle.in_danger())
 	hud.words = [] if still else voices.words()
 	if hud.words.is_empty() and not still and battle and battle.first_echo:
-		hud.words = ["", "НАЖМИ %s: ЭХО" % Keys.title("echo"), Color("8ea4ff")]
+		hud.words = ["", "%s: ЭХО" % Keys.title("echo"), Color("8ea4ff")]
 	music.under(voices.line != "" and (alone or not still), dt)
 	if not playing:
 		arms.visible = hud.visible
