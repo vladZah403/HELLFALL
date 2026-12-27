@@ -788,9 +788,12 @@ func launch(m: Mover) -> bool:
 ## Returns the movers whose sound changes: [mover, "start" or "stop"].
 func move(dt: float, bodies: Array) -> Array:
 	var news := []
+	var near := {}
+	var on := {}
+	_touched(bodies, near, on)
 	for m in movers:
 		var was := m.state
-		var here := _anyone(m, bodies)
+		var here := _anyone(m, near, on)
 		m.moved = false
 		match m.state:
 			Mover.REST:
@@ -844,17 +847,21 @@ func _apply(m: Mover) -> void:
 			floor_h[c] = m.pos
 
 
-func _anyone(m: Mover, bodies: Array) -> bool:
+func _anyone(m: Mover, near: Dictionary, on: Dictionary) -> bool:
+	return near.has(m.region) if m.door else on.get(m.region, INF) < m.pos + 0.1
+
+
+## Looked up once for all doors and lifts. `near`: the regions somebody touches, `on`: how low the lowest stands who is on one.
+func _touched(bodies: Array, near: Dictionary, on: Dictionary) -> void:
 	for b: Array in bodies:
 		var p: Vector3 = b[0]
 		var r: float = b[1]
-		for iz in range(floori(p.z - r), floori(p.z + r) + 1):
-			for ix in range(floori(p.x - r), floori(p.x + r) + 1):
-				if ix < 0 or iz < 0 or ix >= w or iz >= h or region[iz * w + ix] != m.region:
-					continue
-				if m.door or (cell(p.x, p.z) == iz * w + ix and p.y < m.pos + 0.1):
-					return true
-	return false
+		for iz in range(maxi(0, floori(p.z - r)), mini(h - 1, floori(p.z + r)) + 1):
+			for ix in range(maxi(0, floori(p.x - r)), mini(w - 1, floori(p.x + r)) + 1):
+				near[region[iz * w + ix]] = true
+		var c := cell(p.x, p.z)
+		if c >= 0:
+			on[region[c]] = minf(on.get(region[c], INF), p.y)
 
 
 const STORM := 11.0  # seconds from one lightning to the next

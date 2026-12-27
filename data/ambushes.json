@@ -5,6 +5,10 @@
 	{"box": [78, 84, 90, 101], "near": [66, 94], "foes": ["burster", "shooter", "hunter"], "say": "СЗАДИ!"}
 ],
 "lab": [
+	{"box": [64, 3, 72, 11], "after": "pass", "near": [60, 7], "foes": ["stalker", "crawler", "crawler"], "dark": 7, "say": "ПИТАНИЕ ОТКЛЮЧЕНО"},
+	{"box": [76, 98, 88, 108], "near": [81, 93], "foes": ["lurker", "crawler"], "dark": 4, "say": "ОНО ВОШЛО СЛЕДОМ"}
+],
+"lab_old": [
 	{"box": [8, 6, 24, 13], "near": [16, 17], "foes": ["stalker", "crawler", "crawler"], "dark": 7, "say": "ПИТАНИЕ ОТКЛЮЧЕНО"},
 	{"box": [96, 90, 105, 105], "near": [87, 97], "foes": ["lurker", "crawler"], "dark": 4, "say": "ОНО ВОШЛО СЛЕДОМ"}
 ],

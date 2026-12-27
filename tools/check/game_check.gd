@@ -120,7 +120,7 @@ func _dose() -> void:
 ## The end of the great laboratories: the barrels, the table, the injector; also when it is skipped at once or later.
 func _wound() -> void:
 	for skip: int in [0, 1, 60, 700, 2200]:
-		g.ground = "res://data/levels/lab_tiers.json"
+		g.ground = "res://data/levels/lab.json"
 		g.begin()
 		g.ground = ""
 		b = g.battle
@@ -166,7 +166,7 @@ func _wound() -> void:
 
 ## A new game; without monsters unless asked.
 func fresh(x: float, z: float, degrees: float, monsters := false) -> void:
-	g.ground = "res://tools/check/ground.json" if g.level_no == 0 and not g.arena else ""  # the old, small dock
+	g.ground = ["res://tools/check/ground.json", "res://data/levels/lab_old.json"][g.level_no] if g.level_no < 2 and not g.arena else ""  # the old, small dock, the old laboratories
 	g.begin()
 	g.ground = ""
 	b = g.battle
@@ -570,7 +570,9 @@ func _ambushed() -> void:
 	check(b.enemies.size() == had, "only once")
 	b._remember([p.pos, 0.0])
 	g.carry = b.reached
+	g.ground = "res://data/levels/lab_old.json"
 	g.begin()
+	g.ground = ""
 	check(g.battle.ambushes.done == [0], "also after the checkpoint")
 	g.carry = {}
 	g.level_no = 0
@@ -2927,17 +2929,13 @@ func _voices() -> void:
 		if ResourceLoader.exists(path):
 			check(absf((load(path) as AudioStream).get_length() - float(one["long"])) < 0.2, "%s: as long as the recording" % id)
 	var lie := []
-	var draft := []  # the great laboratories, which will stand in for the old ones
-	for t: Array in Level.load_file("res://data/levels/lab_tiers.json").things:
-		if t[0] == "recorder":
-			draft.append(t[3])
 	for i in g.LEVELS.size():
 		g.level_no = i
 		g.begin()
 		for one: Dictionary in Voices.all["levels"].get(g.LEVELS[i], []):
 			check(Voices.all["lines"].has(one["say"]), "%s: %s is known" % [g.LEVELS[i], one["say"]])
 			if one.has("pressed"):
-				check(g.battle.level.legend.any(func(q: Dictionary) -> bool: return q.has("switch") and q["switch"]["id"] == one["pressed"]), "and there is the lever %s" % one["pressed"])
+				check(g.battle.level.legend.any(func(q: Dictionary) -> bool: return q.has("switch") and q["switch"]["id"] == one["pressed"]) or g.battle.level.things.any(func(t: Array) -> bool: return one["pressed"] in t), "and there is the lever %s" % one["pressed"])
 		for t: Array in g.battle.level.things:
 			if t[0] == "recorder":
 				lie.append(t[3])
@@ -2947,9 +2945,9 @@ func _voices() -> void:
 	var all := Voices.tape_ids()
 	all.sort()
 	var once := func(list: Array) -> bool: return list.all(func(id: String) -> bool: return list.count(id) == 1)
-	check(all.all(func(id: String) -> bool: return id in lie or id in draft) and once.call(lie) and once.call(draft), "every tape lies in a level, once: %s, in the draft %s" % [lie, draft])
-	for one: Dictionary in Voices.all["levels"]["lab_tiers"]:
-		check(Voices.all["lines"].has(one["say"]) and (not one.has("heard") or one["heard"] in draft), "lab_tiers: %s is known" % one["say"])
+	check(all.all(func(id: String) -> bool: return id in lie) and once.call(lie), "every tape lies in a level, once: %s" % [lie])
+	for one: Dictionary in Voices.all["levels"]["lab"]:
+		check(Voices.all["lines"].has(one["say"]) and (not one.has("heard") or one["heard"] in lie), "lab: %s is known" % one["say"])
 	g.level_no = 0
 	g._falls = 0
 	fresh(20.0, 28.0, 0)
@@ -3008,7 +3006,7 @@ func _voices() -> void:
 	check("di_dock_dark_2" in v.said, "then he speaks of the cable")
 	b.goals.out = false
 	v.torch = false
-	v.take(b, "lab_tiers", {}, false)
+	v.take(b, "lab", {}, false)
 	p.pos = Vector3(-50, 0, -50)
 	for i in 50:
 		v.tick(0.1, false)

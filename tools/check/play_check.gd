@@ -11,7 +11,7 @@ const LIVES := 8
 ## The bot's plan for each level: what to walk to, in this order.
 const PLANS := [
 	["gun_shotgun", "key_red", "gun_rifle", "gun_lance", "wing", "key_blue", "dock_power", "armor_big", "wing2", "exit"],
-	["wing", "wing2", "key_blue", "bridge", "key_red", "lift", "exit"],
+	["gun_shotgun", "plan", "journal", "pass", "handle", "bridge", "lab_power", "key_red", "lift", "exit"],
 	["gun_shotgun", "gun_rifle", "wing2", "wing", "key_blue", "gate", "shaft", "exit"],
 	["wing", "key_red", "boss", "exit"],
 	["wing", "wing2", "key_red", "key_blue", "boss", "exit"],
@@ -20,11 +20,11 @@ const PLANS := [
 ]
 const WINGS := {"1wing": Vector3(106, 0, 21.5), "1wing2": Vector3(94, -2, 90.5), "2wing": Vector3(97.5, 0, 97.5), "2wing2": Vector3(6.0, 0, 101.5), "3wing": Vector3(107.5, 3, 14.5), "3wing2": Vector3(87.5, 3, 17.5), "4wing": Vector3(22.5, 1.5, 73.5),
 		"5wing": Vector3(59, 0, 5), "5wing2": Vector3(7, 0, 59.5), "6wing": Vector3(23, 0, 11.5), "7wing": Vector3(8, 0, 20.5)}  # the parts that lie beside the way; --short leaves them out
-const SWITCHES := {"dock_power": Vector3(81.2, 0.5, 20.2), "bridge": Vector3(46.5, 3, 13.2), "lift": Vector3(87.5, 1.5, 14.2), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(83.5, -4, 43.5)}
-const LOOKS := {"gate": PI / 2, "down": 0.0}  # the others are to the north
-const PLACES := [  # [name, x0, z0, x1, z1], the first that fits
+const SWITCHES := {"dock_power": Vector3(81.2, 0.5, 20.2), "bridge": Vector3(66.5, 4, 53.5), "lift": Vector3(90.5, 4, 26.5), "lab_power": Vector3(92.5, -4, 93.5), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(83.5, -4, 43.5)}
+const LOOKS := {"bridge": 0.0, "gate": PI / 2, "down": 0.0}  # the others are to the north
+const PLACES := [  # [name, x0, z0, x1, z1, from what height on], the first that fits
 	[["arrival", 0, 55, 17, 104], ["workshop", 65, 0, 92, 33], ["quarters", 92, 0, 120, 46], ["yard", 56, 82, 120, 120], ["last hall", 0, 70, 62, 120], ["store", 60, 33, 120, 82], ["red card", 0, 0, 17, 32], ["gallery", 17, 0, 60, 30], ["quay", 18, 30, 60, 70], ["start", 0, 0, 120, 120]],
-	[["machines below", 80, 88, 120, 120], ["nest", 0, 89, 32, 120], ["cold store", 32, 93, 60, 120], ["surgery", 59, 88, 80, 120], ["last hall", 68, 0, 120, 63], ["labs", 0, 64, 92, 120], ["exit", 92, 63, 120, 80], ["cryo hall", 25, 28, 69, 64], ["balcony", 26, 0, 68, 28], ["machines", 0, 0, 26, 34], ["start", 0, 0, 120, 120]],
+	[["north", 0, 0, 76, 26, -9], ["office", 0, 26, 30, 47, 3], ["reception", 0, 26, 30, 47, -1], ["gallery", 30, 26, 67, 63, 3], ["cryo hall", 30, 26, 67, 63, -1], ["labs", 30, 63, 67, 118, -9], ["machines", 0, 55, 30, 86, -9], ["living rooms", 0, 86, 30, 118, -9], ["last hall, above", 66, 26, 112, 73, 3], ["last hall", 66, 26, 112, 73, -1], ["canals", 0, 26, 76, 63, -9], ["cold store", 76, 26, 102, 61, -9], ["cage", 76, 73, 112, 84, -9], ["generator", 66, 84, 112, 118, -9]],
 	[["radio", 101, 0, 130, 30], ["camp", 73, 0, 101, 27], ["store", 71, 27, 97, 52], ["last field", 93, 30, 130, 98], ["ravine", 71, 75, 93, 98], ["pass", 71, 52, 98, 75], ["bunker", 26, 75, 71, 98], ["hut", 0, 0, 22, 30], ["ridge", 21, 0, 73, 30], ["landing field", 25, 30, 71, 75], ["start", 0, 0, 130, 98]],
 	[["warden", 36, 73, 112, 107], ["mill", 0, 51, 35.5, 107], ["armoury", 43, 51, 77, 74], ["shambles", 77, 56, 112, 75], ["cooling", 70, 0, 112, 56], ["casting", 16.5, 0, 70, 51], ["start", 0, 0, 112, 107]],
 	[["library", 43, 0, 58, 18.5], ["chapel", 0, 38.5, 13.5, 57], ["bishop", 57, 0, 99, 99], ["sacristy", 48, 20, 57, 40], ["tower", 14, 0, 48, 19], ["crypt", 10, 46, 57, 99], ["nave", 13, 19, 48, 46], ["start", 0, 0, 99, 99]],
@@ -59,9 +59,9 @@ class BotFlow extends Flow:
 		return _lifts[c][end] if _lifts.has(c) else level.floor_h[c]
 
 
-## Drafts that are in no list yet, --on=NAME: they are played like level 2.
-const DRAFTS := {"lab_tiers": {"plan": ["gun_shotgun", "plan", "journal", "pass", "handle", "bridge", "lab_power", "key_red", "lift", "exit"], "switches": {"bridge": Vector3(66.5, 4, 53.5), "lift": Vector3(90.5, 4, 26.5), "lab_power": Vector3(92.5, -4, 93.5)}, "looks": {"bridge": 0.0},
-		"places": [["north", 0, 0, 76, 26, -9], ["office", 0, 26, 30, 47, 3], ["reception", 0, 26, 30, 47, -1], ["gallery", 30, 26, 67, 63, 3], ["cryo hall", 30, 26, 67, 63, -1], ["labs", 30, 63, 67, 118, -9], ["machines", 0, 55, 30, 86, -9], ["living rooms", 0, 86, 30, 118, -9], ["last hall, above", 66, 26, 112, 73, 3], ["last hall", 66, 26, 112, 73, -1], ["canals", 0, 26, 76, 63, -9], ["cold store", 76, 26, 102, 61, -9], ["cage", 76, 73, 112, 84, -9], ["generator", 66, 84, 112, 118, -9]]}}
+## Levels that are in no list, --on=NAME: they are played like level 2.
+const DRAFTS := {"lab_old": {"plan": ["wing", "wing2", "key_blue", "bridge", "key_red", "lift", "exit"], "switches": {"bridge": Vector3(46.5, 3, 13.2), "lift": Vector3(87.5, 1.5, 14.2)}, "looks": {},
+		"places": [["machines below", 80, 88, 120, 120], ["nest", 0, 89, 32, 120], ["cold store", 32, 93, 60, 120], ["surgery", 59, 88, 80, 120], ["last hall", 68, 0, 120, 63], ["labs", 0, 64, 92, 120], ["exit", 92, 63, 120, 80], ["cryo hall", 25, 28, 69, 64], ["balcony", 26, 0, 68, 28], ["machines", 0, 0, 26, 34], ["start", 0, 0, 120, 120]]}}
 
 var draft := {}
 var switches: Dictionary = SWITCHES
@@ -370,11 +370,8 @@ func _take_over() -> void:
 
 
 func _place() -> String:
-	for r: Array in draft.get("places", []):
-		if p.pos.x >= r[1] and p.pos.z >= r[2] and p.pos.x < r[3] and p.pos.z < r[4] and p.pos.y >= (r[5] if r[5] > -9 else -99):
-			return r[0]
-	for r: Array in PLACES[no]:
-		if p.pos.x >= r[1] and p.pos.z >= r[2] and p.pos.x < r[3] and p.pos.z < r[4]:
+	for r: Array in draft.get("places", PLACES[no]):
+		if p.pos.x >= r[1] and p.pos.z >= r[2] and p.pos.x < r[3] and p.pos.z < r[4] and p.pos.y >= (r[5] if r.size() > 5 and r[5] > -9 else -99):
 			return r[0]
 	return "?"
 

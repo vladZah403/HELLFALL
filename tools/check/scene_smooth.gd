@@ -11,7 +11,7 @@ func _initialize() -> void:
 	await process_frame
 	g.files = "user://scene_smooth_"
 	g.level_no = 1
-	g.ground = "res://data/levels/lab_tiers.json"
+	g.ground = "res://data/levels/lab.json"
 	g.begin()
 	g.set_process(false)
 	g.battle.dose_due = true

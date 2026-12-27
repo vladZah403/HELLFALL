@@ -8,7 +8,7 @@ var dash := false
 
 
 func _init() -> void:
-	l = Level.load_file("res://data/levels/lab_tiers.json")
+	l = Level.load_file("res://data/levels/lab.json")
 	for d: bool in [false, true]:
 		dash = d
 		_lab("with dashes: " if d else "")

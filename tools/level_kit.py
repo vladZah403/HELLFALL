@@ -330,7 +330,7 @@ class Map:
     def save(self, name, title, music, start, legend, things, **more):
         """more: air="sand" and so on, "after": the lines shown when the level is done."""
         if not name.startswith("arena"):
-            for what, x, z, a, b in {"lab": [("ammo", 27.0, 59.4, 26.4, 60.7)], "forge": [("ammo", 43.8, 84.0, 43.36, 85.0), ("medkit", 44.0, 85.4, 44.2, 83.6), ("ammo", 82.2, 84.0, 82.64, 84.0)], "cathedral": [("barrel", 51.16, 53.06, 50.3, 52.4), ("box", 52.4, 24.2, 51.3, 24.6)], "hell": [("cocoon", 48.39, 5.44, 47.5, 4.9)]}.get(name, ()):  # what stood in something
+            for what, x, z, a, b in {"lab_old": [("ammo", 27.0, 59.4, 26.4, 60.7)], "forge": [("ammo", 43.8, 84.0, 43.36, 85.0), ("medkit", 44.0, 85.4, 44.2, 83.6), ("ammo", 82.2, 84.0, 82.64, 84.0)], "cathedral": [("barrel", 51.16, 53.06, 50.3, 52.4), ("box", 52.4, 24.2, 51.3, 24.6)], "hell": [("cocoon", 48.39, 5.44, 47.5, 4.9)]}.get(name, ()):  # what stood in something
                 for t in things:
                     if t[0] == what and hypot(t[1] - x, t[2] - z) < 0.25:
                         t[1], t[2] = a, b

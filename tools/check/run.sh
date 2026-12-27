@@ -61,11 +61,12 @@ pockets)  # places between things where the player could get stuck
 checks)
 	part() {
 		what=${1%[0-9]}
-		timeout ${LONG:-170} "$GODOT" --headless --path . -s res://tools/check/$([ "$what" = level ] && echo level_check || echo game_check).gd -- --part=${1#$what} > "$LOGS/$1.txt" 2>&1
+		local script=game_check; [ "$what" = part ] || script=${what}_check
+		timeout ${LONG:-300} "$GODOT" --headless --path . -s res://tools/check/$script.gd -- --part=${1#$what} > "$LOGS/$1.txt" 2>&1
 	}
 	export -f part  # three at a time: eight ate the memory
-	printf '%s\n' level2 level3 part3 part1 part2 part4 part5 part6 part7 part8 level1 | xargs -P 3 -I{} bash -c 'part {}'
-	for f in level1 level2 level3 part1 part2 part3 part4 part5 part6 part7 part8; do echo "== $f"; grep -E 'FAIL|ERROR|error|_check:|at: ' "$LOGS/$f.txt" | head -12; done
+	printf '%s\n' level2 level3 tiers1 part3 part1 part2 part4 part5 part6 part7 part8 level1 | xargs -P 3 -I{} bash -c 'part {}'
+	for f in level1 level2 level3 tiers1 part1 part2 part3 part4 part5 part6 part7 part8; do echo "== $f"; grep -E 'FAIL|ERROR|error|_check:|at: ' "$LOGS/$f.txt" | head -12; done
 	;;
 bots)
 	if [ "${1:-}" = all ]; then

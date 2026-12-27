@@ -825,6 +825,10 @@ func _load() -> void:
 		var times: Variant = f.get_value("levels", "records", {})
 		if times is Dictionary:
 			records = times
+			if not f.get_value("levels", "tiers", false):  # these were run in the old laboratories
+				for id: Variant in records.keys():
+					if str(id).begins_with("lab"):
+						records.erase(id)
 		var had_done: Variant = f.get_value("levels", "deeds", {})
 		if had_done is Dictionary:
 			for id: Variant in had_done:
@@ -866,6 +870,7 @@ func _save() -> void:
 		f.set_value(ARENAS[i], "best", bests[i])
 		f.set_value(ARENAS[i], "points", scores[i])
 	f.set_value("levels", "records", records)
+	f.set_value("levels", "tiers", true)
 	f.set_value("levels", "deeds", deeds)
 	f.set_value("game", "lessons", lessons.known)
 	f.set_value("game", "tapes", voices.tapes)

@@ -63,7 +63,7 @@
 		{"say": "di_dock_gen_1", "dark": true, "box": [76, 14, 85, 23], "unless": "dock_power"},
 		{"say": "di_dock_end_1", "box": [33, 79, 44, 93], "quiet": 2.0}
 	],
-	"lab_tiers": [
+	"lab": [
 		{"say": "gr_lab_morning", "box": [4, 27, 24, 47], "wait": 4.0, "quiet": 3.0},
 		{"say": "gr_lab_vern_broken", "box": [31, 3, 72, 26], "quiet": 6.0},
 		{"say": "di_lab_island", "box": [30, 27, 66, 63], "quiet": 1.5, "unless": "bridge"},
@@ -74,7 +74,7 @@
 		{"say": "di_lab_bridge_2", "pressed": "lab_power", "wait": 4.0, "quiet": 3.0, "unless": "key_red"},
 		{"say": "di_lab_lin", "heard": "lin_6", "wait": 2.0}
 	],
-	"lab": [
+	"lab_old": [
 		{"say": "di_lab_start", "wait": 3.0, "unless": "key_blue"},
 		{"say": "di_lab_island", "box": [26, 28, 68, 64], "quiet": 1.5, "unless": "bridge"},
 		{"say": "di_lab_bridge_1", "pressed": "bridge", "wait": 0.8, "urgent": true, "unless": "key_red"},

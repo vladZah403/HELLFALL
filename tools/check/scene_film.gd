@@ -14,7 +14,7 @@ func _initialize() -> void:
 	g.files = "user://film_scene_"  # never the player's own save
 	g.playing = false
 	g.level_no = 1
-	g.ground = "res://data/levels/lab_tiers.json"
+	g.ground = "res://data/levels/lab.json"
 	g.begin()
 	var b: Battle = g.battle
 	b.dose_due = true

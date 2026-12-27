@@ -10,7 +10,7 @@ func _initialize() -> void:
 	await process_frame
 	g.files = "user://scene_pace_"  # never the player's own save
 	g.level_no = 1
-	g.ground = "res://data/levels/lab_tiers.json"
+	g.ground = "res://data/levels/lab.json"
 	g.begin()
 	var b: Battle = g.battle
 	for e in b.enemies:

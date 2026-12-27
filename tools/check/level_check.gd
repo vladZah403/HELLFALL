@@ -16,7 +16,7 @@ func _init() -> void:
 		if a.begins_with("--part="):
 			part = int(a.trim_prefix("--part="))
 	if part in [0, 1]:
-		for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell", "arena", "arena_ice", "arena_flesh"]:
+		for id: String in ["dock", "lab", "lab_old", "plateau", "forge", "cathedral", "mine", "hell", "arena", "arena_ice", "arena_flesh"]:
 			_map(id)
 		_jump()
 		_stairs()
@@ -249,8 +249,8 @@ func _everything(l: Level) -> void:
 
 
 ## Blue card, the switch on the balcony, the bridge, red card, the second switch, the lift.
-func _order_lab() -> void:
-	var l := Level.load_file("res://data/levels/lab.json")
+func _order_lab() -> void:  # the old ones; those of the game: tiers_check.gd
+	var l := Level.load_file("res://data/levels/lab_old.json")
 	var at := _spots(l)
 	var first := l.cell(46.5, 12.5)
 	var second := l.cell(87.5, 13.5)
@@ -287,7 +287,7 @@ func _at_joint(l: Level, hit: Dictionary) -> bool:
 func _slants() -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7
-	for id: String in ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell"]:
+	for id: String in ["dock", "lab_old", "plateau", "forge", "cathedral", "mine", "hell"]:
 		var l := Level.load_file("res://data/levels/%s.json" % id)
 		if l.slants.is_empty():
 			continue

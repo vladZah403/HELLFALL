@@ -115,7 +115,7 @@ func place() -> Vector2:
 		return Vector2(one["at"][0], one["at"][1])
 	if one.has("key"):
 		for i in _b.pickups:
-			if i.id == "key_" + str(one["key"]):
+			if i.id in ["key_" + str(one["key"]), one["key"]]:
 				return Vector2(i.position.x, i.position.z)
 	if one.has("boss") and _b.boss:
 		return Vector2(_b.boss.position.x, _b.boss.position.z)

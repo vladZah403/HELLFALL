@@ -15,7 +15,7 @@ func _initialize() -> void:
 	root.add_child(g)
 	await process_frame
 	g.playing = false
-	var draft := ""  # --draft=lab_tiers: only this one, which is not in the game yet
+	var draft := ""  # --draft=lab_old: only this one, which is not in the game
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--draft="):
 			draft = a.trim_prefix("--draft=")
