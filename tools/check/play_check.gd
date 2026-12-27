@@ -198,6 +198,9 @@ func _goal(what: String) -> Vector3:
 func _medkit() -> Vector3:
 	var best := Vector3.INF
 	var near := 24.0
+	for i in b.pickups:  # right over it or under it: that one lies on the other storey
+		if absf(i.position.y - p.pos.y) > 1.5 and Vector2(i.position.x - p.pos.x, i.position.z - p.pos.z).length() < 1.2:
+			_above[b.level.cell(i.position.x, i.position.z)] = true
 	for i in b.pickups:  # it does not change its mind: between two of them it would go to and fro for ever
 		if i.position == _kit and i.data.has("hp") and not _above.has(b.level.cell(_kit.x, _kit.z)):
 			return _kit
