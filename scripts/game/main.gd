@@ -94,6 +94,7 @@ func _ready() -> void:
 		_world.set_positional_shadow_atlas_quadrant_subdiv(i, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4)
 	add_child(_frame)
 	_frame.add_child(_world)
+	_world.use_occlusion_culling = not "--noblinds" in OS.get_cmdline_user_args()  # see Blinds
 	camera.fov = Battle.FOV
 	camera.near = 0.05
 	camera.far = 120.0

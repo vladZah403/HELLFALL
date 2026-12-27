@@ -8,6 +8,7 @@ const POWER := 80.0
 const SHINE := Color(0.3, 0.8, 1.0)
 
 var placed := false  # it has its light and its lamp
+var quiet := false  # nothing about it moves or changes by itself
 var fuse := -1.0  # seconds to the blast once it is broken
 var _lamp: Lamps.Lamp
 

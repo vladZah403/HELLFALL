@@ -54,6 +54,8 @@ var sounds: Sounds
 const SCRAP_ON_BODY := 6
 
 var canisters: Array[Canister] = []  # and other things that can be shot, see Thing
+var around: Array[Canister] = []  # those of them near the player: a level has many hundreds
+var _close: Array[Canister] = []  # and those the player could touch
 var scenery: Array[Thing] = []  # and those that cannot
 var enemies: Array[Enemy] = []
 var living: Array[Enemy] = []  # those of them that are alive in this step
@@ -374,7 +376,8 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	var bodies := [[player.pos, Player.RADIUS, Player.TALL]]
 	living.clear()
 	crowd.clear()
-	for c in canisters:
+	_look_about()
+	for c in _close:
 		if not (c is Thing and (c as Thing).def.has("body")):
 			solids.append([c.position, c.radius, c.height])
 	for e in enemies:
@@ -425,9 +428,11 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_tick_bolts(dt)
 	_tick_charges(dt)
 	_tick_waves(dt)
-	for c: Canister in canisters.duplicate():
-		if c.placed and c.fuse < 0.0 and far(c.position) > 30.0:
-			continue  # nobody sees it
+	var here := around.duplicate()
+	for i in here.size():
+		var c: Canister = here[i]
+		if c.placed and c.fuse < 0.0 and (far(c.position) > 30.0 or (c.quiet and c._pale_for <= 0.0 and (i + _beat) % 8 != 0)):
+			continue  # nobody sees it, or nothing about it changes
 		if c.tick(dt, view):
 			_blow_up(c)
 	for o: Array in _pops.duplicate():
@@ -458,7 +463,8 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	if smoke:
 		_smoulder(dt)
 		smoke.tick(dt)
-	_shade()
+	if _beat % 2 == 0 or enemies.size() < 20:
+		_shade()
 	_light_up()
 	_wet = move_toward(_wet, 0.0, dt * 0.22)
 	_thunder(dt)
@@ -482,13 +488,33 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 			finished = true
 
 
+const ABOUT := 34.0  # metres
+var _about := Vector4(INF, 0, 0, 0)  # where the player was when `around` was made, and how many things there were
+
+
+## Who is near changes slowly: looked up six times a second, or at once when the player jumps or a thing comes or goes.
+func _look_about() -> void:
+	var now := Vector4(player.pos.x, player.pos.y, player.pos.z, canisters.size())
+	if _beat % 10 != 0 and now.w == _about.w and now.distance_to(_about) < 3.0:
+		return
+	_about = now
+	around.clear()
+	_close.clear()
+	for c in canisters:
+		if not c.placed or c.fuse >= 0.0 or far(c.position) < ABOUT:
+			around.append(c)
+			if far(c.position) < 7.0:
+				_close.append(c)
+
+
 func _shade() -> void:
 	var all := []
 	for e in enemies:
 		if e.alive() and not (e is Stalker and (e as Stalker).veil > 0.5):  # it would give it away
 			all.append([e.position, e.radius])
-	for c in canisters:
-		all.append([c.position, c.radius])
+	for c in around:
+		if c.position.distance_squared_to(player.pos) < 600.0:  # farther away none is drawn
+			all.append([c.position, c.radius])
 	for i in pickups:
 		all.append([i.position, 0.2])
 	for c: Array in _charges:
@@ -793,8 +819,9 @@ func use() -> void:
 
 ## The station in front of the player that still has something, or null.
 func _station() -> Thing:
-	for c in canisters:
-		if c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("mends") or (c as Thing).def.has("reads") or ((c as Thing).def.has("starts") and goals.waits(c)) or (c as Thing).def.has("plays") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
+	_look_about()
+	for c in _close:
+		if absf(c.position.x - player.pos.x) < Thing.REACH and c is Thing and ((c as Thing).def.has("gives") or (c as Thing).def.has("sells") or (c as Thing).def.has("mends") or (c as Thing).def.has("reads") or ((c as Thing).def.has("starts") and goals.waits(c)) or (c as Thing).def.has("plays") or (c as Thing).def.has("opens") or (c as Thing).def.has("talks")) and not (c as Thing).spent and not (c as Thing).searched and absf(c.position.y - player.pos.y) < 1.0:
 			var d := Vector2(c.position.x - player.pos.x, c.position.z - player.pos.z)
 			if d.length() < Thing.REACH and d.normalized().dot(player.forward()) > 0.5:
 				return c
@@ -2077,12 +2104,16 @@ func _blow_up(c: Canister) -> void:
 			t.inside = ""
 		return
 	if t and t.def.has("breaks"):
+		around.erase(t)
+		_close.erase(t)
 		canisters.erase(t)
 		_break(t)
 		if t.inside != "":
 			_put(t.inside, Vector3(t.position.x, t.position.y, t.position.z))
 		t.queue_free()
 		return
+	around.erase(c)
+	_close.erase(c)
 	canisters.erase(c)
 	c.put_out(view)
 	c.queue_free()

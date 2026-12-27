@@ -48,6 +48,7 @@ func setup(l: Level) -> void:
 	_faint = ImageTexture.create_from_image(_faint_image)
 	dressing = Dressing.new(self)
 	_put(_still_faces(false))
+	add_child(Blinds.of(level))
 	_switches = _put(_still_faces(true))
 	if _shapes:
 		_put(dressing.build())

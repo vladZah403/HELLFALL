@@ -835,6 +835,99 @@ def cocoon(k, whole):
         k.tube([skin(a, 0.85), round_(0.37, a, 0.5), round_(0.48, a + 0.15, 0.01)], 0.006, "web", n=4)
 
 
+def stacks(k, whole):
+    """Steel shelves of a store: crates, tins and canisters on three boards. Broken, the boards hang and all lies below."""
+    b = k.box
+    high = 1.95 if whole else 1.1
+    for x in (-0.72, 0.72):
+        for z in (-0.2, 0.2):
+            b((x, high / 2, z), (0.02, high / 2, 0.02), "gun", 0.003)
+            b((x, 0.012, z), (0.04, 0.012, 0.04), "steel", 0.003)
+        for y in (0.4, 1.0, 1.6) if whole else (0.4,):
+            k.cyl((x, y, -0.2), (x, y + 0.3, 0.2), 0.009, "steel", n=6)
+    if whole:
+        k.cyl((-0.72, 0.2, -0.21), (0.72, 1.85, -0.21), 0.009, "steel", n=6)
+        k.cyl((0.72, 0.2, -0.21), (-0.72, 1.85, -0.21), 0.009, "steel", n=6)
+        for y in (0.14, 0.74, 1.34, 1.9):
+            b((0, y, 0), (0.74, 0.014, 0.235), "steel", 0.004)
+            b((0, y - 0.02, 0.23), (0.74, 0.024, 0.008), "yellow" if y < 1.5 else "gun", 0.003)
+        for x, y, w, h, d, m, t in ((-0.45, 0.155, 0.22, 0.17, 0.17, "olive", 4), (0.05, 0.155, 0.2, 0.13, 0.16, "wood", -6), (0.5, 0.155, 0.17, 0.2, 0.17, "olive", 2),
+                                    (-0.5, 0.755, 0.17, 0.12, 0.15, "wood", 7), (0.38, 0.755, 0.26, 0.18, 0.17, "olive", -3), (-0.4, 1.355, 0.26, 0.14, 0.17, "wood", 3), (0.5, 1.355, 0.15, 0.17, 0.15, "slate5", -8)):
+            first = len(k.parts)
+            b((0, h, 0), (w, h, d), m, 0.01)
+            b((0, h * 1.86, 0), (w + 0.008, 0.012, d + 0.008), "gun", 0.004)
+            b((0, h, d + 0.004), (w * 0.4, h * 0.34, 0.004), "stencil", 0.002)
+            k.put(first, turned("y", t), (x, y, 0.0))
+        for i, (x, y, m) in enumerate(((-0.2, 0.755, "red"), (-0.04, 0.755, "red"), (0.02, 1.355, "copper"), (0.17, 1.355, "stencil"), (0.28, 1.355, "copper"))):
+            k.cyl((x, y, 0.04 - 0.05 * (i % 2)), (x, y + 0.2 + 0.03 * (i % 3), 0.04 - 0.05 * (i % 2)), 0.058, m, n=14)
+            k.cyl((x, y + 0.19 + 0.03 * (i % 3), 0.04 - 0.05 * (i % 2)), (x, y + 0.24 + 0.03 * (i % 3), 0.04 - 0.05 * (i % 2)), 0.026, "gun", n=10)
+        return
+    b((0, 0.14, 0), (0.74, 0.014, 0.235), "steel", 0.004)
+    b((0.05, 0.62, 0.04), (0.74, 0.014, 0.235), "steel", 0.004, turned=(0, 4, 22))
+    for x, y, z, w, h, d, m, t in ((-0.4, 0.29, 0.02, 0.22, 0.13, 0.17, "olive", 9), (0.2, 0.12, 0.42, 0.2, 0.12, 0.15, "wood", 34), (-0.35, 0.09, 0.5, 0.15, 0.09, 0.12, "olive", -25)):
+        b((x, y, z), (w, h, d), m, 0.01, turned=(0, t, 0))
+    for x, z in ((0.55, 0.36), (0.02, 0.62), (0.44, 0.1)):
+        k.cyl((x, 0.06, z), (x + 0.16, 0.06, z + 0.09), 0.058, "red", n=12)
+
+
+def table(k, whole):
+    """A table of the canteen: a steel top on two frames, what was not eaten up still on it."""
+    b = k.box
+    if whole:
+        b((0, 0.74, 0), (0.8, 0.016, 0.38), "steel", 0.008)
+        b((0, 0.715, 0), (0.74, 0.014, 0.32), "gun", 0.004)
+        for x in (-0.62, 0.62):
+            for z in (-0.28, 0.28):
+                k.cyl((x, 0.7, z), (x * 1.06, 0.02, z * 1.1), 0.02, "gun", n=8)
+                k.cyl((x * 1.06, 0.0, z * 1.1), (x * 1.06, 0.03, z * 1.1), 0.028, "rubber", n=8)
+            k.cyl((x * 1.04, 0.2, -0.3), (x * 1.04, 0.2, 0.3), 0.013, "gun", n=6)
+        k.cyl((-0.645, 0.2, 0), (0.645, 0.2, 0), 0.013, "gun", n=6)
+        for x, z, t in ((-0.4, 0.12, 6), (0.36, -0.13, 188)):  # two trays
+            first = len(k.parts)
+            b((0, 0.006, 0), (0.2, 0.006, 0.14), "olive", 0.004)
+            for sx, sz, hx, hz in ((0, 0.137, 0.2, 0.006), (0, -0.137, 0.2, 0.006), (0.197, 0, 0.006, 0.14), (-0.197, 0, 0.006, 0.14)):
+                b((sx, 0.016, sz), (hx, 0.012, hz), "olive", 0.003)
+            k.lathe((-0.07, 0.012, 0), [(0.0, 0.001), (0.0, 0.05), (0.02, 0.085), (0.024, 0.08), (0.008, 0.045), (0.008, 0.001)], "stencil", n=16)
+            k.lathe((-0.07, 0.02, 0), [(0.0, 0.001), (0.0, 0.05), (0.012, 0.03), (0.016, 0.001)], "rust", n=10)
+            b((0.11, 0.024, 0.03), (0.055, 0.014, 0.035), "wood", 0.01, turned=(0, 20, 0))
+            b((0.1, 0.016, -0.08), (0.075, 0.003, 0.007), "steel", 0.001, turned=(0, 8, 0))
+            k.put(first, turned("y", t), (x, 0.756, z))
+        for x, z, m in ((-0.1, 0.2, "red"), (0.66, 0.1, "stencil"), (0.05, -0.24, "stencil")):  # mugs
+            k.lathe((x, 0.756, z), [(0.0, 0.001), (0.0, 0.034), (0.085, 0.036), (0.085, 0.03), (0.02, 0.028), (0.02, 0.001)], m, n=14)
+            k.tube([(x + 0.034, 0.825, z), (x + 0.062, 0.815, z), (x + 0.06, 0.785, z), (x + 0.034, 0.778, z)], 0.005, m, n=6)
+        k.cyl((-0.66, 0.79, -0.16), (-0.56, 0.79, -0.2), 0.033, "brass", n=12)  # a tin fell over
+        return
+    for s in (-1, 1):  # it broke in the middle
+        first = len(k.parts)
+        b((s * 0.4, 0, 0), (0.4, 0.016, 0.38), "steel", 0.008)
+        b((s * 0.37, -0.025, 0), (0.37, 0.014, 0.32), "gun", 0.004)
+        k.put(first, turned("z", s * 16), (0, 0.045, 0))
+        for z in (-0.28, 0.28):
+            k.cyl((s * 0.68, 0.2, z), (s * 0.86, 0.02, z * 1.3), 0.02, "gun", n=8)
+    b((0.2, 0.1, 0.52), (0.2, 0.006, 0.14), "olive", 0.004, turned=(-32, 30, 0))
+    k.cyl((-0.3, 0.035, 0.5), (-0.22, 0.035, 0.55), 0.034, "red", n=12)
+
+
+def chair(k, stands):
+    """A chair of steel tubes; when it is hit it lies on its side."""
+    b = k.box
+    first = len(k.parts)
+    for s in (-1, 1):
+        k.tube([(s * 0.19, 0.01, 0.2), (s * 0.185, 0.3, 0.185), (s * 0.18, 0.43, 0.17), (s * 0.18, 0.44, 0.1), (s * 0.18, 0.44, -0.16)], 0.013, "gun", n=8)
+        k.tube([(s * 0.19, 0.01, -0.24), (s * 0.18, 0.44, -0.18), (s * 0.175, 0.7, -0.2), (s * 0.17, 0.88, -0.25)], 0.013, "gun", n=8)
+        for z in (0.2, -0.24):
+            k.cyl((s * 0.19, 0.0, z), (s * 0.19, 0.03, z), 0.02, "rubber", n=8)
+        k.cyl((s * 0.186, 0.2, 0.19), (s * 0.186, 0.2, -0.21), 0.009, "gun", n=6)
+    k.cyl((-0.186, 0.2, -0.01), (0.186, 0.2, -0.01), 0.009, "gun", n=6)
+    b((0, 0.462, 0), (0.205, 0.02, 0.2), "olive", 0.014)
+    b((0, 0.76, -0.215), (0.19, 0.095, 0.014), "olive", 0.012, turned=(-12, 0, 0))
+    for s in (-1, 1):
+        for y in (0.71, 0.81):
+            k.cyl((s * 0.165, y, -0.198 - (y - 0.7) * 0.2), (s * 0.165, y, -0.186 - (y - 0.7) * 0.2), 0.009, "steel", n=6)
+    if not stands:
+        k.put(first, turned("z", 90), (0.42, 0.205, 0.0))
+
+
 def overturned(k, whole):
     """A steel table on its side: somebody hid behind it."""
     b = k.box
@@ -994,6 +1087,6 @@ PLACES = {
     "console": [(console, True, "sapphire"), (console, False, "sapphire")], "terminal": [(console, True, "green")], "shop": [(console, True, "amber")],
     "bottle": [(bottle, True), (bottle, False)], "locker": [(locker, True), (locker, False)], "generator": [(generator, False), (generator, True)], "pallet": [(pallet,)],
     "bed": [(bed,)], "rack": [(rack, True), (rack, False)], "cart": [(cart,)], "crystal": [(crystal, True), (crystal, False)], "statue": [(statue, True), (statue, False)],
-    "bones": [(bones,)], "coffin": [(coffin, True), (coffin, False)], "cocoon": [(cocoon, True), (cocoon, False)], "overturned": [(overturned, True), (overturned, False)],
+    "bones": [(bones,)], "coffin": [(coffin, True), (coffin, False)], "cocoon": [(cocoon, True), (cocoon, False)], "stacks": [(stacks, True), (stacks, False)], "table": [(table, True), (table, False)], "chair": [(chair, True), (chair, False)], "overturned": [(overturned, True), (overturned, False)],
     "vendor": [(vendor, True), (vendor, False)], "jars": [(jars, True), (jars, False)], "extinguisher": [(extinguisher, True), (extinguisher, False)],
 }

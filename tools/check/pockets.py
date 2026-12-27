@@ -34,8 +34,8 @@ def heights(d):
     return floor
 
 
-def look(name, objects):
-    d = json.loads((ROOT / f"data/levels/{name}.json").read_text(encoding="utf-8"))
+def look(name, objects, d=None):
+    d = d or json.loads((ROOT / f"data/levels/{name}.json").read_text(encoding="utf-8"))
     floor = heights(d)
     big = np.kron(floor, np.ones((N, N)))
     zz, xx = np.mgrid[0:big.shape[0], 0:big.shape[1]] / N + 0.5 / N

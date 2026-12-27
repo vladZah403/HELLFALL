@@ -7,6 +7,7 @@ extends Canister
 ## `opens`: then what is in it falls out. `body`: somebody dead; one walks over it, it can be searched and shot to pieces, `talks`: not yet dead. `hatches`: who comes out when the player is near; shot before that, nobody does.
 
 const REACH := 1.5  # of a hand
+const SHARES := 2.2  # metres between two of a kind that make do with one lamp
 const GALLOWS := 3.7  # metres; so high is the arm that somebody hangs from under the open sky
 
 static var _all := {}
@@ -24,6 +25,7 @@ var _drip := randf_range(0.5, 4.0)
 var _hook := Vector3.ZERO
 var _flame: Billboard
 var _glass: MeshInstance3D
+var _shares := false  # its neighbour has the lamp
 
 
 static func knows(which: String) -> bool:
@@ -122,17 +124,34 @@ func hit(damage: float, delay := 0.0) -> void:
 		fuse = delay + float(def.get("fuse", 0.0))
 
 
+## In a row of the same things every second one shines for its neighbour too: each lamp costs time in every picture.
+func _lit_beside() -> bool:
+	if _b.level.lamp_gap <= 0.0:
+		return false
+	for c in _b.canisters:
+		if c is Thing and c != self and (c as Thing).id == id and c._lamp and c.position.distance_to(position) < SHARES:
+			return true
+	return false
+
+
 func tick(dt: float, view: LevelView) -> bool:
+	if not placed:
+		quiet = not (def.has("hangs") or def.has("hatches") or def.has("flame") or view.level.region_at(position + Vector3.UP * 0.5) == null or view.level.region_at(position + Vector3.UP * 0.5).mover)
+		_shares = _lit_beside()
 	placed = true
 	fade_white(dt)
 	if def.has("hangs"):
 		_sway(dt)
 	else:
 		position.y = view.level.floor_h[view.level.cell_at(position)]
-	if def.has("light") and not _lamp and not spent:
+	if def.has("light") and not _lamp and not spent and not _shares:
 		var l: Array = def["light"]
 		var over := 0.45 if def.has("wall") and height < 1.2 else 0.0  # not in the white top of a desk
 		_lamp = view.lamps.small(position + Vector3.UP * minf(height + over, 1.9), Color(l[0], l[1], l[2]), l[3], l[4], l[5], view.level.room[view.level.cell_at(position)])
+		if view.level.lamp_gap > 0.0:
+			_lamp.node.distance_fade_enabled = true  # so small a light is not seen from far
+			_lamp.node.distance_fade_begin = 16.0
+			_lamp.node.distance_fade_length = 6.0
 	view.shine_on(self, position + Vector3.UP * 0.5)
 	if def.has("hatches") and not spent and fuse < 0.0:
 		_drip -= dt

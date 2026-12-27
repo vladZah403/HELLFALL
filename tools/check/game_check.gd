@@ -1229,7 +1229,7 @@ func _tales() -> void:
 		check(pages.size() >= 2 and pages.all(func(c: Thing) -> bool: return Story.has_log(c.inside)), "%s: %d terminals with something to read" % [g.LEVELS[i], pages.size()])
 		check(Story.has_scene(g.LEVELS[i]), "and a ride leads there")
 		var crates := b.canisters.filter(func(c: Canister) -> bool: return c is Thing and (c as Thing).id == "box" and (c as Thing).inside != "").size()
-		var meant: int = b.level.things.filter(func(t: Array) -> bool: return t[0] == "box" and t.size() > 3).size()
+		var meant: int = b.level.things.filter(func(t: Array) -> bool: return t[0] == "box" and t.size() > 3 and t[3] is String).size()
 		check(crates == meant, "all %d full crates are there" % meant)
 		var notes := b.canisters.filter(func(c: Canister) -> bool: return c is Thing and ((c as Thing).inside.contains("note:") or (c as Thing).def.has("talks")))
 		for c: Thing in notes:
