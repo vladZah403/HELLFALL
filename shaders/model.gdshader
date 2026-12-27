@@ -8,6 +8,9 @@ uniform sampler2D relief : filter_nearest_mipmap, repeat_disable;
 uniform vec3 faint = vec3(0.1);
 uniform float glow = 0.0;
 uniform float white = 0.0;
+global uniform float effects;
+
+varying float gloss;
 
 void fragment() {
 	vec3 c = texture(tex, UV).rgb;
@@ -15,6 +18,10 @@ void fragment() {
 	vec2 way = m.xy * 2.0 - 1.0;
 	NORMAL = normalize(TANGENT * way.x + BINORMAL * way.y + NORMAL * sqrt(max(0.0, 1.0 - dot(way, way))));
 	float bright = step(0.5, m.b);
+	// the paint tells what it is: grey is metal and shines, coloured is cloth, skin, lacquer
+	float most = max(c.r, max(c.g, c.b));
+	float dull = (most - min(c.r, min(c.g, c.b))) / max(most, 0.02);
+	gloss = effects * mix(0.7, 0.12, smoothstep(0.15, 0.55, dull)) * smoothstep(0.01, 0.12, most) * (1.0 - bright);
 	ALBEDO = c * (1.0 - white);
 	EMISSION = c * (faint + bright * glow * 1.9 * mix(vec3(1.0), c * c, 0.9)) * (1.0 - white);
 	EMISSION += mix(vec3(1.0), c / max(0.04, max(c.r, max(c.g, c.b))), 0.35) * (OUTPUT_IS_SRGB ? white : pow(white, 2.2)) * 0.8;
@@ -23,5 +30,9 @@ void fragment() {
 void light() {
 	float k = floor(clamp((dot(NORMAL, LIGHT) + 0.35) / 1.35, 0.0, 1.0) * 6.0 + 0.5) / 6.0;
 	vec3 l = LIGHT_COLOR * ATTENUATION / PI * k;
+	if (gloss > 0.0) { // in steps too, else it would be from another game
+		float s = pow(max(0.0, dot(NORMAL, normalize(LIGHT + VIEW))), 28.0);
+		SPECULAR_LIGHT += min(LIGHT_COLOR * ATTENUATION / PI, vec3(1.5)) * floor(s * 3.0 + 0.4) / 3.0 * gloss * 0.6;
+	}
 	DIFFUSE_LIGHT += l * min(1.0, 1.1 / max(0.001, max(l.r, max(l.g, l.b))));  // no lamp burns a white thing out
 }

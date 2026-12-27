@@ -187,8 +187,9 @@ func begin() -> void:
 	map.visible = false
 	if battle:
 		battle.free_nodes()
-	battle = Battle.new(ground if ground != "" else "res://data/levels/%s.json" % (ARENA if arena else LEVELS[level_no]), _world, sounds, int(menu.values["skill"]), carry)
+	battle = Battle.new(ground if ground != "" else "res://data/levels/%s.json" % (ARENA if arena else LEVELS[level_no]), _world, sounds, int(menu.values["skill"]), carry, rich())
 	camera.environment = battle.view.environment()
+	_tone()
 	music.take(battle.level.music)
 	air.take(battle.level)
 	torch.on = false
@@ -859,8 +860,26 @@ func _apply() -> void:
 	var light := clampf(menu.values["bright"], 0.7, 1.8)
 	_frame.self_modulate = Color(light, light, light)
 	Litter.blood = clampi(roundi(menu.values["blood"]), 0, 2)
+	if battle:
+		battle.effects(rich())
+	_tone()
 	hud.aim(menu.values["cross"], menu.values["colour"])
 	_fit()
+
+
+## Whether light is seen in the air and so on; --plain: never, to compare. Only Forward+ can do it.
+func rich() -> bool:
+	return menu.values["effects"] > 0.5 and not "--plain" in OS.get_cmdline_user_args() and RenderingServer.get_current_rendering_method() == "forward_plus"
+
+
+## Each kind of level has its own tone.
+func _tone() -> void:
+	_grade.set_shader_parameter("tones", 1.0 if battle and rich() else 0.0)
+	if battle:
+		var own: Dictionary = _look["tones"].get(battle.level.music, _look["tones"]["dock"])
+		for id: String in ["lift", "gain"]:
+			_grade.set_shader_parameter(id, Vector3(own[id][0], own[id][1], own[id][2]))
+		_grade.set_shader_parameter("rich", own["rich"])
 
 
 func _save() -> void:

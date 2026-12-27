@@ -53,7 +53,7 @@ func _init(v: LevelView) -> void:
 				cuts[Vector2i(c, d)] = Vector2(at.y - 2.0, at.y + 2.0)
 
 
-func build() -> Faces:
+func build(rich := false) -> Faces:
 	faces = Faces.new()
 	for run in _runs():
 		_dress(run)
@@ -78,6 +78,8 @@ func build() -> Faces:
 			_hanger(Vector3(t[1], level.ceil_h[level.cell(t[1], t[2])] - 0.05, t[2]))
 		elif t[0] == "hung" and level.sky_over(level.cell(t[1], t[2])):
 			_gallows(Vector3(t[1], level.floor_h[level.cell(t[1], t[2])], t[2]))
+	if rich:
+		Rubble.fill(self)
 	return faces
 
 

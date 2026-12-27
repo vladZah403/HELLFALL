@@ -150,6 +150,26 @@
 	"halo": 0.55,
 	"beam": 0.5,
 	"smoke": 1.0,
+	"mirror": false,
+	"mist": { "dock": 0.014, "lab": 0.012, "plateau": 0.012, "forge": 0.016, "ice": 0.012, "hell": 0.018 },
+	"mist_lamps": 3.0,
+	"mist_sun": 0.12,
+	"tones": {
+		"dock": { "lift": [0.0, 0.006, 0.02], "gain": [1.04, 1.0, 0.95], "rich": 1.06 },
+		"lab": { "lift": [0.0, 0.014, 0.02], "gain": [0.97, 1.02, 1.03], "rich": 1.04 },
+		"plateau": { "lift": [0.012, 0.003, 0.012], "gain": [1.06, 1.0, 0.93], "rich": 1.08 },
+		"forge": { "lift": [0.004, 0.002, 0.018], "gain": [1.07, 1.0, 0.92], "rich": 1.08 },
+		"ice": { "lift": [0.0, 0.01, 0.024], "gain": [0.97, 1.01, 1.05], "rich": 1.05 },
+		"hell": { "lift": [0.018, 0.0, 0.006], "gain": [1.08, 0.99, 0.92], "rich": 1.1 }
+	},
+	"rubble": {
+		"dock": { "bits": 0.16, "lines": 0.6 },
+		"lab": { "bits": 0.05, "lines": 0.55 },
+		"plateau": { "jags": 0.45, "bits": 0.2, "lines": 0.4 },
+		"forge": { "jags": 0.4, "bits": 0.22, "lines": 0.5 },
+		"ice": { "jags": 0.45, "bits": 0.15, "lines": 0.3 },
+		"hell": { "jags": 0.5, "bits": 0.25 }
+	},
 	"weapon": 1.17,
 	"weapon_least": 0.34,
 	"weapon_grey": 0.45,

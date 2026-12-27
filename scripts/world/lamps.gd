@@ -29,6 +29,7 @@ var _rooms := {}  # room -> its lamps
 var _faints := {}  # region -> [what beats with its lamps, what is always there]
 var _flashes: Array[OmniLight3D] = []
 var _turn := 0
+var effects := false  # see LevelView.effects
 var _seen_from := Vector3.INF
 var _next := 0.0  # when the shadows are given out again
 var _near: OmniLight3D
@@ -96,11 +97,13 @@ func setup(l: Level, doors: Array) -> void:
 	_near.light_energy = _own["near"]
 	_near.light_color = Color(0.86, 0.9, 1.0)
 	_near.light_specular = 0.0
+	_near.light_volumetric_fog_energy = 0.0
 	add_child(_near)
 	for i in FLASHES:
 		var f := OmniLight3D.new()
 		f.visible = false
 		f.light_specular = 0.6
+		f.light_volumetric_fog_energy = 0.0  # so short that it would only leave a trail
 		add_child(f)
 		_flashes.append(f)
 
@@ -312,6 +315,7 @@ func _make(at: Vector3, color: Color, power: float, reach: float, fx: String, ph
 	lamp.node.shadow_bias = 0.06
 	lamp.node.shadow_normal_bias = 1.2
 	lamp.node.shadow_blur = 0.8
+	lamp.node.light_volumetric_fog_energy = 0.0
 	lamp.at = at
 	lamp.color = color
 	lamp.power = power
@@ -368,6 +372,7 @@ func tick(time: float, eye: Vector3, flashes: Array) -> void:
 		if not whole and lamp.fx == "" and lamp.swing == 0.0 and lamp.spin == 0.0 and dark == 1.0 and (i + _turn) % 6 != 0:  # it shines as it did
 			continue
 		var near := eye.distance_to(lamp.at) < FAR
+		_mist(lamp, 6.0 if not whole else 600.0)
 		if lamp.node.visible != near:
 			lamp.node.visible = near
 		if lamp.swing > 0.0 and near:
@@ -394,6 +399,22 @@ func tick(time: float, eye: Vector3, flashes: Array) -> void:
 			node.omni_range = float(f[1]) * 1.3
 			node.light_color = Color(c.r / top, c.g / top, c.b / top)
 			node.light_energy = top * float(f[3]) / float(f[4]) * float(_own["flashes"])
+
+
+## Its shadow does not know the roofs: indoors it is not seen in the air.
+func sun_in_air(k: float) -> void:
+	if _sun:
+		_sun.light_volumetric_fog_energy = float(_own["mist_sun"]) * k
+
+
+## How much of a lamp is seen in the air. Fog knows no rooms: a lamp without shadows would shine through the wall into the
+## next one, so only those that throw shadows now, and the ones that hang over a cone of dust, are seen there.
+func _mist(lamp: Lamp, pace: float) -> void:
+	if not lamp.shadow and lamp.beam.is_empty():
+		return
+	var wanted := minf(0.45, float(_own["mist_lamps"]) / maxf(1.0, lamp.power)) if effects and (lamp.node.shadow_enabled or not lamp.beam.is_empty()) else 0.0
+	if lamp.node.light_volumetric_fog_energy != wanted:
+		lamp.node.light_volumetric_fog_energy = move_toward(lamp.node.light_volumetric_fog_energy, wanted, 0.02 * pace)
 
 
 ## Only the nearest lamps throw shadows: every one costs six views of the room.

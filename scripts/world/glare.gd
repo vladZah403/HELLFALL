@@ -7,6 +7,7 @@ const RIM := 20  # corners of a cone
 var _halos: Array[Lamps.Lamp] = []
 var _shine: MultiMesh
 var _beams: Array = []  # [material, lamp]
+var thin := 1.0  # of the cones: less where the air itself shows the light
 var _own := Config.of("look")
 
 
@@ -66,7 +67,7 @@ func tick(turn: float) -> void:
 		_shine.set_instance_custom_data(i, Color(l.color.r * k, l.color.g * k, l.color.b * k))
 	for b: Array in _beams:
 		var l: Lamps.Lamp = b[1]
-		var k := l.node.light_energy / maxf(l.power, 0.01) * float(_own["beam"]) if l.node.visible else 0.0
+		var k := l.node.light_energy / maxf(l.power, 0.01) * float(_own["beam"]) * thin if l.node.visible else 0.0
 		(b[0] as ShaderMaterial).set_shader_parameter("color", Vector3(l.color.r, l.color.g, l.color.b) * k)
 		if l.blades > 0:
 			(b[0] as ShaderMaterial).set_shader_parameter("turn", turn)

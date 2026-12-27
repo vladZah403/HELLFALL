@@ -9,6 +9,7 @@ const MAX_FLASHES := 8
 const HAZE := Color(0.34, 0.1, 0.06)  # what hangs in the air under the open sky
 const SNOW := Color(0.34, 0.42, 0.55)  # and in a blizzard
 const CONTACT := 0.7  # metres of wall that darken towards the floor and the ceiling
+const WET := {"floor_slab": 0.68, "floor_iron": 0.58, "floor_tile": 0.42, "floor_nave": 0.5, "floor_hell": 0.4}  # floors with puddles, how much of them
 const AIR := {  # colour, drift, size, sway, glimmer, how many
 	"dust": [Vector3(0.42, 0.4, 0.34), Vector3(0.1, -0.05, 0.06), 0.022, 0.35, 0.0, 110],
 	"flakes": [Vector3(0.55, 0.8, 0.9), Vector3(0.05, -0.22, 0.04), 0.024, 0.3, 0.0, 110],
@@ -39,11 +40,15 @@ var _flashes: Array = []  # [position, radius, colour, life, full life]
 var _muzzle := 0.0
 var _glare := Color.WHITE  # the colour of the shot
 var _env: Environment
+const WIDE: Array[float] = [0.0, 0.35, 1.0, 0.6, 0.55, 0.25, 0.0]  # of the bloom
+var _levels: Array = []  # as the engine has them
+var _rich := false  # see effects()
 var _outside := -1.0  # 1 under the open sky, 0 indoors
 
 
-func setup(l: Level) -> void:
+func setup(l: Level, rich := false) -> void:
 	level = l
+	_rich = rich
 	_faint_image = Image.create(Level.MAX_REGIONS, 1, false, Image.FORMAT_RGBAH)
 	_faint = ImageTexture.create_from_image(_faint_image)
 	dressing = Dressing.new(self)
@@ -51,7 +56,7 @@ func setup(l: Level) -> void:
 	add_child(Blinds.of(level))
 	_switches = _put(_still_faces(true))
 	if _shapes:
-		_put(dressing.build())
+		_put(dressing.build(_rich))
 	for m in level.movers:
 		var node := MeshInstance3D.new()
 		node.layers = layer_of(level.regions[m.region].cells[0])
@@ -152,6 +157,7 @@ func _step_outside(dt: float) -> void:
 	var own := Config.of("look")
 	var tone: Color = Lamps.GREY.get(level.music, Lamps.GREY["dock"]) * float(own["fog_light"])
 	_env.fog_light_color = tone.lerp((SNOW if level.haze == "snow" else HAZE) * float(own["haze"]), _outside).linear_to_srgb()
+	lamps.sun_in_air(_outside if _rich else 0.0)
 	if level.haze == "snow":
 		_env.fog_density = lerpf(own["fog"], own["blizzard"], _outside)
 	elif level.haze == "sand":
@@ -220,7 +226,39 @@ func environment() -> Environment:
 	e.glow_hdr_threshold = 1.0
 	e.glow_hdr_scale = 2.0
 	e.glow_hdr_luminance_cap = 2.0  # else the core of the warden and its fire are only a white spot
+	e.volumetric_fog_albedo = Color(0.9, 0.92, 1.0)
+	e.volumetric_fog_emission_energy = 0.0
+	e.volumetric_fog_gi_inject = 0.0
+	e.volumetric_fog_ambient_inject = 0.0
+	e.volumetric_fog_sky_affect = 0.0
+	e.volumetric_fog_anisotropy = 0.35
+	e.volumetric_fog_length = 32.0
+	e.volumetric_fog_detail_spread = 2.0
+	e.ssr_max_steps = 40
+	e.ssr_fade_in = 0.2
+	e.ssr_fade_out = 1.5
+	e.ssr_depth_tolerance = 0.3
+	_levels = range(7).map(func(i: int) -> float: return e.get_glow_level(i))
+	effects(_rich)
 	return e
+
+
+## Light in the air, a wider bloom, wet and shining surfaces: an option, it costs time.
+func effects(on: bool) -> void:
+	_rich = on
+	lamps.effects = on
+	RenderingServer.global_shader_parameter_set("effects", 1.0 if on else 0.0)
+	if glare:
+		glare.thin = 0.55 if on else 1.0
+	if not _env:
+		return
+	var own := Config.of("look")
+	_env.volumetric_fog_enabled = on
+	_env.volumetric_fog_density = float(own["mist"].get(level.music, 0.012))
+	_env.ssr_enabled = on and bool(own["mirror"])
+	_env.glow_intensity = float(own["bloom"]) * (1.15 if on else 1.0)
+	for i in 7:  # of the picture, each half as fine as the one before
+		_env.set_glow_level(i, WIDE[i] if on else _levels[i])
 
 
 var _even := false
@@ -670,6 +708,7 @@ func _material(tex: String) -> Material:
 			m.set_shader_parameter("shine", load(path + "_e.png"))
 		m.set_shader_parameter("faint", _faint)
 		m.set_shader_parameter("size", 0.5 if picture.get_width() > 256 else 1.0)
+		m.set_shader_parameter("wet", WET.get(tex, 0.0))
 		m.set_shader_parameter("screens", 1.0 if tex in ["wall_tech", "wall_rack"] else 0.0)
 		m.set_shader_parameter("flow", 1.0 if tex in ["acid", "coolant", "slag", "ichor"] else 0.0)
 	return _mats[tex]

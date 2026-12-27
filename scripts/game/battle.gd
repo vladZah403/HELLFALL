@@ -40,6 +40,7 @@ var _hit_last: Enemy = null  # whom the last shot met first
 var level: Level
 var view := LevelView.new()
 var litter := Litter.new()
+var sparks := Sparks.new()
 var chunks := Chunks.new()
 var _spurts: Array = []  # wounds that still pump: [whose, how high, seconds, until the next drop, which way]
 var smoke: Smoke  # and the streaks of the shots; only with the extras of the look
@@ -132,7 +133,7 @@ var first_echo := false  # the cyrite is in him, but he has not called yet
 var _torn: Array = []  # cables that throw sparks: [where, seconds until the next]
 
 
-func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> void:
+func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}, rich := false) -> void:
 	skill = how_hard
 	plus = clampi(int(carry.get("plus", 0)), 0, int(Config.of("plus")["most"]))
 	level = Level.load_file(path)
@@ -144,7 +145,7 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 	sounds = s
 	_world = world
 	world.add_child(view)
-	view.setup(level)
+	view.setup(level, rich)
 	world.add_child(litter)
 	litter.setup(view)
 	for c in level.region.size():
@@ -158,6 +159,9 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 		smoke = Smoke.new()
 		world.add_child(smoke)
 		smoke.setup(view)
+	sparks.setup(view)
+	world.add_child(sparks)
+	effects(rich)
 	litter.fell.connect(func(kind: int, at: Vector3) -> void:
 		if kind in [Litter.CASE, Litter.SHELL]:
 			noise("casing", at, 2.0)
@@ -234,7 +238,14 @@ func hand(id: String) -> void:
 	_put(id, Vector3(player.pos.x, level.floor_h[level.cell_at(player.pos)], player.pos.z))
 
 
+## The option of the menu: light in the air, sparks from the graphics card and what else goes with it.
+func effects(on: bool) -> void:
+	view.effects(on)
+	litter.sparks = sparks if on else null
+
+
 func free_nodes() -> void:
+	sparks.queue_free()
 	echo.queue_free()
 	view.queue_free()
 	litter.queue_free()
@@ -1431,6 +1442,8 @@ func _trace(w: Weapon, from: Vector3, dir: Vector3) -> void:
 					wall["normal"] * randf_range(1.0, 3.0) + Vector3(randf_range(-1.5, 1.5), randf_range(0, 2.5), randf_range(-1.5, 1.5)), 0.8, 1.0, 0.3)
 		if randf() < 0.35 / w.pellets:
 			noise("ricochet", wall["pos"])
+		if litter.sparks:
+			sparks.chip(wall["pos"] + wall["normal"] * 0.05, wall["normal"], 6 / w.pellets + 1)
 		if smoke and randf() < 3.0 / w.pellets:
 			smoke.puff(wall["pos"] + wall["normal"] * 0.12, wall["normal"] * 0.9 + Vector3(0, 0.2, 0), randf_range(0.5, 0.9), 0.15, 0.6, 0.5, Smoke.DUST)
 
@@ -2269,6 +2282,9 @@ func _blast(mid: Vector3, power: float, reach: float) -> void:
 	litter.stain(Litter.SOOT, mid, minf(reach, 4.0) * 0.6)
 	litter.burst([Litter.EMBER], 9, mid, 5.0, 0.8, 1.0, 1.0)
 	litter.burst([Litter.SCRAP], 6, mid, 5.0, 5.0)
+	if litter.sparks:
+		sparks.burst(Sparks.SPARK, 60, mid, 7.5, 1.4, 1.2)
+		sparks.grit(30, mid, 7.0)
 	_effect("explosion", mid, 3.8, 0.05)
 	if smoke:
 		smoke.roll(mid, minf(reach, 4.0))

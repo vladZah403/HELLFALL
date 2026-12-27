@@ -267,6 +267,14 @@ func take(game: Variant, to: String) -> void:
 					await _cut(name, _option("--saw=", ""))
 				elif line != "":
 					await _line(name, line.split(","), float(_option("--far=", "6")))
+				elif OS.get_cmdline_user_args().has("--blast"):  # sparks and grit: an explosion 5 m ahead, three moments of it
+					var look: Vector3 = -g.camera.global_basis.z
+					g.battle._blast(g.battle.player.pos + Vector3(look.x * 5.0, 0.8, look.z * 5.0), 1.0, 2.5)
+					for i in 3:
+						for k in [6, 12, 5][i]:
+							_run(1)
+							await g.get_tree().process_frame
+						await _shot("%s_blast%d" % [name, i])
 				elif OS.get_cmdline_user_args().has("--fight"):
 					await _fight(name)
 				else:

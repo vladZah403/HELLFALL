@@ -18,7 +18,7 @@ const RED := Color("f6b64a")
 const INK := Color("aab4b6")
 
 var tapes: Array = []  # found, see Voices
-var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "voice": 1.0, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0, "motion": 1.0, "cross": 1.0, "colour": 0.0, "blood": 2.0}
+var values := {"skill": 1.0, "turn": 1.0, "sound": 0.8, "music": 0.6, "voice": 1.0, "view": 1.0, "bright": 1.0, "sharp": 1.0, "shake": 1.0, "motion": 1.0, "cross": 1.0, "colour": 0.0, "blood": 2.0, "effects": 1.0}
 var waits := ""  # what the next key will be for, see Keys
 var page := ""
 var keyboard := true  # tell which keys there are
@@ -155,6 +155,7 @@ func open(which: String) -> void:
 			_button("ДВИЖЕНИЕ В МЕНЮ: " + ("ЕСТЬ" if values["motion"] > 0.5 else "НЕТ"), func() -> void:
 				_store("motion", 0.0 if values["motion"] > 0.5 else 1.0)
 				open(page))
+			_button("ЭФФЕКТЫ СВЕТА: " + ("ЕСТЬ" if values["effects"] > 0.5 else "НЕТ"), _next.bind("effects", 2))
 			if not OS.has_feature("web") and not OS.has_feature("mobile"):
 				_button("ВО ВЕСЬ ЭКРАН / ОКНО", func() -> void: chosen.emit("screen"))
 			_button("НАЗАД", back)

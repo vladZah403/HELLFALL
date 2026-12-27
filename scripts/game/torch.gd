@@ -16,6 +16,7 @@ func _init() -> void:
 	spot_attenuation = 0.9
 	light_color = Color("ffe9c4")
 	light_energy = 0.0
+	light_volumetric_fog_energy = 0.12
 	position = Vector3(0.12, 0.1, 0.0)
 	visible = false
 

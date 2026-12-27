@@ -31,6 +31,7 @@ var _next_run := 0
 var _flows: Array = []  # those that still run: [thread, seconds, of how many]
 var _drips: Array = []  # [where on the ceiling, seconds until the next drop, drops left]
 var _marked := 0
+var sparks: Sparks  # with the effects on they take the place of the embers
 var _shadows: MultiMesh
 var _pieces: MultiMesh
 var _bits: Array = []  # [where, velocity, seconds left, frame, size, glow, lies still, its light, seconds until that is looked up again]
@@ -295,6 +296,9 @@ func bits() -> int:
 
 func toss(frame: int, at: Vector3, v: Vector3, seconds: float, size := 1.0, glow := 0.0) -> void:
 	if frame == DROP and blood < 2 and (blood == 0 or randf() < 0.6):
+		return
+	if frame == EMBER and sparks:
+		sparks.ember(at, v, seconds, size)
 		return
 	if _bits.size() >= BITS:
 		_bits.pop_front()
