@@ -11,7 +11,7 @@
 #   bash tools/check/run.sh film OUT.mp4 --level=2 --gun=shotgun --from=12 --seconds=10
 #   bash tools/check/run.sh film OUT.mp4 --menu   the main menu: the mouse in all corners, a rest, a new game
 #   bash tools/check/run.sh menu DIR            the menu in several windows, are there holes at the corners
-#   bash tools/check/run.sh exe NAME            HEAD from a clean copy -> export/windows/NAME.exe, started once
+#   bash tools/check/run.sh exe NAME            HEAD from a clean copy -> export/windows/NAME.exe, started once; the copy is deleted if all went well
 # Logs are in $LOGS. Windows open off the screen and take no focus. Godot: $GODOT, or it is unpacked
 # from the official zip in Downloads.
 set -u
@@ -107,7 +107,13 @@ exe)
 	printf '[display]\n\nwindow/size/no_focus=true\n' > override.cfg
 	nice -n 10 timeout ${LONG:-100} ./HELLFALL.exe --resolution 640x360 --position 4000,0 -- --shots="$(cygpath -m "$shots")" --level=1 --gun=pistol --size=1280x720 > "$shots/log.txt" 2>&1
 	echo "it ended with $?, pictures: $(ls "$shots" | grep -c png), errors: $(grep -ci error "$shots/log.txt")"
-	cp HELLFALL.exe "$here/export/windows/$name.exe" || { echo "it is running: the new one is beside it"; cp HELLFALL.exe "$here/export/windows/$name.new"; }
+	saved=; pictures=$(ls "$shots" | grep -c png)
+	if cp HELLFALL.exe "$here/export/windows/$name.exe"; then saved=1
+	elif [ -f HELLFALL.exe ]; then echo "it is running: the new one is beside it"; cp HELLFALL.exe "$here/export/windows/$name.new" && saved=1; fi
+	cd "$here" || exit 1  # Windows does not delete the folder one stands in
+	# the copy is 1-2 GB: it stays only when something went wrong and there is something to look at
+	if [ -n "$saved" ] && [ "$pictures" -gt 0 ] && [ -n "$copy" ]; then rm -rf -- "$copy" || echo "could not delete all of $copy"
+	else echo "something went wrong, the copy stays: $copy"; fi
 	ls -la "$here/export/windows"
 	;;
 *)
