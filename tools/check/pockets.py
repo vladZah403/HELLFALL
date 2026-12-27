@@ -52,16 +52,19 @@ def look(name, objects, d=None):
         for t in d["things"]:
             r = 0.28 if t[0] == "canister" else objects.get(t[0], {}).get("radius", 0)
             if r and not objects.get(t[0], {}).get("hangs") and not objects.get(t[0], {}).get("body") and abs(floor[int(t[2]), int(t[1])] - y) < 0.01:
-                full &= (xx - t[1]) ** 2 + (zz - t[2]) ** 2 > (r + R - 0.02) ** 2
+                far = r + R
+                near = np.s_[max(0, int((t[2] - far) * N) - 1):int((t[2] + far) * N) + 2, max(0, int((t[1] - far) * N) - 1):int((t[1] + far) * N) + 2]
+                full[near] &= (xx[near] - t[1]) ** 2 + (zz[near] - t[2]) ** 2 > (far - 0.02) ** 2
         _, before = cv2.connectedComponents(empty.astype("uint8"), connectivity=4)
         n, now, stats, mid = cv2.connectedComponentsWithStats(full.astype("uint8"), connectivity=4)
         whole = np.bincount(before.ravel())
-        largest = {}
+        largest, homes = {}, np.zeros(n, int)
+        homes[now.ravel()] = before.ravel()  # a piece lies in one part of the empty floor
         for i in range(1, n):
-            home = before[now == i][0]
+            home = homes[i]
             largest[home] = max(largest.get(home, 0), stats[i, 4])
         for i in range(1, n):
-            home = before[now == i][0]
+            home = homes[i]
             if stats[i, 4] == largest[home] or stats[i, 4] < 6:
                 continue
             edge = cv2.dilate((now == i).astype("uint8"), np.ones((2 * int(R * N) + 3,) * 2)).astype(bool)

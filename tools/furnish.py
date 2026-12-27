@@ -13,6 +13,7 @@ from rooms import BACKED, KNOWN
 
 DEEP = {"desk": 0.55, "tank": 0.62, "tank_empty": 0.62, "tank_live": 0.62, "gastap": 0.3, "bed": 0.5, "pallet": 0.72, "generator": 0.6, "scanner": 0.95, "reel": 0.7, "pump": 0.95, "gurney": 0.55, "cocoon": 0.5, "box": 0.5, "barrel": 0.45, "cart": 0.6}
 WIDE = {"desk": 0.9, "shelf": 0.72, "stacks": 0.76, "bench": 0.9, "bed": 0.5, "scanner": 1.1, "reel": 0.7, "pump": 1.0, "tank": 0.58, "pallet": 0.62, "generator": 0.62, "console": 0.52, "rack": 0.48, "vendor": 0.5, "locker": 0.42, "microscope": 0.72, "centrifuge": 0.44, "fumehood": 0.8, "fridge": 0.44, "board": 0.85, "decon": 0.68, "stove": 0.96, "sofa": 1.08, "basin": 0.78, "tank_live": 0.58, "gastap": 0.42, "terminal": 0.52, "jars": 0.55, "bottle": 0.42, "gurney": 0.5, "table": 0.85, "chair": 0.28}
+ASIDE = ("stores", "stores2", "reels", "power", "pens", "pens3", "morgue", "carts", "ward", "cover", "capsules3", "capsules")  # near a wall
 GROUPS = {  # what stands in the middle: (name, x, z, degrees) round 0
     "stores": [("pallet", -0.6, 0.0, 8), ("pallet", 0.62, 0.15, 95), ("box", 0.1, 1.15, 20)],
     "stores2": [("pallet", 0.0, 0.0, 4), ("barrel", 1.0, 0.1, 0), ("barrel", 0.85, 0.85, 0)],
@@ -124,22 +125,27 @@ class Furnish:
         return put
 
     def middle(self, box, groups, slab=False, way=1.05):
+        """What people work at stands in the middle of its room, what is stored or was pushed aside near a wall; all of it along the walls, not crooked."""
         x0, z0, x1, z1 = box
         for g in groups:
             parts = [p for p in GROUPS[g] if p[0].partition(":")[0] in KNOWN]
-            for _ in range(500):
-                x, z, a = self.dice.uniform(x0 + 0.8, x1 + 0.2), self.dice.uniform(z0 + 0.8, z1 + 0.2), self.dice.choice((0, 90, 180, 270)) + self.dice.uniform(-7, 7)
+            found = []
+            for _ in range(700):
+                x, z, a = self.dice.uniform(x0 + 0.8, x1 + 0.2), self.dice.uniform(z0 + 0.8, z1 + 0.2), self.dice.choice((0, 90, 180, 270)) + self.dice.uniform(-3, 3)
                 s, c = math.sin(math.radians(a)), math.cos(math.radians(a))
                 new = [[("^" if slab else "") + n.partition(":")[0], round(x + u * c + v * s, 2), round(z - u * s + v * c, 2), *([n.partition(":")[2]] if ":" in n else []), round(q + a) % 360] for n, u, v, q in parts]
                 if all(self.level(t[1], t[2], size(t[0]) + 0.3, slab) and self.free(t[1], t[2], size(t[0]), way, slab) for t in new) and all(self.off(t, slab) for t in new):
-                    for t in new:
-                        if t[0].endswith("box"):
-                            t.insert(3, self.dice.choice(("shells", "bullets", "medkit_small")))
-                    self.things += new
-                    self.own += new
-                    break
-            else:
+                    aside = min(x - x0, x1 + 1 - x, z - z0, z1 + 1 - z)
+                    found.append((aside if g in ASIDE else math.hypot(x - (x0 + x1 + 1) / 2, z - (z0 + z1 + 1) / 2), len(found), new))
+            if not found:
                 print(f"no room for {g} in {box}")
+                continue
+            new = min(found)[2]
+            for t in new:
+                if t[0].endswith("box"):
+                    t.insert(3, self.dice.choice(("shells", "bullets", "medkit_small")))
+            self.things += new
+            self.own += new
 
     def off(self, t, slab):
         """Far enough from the walls to walk round it."""

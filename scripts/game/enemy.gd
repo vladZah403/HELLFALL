@@ -3,6 +3,7 @@ extends Target
 ## A monster. Sleeps until it sees or hears the player, then comes: it winds up
 ## before every blow, so that one can see it and get away.
 
+const GETS_UP := 1.0  # seconds from the floor to its feet
 enum { SLEEP, ALERT, CHASE, WIND, STRIKE, PAIN, DYING, DEAD }
 
 ## The columns of a sheet (see tools/make_monsters.py): where a movement begins and how many pictures it has.
@@ -24,6 +25,8 @@ var speed := 4.0
 
 var presses := false  # its turn to attack the player, see Battle.give_turns; the others keep round them
 var waits := false  # an ambush: noise does not wake it, only the sight of the player
+var _gets_up := false  # from the floor, where it lay as if dead
+var lurks := ""  # not yet there for the player: "v" over a hatch in the ceiling, "r" lies as if dead, "d" comes running from the next room, "c" hangs under the ceiling (a spider)
 var foe: Enemy = null  # another monster that hurt it; otherwise it is after the player
 
 var _battle: Battle
@@ -97,7 +100,7 @@ static func can_be_elite(which: String) -> bool:
 
 static func make(which: String, at: Vector3, degrees: float, battle: Battle, elite := "") -> Enemy:
 	assert(knows(which), "no such monster: " + which)
-	var e: Enemy = Boss.new() if _all[which].has("attacks") else Caller.new() if _all[which].has("calls") else Sniper.new() if _all[which].has("lock") else Stalker.new() if _all[which].has("shows") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
+	var e: Enemy = Boss.new() if _all[which].has("attacks") else Caller.new() if _all[which].has("calls") else Sniper.new() if _all[which].has("lock") else Stalker.new() if _all[which].has("shows") else Climber.new() if _all[which].has("climbs") else (Flyer.new() if _all[which].has("dive") else Enemy.new())
 	e.id = which
 	e.def = _all[which]
 	if elite != "":
@@ -186,8 +189,37 @@ func _set_state(s: int) -> void:
 	_t = 0.0
 
 
+## It waits for the player to come near, see Ambushes.
+func lurk(how: String) -> Enemy:
+	lurks = how
+	if how == "v":
+		visible = false
+	elif how == "r":
+		lie_dead(position)
+	return self
+
+
+## Its moment: out of the ceiling, up from the floor, or it runs in.
+func come(from_above: float) -> void:
+	var how := lurks
+	lurks = ""
+	if how == "r":
+		var fell := _way
+		rise()
+		_way = fell
+		_gets_up = beast != null
+		hp = full
+		risen = false
+		return
+	visible = true
+	if how == "v":
+		position.y = from_above
+	wake()
+
+
 func wake() -> void:
-	if state == SLEEP:
+	if state == SLEEP and lurks in ["", "d"]:
+		lurks = ""
 		_set_state(ALERT)
 		_rest = randf_range(0.1, 0.6)
 		if elite != "":
@@ -297,7 +329,7 @@ func rise() -> void:
 
 
 func can_rise() -> bool:
-	return state == DEAD and not cut and not burst and not _gone and not _drowns and not risen and _t > 1.0 and not self is Boss
+	return state == DEAD and lurks == "" and not cut and not burst and not _gone and not _drowns and not risen and _t > 1.0 and not self is Boss
 
 
 func can_be_sawn() -> bool:
@@ -558,6 +590,8 @@ func _lies() -> bool:
 
 
 func tick(dt: float) -> void:
+	if lurks == "v":
+		return
 	_t += dt
 	_age += dt
 	if _sink(dt):
@@ -608,7 +642,8 @@ func tick(dt: float) -> void:
 					wake()
 		ALERT:
 			_face(to.angle(), dt)
-			if _t > 0.3:
+			if _t > (GETS_UP if _gets_up else 0.3):
+				_gets_up = false
 				_set_state(CHASE)
 		CHASE:
 			if _panic > 0.0 and burning > 0.0:
@@ -975,6 +1010,11 @@ func _move_body() -> void:
 		return
 	if _shaken > 0.0:
 		_stand_still()
+	if _gets_up and state == ALERT:  # its death backwards
+		var up := smoothstep(0.0, 1.0, _t / GETS_UP)
+		beast.act("death_%d" % (_way + 1), 0.0, dt, 1.0 - up)
+		beast.fire(up)
+		return
 	match state:
 		CHASE, ALERT:
 			if _stood < 0.12:

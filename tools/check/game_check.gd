@@ -37,7 +37,7 @@ func _initialize() -> void:
 		[_things, _halves, _bodies, _edges, _ambush, _moths, _boss, _bursters],
 		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled, _voices, _goals, _entries],
-		[_shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _challenged, _lessons],
+		[_shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _lurkers, _climbers, _challenged, _lessons],
 		[_cyrite, _dose],
 	]
 	for i in parts.size():
@@ -527,6 +527,117 @@ func _tricks() -> void:
 	p.powers["shield"] = 999.0
 	run(12.0)
 	check(m.state == Level.Mover.REST, "and comes up again")
+	g.level_no = 0
+
+
+## Who lurks in the laboratories: not to be seen or hit before, one after the other, never while the dispatcher speaks.
+func _lurkers() -> void:
+	for how: String in ["v", "r", "d"]:
+		g.level_no = 1
+		g.begin()
+		b = g.battle
+		p = b.player
+		var all := b.enemies.filter(func(e: Enemy) -> bool: return e.lurks == how)
+		check(all.size() >= 5, "%d lurk so: %s" % [all.size(), how])
+		var e: Enemy = all[0]
+		for other in b.enemies:
+			if other != e:
+				other.lurks = ""
+				other.position.y = -90.0
+		p.powers["shield"] = 99.0
+		p.pos = b.free_spot(e.position, 3.0, 5.0)
+		e.wake()
+		if how != "d":
+			check(e.lurks == how and not e.awake(), "noise does not call it")
+			b.talking = true
+			for i in 60:
+				b.ambushes.tick(DT)
+			check(e.lurks == how, "not while the dispatcher speaks")
+			b.talking = false
+			for i in 60:
+				b.ambushes.tick(DT)
+		check(e.lurks == "" and e.visible and e.alive() and is_equal_approx(e.hp, e.full), "then it is there, unhurt")
+		if how == "v":
+			check(e.position.y > p.pos.y + 1.0, "it comes from above")
+			for i in 150:
+				e.tick(DT)
+			check(absf(e.position.y - p.pos.y) < 0.3, "and lands on the floor")
+	g.begin()
+	b = g.battle
+	p = b.player
+	b._remember([p.pos, 0.0])
+	check(b.reached["dead"].is_empty(), "who lies as if dead is not remembered as dead")
+	var v: Voices = g.voices
+	v.take(b, "lab", {}, false)
+	b.enemies.clear()
+	var card: Pickup = b.pickups.filter(func(i: Pickup) -> bool: return i.id == "key_red")[0]
+	p.pos = Vector3(28.5, 0, 28.0)
+	p.angle = PI
+	for i in 60:
+		v.tick(0.1, false)
+	check(v.line != "di_lab_island", "of the card he does not speak where it is not seen")
+	for r in range(6, 20):
+		for i in 24:
+			var at := card.position + Vector3(cos(i * PI / 12), 0, sin(i * PI / 12)) * r
+			var c := b.level.cell(at.x, at.z)
+			if c >= 0 and b.level.region[c] >= 0 and absf(b.level.floor_h[c]) < 0.1:
+				p.pos = Vector3(at.x, 0, at.z)
+				p.angle = Vector2(card.position.x - at.x, card.position.z - at.z).angle()
+				if v._in_sight("key_red"):
+					break
+		if v._in_sight("key_red"):
+			break
+	v.hush()
+	for i in 30:
+		v.tick(0.1, false)
+	check(v.line == "di_lab_island" and b.talking, "but where it is before his eyes: %s" % v.line)
+	v.tick(0.1, true)
+	check(v.line == "", "a fight breaks him off")
+	for i in 60:
+		v.tick(0.1, false)
+	check(v.line == "di_lab_island", "afterwards he says it once more")
+	g.level_no = 0
+
+
+## The spider runs up the wall, goes on under the ceiling and drops on the player.
+func _climbers() -> void:
+	g.level_no = 1
+	g.begin()
+	b = g.battle
+	p = b.player
+	for e in b.enemies:
+		e.queue_free()
+	b.enemies.clear()
+	p.powers["shield"] = 999.0
+	p.pos = Vector3(59.5, 0.0, 97.5)
+	var e := add("crawler", 64.0, 103.5, 180) as Climber
+	check(e != null, "the spider climbs")
+	e.wake()
+	var been := {}
+	var highest := 0.0
+	var fair := true
+	for i in 60 * 40:
+		e._rest = 9.0  # it does not bite here
+		g.tick(DT, Vector2.ZERO, 0.0, false)
+		been[e._on] = true
+		highest = maxf(highest, e.position.y)
+		fair = fair and b.level.region[b.level.cell(e.position.x, e.position.z)] >= 0
+		if been.size() == 4 and e._on == Climber.FLOOR:
+			break
+		if e._on == Climber.FLOOR and e.position.distance_to(p.pos) < 4.0:
+			e.position = Vector3(64.0, p.pos.y, 103.5)
+	check(been.size() == 4, "up the wall, along the ceiling, down again: %s, %.1f m high" % [been.keys(), highest])
+	check(fair and absf(e.position.y - p.pos.y) < Enemy.STEP, "never in a wall, and on the floor at the end: %s %s" % [fair, e.position])
+	e.position = Vector3(64.0, p.pos.y, 101.0)
+	e._on = Climber.FLOOR
+	check(e._fits(64.0, 101.0, true), "a ceiling to hang from")
+	e._on = Climber.ROOF
+	e.position.y = e._roof - e.height
+	run(0.1)
+	check(e.climbing(), "it hangs")
+	e.hit(1.0)
+	run(1.2)
+	check(not e.climbing() and e.dazed > 0.0 and e.position.y < p.pos.y + 0.3, "who hits it brings it down on its back: %.1f" % e.dazed)
 	g.level_no = 0
 
 

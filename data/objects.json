@@ -78,7 +78,7 @@
   "sofa": {"frames": 2, "radius": 0.6, "height": 0.85, "hp": 40, "dies": "boards", "stump": 0.5, "wall": true},
   "basin": {"frames": 2, "radius": 0.45, "height": 1.0, "hp": 25, "dies": "glass", "wall": true},
   "tank_live": {"looks": "tank", "frames": 2, "radius": 0.4, "height": 2.1, "hp": 30, "glow": 0.8, "light": [0.25, 1.0, 0.42, 1.6, 4.0, "flicker"], "dies": "glass", "hatches": "crawler"},
-  "gastap": {"looks": "bottle", "frames": 2, "radius": 0.32, "height": 1.2, "hp": 14, "fuse": 3.5, "blast": 5.0, "power": 110, "burns": 5, "wall": true, "vents": true, "name": "ОТКРЫТЬ ГАЗ"},
+  "gastap": {"looks": "bottle", "frames": 2, "radius": 0.32, "height": 1.2, "hp": 14, "fuse": 3.5, "blast": 4.0, "power": 60, "burns": 5, "wall": true, "vents": true, "name": "ОТКРЫТЬ ГАЗ"},
   "stacks": {"frames": 2, "radius": 0.5, "height": 1.95, "hp": 60, "dies": "boards", "stump": 0.7, "wall": true},
   "table": {"frames": 2, "radius": 0.55, "height": 0.8, "hp": 60, "dies": "boards", "stump": 0.3},
   "chair": {"frames": 2, "radius": 0.22, "height": 0.9, "hp": 8, "dies": "boards", "stump": 0.3},

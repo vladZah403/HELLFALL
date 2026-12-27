@@ -475,7 +475,7 @@ func _wall(faces: Faces, c: int, n: int, d: int) -> void:
 		_bank(faces, c, n, d)
 	elif fl > lo:
 		var peg := fl if m and not m.door else 0.0  # the side of a lift moves with it
-		_strip(faces, _tex(n, "riser", wall), c, d, lo, minf(fl, hi), peg)
+		_strip(faces, _step_face(n, lo, wall), c, d, lo, minf(fl, hi), peg)
 	if ce < hi and level.sky_over(c) and level.sky_over(n):
 		_strip(faces, "sky", c, d, maxf(ce, lo), hi, 0.0)
 	elif ce < hi:
@@ -493,6 +493,13 @@ func _wall(faces: Faces, c: int, n: int, d: int) -> void:
 			_strip(faces, _tex(n, "header", wall), c, d, from, hi, 0.0)
 
 
+## The front of a step, or the side and the back of stairs where the letter names a "flank".
+func _step_face(n: int, lo: float, wall: String) -> String:
+	if level.floor_h[n] - lo > 1.0:
+		return _tex(n, "flank", _tex(n, "riser", wall))
+	return _tex(n, "riser", wall)
+
+
 ## The same where one of both has a slab: of the side of `c` all is wall that neither storey of `n` leaves open.
 func _beside_slab(faces: Faces, c: int, n: int, d: int) -> void:
 	var lo := level.floor_h[c]
@@ -500,7 +507,7 @@ func _beside_slab(faces: Faces, c: int, n: int, d: int) -> void:
 	var wall := _tex(c, "wall", "wall_block")
 	var up := n + level.deck
 	var over := level.region[up] >= 0
-	_strip(faces, _tex(n, "riser", wall), c, d, lo, minf(level.floor_h[n], hi), 0.0)
+	_strip(faces, _step_face(n, lo, wall), c, d, lo, minf(level.floor_h[n], hi), 0.0)
 	if over:  # the edge of the slab
 		var edge := _tex(up, "edge", "trim")
 		_strip(faces, edge, c, d, maxf(lo, level.ceil_h[n]), minf(hi, level.floor_h[up]), level.floor_h[up])

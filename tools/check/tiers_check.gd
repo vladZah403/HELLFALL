@@ -32,7 +32,7 @@ func _lab(how: String) -> void:
 	var first := l.cell(66.5, 53.5)
 	var second := l.cell(90.5, 26.5)
 	var canals := l.cell(45.5, 47.5)
-	var generator := l.cell(95.5, 95.5)
+	var generator := l.cell(98.5, 98.6)
 	var way_out := -1
 	for r in l.regions:
 		if l.legend[r.kind].has("exit"):

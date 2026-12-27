@@ -7,7 +7,9 @@ extends Node
 ## A line of a level waits for all of these: `box` [x0, z0, x1, z1] the player has been in it (for a loudspeaker: is in it),
 ## `pressed` a lever, `after` another line, `wait` seconds since then, `kills`, `quiet` seconds without a fight. `unless`: not
 ## any more when this lever is pressed or this thing taken. `heard`: a tape to its end. `dark`: there is no current. `torch`: his
-## lamp is on. `urgent`: also in a fight. `again`: so many times more.
+## lamp is on. `urgent`: also in a fight. `again`: so many times more. `sees`: this thing that can be taken is before his eyes.
+## `late`: he may have left the box again. A fight that begins breaks the dispatcher off; he says it once more afterwards, if it
+## still fits. Whoever lurks waits until he has spoken, see Ambushes.
 
 signal found(tape: String)  # for the first time
 
@@ -16,6 +18,9 @@ const APART := 40.0  # seconds from one announcement to the next voice before it
 const AGAIN := 75.0  # until the same one comes again
 const BACK := 0.8  # a tape goes on so long after the dispatcher has spoken
 const LATER := ["box", "pressed", "heard", "dark"]  # what comes in its own time, not at the start of a level
+const TOLD := 0.65  # with so much of it said he comes to the end also in a fight
+const BREATH := 1.2  # seconds after his words before anybody jumps out
+const SIGHT := 30.0  # metres
 const CALM := 4.0  # seconds without a fight before a tape plays, or goes on
 
 static var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/voices.json"))
@@ -32,6 +37,8 @@ var _ago := {}  # line -> seconds since it ended
 var _met := {}  # number in the list -> it has been in the box
 var _waited := {}  # number in the list -> seconds since it could be said
 var _times := {}  # line -> how often
+var _broken := []  # lines that were broken off once
+var _spoke := BREATH  # seconds since the dispatcher
 var _quiet := 0.0
 var _silent := APART
 var _level := ""
@@ -80,6 +87,8 @@ func take(b: Battle, level: String, carry: Dictionary, once_more: bool) -> void:
 	_met.clear()
 	_waited.clear()
 	_times.clear()
+	_broken.clear()
+	_spoke = BREATH
 	_quiet = 0.0
 	_silent = APART
 	_posts.clear()
@@ -152,6 +161,16 @@ func tick(dt: float, fight: bool) -> void:
 	if fight and line != "" and all["lines"][line]["kind"] == "tape":  # nobody could listen now
 		_tape = [line, maxf(0.0, _t - 1.0)]
 		_end()
+	if fight and not alone and _breaks():
+		var was := line
+		_broken.append(was)
+		_end()
+		said.erase(was)
+		_ago.erase(was)
+	var radio: bool = line != "" and all["lines"][line]["kind"] == "radio"
+	_spoke = 0.0 if radio else _spoke + dt
+	if _b:
+		_b.talking = _spoke < BREATH
 	if line != "":
 		_t += dt
 		if _t >= float(all["lines"][line]["long"]):
@@ -199,6 +218,8 @@ func _look(dt: float, fight: bool) -> void:
 		_waited[i] = float(_waited.get(i, 0.0)) + dt
 		if float(_waited[i]) < float(one.get("wait", 0.0)) or _quiet < float(one.get("quiet", 0.0)) or (fight and not one.has("urgent")):
 			continue
+		if not horn and not one.has("urgent") and _b.ambushes.busy():
+			continue
 		if line != "":
 			var now: String = all["lines"][line]["kind"]
 			if horn or now == "radio" or (now == "speaker" and not one.has("urgent")):
@@ -214,14 +235,34 @@ func _look(dt: float, fight: bool) -> void:
 		return
 
 
+## The dispatcher stops when a fight begins, unless he is nearly through or it is about the fight.
+func _breaks() -> bool:
+	if line == "" or line in _broken or all["lines"][line]["kind"] != "radio" or _t > TOLD * float(all["lines"][line]["long"]):
+		return false
+	return _list.any(func(one: Dictionary) -> bool: return one["say"] == line and not one.has("urgent"))
+
+
+## A thing that can be taken is before the eyes of the player.
+func _in_sight(what: String) -> bool:
+	var eye := _b.player.eye()
+	var f := _b.player.forward()
+	for i: Pickup in _b.pickups:
+		var d := i.position - eye
+		if i.id == what and d.length() < SIGHT and f.dot(Vector2(d.x, d.z).normalized()) > 0.75 and _b.level.sees(eye, i.position + Vector3(0, 0.5, 0)):
+			return true
+	return false
+
+
 func _may(i: int, one: Dictionary, horn: bool) -> bool:
 	if one.has("box"):
 		var box: Array = one["box"]
 		var p := _b.player.pos
 		if p.x > box[0] and p.x < box[2] and p.z > box[1] and p.z < box[3]:
 			_met[i] = true
-		elif horn or not _met.has(i):
+		elif not one.has("late") or not _met.has(i):
 			return false
+	if one.has("sees") and not _in_sight(one["sees"]):
+		return false
 	if one.has("pressed") and not one["pressed"] in _b.level.pressed:
 		return false
 	if one.has("after") and not (one["after"] in said and line != one["after"]):

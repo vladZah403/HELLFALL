@@ -90,6 +90,7 @@ var boss: Boss = null
 var waves: Waves = null  # only in the arena
 var goals: Goals
 var ambushes: Ambushes
+var talking := false  # the dispatcher speaks: nobody jumps out meanwhile
 var falls := 0  # how often the player has died in this level
 var tally := {}  # what was done in this level, by what noted() says, and "taken": the health lost
 var slow_for := 0.0  # the moment the warden falls
@@ -183,9 +184,9 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 		all_secrets += 1 if m.secret else 0
 	for no in level.things.size():
 		var t: Array = level.things[no]
-		# the last word: "23" only for the second and third skill, "a" an ambush
+		# the last word: "23" only for the second and third skill, "a" an ambush, "v", "r", "d" or "c" one that lurks, see Enemy.lurks
 		var mark: String = t[-1] if t[-1] is String and t.size() > 1 and not Thing.knows(t[0]) else ""  # with an object it is what it holds
-		if mark.trim_suffix("a") != "" and not str(skill + 1) in mark and not (plus > 0 and "3" in mark and Enemy.knows(t[0])):
+		if mark.rstrip("avrdc") != "" and not str(skill + 1) in mark and not (plus > 0 and "3" in mark and Enemy.knows(t[0])):
 			continue
 		var at := level.place_of(no)
 		if t[0] == "gate" or t[0] == "supply":
@@ -207,10 +208,12 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}) -> 
 				canisters.append(one)
 		elif Enemy.knows(t[0]):
 			var early := plus > 0 and at.distance_to(player.pos) < float(Config.of("plus")["eases"])  # the first room is as it was
-			var who: String = t[0] if early or mark.ends_with("a") else _other(t[0], enemies.size())
+			var who: String = t[0] if early or mark.rstrip("avrdc") != mark else _other(t[0], enemies.size())
 			enemies.append(Enemy.make(who, at, float(t[3]), self, "" if early else _elite(who, enemies.size())).harden(plus))
 			enemies[-1].waits = mark.ends_with("a")
 			world.add_child(enemies[-1])
+			if mark != "" and mark[-1] in "vrdc":
+				ambushes.hide(enemies[-1], mark[-1])
 			if enemies[-1] is Boss:
 				boss = enemies[-1]
 		else:
@@ -308,7 +311,7 @@ func _remember(mark: Array) -> void:
 		if level.movers[i].trap != "" and level.movers[i].state != Level.Mover.REST:
 			reached["sprung"].append(i)
 	for i in enemies.size():
-		if not enemies[i].alive():
+		if not enemies[i].alive() and enemies[i].lurks == "":
 			reached["dead"].append([i, enemies[i].position])
 	said.emit("ПРОГРЕСС ЗАПИСАН", 2.5)
 	remembered.emit()
@@ -341,6 +344,8 @@ func _take_up(d: Dictionary) -> void:
 		view.rebuild()
 	for e: Array in d["dead"]:
 		if e[0] < enemies.size():  # not one that was called in the fight
+			enemies[e[0]].lurks = ""
+			enemies[e[0]].visible = true
 			enemies[e[0]].lie_dead(e[1])
 	kills = d["dead"].filter(func(e: Array) -> bool: return e[0] < enemies.size()).size()
 	if d.get("seen") is PackedByteArray and d["seen"].size() == level.seen.size():

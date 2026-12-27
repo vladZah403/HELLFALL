@@ -182,6 +182,43 @@ func take(game: Variant, to: String) -> void:
 						await _shot(name + "_echo%d" % much)
 				elif OS.get_cmdline_user_args().has("--tricks"):
 					await _trick(name)
+				elif OS.get_cmdline_user_args().has("--climb"):  # a spider on its way over the wall and the ceiling
+					for e: Enemy in g.battle.enemies:
+						e.lurks = ""
+						e.position.y = -90.0
+					var spot: Vector3 = g.battle.player.pos
+					var goes: Climber = g.battle.add_enemy("crawler", g.battle.free_spot(spot, 5.0, 7.0), 0.0)
+					goes._tired = 0.0
+					goes.wake()
+					var shown := 0
+					for i in 900:
+						g.battle.player.powers["shield"] = 9.0
+						_run(1)
+						g.battle.player.angle = Vector2(goes.position.x - spot.x, goes.position.z - spot.z).angle()
+						g.battle.player.pitch = clampf(atan2(goes.position.y - 1.4, Vector2(goes.position.x - spot.x, goes.position.z - spot.z).length()), -0.6, 1.1)
+						if goes.climbing() and i % 24 == 0 and shown < 5:
+							shown += 1
+							await _shot(name + "_c%d" % shown)
+						if goes.climbing() and shown == 5:
+							goes.hit(1.0)
+							shown = 6
+							_run(48)
+							g.battle.player.angle = Vector2(goes.position.x - spot.x, goes.position.z - spot.z).angle()
+							g.battle.player.pitch = -0.35
+							_run(2)
+							await _shot(name + "_c6")
+							break
+				elif _option("--lurk=", "") != "":  # who lurks: before and after he comes; "v", "r" or "d"
+					var nth := int(_option("--nth=", "0"))
+					var one: Enemy = g.battle.enemies.filter(func(e: Enemy) -> bool: return e.lurks == _option("--lurk=", ""))[nth]
+					var who: Player = g.battle.player
+					who.pos = g.battle.free_spot(Vector3(one.position.x, g.battle.level.floor_h[g.battle.level.cell(one.position.x, one.position.z)], one.position.z), 4.0, 5.4)
+					who.angle = Vector2(one.position.x - who.pos.x, one.position.z - who.pos.z).angle()
+					who.pitch = 0.35 if one.lurks in ["v", "c"] else -0.15
+					await _shot(name + "_1")
+					for i in 3:
+						_run([24, 20, 26][i] if one.def.has("attacks") or i > 0 else 14)
+						await _shot(name + "_%d" % (i + 2))
 				elif OS.get_cmdline_user_args().has("--end"):  # what a new player is told, an ambush, the map, the end of the level
 					for i in [0, 3]:
 						g.hud._message_for = 0.0
