@@ -19,7 +19,7 @@ def shoot(godot, options, avi, script="film"):
     quiet.write_text("[display]\n\nwindow/size/no_focus=true\n", encoding="utf-8")
     try:
         subprocess.run([godot, "--path", str(ROOT), "--resolution", "1280x720", "--position", "4000,0", "--disable-vsync", "--fixed-fps", "60", "--write-movie", str(avi),
-                        "-s", f"res://tools/check/{script}.gd", "--", *options], check=True, stdout=subprocess.DEVNULL, timeout=900)
+                        "-s", f"res://tools/check/{script}.gd", "--", *options], check=True, stdout=subprocess.DEVNULL, timeout=3600)
     finally:
         quiet.unlink()
 

@@ -480,6 +480,50 @@ def crew_lies(k, who):
     crew.beside(k, who, (0.6, 0, -0.5), 40)
 
 
+def crew_headless(k, who):
+    """On the knees, then forward; somebody set the head down before the body, its face to it."""
+    s = {"medic": 1, "guard": -1, "foreman": 1}[who]
+    at = {"hips": (0, 0.21, 0.24), "chest": (0.04, 0.2, -0.17), "neck": (0.06, 0.17, -0.38), "head": (0.06, 0.16, -0.53),
+          "elbowL": (-0.42, 0.09, -0.3), "handL": (-0.3, 0.06, -0.62), "elbowR": (0.44, 0.09, -0.06), "handR": (0.5, 0.06, 0.26),
+          "kneeL": (-0.21, 0.12, 0.62), "footL": (-0.36, 0.11, 0.98), "toeL": (-0.47, 0.08, 1.03), "kneeR": (0.25, 0.13, 0.6), "footR": (0.14, 0.11, 0.98), "toeR": (0.1, 0.08, 1.1)}
+    if s < 0:
+        at = {(n[:-1] + ("R" if n[-1] == "L" else "L") if n[-1] in "LR" else n): (-p[0], *p[1:]) for n, p in at.items()}
+    person(k, who, at, (0, -1, 0), lost={"head": True} | ({"R": "hand"} if who == "guard" else {}), more=[((0.05, 0.1, -0.62), 0.22)])
+    first = len(k.parts)
+    crew.rolled(k, who, (s * 0.12, 0.24, -0.95), (s * 0.1, 1, -0.12), (-0.15 * s, 0.05, 1))
+    ground(k, first)
+    crew.beside(k, who, (s * -0.62, 0, -0.5), 55)
+
+
+def crew_limbless(k, who):
+    """Only the trunk is left, on its back. The arms and legs were laid down in a row beside it: he had time."""
+    away = {n: (0, 0.1, 0.5) for n in ("elbowL", "handL", "elbowR", "handR", "kneeL", "footL", "toeL", "kneeR", "footR", "toeR")}
+    pack = 0.1 if who == "medic" else 0.0  # what she has on her back
+    person(k, who, {"hips": (0, 0.17, 0.28), "chest": (0.02, 0.19 + pack, -0.12), "neck": (0.03, 0.175 + pack, -0.33), "head": (0.05, 0.16 + pack, -0.47), **away},
+           (0, 1, 0), (0.5, 1, 0.15), wound=((0.0, 0.335 + pack * 0.7, 0.06), 0.085, (0, 1, 0)) if who == "foreman" else None, lost={"L": "arm", "R": "arm", "l": "leg", "r": "leg"})
+    for x, turned in ((0.52, 0.02), (0.72, -0.03)):
+        part(k, who, "arm", (x, 0.08, -0.2), (x + turned, 0.06, 0.08))
+    for x, turned in ((-0.5, 0.03), (-0.74, -0.02)):
+        part(k, who, "leg", (x, 0.1, -0.26), (x + turned, 0.1, 0.14), (x + turned * 2, 0.26, 0.17))
+
+
+def crew_nailed(k, who):
+    """On a wall with the arms spread, the head at his feet. The wall is behind."""
+    person(k, who, {"hips": (0, 1.12, 0.02), "chest": (0, 1.54, 0.02), "neck": (0.0, 1.73, 0.03), "head": (0.03, 1.85, 0.08),
+                    "elbowL": (0.45, 1.76, -0.03), "handL": (0.73, 1.96, -0.05), "elbowR": (-0.45, 1.74, -0.03), "handR": (-0.74, 1.92, -0.05),
+                    "kneeL": (0.12, 0.73, 0.07), "footL": (0.08, 0.38, 0.0), "toeL": (0.1, 0.26, 0.1), "kneeR": (-0.1, 0.71, 0.08), "footR": (-0.05, 0.36, 0.02), "toeR": (-0.07, 0.24, 0.12)},
+           (0, 0, 1), wound=((0, 1.2, 0.17), 0.1, (0, 0, 1)), lost={"head": True, "r": "shin"}, lies=False)
+    for x, y in ((0.77, 2.0), (-0.78, 1.96)):
+        k.cyl((x, y, -0.13), (x, y, 0.05), 0.012, "iron", n=8)
+        k.cyl((x, y, 0.042), (x, y, 0.056), 0.026, "iron", n=8)
+    for x, y, long in ((0.0, 1.14, 0.42), (0.06, 1.17, 0.26), (-0.05, 1.16, 0.34)):
+        k.tube([(x, y, 0.21), (x * 1.2 + 0.015, y - long * 0.5, 0.215), (x * 1.5, y - long, 0.18)], 0.02, "gut", n=8, smooth=5)
+    first = len(k.parts)
+    crew.rolled(k, who, (0.26, 0.24, 0.24), (0.05, 1, -0.1), (0.1, 0.05, 1))
+    ground(k, first)
+    part(k, who, "leg", (-0.4, 0.1, 0.2), (-0.62, 0.1, 0.5), (-0.7, 0.24, 0.56))
+
+
 def torn_half(k, kit):
     """Pulled out from under his own legs."""
     person(k, kit, {"hips": (0, 0.16, 0.1), "chest": (0, 0.18, -0.28), "neck": (0, 0.16, -0.5), "head": (0.02, 0.16, -0.64),
@@ -542,6 +586,8 @@ def body_bag(k):
 
 
 CREW = {f"{who}_{how}": [(build, who), (remains,)] for who in crew.ROLES for how, build in (("sits", crew_sits), ("lies", crew_lies))}
+CREW |= {f"{who}_{how}": [(build, who), (remains,)] for who in ("medic", "guard", "foreman") for how, build in (("headless", crew_headless), ("limbless", crew_limbless))}
+CREW |= {f"{who}_nailed": [(crew_nailed, who), (remains,)] for who in ("medic", "guard")}
 THINGS = CREW | {  # the frames: what to build with which word
     "medkit": [(medkit, True)], "medkit_small": [(medkit, False)], "shells": [(shells,)], "bullets": [(bullets,)],
     "barrel": [(barrel, False), (barrel, True)], "gurney": [(gurney, True), (gurney, False)], "bench": [(bench,)],

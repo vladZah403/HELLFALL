@@ -444,6 +444,16 @@ def limb(k, who, what, a, b, c=None, up=(0, 1, 0)):
     stump(k, *cut)
 
 
+def rolled(k, who, at, up, look):
+    """The head of one of them, by itself."""
+    up = V(up).normalized()
+    cut = (V(at) - up * 0.15, -up, 0.058)
+    stained([cut])
+    head(k, {**ROLES[who], "name": who}, at, up, look)
+    bar(k, V(at) - up * 0.06, V(at) - up * 0.15, look, [(0.0, 0.054, 0.058), (1.0, 0.056, 0.06)], "face", 0.004)
+    stump(k, *cut)
+
+
 def standing(k, who):
     """Only to look at, beside Vlad's sheet."""
     fallen(k, who, {"hips": (0, 0.94, 0), "chest": (0, 1.34, 0), "neck": (0, 1.55, 0), "head": (0, 1.69, 0.012),
