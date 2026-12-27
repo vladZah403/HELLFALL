@@ -37,6 +37,7 @@ var _tape := []  # one that was broken off: [line, seconds]
 var _posts: Array[Vector3] = []
 var _held := false
 var _dull: AudioEffectLowPassFilter
+var alone := false  # in a scene: only what speak() says
 var _player := AudioStreamPlayer.new()
 
 
@@ -112,6 +113,14 @@ func hush() -> void:
 	_player.stop()
 
 
+## In a scene: this line now.
+func speak(id: String) -> void:
+	hush()
+	_begin(id)
+	if not id in said:
+		said.append(id)
+
+
 ## The game stands still.
 func hold(still: bool) -> void:
 	if still != _held:
@@ -150,7 +159,9 @@ func tick(dt: float, fight: bool) -> void:
 			var was := _tape
 			_tape = []
 			_begin(was[0], was[1])
-	if _b and _b.player.alive and not _b.finished:
+	if alone:
+		pass
+	elif _b and _b.player.alive and not _b.finished:
 		_look(dt, fight)
 	elif _b and line != "" and all["lines"][line]["kind"] != "tape":
 		hush()

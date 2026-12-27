@@ -637,6 +637,7 @@ func _process(dt: float) -> void:
 	var still := not playing or bench.visible or shop.visible or story.visible or map.visible or _behind()
 	var alone := menu.visible and menu.page == "tapes"
 	voices.hold(still and not alone)
+	voices.alone = entry is Wound
 	if alone:
 		voices.tick_alone(dt)
 		menu.show_words(voices.words())
@@ -676,7 +677,14 @@ func _process(dt: float) -> void:
 			_place_camera()
 		elif entry is Wound:
 			_shake = minf(0.55, maxf(0.0, _shake - dt * 1.2))  # softer than in a fight: here one only looks
-			hud.show_wound(entry as Wound)
+			var w := entry as Wound
+			if w.speaks != "":
+				voices.speak(w.speaks)
+				w.speaks = ""
+			elif w.over and voices.line in Wound.SAYS.values():
+				voices.hush()
+			hud.show_wound(w)
+			hud.words = voices.words()
 			_place_camera()
 			(entry as Wound).place(camera)
 		else:

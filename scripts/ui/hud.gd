@@ -101,7 +101,6 @@ func say(text: String, seconds := 2.5) -> void:
 
 func show_wound(w: Wound) -> void:
 	wound = null if w.over else w
-	words = w.words()
 	blue = w.blue
 	_pain = 0.0  # what hurt him in there is over when the fight goes on
 	_jump = 0.0

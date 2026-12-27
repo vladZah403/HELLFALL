@@ -37,10 +37,7 @@ const RISES := [  # seconds from WAKES
 const LIDS := [  # his eyes close: from, to, how long that takes
 	[4.4, 5.1, 0.3], [5.6, 5.95, 0.2], [10.75, 11.0, 0.16], [OUT + 1.2, OUT + 1.4, 0.2], [OUT + 3.3, DREAM - 0.02, 0.45], [WAKES - 0.6, WAKES + 0.45, 0.55], [WAKES + 1.5, WAKES + 1.65, 0.18],
 ]
-const SAYS := [
-	[6.4, 9.6, "ДИСПЕТЧЕР", "Капрал?.. Ты ранен. Рядом лаборатория, там инъектор."],
-	[FILM + 2.6, FILM + 5.8, "ДИСПЕТЧЕР", "Цирит безопасен. Мы проверяли."],
-]
+const SAYS := {6.2: "di_inj_1", FILM + 2.2: "di_inj_2"}  # the dispatcher, see data/voices.json
 const HP := 9.0
 const FIGURES := ["shooter", "hunter", "crawler", "shooter", "brute", "hunter", "shooter", "crawler", "hunter"]
 const RESTS := Vector3(102.12, 0.02, 79.12)  # where the injector comes to lie
@@ -58,6 +55,7 @@ var blue := 0.0
 var rises := 0.0  # the hands are so far below, 1: gone
 var _wide := 0.0  # what the eye sees otherwise, degrees
 var film: Texture2D
+var speaks := ""  # a line that begins now
 var _b: Battle
 var _from: Array
 var _keys: Array = []
@@ -123,6 +121,9 @@ func tick(dt: float) -> void:
 		_b.sounds.play("downed")
 	if _once("clang", 10.9):  # he holds on to the door
 		_b.sounds.play("thud", 0.0, 0.8)
+	for at: float in SAYS:
+		if _once(SAYS[at], at):
+			speaks = SAYS[at]
 	film = null
 	rises = 0.0
 	if _t >= HANDS[0] and _t < HANDS[1]:
@@ -370,13 +371,6 @@ func stop() -> void:
 	_p.cyrite.add(Dose.DOSE)
 	_b.dose_due = false
 	_b.first_echo = true
-
-
-func words() -> Array:
-	for s: Array in SAYS:
-		if _t >= s[0] and _t < s[1]:
-			return [s[2], s[3], Color("8fdcff")]
-	return []
 
 
 func _once(what: String, at: float) -> bool:
