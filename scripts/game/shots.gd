@@ -302,7 +302,7 @@ func _wound(seconds: PackedStringArray) -> void:
 			g._shake = maxf(0.0, g._shake - 0.04)
 		g.hud.show_wound(w)
 		g._place_camera()
-		g.camera.position.y -= w.low
+		w.place(g.camera)
 		await g.get_tree().process_frame
 		await _shot("dose_" + when)
 

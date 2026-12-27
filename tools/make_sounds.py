@@ -331,17 +331,3 @@ for what, k, a, b in WHAT:
     wet = low(noise(n), 1500) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(26, 11, len(q))) / SR))) * 1.1
     clap = sum(low(noise(n), 3200) * np.exp(-np.abs(q - at) * 85) for at in ((0.05, n * 0.45) if what in ("wake", "attack") else (0.03,)))
     save(f"maw_{what}", np.tanh((throat * 1.3 + wet * np.minimum(1, (n - q) * 9) * 0.7 + clap * 1.8) * 1.4), 0.6)
-
-# what he hears of himself at the end of the laboratories: the ears after the blast, the breath of somebody badly hurt
-R = np.random.default_rng(41)
-q = t(6.5)
-save("ringing", (np.sin(2 * np.pi * 3420 * q) + 0.5 * np.sin(2 * np.pi * 3427 * q) + 0.3 * np.sin(2 * np.pi * 5130 * q)) * np.minimum(1, q * 14) * np.exp(-q * 0.62) * 0.6, 0.22)
-for i, (long, hz) in enumerate(((2.3, 1.0), (2.1, 1.08), (2.45, 0.94))):
-    q = t(long)
-    x = noise(long)
-    draws = np.clip(np.sin(np.pi * np.clip(q / 0.85, 0, 1)), 0, 1) ** 1.3  # in, sharp; out, long and low, with a rattle
-    leaves = np.clip(np.sin(np.pi * np.clip((q - 1.0) / (long - 1.05), 0, 1)), 0, 1) ** 0.8
-    inward = low(x, 2600 * hz) - low(x, 900 * hz)
-    outward = low(x, 1000 * hz) - low(x, 260 * hz)
-    rattle = 0.75 + 0.25 * np.sign(np.sin(2 * np.pi * 23 * hz * q))
-    save(f"breath_{i + 1}", inward * draws * 0.8 + outward * leaves * rattle * 1.2, 0.34)

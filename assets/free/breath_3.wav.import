@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b1swt6gagmryu"
-path="res://.godot/imported/ringing.wav-2d9e968f3ed143370ef025f29e2033e5.sample"
+uid="uid://b437gehy4m8j8"
+path="res://.godot/imported/breath_3.wav-8c10593fde37b7403b0d5802afcd72ab.sample"
 
 [deps]
 
-source_file="res://assets/sounds/ringing.wav"
-dest_files=["res://.godot/imported/ringing.wav-2d9e968f3ed143370ef025f29e2033e5.sample"]
+source_file="res://assets/free/breath_3.wav"
+dest_files=["res://.godot/imported/breath_3.wav-8c10593fde37b7403b0d5802afcd72ab.sample"]
 
 [params]
 

@@ -14,9 +14,10 @@ const PATH := [  # [seconds, x, z, looks (degrees), up (degrees), how far down t
 ]
 const BLAST := 2.75
 const FILM := 24.8
+const STAND := Vector3(104.46, 0.852, 79.0)  # its foot on the table: the hands are painted for this place
+const BENDS := 1.9  # seconds until he bends over it, and back
 const PUSHED := 6.9  # seconds of the film: it goes in, and it works
-const LIDS := [[3.7, 5.0, 0.35], [5.9, 6.5, 0.25], [17.2, 17.6, 0.2], [24.6, 24.95, 0.22]]  # his eyes close: from, to, how long that takes
-const STEPS := [12.6, 13.7, 14.9, 16.0, 18.1, 19.2, 20.4, 21.5, 22.7]
+const LIDS := [[3.7, 5.0, 0.35], [5.9, 6.5, 0.25], [17.2, 17.6, 0.2]]  # his eyes close: from, to, how long that takes
 const KNOCKS := [2.6, 3.6]  # seconds after the film
 const FIRST := 4.6  # the echo
 const AFTER := 9.0
@@ -34,6 +35,8 @@ var red := 0.0  # over all that he sees
 var runs := -1.0  # seconds since blood runs over it
 var lids := 0.0
 var blue := 0.0
+var rises := 0.0  # at the end the hands go down, 1: they are gone
+var _wide := 0.0  # what the eye sees otherwise, degrees
 var film: Texture2D
 var _b: Battle
 var _from: Array
@@ -66,7 +69,7 @@ func tick(dt: float) -> void:
 	var healed := smoothstep(FILM + PUSHED, FILM + PUSHED + 2.2, _t)
 	_walk(over_at)
 	if _once("fuse", 1.9):
-		_b.sounds.play("steam", 2.0, 1.3, -0.6)
+		_b.sounds.play("leak", 1.0, 1.0, -0.6)
 	if _once("blast", BLAST):
 		_go_up()
 	lids = 0.0
@@ -77,32 +80,32 @@ func tick(dt: float) -> void:
 	red = hurt * (0.5 + 0.14 * beat + 0.4 * (1.0 - smoothstep(BLAST, BLAST + 0.8, _t)))
 	runs = _t - BLAST - 1.4 if hurt > 0.0 and _t > BLAST + 1.4 else -1.0
 	if hurt > 0.3 and _said.has("blast"):
-		_once_each("heart", BLAST + 1.2, 1.25)
+		_once_each("pulse", BLAST + 1.2, 1.9)
 	if hurt > 0.3 and _t > _breath and _t < FILM + PUSHED:
-		_breath = _t + 2.5
-		_b.sounds.play("breath", 0.0, 0.94)
-	for at: float in STEPS:
-		if _once("step%.1f" % at, at):
-			_p.stepped.emit()
+		_breath = _t + 2.75
+		_b.sounds.play("breath")
+	if _once("downed", 3.5):
+		_b.sounds.play("downed")
 	if _once("clang", 17.2):  # he holds on to the door
 		_b.sounds.play("thud", 0.0, 0.8)
 	film = _film.at(_t - FILM) if _t >= FILM and _t < over_at else null
+	rises = smoothstep(over_at - 0.4, over_at, _t)
+	if _once("held", FILM):  # from now on it is on the film
+		_shows_empty()
 	if _once("take", FILM + 2.9):
 		_b.sounds.play("click", 0.0, 0.9)
 	if _once("prick", FILM + PUSHED - 0.35):
-		_b.sounds.play("click", 0.0, 1.5)
+		_b.sounds.play("jab")
 		_b.sounds.play("heal", 0.0, 0.8)
-	if _once("empty", over_at - 0.4):
-		_shows_empty()
 	var since := _t - over_at
 	for at: float in KNOCKS:
 		if _once("knock%.1f" % at, over_at + at):
 			_b.sounds.play("far_clank", 1.0, 0.7)
-			_b.sounds.play("heart", 0.0, 0.7)
+			_b.sounds.play("pulse")
 	blue = smoothstep(FILM + PUSHED, FILM + PUSHED + 2.0, _t) * (1.0 - smoothstep(AFTER - 1.0, AFTER, since)) * 0.75
 	if _once("echo", over_at + FIRST):
 		_b.echo.figures(FIGURES, _p.pos)
-		_b.sounds.play("heart", 0.0, 0.5)
+		_b.sounds.play("pulse", 0.0, 0.8)
 	if _said.has("echo"):
 		_b.echo.fade(minf(since - FIRST, AFTER - 0.4 - since))
 	if since >= AFTER:
@@ -131,6 +134,26 @@ func _walk(over_at: float) -> void:
 		_p.lean = 0.0
 
 
+## The eye: down on the floor, and over the table just where the film was painted from, so that the hands lie on it.
+func place(camera: Camera3D) -> void:
+	if _wide == 0.0:
+		_wide = camera.fov
+	camera.position.y -= low
+	var over_at := FILM + _film.long
+	var k := 0.0 if over else smoothstep(FILM - BENDS, FILM, _t) * (1.0 - smoothstep(over_at, over_at + BENDS, _t))
+	camera.fov = _wide
+	if k <= 0.0:
+		return
+	var e := _film.eye(_t - FILM)
+	var there := STAND + Vector3(e[0], e[1], e[2])
+	var turn := Basis.from_euler(Vector3(deg_to_rad(e[4]), -deg_to_rad(e[3]) - PI / 2, -deg_to_rad(e[5])))
+	camera.position = camera.position.lerp(there, k)
+	camera.basis = Basis(camera.basis.get_rotation_quaternion().slerp(turn.get_rotation_quaternion(), k))
+	var size := camera.get_viewport().get_visible_rect().size
+	var seen := size.y / maxf(size.x * 9.0 / 16.0, size.y)  # of the height of the film
+	camera.fov = lerpf(_wide, rad_to_deg(2.0 * atan(tan(deg_to_rad(36.0)) * 9.0 / 16.0 * seen)), k)
+
+
 func _go_up() -> void:
 	_p.hp = 100.0  # it must not kill him
 	_p.armor = 0.0
@@ -143,7 +166,7 @@ func _go_up() -> void:
 	_p.alive = true
 	_p.hp = HP
 	_p.vel = Vector2.ZERO
-	_b.sounds.play("boom", 0.0, 0.7)
+	_b.sounds.play("blast")
 	_b.sounds.play("ringing", 0.0, 1.0)
 	_b.sounds.play("hurt", 0.0, 0.85)
 

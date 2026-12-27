@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://hyuogkbk7ibf"
-path="res://.godot/imported/breath_2.wav-56b9f312a6e76214a93b9f57f632382c.sample"
+uid="uid://bvv34yrk262yk"
+path="res://.godot/imported/leak_1.wav-fbdeb295c76048e248116731d47d5a4d.sample"
 
 [deps]
 
-source_file="res://assets/sounds/breath_2.wav"
-dest_files=["res://.godot/imported/breath_2.wav-56b9f312a6e76214a93b9f57f632382c.sample"]
+source_file="res://assets/free/leak_1.wav"
+dest_files=["res://.godot/imported/leak_1.wav-fbdeb295c76048e248116731d47d5a4d.sample"]
 
 [params]
 

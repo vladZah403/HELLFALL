@@ -670,7 +670,7 @@ func _process(dt: float) -> void:
 			_shake = maxf(0.0, _shake - dt * 1.6)
 			hud.show_wound(entry as Wound)
 			_place_camera()
-			camera.position.y -= (entry as Wound).low
+			(entry as Wound).place(camera)
 		else:
 			tick(dt, Vector2.ZERO, 0.0, false)
 		if entry.over:

@@ -54,7 +54,7 @@
   "body_bag": {"frames": 2, "radius": 0.45, "height": 0.32, "hp": 60, "dies": "flesh", "stump": 0.12, "body": true, "opens": true, "name": "ОБЫСКАТЬ: МЕШОК"},
   "doctor_dying": {"frames": 2, "radius": 0.36, "height": 0.9, "body": true, "talks": true, "back": true, "name": "УЧЁНЫЙ ЕЩЁ ДЫШИТ"},
   "soldier_dying": {"frames": 2, "radius": 0.36, "height": 0.9, "body": true, "talks": true, "back": true, "name": "СОЛДАТ ЕЩЁ ДЫШИТ"},
-  "injection": {"frames": 2, "radius": 0.5, "height": 0.95, "glow": 0.9, "light": [0.2, 0.6, 1.0, 1.6, 4.0, ""]},
+  "injection": {"frames": 2, "radius": 0.5, "height": 0.95, "glow": 0.9, "light": [0.45, 0.7, 1.0, 0.45, 3.0, ""]},
   "gurney": {"frames": 2, "radius": 0.45, "height": 0.95, "hp": 40, "dies": "flesh", "stump": 0.72},
   "overturned": {"frames": 2, "radius": 0.55, "height": 0.82, "hp": 70, "dies": "boards", "stump": 0.14},
   "vendor": {"frames": 2, "radius": 0.46, "height": 1.9, "glow": 0.8, "light": [1.0, 0.7, 0.3, 1.8, 4.5, ""], "gives": {"hp": 20}, "name": "АВТОМАТ С ЕДОЙ", "full": "ТЫ НЕ ГОЛОДЕН"},

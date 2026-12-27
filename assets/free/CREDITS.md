@@ -20,3 +20,11 @@ Nobody asks to be named, thanks all the same:
 - https://opengameart.org/content/abandoned-passages-horror-ambience-loop
 - https://opengameart.org/content/loopable-dungeon-ambience
 - https://opengameart.org/content/factory-ambiance
+- https://opengameart.org/content/heartbeat-sounds
+- https://opengameart.org/content/chunky-explosion
+- https://freesound.org/s/560510/
+- https://freesound.org/s/365956/
+- https://freesound.org/s/319103/
+- https://freesound.org/s/417994/
+- https://freesound.org/s/477846/
+- https://freesound.org/s/131302/

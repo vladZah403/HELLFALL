@@ -111,7 +111,7 @@ func _draw_wound() -> void:
 	if wound.film:
 		var by := maxf(size.x / wound.film.get_width(), size.y / wound.film.get_height())
 		var all := wound.film.get_size() * by
-		draw_texture_rect(wound.film, Rect2((size - all) / 2, all), false)
+		draw_texture_rect(wound.film, Rect2((size - all) / 2 + Vector2(0, all.y * 0.6 * wound.rises), all), false)
 	var there := wound.red
 	if there > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.42, 0.0, 0.01, there * 0.55))

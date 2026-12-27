@@ -1,5 +1,5 @@
 """The pictures of a scene in the paint of the game: every stuff in five flat tones, a dark line round it.
-python paint.py IN_FOLDER OUT_FOLDER: takes what dose.py wrote there, NUMBER.png with flat_, faces_, far_, glow_NUMBER.png."""
+python paint.py IN_FOLDER OUT_FOLDER [OVER_FOLDER]: with the third only what stands before the table, and its shadow. Takes what dose.py wrote there, NUMBER.png with flat_, faces_, far_, glow_NUMBER.png."""
 import sys
 from pathlib import Path
 
@@ -41,7 +41,7 @@ def smooth(a, size):
     return np.asarray(img.filter(ImageFilter.GaussianBlur(size)).filter(ImageFilter.MedianFilter(5)), float) / 255
 
 
-def paint(folder, no):
+def paint(folder, no, over=None):
     got = {n: linear(Image.open(folder / f"{n}{no}.png").convert("RGB")) for n in ("", "flat_", "glow_", "faces_")}
     far = np.asarray(Image.open(folder / f"far_{no}.png"), float)
     far = far[..., 0] if far.ndim == 3 else far
@@ -83,11 +83,22 @@ def paint(folder, no):
     edge[[0, -1]] = edge[:, [0, -1]] = False
     grown = np.asarray(Image.fromarray((edge * 255).astype("uint8")).filter(ImageFilter.MaxFilter(3))) > 0
     out = np.where(grown[..., None], LINE, out)
-    return Image.fromarray(out.astype("uint8"))
+    if not over:
+        return Image.fromarray(out.astype("uint8"))
+    there = np.asarray(Image.open(over / f"over_{no}.png"), float)[..., 3] / 255
+    solid = (there > 0.9) & ~np.isin(what, [names.index("table"), names.index("wall")]) | lit & (there > 0.5)
+    solid = np.asarray(Image.fromarray((solid * 255).astype("uint8")).filter(ImageFilter.ModeFilter(3))) > 0
+    round_it = np.asarray(Image.fromarray((solid * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5))) > 0
+    shade = smooth(np.where(solid, 0.0, there), 2.0)
+    alpha = np.where(shade > 0.62, 150, np.where(shade > 0.3, 84, 0))  # two flat steps
+    out = np.where(solid[..., None], out, LINE)
+    alpha = np.where(round_it, 255, alpha)
+    return Image.fromarray(np.dstack([out, alpha]).astype("uint8"))
 
 
 if __name__ == "__main__":
     source, target = map(Path, sys.argv[1:3])
+    over = Path(sys.argv[3]) if len(sys.argv) > 3 else None
     target.mkdir(parents=True, exist_ok=True)
     for p in sorted(source.glob("[0-9]*.png")):
-        paint(source, p.stem).save(target / p.name)
+        paint(source, p.stem, over).save(target / p.name)

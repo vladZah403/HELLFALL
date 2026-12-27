@@ -1,4 +1,4 @@
-"""Cuts free recordings (all CC0, from OpenGameArt and Kenney) into what the game plays: python tools/free_sounds.py PACKS [NAME ...]
+"""Cuts free recordings (all CC0, from OpenGameArt, Kenney and Freesound) into what the game plays: python tools/free_sounds.py PACKS [NAME ...]
 
 PACKS: a folder with one folder for each pack, unpacked. The results go to assets/free; they stand before the
 game's own sounds of assets/sounds (tools/make_sounds.py) and behind the recordings of assets/own.
@@ -17,6 +17,8 @@ WOOD, SFX, SFX2, WATER, SCI, LIFE, LIFE2, STEAM, KENNEY, WIND, BANG, STEPS, SNOW
     "100-cc0-metal-and-wood-sfx", "100-cc0-sfx", "100-cc0-sfx-2", "40-cc0-water-splash-slime-sfx", "60-cc0-sci-fi-sfx", "80-cc0-creature-sfx",
     "80-cc0-creture-sfx-2", "steam-release-sounds", "sci-fi-sounds", "wind", "synthesized-explosion", "metal-footsteps-on-concrete", "9-wet-snow-steps",
     "fire-crackling", "abandoned-passages-horror-ambience-loop", "loopable-dungeon-ambience", "factory-ambiance")
+
+FREE, HEART, CHUNKY = "freesound", "heartbeat-sounds", "chunky-explosion"  # the first: NUMBER.mp3 of freesound.org
 
 
 def two(name):
@@ -154,6 +156,14 @@ NEW = {
     "ladle": ([[one((SFX, "metal_12"), 0.18, 1.0, 1.8), one((WATER, "splash_04"), 0, 0.8, 2.0, w=0.6, at=0.7), one((STEAM, "steam_hisses_-_Marker_#1"), 0, 1.4, 1.3, w=0.35, at=1.2)]], -11.0),
     "ice": ([[one(two("glass_05"), k=2.4), one((WOOD, "wood_cracking_02"), k=2.0, w=0.8, at=0.12)], [one((SFX, "glass_04"), 0, 0.8, 2.6), one((WOOD, "wood_breaking_02"), k=1.8, w=0.6)]], -14.0),
     "scream": ([[one((LIFE, "scream_01"), k=1.25)], [one((LIFE, "scream_02"), k=1.4)], [one((LIFE2, "human_04"), k=1.5)]], -13.0),
+    # the end of the laboratories, see scripts/game/wound.gd
+    "blast": ([[one((FREE, "560510"), 3.9, 8.5), one((CHUNKY, "chunky"), 0, 4.0, 1.25, w=0.8)]], -6.5),
+    "ringing": ([[one((FREE, "365956"), 3.4, 8.9)]], -21.0),
+    "breath": ([[one((FREE, "319103"), a, b)] for a, b in ((0.05, 2.65), (3.95, 6.55), (7.95, 10.6))], -15.0),
+    "downed": ([[one((FREE, "417994"))]], -10.5),
+    "leak": ([[one((FREE, "477846"))]], -14.0),
+    "pulse": ([[one((HEART, "heartbeat_slow_0"))]], -14.0),
+    "jab": ([[one((FREE, "131302"), 0, 1.2, 0.8)]], -16.0),
 }
 # what goes on and on: seconds, layers of (recording, from, to, how much slower, weight, low, high), how much of the game's own; each layer is laid
 # end to end over itself until the time is full

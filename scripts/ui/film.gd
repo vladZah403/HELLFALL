@@ -4,6 +4,7 @@ extends RefCounted
 
 var long := 0.0  # seconds
 var _file: FileAccess
+var _eyes := PackedFloat32Array()  # six numbers for each picture: from where it is seen
 var _starts := PackedInt32Array()
 var _fps := 24
 var _shown := -1
@@ -21,9 +22,10 @@ static func of(path: String) -> Film:
 	file.get_32()
 	file.get_32()
 	f._fps = file.get_32()
-	file.get_32()
+	var numbers := file.get_32()
 	for i in count + 1:
 		f._starts.append(file.get_32())
+	f._eyes = file.get_buffer(4 * numbers * count).to_float32_array()
 	f.long = float(count) / f._fps
 	return f
 
@@ -40,3 +42,14 @@ func at(seconds: float) -> Texture2D:
 		else:
 			_look = ImageTexture.create_from_image(img)
 	return _look
+
+
+## Ahead, up, to the right of what it is measured from, in metres; degrees to the right, up, leaning.
+func eye(seconds: float) -> PackedFloat32Array:
+	var last := _eyes.size() / 6 - 1
+	var t := clampf(seconds * _fps, 0.0, last)
+	var i := mini(int(t), last - 1)
+	var out := _eyes.slice(i * 6, i * 6 + 6)
+	for n in 6:
+		out[n] = lerpf(out[n], _eyes[i * 6 + 6 + n], t - i)
+	return out

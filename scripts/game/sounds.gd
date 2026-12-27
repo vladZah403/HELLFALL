@@ -9,7 +9,7 @@ const VOICES := 18
 const SIDES := 4  # buses to the left and as many to the right
 const WIDEST := 0.8
 const ROOM := &"Room"
-const DRY := ["click", "pickup", "key", "secret", "denied", "locked", "hurt", "heart", "ringing", "breath", "heal", "ammo", "armor", "arm", "craft"]  # not a sound of the room
+const DRY := ["click", "pickup", "key", "secret", "denied", "locked", "hurt", "heart", "pulse", "ringing", "breath", "jab", "heal", "ammo", "armor", "arm", "craft"]  # not a sound of the room
 
 var volume := 0.8
 var echo: AudioEffectReverb

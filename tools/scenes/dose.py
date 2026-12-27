@@ -1,5 +1,6 @@
 """Runs inside Blender: the hands of the player at the end of the laboratories: he takes the injector off the table and uses it.
-dose.py -- OUT_FOLDER [EVERY [FROM TO]]: pictures of every n-th of the 24 frames a second. The arms are those of tools/hands.py.
+dose.py -- OUT_FOLDER [EVERY [FROM TO [mask]]]: pictures of every n-th of the 24 frames a second; mask: only over_NUMBER.png, what of them
+stands before the table and the shadow it throws, and eye.json, where he looks from: the game shows its own table under the hands. The arms are those of tools/hands.py.
 
 World as in the model of the arms: about a centimetre, he looks along -y, +x is his left, +z up. A hand is laid by its
 wrist, the way its knuckles point and the way its palm looks; the elbow follows. Between the keys everything glides.
@@ -16,7 +17,7 @@ from mathutils import Matrix, Quaternion, Vector as V
 ROOT = Path(__file__).resolve().parents[2]
 args = sys.argv[sys.argv.index("--") + 1:]
 out, every = args[0], int(args[1]) if len(args) > 1 else 2
-FPS, LONG = 24, 11.0
+FPS, LONG = 24, 12.0
 TOP = -21.0  # the table
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -361,11 +362,14 @@ bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -52, TOP - 2))
 table = bpy.context.object
 table.scale = (110, 52, 4)
 table.data.materials.append(paint("table", (0.16, 0.2, 0.23), 0.5, 0.6))
+SETTING = []
 for z, high, wide in ((TOP + 0.6, 1.2, 4.2), (TOP + 3.6, 5.0, 2.3)):  # what it stands in
     bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=wide, depth=high, location=(STAND.x, STAND.y, z))
     bpy.context.object.data.materials.append(DARK)
+    SETTING.append(bpy.context.object.name)
 
 bpy.ops.mesh.primitive_plane_add(size=600, location=(0, -150, 40), rotation=(math.pi / 2, 0, 0))
+SETTING.append(bpy.context.object.name)
 bpy.context.object.data.materials.append(paint("wall", (0.07, 0.1, 0.12), 0.9))
 
 
@@ -564,9 +568,39 @@ for sec in np.arange(0.0, LONG, 0.5):  # does anything go through anything?
     on = p[:, 1] < -26
     print("at %4.1f: skin to glass %5.2f, left hand over the table %5.2f, right %5.2f" % (sec, far.min() if len(far) else 9, p[_left][:, 2].min() - TOP, p[_right][:, 2].min() - TOP))
 
+masks = "mask" in args
+if masks:
+    import json
+    s.use_nodes = False
+    s.render.film_transparent = True
+    s.render.image_settings.color_mode = "RGBA"
+    s.cycles.samples = 8
+    table.is_shadow_catcher = True
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.name in SETTING:
+            o.is_holdout = True
 first, last = (int(float(a) * FPS) for a in args[2:4]) if len(args) > 3 else (0, int(LONG * FPS))
 for f in range(first, last, every):
     show(f / FPS)
     s.frame_set(f)
-    s.render.filepath = f"{out}/{f:04d}.png"
+    s.render.filepath = f"{out}/{'over_' if masks else ''}{f:04d}.png"
     bpy.ops.render.render(write_still=True)
+
+
+def looks():
+    """Where the eye is against the foot of the stand on the table, in metres: ahead, up, to the right; then degrees: to the right, up, leaning."""
+    bpy.context.view_layer.update()
+    here, m = eye.matrix_world.translation, eye.matrix_world.to_3x3()
+    ahead, top = m @ V((0, 0, -1)), m @ V((0, 1, 0))
+    yaw, pitch = math.atan2(-ahead.x, -ahead.y), math.asin(ahead.z)
+    level = V((math.sin(yaw) * math.sin(pitch), math.cos(yaw) * math.sin(pitch), math.cos(pitch)))
+    lean = math.atan2(level.cross(top).dot(ahead), top.dot(level))
+    return [round(v, 4) for v in (-(here.y - STAND.y) / 100, (here.z - TOP) / 100, -(here.x - STAND.x) / 100, math.degrees(yaw), math.degrees(pitch), math.degrees(lean))]
+
+
+if masks:
+    seen = []
+    for f in range(int(LONG * FPS)):
+        show(f / FPS)
+        seen.append(looks())
+    Path(out, "eye.json").write_text(json.dumps(seen))

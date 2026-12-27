@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://ds0jttosd4rfg"
-path="res://.godot/imported/breath_1.wav-48c899ee32667f9b59241c0f6893143e.sample"
+uid="uid://b2opgdhtm3vwj"
+path="res://.godot/imported/breath_1.wav-300ee1ad5130fe358fcb0b19886e5eed.sample"
 
 [deps]
 
-source_file="res://assets/sounds/breath_1.wav"
-dest_files=["res://.godot/imported/breath_1.wav-48c899ee32667f9b59241c0f6893143e.sample"]
+source_file="res://assets/free/breath_1.wav"
+dest_files=["res://.godot/imported/breath_1.wav-300ee1ad5130fe358fcb0b19886e5eed.sample"]
 
 [params]
 
