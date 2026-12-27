@@ -8,10 +8,10 @@ extends Entry
 const BARRELS := Vector3(86.9, 0.0, 78.0)
 const CABLE := Vector3(88.0, 4.3, 80.7)  # where it hangs from the ceiling
 const PATH := [  # [seconds, x, z, looks (degrees), up (degrees), how far down the eyes are, leaning (degrees)]
-	[0.8, 90.3, 75.6, 104, 17, 0.0, 0], [1.35, 90.2, 75.9, 112, -4, 0.0, 0], [2.2, 90.0, 76.3, 122, -15, 0.0, 0], [3.1, 89.8, 76.8, 148, -12, 0.0, 0],
-	[3.75, 92.4, 77.0, 172, 22, 0.5, 24], [4.2, 93.6, 77.4, 190, 48, 1.22, 52], [5.8, 93.6, 77.4, 176, 40, 1.22, 48],
-	[7.0, 93.7, 77.6, 130, -24, 0.9, 22], [8.1, 93.9, 78.2, 50, -22, 0.45, 10], [9.0, 94.2, 78.7, 6, -6, 0.14, -4],
-	[10.3, 96.6, 79.0, -5, -4, 0.1, -6], [11.1, 97.8, 79.0, -4, -18, 0.26, 8], [12.4, 100.4, 79.0, 3, -9, 0.12, -5], [13.4, 102.6, 79.0, -2, -16, 0.12, 5], [14.2, 103.6, 79.0, 0, -44, 0.14, 0],
+	[1.0, 90.3, 75.5, 106, 13, 0.0, 0], [2.0, 90.1, 76.1, 124, -11, 0.0, 0], [3.2, 89.8, 76.7, 146, -12, 0.0, 0],
+	[3.8, 91.8, 77.0, 168, 14, 0.45, 20], [4.5, 93.6, 77.4, 186, 44, 1.2, 50], [5.9, 93.6, 77.4, 176, 38, 1.22, 47],
+	[7.3, 93.7, 77.7, 112, -20, 0.85, 20], [9.0, 94.4, 78.7, 8, -8, 0.16, 0],
+	[10.6, 97.0, 79.0, -3, -7, 0.12, -4], [12.2, 100.2, 79.0, 2, -10, 0.14, 4], [14.3, 103.6, 79.0, 0, -44, 0.14, 0],
 ]
 const SNAPS := 0.65
 const LANDS := 1.2
@@ -20,22 +20,22 @@ const BLAST := 3.35
 const FILM := 14.4
 const HANDS := [8.4, 13.7]  # on the way there, from, to
 const STAND := Vector3(104.46, 0.852, 79.0)  # its foot on the table: the hands are painted for this place
-const BENDS := 1.5  # seconds until he bends over it
+const BENDS := 2.2  # seconds until he bends over it
 const PUSHED := 6.9  # seconds of the film: it goes in, and it works
 const DROPS := 9.34  # he has let go of it, it falls out of the film
 const LONG := 9.75
 const OUT := FILM + LONG  # he staggers back
 const FALLS := [  # as PATH, seconds from OUT
-	[0.0, 103.6, 79.0, 0, -40, 0.0, 0], [0.8, 102.4, 79.0, 4, -12, 0.05, -7], [1.35, 101.9, 79.05, -7, 5, 0.3, 9], [1.8, 101.6, 79.1, -4, -16, 0.72, 16],
-	[2.25, 101.4, 79.2, 6, -8, 1.3, 68], [2.4, 101.4, 79.2, 6, -6, 1.24, 63], [2.6, 101.4, 79.2, 7, -7, 1.31, 66], [4.0, 101.4, 79.2, 8, -8, 1.31, 67],
+	[0.0, 103.6, 79.0, 0, -36, 0.02, 0], [1.1, 102.4, 79.0, 3, -10, 0.12, -4], [1.9, 101.7, 79.1, 0, -9, 0.6, 14],
+	[2.7, 101.4, 79.2, 6, -7, 1.29, 65], [4.0, 101.4, 79.2, 8, -8, 1.31, 67],
 ]
 const DREAM := OUT + 4.0
 const WAKES := DREAM + Vision.LONG
 const RISES := [  # seconds from WAKES
-	[0.0, 101.4, 79.2, 8, -8, 1.31, 67], [2.2, 101.4, 79.2, 7, -6, 1.31, 65], [3.2, 101.5, 79.1, 14, -26, 0.95, 28], [4.2, 101.8, 79.0, 60, -20, 0.4, 8], [5.4, 102.2, 79.0, 180, 0, 0.0, 0], [5.8, 102.2, 79.0, 180, 0, 0.0, 0],
+	[0.0, 101.4, 79.2, 8, -8, 1.31, 67], [2.0, 101.4, 79.2, 8, -8, 1.31, 66], [3.6, 101.6, 79.1, 40, -18, 0.75, 20], [5.6, 102.2, 79.0, 178, -2, 0.0, 0], [6.2, 102.2, 79.0, 180, 0, 0.0, 0],
 ]
 const LIDS := [  # his eyes close: from, to, how long that takes
-	[4.4, 5.1, 0.3], [5.6, 5.95, 0.2], [10.75, 11.0, 0.16], [OUT + 1.2, OUT + 1.4, 0.16], [OUT + 2.6, OUT + 2.8, 0.22], [OUT + 3.3, DREAM - 0.02, 0.45], [WAKES - 0.6, WAKES + 0.5, 0.55], [WAKES + 1.5, WAKES + 1.65, 0.18],
+	[4.4, 5.1, 0.3], [5.6, 5.95, 0.2], [10.75, 11.0, 0.16], [OUT + 1.2, OUT + 1.4, 0.2], [OUT + 3.3, DREAM - 0.02, 0.45], [WAKES - 0.6, WAKES + 0.5, 0.55], [WAKES + 1.5, WAKES + 1.65, 0.18],
 ]
 const SAYS := [
 	[6.4, 9.6, "ДИСПЕТЧЕР", "Капрал?.. Ты ранен. Рядом лаборатория, там инъектор."],
@@ -59,6 +59,8 @@ var _wide := 0.0  # what the eye sees otherwise, degrees
 var film: Texture2D
 var _b: Battle
 var _from: Array
+var _keys: Array = []
+var _slopes: Array = []
 var _said := {}
 var _breath := 5.2
 var _burnt := 0
@@ -116,7 +118,7 @@ func tick(dt: float) -> void:
 	if hurt > 0.3 and _t > _breath and _t < FILM + PUSHED:
 		_breath = _t + 2.75
 		_b.sounds.play("breath")
-	if _once("downed", 4.1):
+	if _once("downed", 4.3):
 		_b.sounds.play("downed")
 	if _once("clang", 10.9):  # he holds on to the door
 		_b.sounds.play("thud", 0.0, 0.8)
@@ -136,7 +138,7 @@ func tick(dt: float) -> void:
 	for at: float in [0.4, 1.3, 2.0, 2.5]:  # his heart, out of step
 		if _once("beats%.1f" % at, OUT - 1.4 + at):
 			_b.sounds.play("pulse", 0.0, 0.9 + at * 0.12)
-	if _once("falls", OUT + 2.2):
+	if _once("falls", OUT + 2.5):
 		_b.sounds.play("downed", 0.0, 0.9)
 	blue = smoothstep(FILM + PUSHED, FILM + PUSHED + 2.0, _t) * (1.0 - smoothstep(WAKES + 3.0, WAKES + 5.0, _t)) * 0.75
 	black = 0.0
@@ -252,29 +254,46 @@ func _see() -> void:
 
 
 func _walk() -> void:
-	var way := [_from] + PATH
-	var t := _t
-	if _t >= WAKES:
-		way = RISES
-		t = _t - WAKES
-	elif _t >= OUT:
-		way = FALLS
-		t = _t - OUT
-	var i := 0
-	while i < way.size() - 2 and t >= way[i + 1][0]:
-		i += 1
-	var a: Array = way[i]
-	var b: Array = way[i + 1]
-	var u := clampf(inverse_lerp(a[0], b[0], t), 0.0, 1.0)
-	var k := smoothstep(0.0, 1.0, u) if _t < BLAST or _t > 4.2 else u
-	if _t >= 9.0 and _t < 13.4:  # he goes on, he does not stop at each point
-		k = u
+	var at := _line_at(_t)
 	var hurt := smoothstep(BLAST, BLAST + 0.3, _t) * (1.0 - smoothstep(FILM + PUSHED, FILM + PUSHED + 2.0, _t))
 	var lies := smoothstep(OUT + 2.0, OUT + 2.4, _t) * (1.0 - smoothstep(WAKES + 2.2, WAKES + 3.0, _t))
-	var sway := (sin(_t * 1.9) * 1.6 * hurt + sin(_t * 1.7) * 0.5) * (1.0 - lies)
-	_stand(Vector2(lerpf(a[1], b[1], k), lerpf(a[2], b[2], k)), lerpf(a[3], b[3], k) + sway, lerpf(a[4], b[4], k) + sin(_t * 2.5) * 1.3 * hurt)
-	low = lerpf(a[5], b[5], k) + sin(_t * 1.6) * 0.012 * lies
-	_p.lean = deg_to_rad(lerpf(a[6], b[6], k) + sin(_t * 1.3) * 1.5 * hurt)
+	var sway := (sin(_t * 1.9) * 1.6 * hurt + sin(_t * 1.7) * 0.5) * (1.0 - lies) * (1.0 - smoothstep(WAKES + 4.6, WAKES + 6.2, _t))
+	_stand(Vector2(at[1], at[2]), at[3] + sway, at[4] + sin(_t * 2.5) * 1.3 * hurt)
+	low = at[5] + sin(_t * 1.6) * 0.012 * lies
+	_p.lean = deg_to_rad(at[6] + sin(_t * 1.3) * 1.5 * hurt)
+
+
+## One smooth line through all points of the way: he does not stop at any, and nothing swings past one (Fritsch and Carlson).
+func _line_at(t: float) -> Array:
+	if _keys.is_empty():
+		_keys = [_from] + PATH
+		for part: Array in [[OUT, FALLS], [WAKES, RISES]]:
+			for p: Array in part[1]:
+				var key := p.duplicate()
+				key[0] += part[0]
+				_keys.append(key)
+		for i in _keys.size():
+			var m := [0.0]
+			for c in range(1, 7):
+				var slope := 0.0
+				if i > 0 and i < _keys.size() - 1:
+					var h: float = _keys[i][0] - _keys[i - 1][0]
+					var h2: float = _keys[i + 1][0] - _keys[i][0]
+					var d: float = (_keys[i][c] - _keys[i - 1][c]) / h
+					var d2: float = (_keys[i + 1][c] - _keys[i][c]) / h2
+					if d * d2 > 0.0:
+						slope = 3.0 * (h + h2) / ((2.0 * h2 + h) / d + (h2 + 2.0 * h) / d2)
+				m.append(slope)
+			_slopes.append(m)
+	var i := 0
+	while i < _keys.size() - 2 and t >= _keys[i + 1][0]:
+		i += 1
+	var h: float = _keys[i + 1][0] - _keys[i][0]
+	var u := clampf((t - _keys[i][0]) / h, 0.0, 1.0)
+	var out := [t]
+	for c in range(1, 7):
+		out.append((1.0 + 2.0 * u) * (1.0 - u) * (1.0 - u) * _keys[i][c] + u * (1.0 - u) * (1.0 - u) * h * _slopes[i][c] + u * u * (3.0 - 2.0 * u) * _keys[i + 1][c] + u * u * (u - 1.0) * h * _slopes[i + 1][c])
+	return out
 
 
 ## The eye: down on the floor, over the table just where the film was painted from, so that the hands lie on it, or in the vision.
@@ -288,7 +307,7 @@ func place(camera: Camera3D) -> void:
 	if _dream:
 		_dream.place(camera, _t - DREAM)
 		return
-	var k := smoothstep(FILM - BENDS, FILM, _t) * (1.0 - smoothstep(OUT - 0.35, OUT + 0.8, _t))
+	var k := smoothstep(FILM - BENDS, FILM, _t) * (1.0 - smoothstep(OUT - 0.3, OUT + 1.3, _t))
 	if k <= 0.0:
 		return
 	var e := _film.eye(_t - FILM)

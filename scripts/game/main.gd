@@ -669,7 +669,7 @@ func _process(dt: float) -> void:
 			hud.queue_redraw()
 			_place_camera()
 		elif entry is Wound:
-			_shake = maxf(0.0, _shake - dt * 1.6)
+			_shake = minf(0.55, maxf(0.0, _shake - dt * 1.2))  # softer than in a fight: here one only looks
 			hud.show_wound(entry as Wound)
 			_place_camera()
 			(entry as Wound).place(camera)

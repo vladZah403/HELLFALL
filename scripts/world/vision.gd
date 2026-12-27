@@ -312,7 +312,7 @@ static func _upright(up: Vector3, turn: float) -> Basis:
 
 
 static func _along(t: float) -> float:
-	return SPEED * t + 0.5 * sin(t * 5.7)
+	return SPEED * t + 0.3 * sin(t * 1.9)
 
 
 ## From where he sees it.
@@ -320,8 +320,8 @@ func place(camera: Camera3D, t: float) -> void:
 	if t < HEART:
 		var s := _along(t)
 		var here := _way(s)
-		camera.look_at_from_position(global_position + here, global_position + _way(s + 4.0), Vector3(sin(t * 0.7) * 0.5, 1, 0).normalized())
-		camera.fov = 78.0 - 3.0 * _pulse(t)
+		camera.look_at_from_position(global_position + here, global_position + _way(s + 5.0), Vector3(sin(t * 0.7) * 0.5, 1, 0).normalized())
+		camera.fov = 78.0
 		return
 	var u := clampf((t - HEART) / (STILL - HEART), 0.0, 1.0)
 	var near := lerpf(9.0, 4.5, 1.0 - pow(1.0 - u, 2.4)) - 0.9 * smoothstep(LAST, LAST + 0.7, t)
