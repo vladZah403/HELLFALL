@@ -4,7 +4,10 @@ Not in the game yet: --ground=res://data/levels/lab_tiers.json plays it. The can
 galleries at +4. A cell has one slab at most, so where a tunnel runs below, the gallery over it has a gap to jump.
 """
 import json
+from math import cos, radians, sin
 from pathlib import Path
+
+from level_kit import DRAG, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, cable, stain, torn, trail
 
 W, H = 112, 118
 low = [["#"] * W for _ in range(H)]
@@ -73,6 +76,10 @@ legend = {
     "[": {**door(0, "wall_lab", trap="handle", wait=1e9)},
     "{": {**door(0, "wall_lab", trap="bridge", wait=1e9)},
     "]": {**door(0, "wall_lab_dark", trap="lift", wait=1e9)},
+    "S": {**door(0, "wall_lab", secret=True, wait=1e9), "wall": "wall_lab"},
+    "Q": {**door(0, "wall_lab_dark", secret=True, wait=1e9), "wall": "wall_lab_dark"},
+    "W": {**door(-4, "wall_pipes", secret=True, wait=1e9), "wall": "wall_pipes"},
+    "M": flat(-4, -1.2, [0.7, 0.3, 0.26], "wall_pipes", "floor_grate"),
     "m": flat(0, 2.8, [0.7, 0.3, 0.26], "wall_pipes", "floor_grate"),
     "c": flat(0, 5.2, DAY, over="ceil_lab_lamp"),  # the laboratories
     "v": flat(0, 9, DIM, "wall_lab_dark", "floor_grate"),  # the machines
@@ -269,6 +276,14 @@ rect("d", 88, 101, 89, 102)
 for x, z in ((94, 90), (102, 90), (94, 102), (102, 102), (80, 100), (84, 104)):
     rect("K", x, z, x + 1, z + 1)
 
+# secrets: a store of the hospital, what the driver of the forklift kept for himself, behind the pumps
+rect("S", 72, 16, 72, 17)
+rect("m", 73, 14, 77, 19)
+rect("Q", 66, 111, 66, 112)
+rect("m", 67, 109, 72, 114)
+rect("W", 98, 108, 99, 108)
+rect("M", 96, 109, 101, 114)
+
 # "^" before a name: it stands on the slab
 things = [
     ["gun_shotgun", 9, 12], ["shells", 9, 14], ["shells", 9, 16], ["bullets", 11, 22], ["medkit", 5.5, 23.5],
@@ -301,8 +316,8 @@ things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
     ["recorder", 22.5, 27.5, "tape_27", 0], ["recorder", 42.5, 13.5, "tape_04", 0], ["recorder", 42.5, 3.5, "jon_1", 0], ["recorder", 56.5, 13.5, "lin_2", 0], ["recorder", 52.5, 3.5, "jon_2", 0],
     ["recorder", 70.5, 13.5, "jon_4", 0], ["recorder", 46.5, 96.5, "tape_32", 0], ["recorder", 11.5, 87.5, "tape_37", 0], ["recorder", 13.5, 96.5, "lin_6", 0],
     # who worked here
-    ["guard_sits", 5.0, 5.5, 90], ["guard_lies", 35, 23.5, 20], ["doctor_sits", 27.5, 14.0, 0], ["doctor_back", 8, 16, 40], ["medic_lies", 36, 7.5, 30], ["medic_sits", 46.2, 18.6, 90], ["doctor_face", 68.8, 7.4, 60], ["worker_sits", 24, 98, 0],
-    ["worker_lies", 9, 111, 70], ["foreman_sits", 27.4, 111, -90], ["welder_lies", 84, 98.5, 20], ["hazmat_lies", 82, 93, 80], ["hazmat_sits", 35, 101, 0], ["doctor_back", 53, 101, 120],
+    ["guard_sits", 4.4, 5.5, 90], ["guard_lies", 35, 23.5, 20], ["doctor_sits", 27.5, 13.4, 0], ["doctor_back", 8, 16, 40], ["medic_lies", 36, 7.5, 30], ["medic_sits", 45.4, 18.4, 90], ["doctor_face", 68.8, 7.4, 60], ["worker_sits", 24.5, 96.4, 0],
+    ["worker_lies", 9, 111, 70], ["foreman_sits", 28.6, 111, -90], ["welder_lies", 84, 98.5, 20], ["hazmat_lies", 82, 93, 80], ["hazmat_sits", 36.8, 96.4, 0], ["doctor_back", 53, 101, 120],
     # whoever did this had time: on the walls of their own rooms, in the wards, on the ways they fled along
     ["guard_nailed", 10.0, 3.18, 0], ["medic_nailed", 67.0, 3.18, 0], ["medic_headless", 62.5, 17.0, 60], ["medic_limbless", 36.0, 17.0, -20], ["guard_headless", 69.0, 23.6, 90], ["guard_limbless", 56.0, 93.4, 80],
     ["foreman_headless", 93.0, 97.0, -60], ["foreman_limbless", 21.0, 110.5, 30],
@@ -311,12 +326,61 @@ things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
     ["shooter", 45, 93, 180], ["crawler", 34, 98, -90], ["hunter", 44, 103, -90], ["shooter", 53, 103, -90], ["burster", 40, 109, 0], ["crawler", 60, 112, 180], ["crawler", 69, 99, 180], ["hunter", 69, 101, 180],
     ["crawler", 24, 89, 90], ["hunter", 22, 103, -90], ["shooter", 8, 103, -90], ["burster", 22, 113, -90], ["crawler", 11, 113, -90],
     ["crawler", 84, 89, 90], ["lurker", 80, 105, -90],
+    # who comes on the harder skills, and who waits
+    ["crawler", 24, 23.5, 180, "23"], ["hunter", 34, 23.5, 180, "3"], ["shooter", 10, 18.5, -90, "23"], ["burster", 57, 9.5, 90, "a"], ["crawler", 48, 17, 90, "a"], ["hunter", 60, 101.5, 180, "3"], ["shooter", 32, 114, -90, "23"], ["lurker", 96, 104, 180, "23"], ["moth", 60, 93, 180, "23"], ["crawler", 104, 90, 180, "23"],
+    # the administration
+    ["locker", 5.5, 3.5, "shells", 0], ["locker", 6.5, 3.5, 0], ["desk", 13.0, 3.5, 0], ["console", 4.5, 8.8, 90], ["shelf", 17.4, 3.5, 0], ["shelf", 27.6, 3.5, 0], ["desk", 29.5, 8.4, 270], ["overturned", 27.6, 10.4, 100],
+    ["desk", 4.5, 17.4, 90], ["shelf", 11.5, 17.6, 270], ["locker", 11.5, 15.2, 270], ["desk", 13.5, 16.6, 90], ["shelf", 20.5, 15.6, 270], ["overturned", 18.2, 17.0, 20], ["desk", 29.5, 17.4, 270], ["locker", 22.5, 15.4, "bullets", 90], ["loudspeaker", 43.4, 22.4, 0], ["vendor", 29.0, 22.5, 0], ["extinguisher", 54.0, 22.2, 0],
+    # the hospital
+    ["bed", 33.2, 19.6, 180], ["bed", 41.0, 19.6, 180], ["bed", 43.2, 19.6, 180], ["gurney", 40.6, 15.8, 70], ["bed", 47.6, 19.6, 180], ["bed", 54.0, 19.6, 180], ["bed", 56.6, 19.6, 180], ["med", 53.6, 13.5, 0], ["jars", 57.5, 16.4, 270], ["bottle", 45.5, 14.6, 90],
+    ["bed", 60.2, 19.6, 180], ["bed", 68.0, 19.6, 180], ["bed", 70.4, 19.6, 180], ["bottle", 59.5, 14.8, 90], ["scanner", 35.0, 3.9, 0], ["gurney", 40.4, 8.0, 20], ["jars", 32.5, 8.4, 90], ["bed", 46.4, 4.4, 0], ["bed", 48.8, 4.4, 0], ["tank", 45.6, 11.2], ["tank", 53.2, 11.2],
+    ["body_bag", 56.4, 4.2, 10], ["body_bag", 60.4, 4.4, -5], ["body_bag", 56.2, 10.6, 80], ["cocoon", 62.2, 4.8], ["locker", 71.5, 5.6, "medkit", 270], ["desk", 64.9, 3.5, 0], ["bottle", 71.5, 9.6, 270],
+    # the four laboratories in the south
+    ["desk", 31.6, 96.5, 0], ["rack", 30.5, 99.0, 90], ["rack", 30.5, 100.0, 90], ["jars", 30.5, 103.4, 90], ["tank", 38.2, 105.2], ["console", 41.0, 96.5, 0], ["tank", 40.6, 105.4], ["tank", 43.0, 105.0], ["tank", 45.0, 105.0], ["tank", 47.4, 105.4], ["gurney", 42.0, 102.2, 80],
+    ["scanner", 56.1, 98.4, 270], ["gurney", 54.6, 103.6, 5], ["jars", 50.2, 96.5, 0], ["rack", 58.5, 98.0, 90], ["rack", 58.5, 99.0, 90], ["console", 61.0, 105.5, 180], ["tank", 64.8, 96.9], ["tank", 58.8, 105.2], ["loudspeaker", 46.4, 92.4, 0],
+    # the stores
+    ["pallet", 44.4, 108.2, 0], ["pallet", 46.8, 114.6, 0], ["box", 31.0, 115.2, "bullets"], ["shelf", 30.5, 110.4, 90], ["forklift", 58.0, 110.6, 0], ["pallet", 58.0, 113.0, 0], ["pallet", 60.8, 108.2, 0], ["pallet", 49.6, 115.4, 0], ["reel", 55.0, 114.9, 0], ["box", 65.2, 107.8, "shells"], ["barrel", 50.0, 112.6],
+    # where people lived
+    ["locker", 6.6, 87.5, 0], ["locker", 7.6, 87.5, "armor", 0], ["bed", 5.4, 90.2, 90], ["locker", 23.4, 87.5, 0], ["locker", 24.4, 87.5, "shells", 0], ["vendor", 27.4, 87.5, 0], ["bed", 5.4, 99.8, 90], ["bed", 5.4, 102.2, 90], ["bed", 5.4, 104.8, 90], ["locker", 10.8, 96.5, 0], ["locker", 11.8, 96.5, 0],
+    ["overturned", 19.4, 101.4, 30], ["overturned", 25.4, 102.6, 100], ["vendor", 28.5, 99.0, 270], ["vendor", 28.5, 100.4, 270], ["bed", 5.4, 109.0, 90], ["bed", 5.4, 111.6, 90], ["locker", 14.5, 109.4, 270], ["locker", 14.5, 110.4, "cells", 270], ["overturned", 25.0, 109.4, 70], ["vendor", 16.5, 111.0, 90], ["shelf", 19.0, 115.5, 180], ["loudspeaker", 24.6, 92.4, 0],
+    # below
+    ["pump", 106.6, 93.6, 270], ["pump", 106.6, 99.0, 270], ["pump", 98.4, 88.2, 0], ["reel", 91.2, 106.6, 0], ["pallet", 77.0, 99.4, 0], ["pallet", 77.0, 103.6, 0], ["box", 87.0, 97.2, "cells"], ["barrel", 78.8, 96.8], ["generator", 104.6, 105.0, 0],
+    # the old part: the entrance, the four laboratories, the machines, the last hall
+    ["desk", 4.5, 33.0, 90], ["desk", 4.5, 39.6, 90], ["med", 4.5, 42.4, 90], ["ammo", 23.5, 31.6, 270], ["loudspeaker", 23.4, 41.6, 270], ["overturned", 17.0, 33.4, 60], ["vendor", 14.4, 27.5, 0],
+    ["desk", 34.0, 67.5, 0], ["desk", 43.0, 67.5, 0], ["jars", 30.5, 69.0, 90], ["gurney", 43.6, 74.6, 30], ["tank", 30.9, 77.2], ["tank", 47.2, 77.2], ["scanner", 65.1, 74.4, 270], ["jars", 51.0, 67.5, 0], ["gurney", 60.6, 71.0, 75], ["tank", 49.8, 77.2], ["loudspeaker", 47.4, 68.6, 270],
+    ["console", 30.5, 82.0, 90], ["console", 30.5, 83.2, 90], ["tank", 30.6, 90.4], ["tank", 35.0, 90.0], ["tank", 46.8, 90.0], ["bed", 51.4, 80.4, 0], ["bed", 53.8, 80.4, 0], ["rack", 65.5, 81.4, 270], ["rack", 65.5, 82.4, 270], ["med", 49.5, 88.8, 90], ["cocoon", 64.8, 89.8],
+    ["rack", 4.5, 66.0, 90], ["rack", 4.5, 67.0, 90], ["rack", 4.5, 68.0, 90], ["generator", 20.4, 68.6, 0], ["generator", 11.6, 75.4, 0], ["console", 23.5, 65.0, 270], ["console", 76.5, 40.0, 90], ["rack", 105.5, 58.0, 270], ["rack", 105.5, 59.0, 270], ["rack", 105.5, 60.0, 270], ["generator", 102.6, 66.0, 0], ["ammo", 76.5, 53.0, 90], ["med", 105.5, 41.4, 270],
+    # behind the secret doors
+    ["armor", 77.0, 15.0], ["medkit", 77.0, 17.0], ["grenades", 75.4, 19.0], ["shelf", 75.0, 14.5, 0], ["part", 71.6, 113.6], ["fuel", 71.6, 110.0], ["bullets", 68.6, 114.0], ["bones", 69.6, 111.6], ["cells", 97.0, 113.6], ["grenades", 100.4, 113.6], ["armor", 98.6, 113.8],
     # what they left
     ["medkit", 34, 14.5], ["medkit", 41, 14.5], ["medkit", 58, 4.5], ["shells", 6, 9], ["bullets", 12, 4.5], ["shells", 18.5, 18.5], ["cells", 47, 4.5], ["bullets", 70, 19], ["armor", 13, 9.5], ["shells", 50.5, 104], ["bullets", 31.5, 97.5],
     ["shells", 45.5, 114], ["cells", 63, 114], ["medkit", 26.5, 114], ["bullets", 5.5, 97.5], ["shells", 5.5, 114], ["medkit", 5.5, 88], ["grenades", 63, 108.5], ["shells", 77.5, 88], ["bullets", 77.5, 106], ["medkit", 106, 106], ["shells", 106, 88.5],
 ]
 
-data = {"title": "Лаборатории: три яруса, черновик", "music": "lab", "start": [6, 15.5 + DOWN, 0], "par": 1500, "lamp_gap": 8, "railed": True, "legend": legend,
+DEAD = ("soldier_", "doctor_", "worker_", "foreman_", "guard_", "medic_", "hazmat_", "welder_", "body_")
+
+
+def height(x, z):
+    return legend[low[int(z)][int(x)]].get("floor", 0)
+
+
+props = []
+for one in things:  # a pool under each of the dead
+    if one[0].startswith(DEAD) and one[0] != "body_bag":
+        far, turn = 0.55 if one[0].endswith(("_sits", "_nailed")) else 0.0, radians(one[-1])
+        px, pz = round(one[1] + sin(turn) * far, 2), round(one[2] + cos(turn) * far, 2)
+        props.append(stain(POOL, px, height(px, pz), pz, 2.3 if one[0].endswith(("less", "_nailed")) else 1.7, turn=round(one[1] * 77) % 360))
+props += [
+    # how they were dragged, and where somebody still ran
+    *trail((62.5, 18.0), (64.6, 20.6), (65.0, 23.6), (68.0, 23.6)), *trail((36.4, 17.6), (38.0, 20.4), (38.2, 23.0)), *trail((8.4, 9.6), (9.6, 5.4)), *trail((48.0, 93.2), (55.0, 93.4)), *trail((21.6, 106.8), (21.4, 109.6)), *trail((93.6, 100.6), (93.2, 98.0), y=-4),
+    stain(SPLAT, 40.2, 0, 8.0, 1.2), stain(SPLAT2, 12.0, 0, 6.4, 1.0), stain(SPLAT3, 33.6, 0, 93.4, 1.1), stain(SPLAT, 43.0, 0, 102.0, 1.2), stain(SPLAT2, 25.0, 0, 103.4, 1.0), stain(SPLAT3, 60.4, 0, 71.4, 1.1),
+    # bare feet, from the capsule of number 9 out of the laboratory: nobody of the crew went without boots
+    *[stain(STEPS, round(62.0 + (i % 2) * 0.12, 2), 0, round(98.0 - i * 0.9, 2), 0.75, turn=0) for i in range(5)], *[stain(STEPS, round(61.0 - i * 0.95, 2), 0, round(93.2 + (i % 2) * 0.12, 2), 0.75, turn=90) for i in range(4)],
+    # cables that came down
+    *torn([20.0, 4.35, 23.4], [20.2, 2.3, 23.6]), *torn([58.0, 4.35, 23.6], [58.2, 2.4, 23.4]), *torn([30.0, 4.35, 93.2], [30.2, 2.2, 93.4]), cable([33.0, 5.1, 80.0], [44.0, 5.1, 86.0], 0.9), cable([51.0, 5.1, 70.0], [63.0, 5.1, 75.0], 0.9),
+]
+
+data = {"title": "Лаборатории: три яруса, черновик", "music": "lab", "start": [6, 15.5 + DOWN, 0], "par": 1500, "lamp_gap": 8, "railed": True, "props": props, "legend": legend,
         "rows": ["".join(r) for r in low], "upper": ["".join(r) for r in up], "things": things}
 missing = {c for r in low + up for c in r} - set(legend) - {" "}
 assert not missing, missing

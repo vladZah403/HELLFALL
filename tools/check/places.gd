@@ -15,13 +15,18 @@ func _initialize() -> void:
 	root.add_child(g)
 	await process_frame
 	g.playing = false
-	for no in g.LEVELS.size():
-		if OS.get_cmdline_user_args().size() > 0 and OS.get_cmdline_user_args()[0] != "--level=%d" % (no + 1):
+	var draft := ""  # --draft=lab_tiers: only this one, which is not in the game yet
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--draft="):
+			draft = a.trim_prefix("--draft=")
+	for no in 1 if draft != "" else g.LEVELS.size():
+		if draft == "" and OS.get_cmdline_user_args().size() > 0 and OS.get_cmdline_user_args()[0] != "--level=%d" % (no + 1):
 			continue
 		g.level_no = no
+		g.ground = "res://data/levels/%s.json" % draft if draft != "" else ""
 		g.carry = {}
 		g.begin()
-		id = g.LEVELS[no]
+		id = draft if draft != "" else g.LEVELS[no]
 		l = g.battle.level
 		for t in g.battle.canisters:
 			if t is Thing:
