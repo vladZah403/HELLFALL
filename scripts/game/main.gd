@@ -191,7 +191,7 @@ func begin() -> void:
 	music.take(battle.level.music)
 	air.take(battle.level)
 	torch.on = false
-	voices.take(battle, "" if arena or ground != "" else LEVELS[level_no], carry, _falls > 0)
+	voices.take(battle, "" if arena else ground.get_file().get_basename() if ground != "" else LEVELS[level_no], carry, _falls > 0)
 	battle.played.connect(func(id: String) -> void:
 		voices.play_tape(id)
 		if battle.in_danger():
@@ -638,13 +638,16 @@ func _process(dt: float) -> void:
 	var alone := menu.visible and menu.page == "tapes"
 	voices.hold(still and not alone)
 	voices.alone = entry is Wound
+	voices.torch = torch.on
 	if alone:
 		voices.tick_alone(dt)
 		menu.show_words(voices.words())
 	elif not still:
 		voices.tick(dt, battle.in_danger())
 	hud.words = [] if still else voices.words()
-	if hud.words.is_empty() and not still and battle and battle.first_echo:
+	if hud.words.is_empty() and not still and battle and battle.goals.out and not torch.on:
+		hud.words = ["", "%s: ФОНАРЬ" % Keys.title("torch"), Color("ffe9c4")]
+	elif hud.words.is_empty() and not still and battle and battle.first_echo:
 		hud.words = ["", "%s: ЭХО" % Keys.title("echo"), Color("8ea4ff")]
 	music.under(voices.line != "" and (alone or not still), dt)
 	if not playing:

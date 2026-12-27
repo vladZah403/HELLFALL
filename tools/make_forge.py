@@ -278,7 +278,7 @@ things = [
     ["soldier_back", 26.0, 31.4, "bullets", 70], ["soldier_face", 41.0, 32.6, "", 20], ["soldier_half", 52.4, 32.0, "scrap", W], ["soldier_sits", 35.7, 24.5, "note:note_plates", W], ["doctor_sits", 37.4, 43.31, "scrap", S], ["soldier_sits", 63.71, 23.4, "shells", W], ["doctor_back", 61.0, 42.0, "", 60], ["soldier_back", 47.6, 32.0, "", 150], ["overturned", 38.0, 28.0, 30], ["overturned", 50.0, 46.6, 200], ["soldier_back", 21.0, 33.4, "scrap", 200],
     ["armor_big", 20.4, 11.0], ["gun_launcher", 25.6, 9.4], ["shells", 23.0, 9.0], ["bullets", 24.4, 9.0], ["medkit", 21.4, 9.0], ["part", 26.4, 11.4],
     # the mill
-    ["checkpoint", 32.9, 62.6, -90],
+    ["checkpoint", 32.9, 62.6, -90], ["recorder", 18.5, 52.5, "tape_34", 0],
     ["pallet", 10.7, 52.8, 0], ["pallet", 10.7, 54.2, 90], ["pallet", 26.4, 57.4, 90], ["cart", 17.0, 57.0, 90], ["barrel", 10.6, 59.6], ["barrel", 11.3, 60.2], ["hung", 21.0, 57.0], ["locker", 25.0, 52.4, "shells"], ["locker", 26.0, 52.4, "armor"], ["med", 10.4, 57.0], ["vendor", 14.6, 52.6, S],
     ["cart", 14.6, 67.6, 0], ["cart", 27.6, 80.4, 0], ["generator", 5.4, 81.0, 0], ["generator", 33.0, 81.0, 90], ["brazier", 15.4, 71.0], ["brazier", 22.4, 71.0], ["brazier", 15.4, 76.8], ["hung", 13.0, 74.0], ["hung", 27.0, 67.6], ["ammo", 34.4, 70.0], ["bones", 13.4, 79.0], ["bones", 32.6, 74.0], ["bones", 14.0, 60.0],
     ["crawler", 16.0, 60.0, -90], ["crawler", 21.0, 54.6, -90, "23"], ["shooter", 24.6, 60.0, -90, "23"], ["lurker", 7.0, 73.6, -90], ["shooter", 27.6, 74.0, 180], ["shooter", 32.6, 79.4, 180, "23"], ["brute", 32.6, 68.0, 180, "23"], ["moth", 19.0, 79.0, 180], ["burster", 12.6, 80.4, 180], ["crawler", 6.0, 68.0, 90], ["hunter", 33.0, 56.4, 90], ["warder", 24.0, 67.6, 180, "3"],

@@ -1,6 +1,6 @@
 class_name Torch
 extends SpotLight3D
-## The weak lamp on the helmet: a few metres, no more. It comes on by itself when the current fails; a key switches it.
+## The weak lamp on the helmet: a few metres, no more. A key switches it; when the current comes back it goes out by itself.
 
 const POWER := 5.0
 const WARMS := 6.0  # how fast it comes on
@@ -28,7 +28,8 @@ func switch() -> void:
 func tick(dt: float, gone: bool, time: float) -> void:
 	if gone != _out:
 		_out = gone
-		on = gone
+		if not gone:
+			on = false
 	var weak := 0.35 if fmod(time, 7.3) < 0.09 else 1.0
 	light_energy = lerpf(light_energy, POWER * weak if on else 0.0, minf(1.0, dt * WARMS))
 	visible = light_energy > 0.02

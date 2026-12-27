@@ -6,7 +6,8 @@ extends Node
 ##
 ## A line of a level waits for all of these: `box` [x0, z0, x1, z1] the player has been in it (for a loudspeaker: is in it),
 ## `pressed` a lever, `after` another line, `wait` seconds since then, `kills`, `quiet` seconds without a fight. `unless`: not
-## any more when this lever is pressed or this thing taken. `urgent`: also in a fight. `again`: so many times more.
+## any more when this lever is pressed or this thing taken. `heard`: a tape to its end. `dark`: there is no current. `torch`: his
+## lamp is on. `urgent`: also in a fight. `again`: so many times more.
 
 signal found(tape: String)  # for the first time
 
@@ -14,6 +15,7 @@ const BUS := &"Horn"
 const APART := 40.0  # seconds from one announcement to the next voice before it
 const AGAIN := 75.0  # until the same one comes again
 const BACK := 0.8  # a tape goes on so long after the dispatcher has spoken
+const LATER := ["box", "pressed", "heard", "dark"]  # what comes in its own time, not at the start of a level
 const CALM := 4.0  # seconds without a fight before a tape plays, or goes on
 
 static var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/voices.json"))
@@ -37,6 +39,7 @@ var _tape := []  # one that was broken off: [line, seconds]
 var _posts: Array[Vector3] = []
 var _held := false
 var _dull: AudioEffectLowPassFilter
+var torch := false  # it is on
 var alone := false  # in a scene: only what speak() says
 var _player := AudioStreamPlayer.new()
 
@@ -66,7 +69,7 @@ func take(b: Battle, level: String, carry: Dictionary, once_more: bool) -> void:
 		said = carry.get("voices", [])
 		said = said.duplicate()
 		for one: Dictionary in _list:
-			if not (one.has("box") or one.has("pressed")) and not one["say"] in said:
+			if not LATER.any(func(q: String) -> bool: return one.has(q)) and not one["say"] in said:
 				said.append(one["say"])
 	elif not (once_more and level == _level):
 		said = []
@@ -222,6 +225,10 @@ func _may(i: int, one: Dictionary, horn: bool) -> bool:
 	if one.has("pressed") and not one["pressed"] in _b.level.pressed:
 		return false
 	if one.has("after") and not (one["after"] in said and line != one["after"]):
+		return false
+	if one.has("heard") and not (_ago.has(one["heard"]) and line != one["heard"]):
+		return false
+	if (one.has("dark") and not _b.goals.out) or (one.has("torch") and not torch):
 		return false
 	return _b.kills >= int(one.get("kills", 0))
 

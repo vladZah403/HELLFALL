@@ -170,7 +170,7 @@ things = [
     ["hunter", 48.6, 57.0, 180], ["hunter", 49.4, 58.4, 180, "23"], ["crawler", 48.6, 58.8, 180], ["burster", 20.4, 50.4, 90], ["crawler", 21.6, 50.4, 90, "23"], ["shooter", 20.6, 49.8, 90, "3"],
     ["shield", 11.6, 61.4], ["medkit", 11.0, 60.0], ["armor", 13.0, 60.0], ["bullets", 11.0, 62.8], ["shells", 13.0, 62.8],
     # the sacristy: everything for what waits behind the blue door
-    ["med", 55.9, 28.0], ["ammo", 55.9, 37.4], ["checkpoint", 53.0, 32.9, 0], ["armor", 50.0, 28.0], ["medkit", 50.0, 37.6], ["shells", 51.4, 37.6], ["bullets", 52.8, 37.6], ["cells", 54.2, 37.6], ["grenades", 51.4, 28.0], ["fuel", 52.8, 28.0], ["shells", 54.0, 28.0],
+    ["med", 55.9, 28.0], ["ammo", 55.9, 37.4], ["checkpoint", 53.0, 32.9, 0], ["recorder", 54.0, 27.5, "tape_35", 0], ["armor", 50.0, 28.0], ["medkit", 50.0, 37.6], ["shells", 51.4, 37.6], ["bullets", 52.8, 37.6], ["cells", 54.2, 37.6], ["grenades", 51.4, 28.0], ["fuel", 52.8, 28.0], ["shells", 54.0, 28.0],
     ["bones", 50.4, 35.2], ["hunter", 54.6, 35.4, 180, "23"], ["warder", 54.6, 30.6, 180],
     ["armor_big", 51.4, 23.4], ["rage", 54.2, 23.4], ["medkit", 52.8, 22.9],
     # the bishop and those it calls

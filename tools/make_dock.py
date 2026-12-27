@@ -8,6 +8,7 @@ The old, small dock lives on in tools/check/ground.json: the checks walk and sho
 The map is painted with rectangles, a letter per cell of 1 m. The result is a
 plain text map: after this it can also be edited by hand.
 """
+from math import sin
 from level_kit import bled, rounded, words, ACID, ALARM, AMBER, BLUE, COLD, DOWN, FIRE, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, cable, stain, torn, trail
 
 m = Map(118, 104)
@@ -475,11 +476,21 @@ props += [
 ]
 
 
+def lies(*way):
+    """A cable on the floor, never quite straight: the player goes along it in the dark to the generator."""
+    at = [[a + (c - a) * i / 3 + sin((a + b) * 7 + i * 2.1) * 0.14 * (0 < i < 3), y + (w - y) * i / 3, b + (d - b) * i / 3 + sin((a - b) * 5 + i * 1.7) * 0.14 * (0 < i < 3)]
+          for (a, y, b), (c, w, d) in zip(way, way[1:]) for i in range(4 if (c, w, d) == way[-1] else 3)]
+    return [cable([round(q, 2) for q in p], [round(q, 2) for q in s], 0.0, r=0.045) for p, s in zip(at, at[1:])]
+
+
 def height(x, z):
     return legend[m.grid[int(z)][int(x)]].get("floor", 0)
 
 
 props += bled(things, height)
+# from the store with the blue key to the generator: the dispatcher sends him along it in the dark
+props += lies((91.6, 0.05, 72.6), (90.6, 0.05, 66.4), (88.4, 0.05, 64.8), (85.5, 0.05, 61.6), (84.6, 0.05, 59.4), (75.6, 0.05, 51.0), (75.4, 0.05, 36.6), (77.6, 0.05, 33.6), (77.6, 0.05, 27.0),
+              (78.0, 0.05, 24.4), (82.2, 0.05, 23.6), (82.0, 0.05, 22.06), (81.9, 0.55, 21.94), (81.5, 0.55, 20.0))
 
 # ---------- round and slanting walls ----------
 

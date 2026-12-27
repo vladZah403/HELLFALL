@@ -297,9 +297,15 @@ things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
     ["plan", 27, 6], ["^journal", 6.5, 32], ["pass", 68, 6], ["handle", 63.5, 103], ["genset", 98.5, 97.5, "lab_power", 0],
     # the end: what goes up, and the table
     ["barrel", 86.6, 77.6], ["barrel", 87.3, 78.4], ["barrel", 86.4, 78.7], ["injection", 104.5, 79.0, -90], ["desk", 100.5, 75.6, 0], ["locker", 105.4, 82.4, "", 180],
+    # their voices: Lin and Jonas from the wards to where she lived, Vern's lecture at the entrance, what came of it in the laboratories
+    ["recorder", 22.5, 27.5, "tape_27", 0], ["recorder", 42.5, 13.5, "tape_04", 0], ["recorder", 42.5, 3.5, "jon_1", 0], ["recorder", 56.5, 13.5, "lin_2", 0], ["recorder", 52.5, 3.5, "jon_2", 0],
+    ["recorder", 70.5, 13.5, "jon_4", 0], ["recorder", 46.5, 96.5, "tape_32", 0], ["recorder", 11.5, 87.5, "tape_37", 0], ["recorder", 13.5, 96.5, "lin_6", 0],
     # who worked here
     ["guard_sits", 5.0, 5.5, 90], ["guard_lies", 35, 23.5, 20], ["doctor_sits", 27.5, 14.0, 0], ["doctor_back", 8, 16, 40], ["medic_lies", 36, 7.5, 30], ["medic_sits", 46.2, 18.6, 90], ["doctor_face", 68.8, 7.4, 60], ["worker_sits", 24, 98, 0],
     ["worker_lies", 9, 111, 70], ["foreman_sits", 27.4, 111, -90], ["welder_lies", 84, 98.5, 20], ["hazmat_lies", 82, 93, 80], ["hazmat_sits", 35, 101, 0], ["doctor_back", 53, 101, 120],
+    # whoever did this had time: on the walls of their own rooms, in the wards, on the ways they fled along
+    ["guard_nailed", 10.0, 3.18, 0], ["medic_nailed", 67.0, 3.18, 0], ["medic_headless", 62.5, 17.0, 60], ["medic_limbless", 36.0, 17.0, -20], ["guard_headless", 69.0, 23.6, 90], ["guard_limbless", 56.0, 93.4, 80],
+    ["foreman_headless", 93.0, 97.0, -60], ["foreman_limbless", 21.0, 110.5, 30],
     # who walks here now
     ["crawler", 10, 8, 90], ["shooter", 24.5, 17, 90], ["crawler", 20, 10, 90], ["shooter", 60, 23.5, 180], ["hunter", 39, 17, 90], ["crawler", 50, 6, 90], ["lurker", 58, 7, 90], ["crawler", 65, 17, 90], ["moth", 52, 23.5, 180],
     ["shooter", 45, 93, 180], ["crawler", 34, 98, -90], ["hunter", 44, 103, -90], ["shooter", 53, 103, -90], ["burster", 40, 109, 0], ["crawler", 60, 112, 180], ["crawler", 69, 99, 180], ["hunter", 69, 101, 180],

@@ -2926,6 +2926,10 @@ func _voices() -> void:
 		if ResourceLoader.exists(path):
 			check(absf((load(path) as AudioStream).get_length() - float(one["long"])) < 0.2, "%s: as long as the recording" % id)
 	var lie := []
+	var draft := []  # the great laboratories, which will stand in for the old ones
+	for t: Array in Level.load_file("res://data/levels/lab_tiers.json").things:
+		if t[0] == "recorder":
+			draft.append(t[3])
 	for i in g.LEVELS.size():
 		g.level_no = i
 		g.begin()
@@ -2941,7 +2945,10 @@ func _voices() -> void:
 	lie.sort()
 	var all := Voices.tape_ids()
 	all.sort()
-	check(lie == all, "every tape lies in a level, once: %s" % [lie])
+	var once := func(list: Array) -> bool: return list.all(func(id: String) -> bool: return list.count(id) == 1)
+	check(all.all(func(id: String) -> bool: return id in lie or id in draft) and once.call(lie) and once.call(draft), "every tape lies in a level, once: %s, in the draft %s" % [lie, draft])
+	for one: Dictionary in Voices.all["levels"]["lab_tiers"]:
+		check(Voices.all["lines"].has(one["say"]) and (not one.has("heard") or one["heard"] in draft), "lab_tiers: %s is known" % one["say"])
 	g.level_no = 0
 	g._falls = 0
 	fresh(20.0, 28.0, 0)
@@ -2984,6 +2991,34 @@ func _voices() -> void:
 	for i in 80:
 		v.tick(0.1, false)
 	check(v.line != "di_dock_card" and not "di_dock_start_1" in [v.line], "with the card in hand he does not")
+	v.take(b, "dock", {"at": Vector3.ZERO, "voices": []}, true)
+	p.pos = Vector3(30, 0, 35)
+	v.torch = false
+	b.goals.out = true
+	for i in 30:
+		v.tick(0.1, true)
+	check(v.line == "di_dock_dark_1", "in the dark he speaks of the torch, in a fight too: %s" % v.line)
+	for i in 150:
+		v.tick(0.1, false)
+	check(not "di_dock_dark_2" in v.said, "and waits until it is on")
+	v.torch = true
+	for i in 100:
+		v.tick(0.1, false)
+	check("di_dock_dark_2" in v.said, "then he speaks of the cable")
+	b.goals.out = false
+	v.torch = false
+	v.take(b, "lab_tiers", {}, false)
+	p.pos = Vector3(-50, 0, -50)
+	for i in 50:
+		v.tick(0.1, false)
+	check(not "di_lab_lin" in v.said, "of Lin he says nothing yet")
+	v.play_tape("lin_6")
+	for i in 280:
+		v.tick(0.1, false)
+	check(not "di_lab_lin" in v.said, "he lets her last tape end")
+	for i in 25:
+		v.tick(0.1, false)
+	check(v.line == "di_lab_lin", "then he speaks of her: %s" % v.line)
 	v.hush()
 	_thing("recorder", 21.0, 28.0, "tape_17")
 	p.pos = Vector3(20.0, b.level.floor_h[b.level.cell(20.0, 28.0)], 28.0)
@@ -3028,7 +3063,9 @@ func _goals() -> void:
 	check(b.goals.no == 2, "with the red card in hand the door comes next")
 	b.arsenal.keys.append("blue")
 	run(2.0)
-	check(b.goals.out and b.goals.light == 0.0 and g.torch.on and b.view.lamps.night == 1.0, "with the blue one the current is gone, the torch is on")
+	check(b.goals.out and b.goals.light == 0.0 and not g.torch.on and b.view.lamps.night == 1.0, "with the blue one the current is gone, the torch waits for its key")
+	g.torch.switch()
+	check(g.torch.on, "and comes on with it")
 	check(b.goals.list[b.goals.no].get("pressed", "") == "dock_power", "the generator is the next goal")
 	p.pos = Vector3(38.5, 0, 69.0)
 	p.angle = PI / 2

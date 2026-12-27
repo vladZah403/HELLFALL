@@ -57,7 +57,22 @@
 		{"say": "gr_dock_call", "box": [18, 22, 60, 70], "quiet": 6.0, "again": 1},
 		{"say": "gr_dock_cargo", "box": [61, 34, 99, 66], "quiet": 4.0, "again": 1},
 		{"say": "gr_dock_wait", "box": [22, 71, 56, 101], "quiet": 1.0},
-		{"say": "gr_dock_call_broken", "box": [22, 77, 56, 101], "kills": 20, "quiet": 5.0}
+		{"say": "gr_dock_call_broken", "box": [22, 77, 56, 101], "kills": 20, "quiet": 5.0},
+		{"say": "di_dock_dark_1", "dark": true, "wait": 2.5, "urgent": true, "unless": "dock_power"},
+		{"say": "di_dock_dark_2", "dark": true, "torch": true, "after": "di_dock_dark_1", "wait": 1.5, "unless": "dock_power"},
+		{"say": "di_dock_gen_1", "dark": true, "box": [76, 14, 85, 23], "unless": "dock_power"},
+		{"say": "di_dock_end_1", "box": [33, 79, 44, 93], "quiet": 2.0}
+	],
+	"lab_tiers": [
+		{"say": "gr_lab_morning", "box": [4, 27, 24, 47], "wait": 4.0, "quiet": 3.0},
+		{"say": "gr_lab_vern_broken", "box": [31, 3, 72, 26], "quiet": 6.0},
+		{"say": "di_lab_island", "box": [30, 27, 66, 63], "quiet": 1.5, "unless": "bridge"},
+		{"say": "gr_lab_vern", "box": [30, 27, 66, 63], "quiet": 8.0},
+		{"say": "gr_lab_gloves", "box": [30, 67, 66, 106], "quiet": 4.0, "again": 1},
+		{"say": "gr_lab_evening", "box": [4, 87, 29, 116], "quiet": 4.0},
+		{"say": "di_lab_bridge_1", "pressed": "bridge", "wait": 0.8, "urgent": true, "unless": "lab_power"},
+		{"say": "di_lab_bridge_2", "pressed": "lab_power", "wait": 4.0, "quiet": 3.0, "unless": "key_red"},
+		{"say": "di_lab_lin", "heard": "lin_6", "wait": 2.0}
 	],
 	"lab": [
 		{"say": "di_lab_start", "wait": 3.0, "unless": "key_blue"},
