@@ -142,8 +142,8 @@ slab(" ", 47, 23, 48, 24)
 # the old lift: a tunnel under the west side, one gap in the gallery over it
 rect("k", 30, 26, 33, 28)
 slab("r", 30, 26, 33, 28)
-rect("t", 15, 26, 29, 28)
-rect("l", 12, 26, 14, 28)
+rect("t", 13, 26, 29, 28)
+rect("l", 10, 26, 12, 28)  # beside the stairs to the office, so that one steps out of it over its whole width
 # the laboratories: four rooms in a circle
 rect("b", 56, 42, 58, 45)
 rect("D", 56, 43, 58, 43)
@@ -560,7 +560,7 @@ data = {"title": "Сектор Ноль: лаборатории", "music": "lab"
         "lights": [{"at": [26.0, 3.1, 53.0], "color": "a29cff", "power": 3.4, "reach": 7, "halo": 1.6}, {"at": [19.0, 2.7, 53.0], "color": "a8c8ff", "power": 3.0, "reach": 8, "halo": 1.4, "fx": "flicker", "shadow": True},
                    {"at": [12.0, 2.7, 53.0], "color": "ff1c08", "power": 3.6, "reach": 7, "halo": 1.4, "fx": "pulse"}, {"at": [6.4, 2.7, 51.4], "color": "20e0b8", "power": 3.4, "reach": 8, "halo": 1.4},
                    # one lamp over the foot of each stairs: the way up is seen from the room
-                   *({"at": at, "color": "ffd9a0", "power": 4.0, "reach": 9, "halo": 1.4} for at in ([13.5, 3.6, 66.0], [86.0, 3.6, 63.5], [96.0, 3.6, 63.5], [19.0, 3.6, 45.5]))],
+                   *({"at": at, "color": "ffd9a0", "power": 4.0, "reach": 9, "halo": 1.4} for at in ([13.5, 3.6, 66.0], [86.0, 3.6, 63.5], [96.0, 3.6, 63.5], [19.0, 3.6, 45.5], [11.5, 3.3, 48.5]))],  # the last one is in the lift
         "after": ["Приказ один: погасить ядро. Шахта к нему", "начинается наверху, на другом краю плато."], "props": props, "legend": legend,
         "rows": ["".join(r) for r in low], "upper": ["".join(r) for r in up], "things": things}
 f.fill()
