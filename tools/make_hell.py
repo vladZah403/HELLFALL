@@ -1,5 +1,6 @@
 """Builds data/levels/hell.json, the last level: python tools/make_hell.py
 
+It begins quietly: out of the ice, past the wall with the names, to the last camp of the twelve.
 Behind the door under the ice. Islands of black rock in a sea of fire under a burning sky; the red card on the cliffs
 to the north, the blue one in the ossuary to the south; behind both gates the stairs to a throne nobody sits on.
 """
@@ -260,31 +261,19 @@ def room(x0, z0, x1, z1, *radii, flat=False):
 
 for old, new, box in (("H", "S", (12, 20, 47, 45)), ("H", "u", (18, 4, 43, 13)), ("P", "O", (14, 53, 45, 64)), ("P", "y", (58, 16, 85, 49))):
     m.swap(old, new, (round(X(box[0])), round(Z(box[1])), round(X(box[2])), round(Z(box[3]))))
-room(3, 28, 10, 37, 3, 2, 2, 3)
 room(12, 20, 47, 45, 0, 9, 9, 0)
-room(18, 4, 43, 13, 3, 4, 3, 3)
-room(14, 53, 45, 64, 4, 4, 3, 0)
-room(49, 27, 56, 38, 2, 2, 2, 2, flat=True)
 room(58, 16, 85, 49, 6, 6, 6, 6)
 room(2, 2, 15, 9, 3, 0, 0, 3)
 mx, mz = X(72.0), Z(32.0) + 1.0
 m.swap("z", "y", (int(mx) - 4, int(mz) - 4, int(mx) + 4, int(mz) + 4))
 m.pool(mx, mz, 3.0, "z", "y")  # wider than this it leaves no room to go round the lord
-m.swap("j", "O")
-ox, oz = X(28.0) + 5.0, Z(57.0) + 3.5
-m.pool(ox, oz, 3.4, "j", "O")
-m.pool(ox - 7.4, oz, 2.0, "j", "O")
-m.pool(ox + 7.4, oz, 2.0, "j", "O")
 sx = X(28.0) + 3.6
 for x, z, r in ((25.8, 30.4, 1.6), (33.2, 35.2, 1.6), (44.0, 28.8, 1.4), (45.0, 37.2, 1.4), (23.8, 35.9, 1.1)):
     m.column(X(x), Z(z), r, legend, "H", "wall_hell")
 m.pool(sx, mz, 2.7, "l", "S")  # fire breaks through the middle island
-for x, z, r in ((21.8, 10.6, 1.5), (41.0, 11.0, 1.5), (22.0, 6.0, 1.3)):
-    m.column(X(x), Z(z), r, legend, "H", "wall_hell")
-for x, z in ((20.0, 56.4), (20.0, 62.0), (40.0, 56.4), (40.0, 62.0)):
-    m.column(X(x), Z(z), 1.35, legend, "P", "wall_nave")
 for x, z in ((65.0, 24.0), (65.0, 42.0), (79.0, 24.0), (79.0, 42.0), (72.0, 20.8), (72.0, 45.2)):
     m.column(X(x), Z(z), 1.45, legend, "P", "wall_nave")
+ox, oz = 33.0, 69.5
 things += [
     # the sea
     *[["brazier", sx + a * 3.3, mz + b * 3.3] for a in (-1, 1) for b in (-1, 1)], ["statue", X(31.0) + 5.0, Z(30.0)], ["bones", X(31.0) + 4.0, Z(34.6)], ["crawler", X(31.0) + 4.6, Z(32.6), 180], ["shooter", X(31.0) + 3.0, Z(29.8), 180, "23"], ["hunter", X(31.0) + 2.6, Z(22.6), 90], ["crawler", X(31.0) + 2.6, Z(42.4), -90, "23"], ["medkit", X(31.0) + 3.4, Z(20.8)], ["shells", X(31.0) + 3.4, Z(44.8)],
@@ -323,6 +312,99 @@ lights += [
     {"at": [7.0, 2.6, 21.6], "color": "ff7a3a", "power": 6, "reach": 8, "fx": "flicker"},
 ]
 props += [stain(POOL, 49.6, 0, 39.0, 2.0), *trail((38.0, 39.6), (43.0, 39.2), (49.0, 39.0)), stain(POOL, 7.4, 0, 22.0, 1.5)]
+
+# ---------- 28.12.2026: laid out anew, in the numbers of the new map; the sea, the cave of flesh and the throne stay ----------
+AWAY = ((2, 25, 10.9, 54.5), (18, 3, 54.9, 16.9), (13, 61, 57, 77), (55, 24, 62.9, 48))  # what lay here is gone: x0, z0, x1, z1
+gone = lambda x, z: any(a <= x <= c and b <= z <= d for a, b, c, d in AWAY)  # noqa: E731
+things = [t for t in things if not gone(t[1], t[2])]
+lights = [q for q in lights if not gone(q["at"][0], q["at"][2])]
+props = [q for q in props if q["what"] != "vault" and not ("at" in q and gone(q["at"][0], q["at"][2]))]
+for x0, z0, x1, z1 in ((3, 30, 10, 46), (18, 4, 49, 16), (14, 62, 51, 76), (55, 28, 62, 47), (55, 24, 62, 29)):
+    rect("#", x0, z0, x1, z1)
+legend.update({
+    "π": {"floor": 0, "ceil": 3.4, "light": [0.5, 0.4, 0.42], **ROCK},  # the way of the names
+    "ρ": {"floor": 0, "ceil": 4.2, "light": [0.62, 0.48, 0.48], **ROCK},  # where the twelve made their last camp
+    "σ": {"floor": -3, "ceil": 1.6, "light": [0.66, 0.52, 0.48], **BONES},
+    "τ": {"floor": 3, "ceil": 8.5, "light": [0.78, 0.46, 0.42], **FLESH},
+})
+# it begins quietly: one falls out of the ice, walks past the names, sits at the last fire
+rect("a", 2, 49, 6, 54)
+rect("d", 4, 48, 5, 48)
+rect("π", 3, 42, 6, 47)
+rect("d", 4, 41, 5, 41)
+rect("ρ", 2, 31, 10, 40)
+rect("!", 6, 30, 7, 30)
+# the cliffs: the scales, a bridge over the fire, the cave the watchers come from
+rect("τ", 18, 5, 25, 16)
+rect("u", 26, 13, 26, 15)
+rect("L", 27, 4, 38, 11)
+rect("u", 27, 12, 38, 16)
+rect("u", 31, 5, 34, 8)
+rect("u", 32, 9, 33, 11)
+rect("u", 39, 13, 39, 15)
+rect("u", 40, 4, 49, 16)
+rect("U", 43, 5, 46, 8)
+rect("[", 50, 8, 50, 9)
+rect("M", 51, 7, 54, 13)
+# the ossuary: the well in the middle, west of it the crypt, east the workshop
+rect("O", 25, 62, 38, 76)
+rect("O", 24, 68, 24, 70)
+rect("σ", 14, 63, 23, 75)
+rect("&", 13, 74, 13, 75)
+rect("O", 39, 68, 39, 70)
+rect("σ", 40, 63, 51, 75)
+rect("{", 52, 66, 52, 67)
+# between the gates
+rect("r", 55, 33, 62, 44)
+rect("%", 58, 32, 59, 32)
+rect("q", 56, 27, 61, 31)
+for box, *radii in (((2, 31, 10, 40), 3, 2, 0, 2), ((18, 5, 25, 16), 0, 2, 0, 3), ((40, 4, 49, 16), 0, 4, 4, 0), ((25, 62, 38, 76), 0, 0, 3, 3), ((14, 63, 23, 75), 3, 0, 0, 0), ((40, 63, 51, 75), 0, 0, 3, 0), ((55, 33, 62, 44), 2, 2, 2, 2)):
+    x0, z0, x1, z1 = box
+    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii), box, legend)
+m.pool(32.0, 71.0, 2.9, "j", "O")
+props.append({"what": "kerb", "at": [32.0, 0, 71.0]})
+things += [
+    # out of the ice, the way of the names
+    ["med", 2.3, 53.0], ["bones", 5.8, 53.6], ["shells", 6.2, 50.2], ["soldier_back", 3.6, 50.6, "scrap", 100],
+    ["names", 3.42, 44.6, "names", 90], ["skulls", 6.6, 43.0, ""], ["candles", 3.4, 46.6], ["candles", 3.4, 42.8],
+    # the last camp of the twelve
+    ["soldier_sits", 2.4, 36.4, "note:note_camp_last", 90], ["soldier_sits", 10.4, 36.0, "shells", 270], ["soldier_face", 7.6, 38.6, "scrap", 200], ["doctor_back", 8.4, 33.6, "", 40], ["brazier", 5.6, 35.6], ["terminal", 2.5, 33.6, "hell1"], ["ammo", 9.6, 31.4], ["helmets", 7.0, 40.5, 180], ["bags", 8.2, 31.7], ["radio", 8.6, 40.3, ""], ["medkit", 9.8, 34.6], ["armor", 6.8, 32.4], ["bullets", 3.0, 38.4], ["cells", 9.8, 32.8], ["grenades", 6.6, 39.8], ["fuel", 2.8, 35.0],
+    ["rage", 9.4, 50.2], ["part", 9.4, 52.4],  # the secret off the sea
+    ["double", 6.4, 27.4], ["medkit", 4.8, 27.0], ["armor_big", 8.4, 27.0], ["cells", 8.4, 28.6],
+    # the cliffs: where hearts were weighed
+    ["key_red", 44.8, 6.6], ["brute", 42.0, 13.6, 160], ["warder", 47.6, 11.0, 160], ["caller", 47.8, 6.0, 160], ["shooter", 41.6, 9.6, 180, "23"], ["sniper", 48.2, 14.0, 170, "23"], ["soldier_half", 45.0, 12.8, "shells", 40], ["medkit", 41.0, 5.0], ["bullets", 48.6, 12.4], ["bones", 42.0, 11.4], ["brazier", 41.2, 7.2], ["brazier", 48.4, 5.0],
+    ["checkpoint", 29.0, 14.6, -90], ["moth", 36.6, 8.0, 90], ["crawler", 36.6, 14.4, 180], ["crawler", 27.8, 15.6, 60, "r"], ["armor", 31.8, 5.8], ["cells", 34.2, 5.8], ["grenades", 34.2, 7.8], ["shells", 37.8, 15.8], ["bones", 35.0, 13.2],
+    ["lurker", 20.4, 12.0, 0], ["stalker", 23.8, 7.0, 90], ["crawler", 19.6, 15.0, 0, "23"], ["medkit", 18.8, 10.2], ["shells", 24.6, 15.8], ["bones", 22.6, 14.8], ["cocoon", 19.0, 13.0], ["cocoon", 25.0, 9.0], ["cocoon", 22.6, 5.8],
+    ["hunter", 52.0, 9.0, 180], ["stalker", 53.6, 10.0, 180], ["burster", 53.4, 8.6, 180, "23"], ["brute", 53.0, 11.6, 180, "3"],
+    # the ossuary: the well
+    ["warder", 36.4, 72.0, -120], ["hunter", 27.0, 73.0, -60], ["crawler", 36.6, 65.0, 180], ["crawler", 27.0, 67.0, 90, "23"], ["burster", 34.6, 75.4, -90, "23"], ["medkit", 26.0, 75.2], ["shells", 37.8, 63.0], ["bones", 30.0, 66.4], ["soldier_back", 28.8, 66.6, "shells", 40], ["brazier", 26.6, 63.8], ["brazier", 38.0, 74.2],
+    # the crypt, somebody lies there who still waits
+    ["key_blue", 15.8, 69.4], ["stalker", 21.6, 65.0, 0], ["caller", 16.0, 73.0, 0], ["hunter", 22.0, 73.4, -60], ["shooter", 15.4, 66.0, 40, "23"], ["coffin", 18.4, 66.6, 0], ["coffin", 18.4, 72.6, 0], ["coffin", 21.4, 69.0, 90], ["candles", 14.8, 68.0], ["candles", 14.8, 70.8], ["medkit", 23.0, 63.8], ["armor", 14.8, 74.6], ["cells", 22.8, 75.2], ["statue", 20.4, 63.4],
+    ["shield", 9.4, 73.6], ["medkit", 9.0, 76.0], ["bullets", 11.4, 76.0], ["cells", 11.4, 72.8],
+    # the workshop: they join together what fits
+    ["brute", 47.0, 70.0, 180], ["lurker", 49.8, 74.0, 180, "23"], ["crawler", 42.0, 74.4, 0], ["burster", 49.6, 64.4, 160], ["crawler", 44.0, 64.4, 180, "r"], ["medkit", 50.6, 72.4], ["shells", 40.8, 65.6], ["bullets", 45.4, 75.2], ["fuel", 48.0, 75.2], ["medkit_small", 41.0, 75.0], ["doctor_nailed", 46.0, 63.2, "note:note_joiner", 0], ["soldier_half", 43.0, 71.4, "", 130], ["brazier", 50.8, 69.4],
+    ["hunter", 54.4, 66.0, 180], ["hunter", 55.6, 67.6, 180, "23"], ["warder", 54.6, 68.4, 180], ["crawler", 55.6, 69.8, 180],
+    # between the gates: everything for what waits; its heart beats here
+    ["terminal", 55.6, 36.0, "hell2"], ["med", 62.4, 35.4], ["med", 62.4, 42.6], ["ammo", 62.4, 36.4], ["checkpoint", 59.6, 39.0, 0], ["armor_big", 57.0, 34.0], ["medkit", 60.8, 34.0], ["shells", 57.0, 43.8], ["bullets", 58.4, 43.8], ["cells", 59.8, 43.8], ["grenades", 61.0, 43.8], ["fuel", 56.0, 42.4], ["warder", 61.0, 36.8, 180], ["hunter", 61.0, 41.0, 180, "23"], ["soldier_sits", 55.4, 41.0, "scrap", 90], ["cocoon", 56.0, 43.4],
+    ["rage", 57.4, 29.4], ["armor_big", 60.2, 29.4], ["medkit", 58.8, 28.4],
+]
+lights += [
+    {"at": [4.4, 3.6, 51.0], "color": COLD, "power": 9, "reach": 9, "halo": 1.4, "fx": "flicker"}, {"at": [4.8, 2.9, 44.6], "color": "ff8a50", "power": 6, "reach": 7, "fx": "fire", "halo": 1.0},
+    {"at": [5.6, 2.4, 35.6], "color": "ff7a3a", "power": 13, "reach": 10, "fx": "fire", "shadow": True}, {"at": [9.4, 3.4, 38.4], "color": AMBER, "power": 5, "reach": 7, "halo": 1.0},
+    {"at": [33.0, 4.0, 8.0], "color": "ff4c12", "power": 11, "reach": 13, "fx": "pulse"}, {"at": [32.6, 7.4, 14.0], "color": "ff8a50", "power": 11, "reach": 11}, {"at": [44.8, 8.8, 6.6], "to": [44.8, 3.5, 6.7], "color": "ffb070", "power": 28, "reach": 12, "beam": [0.3, 5.0, 0.3, 2.6, 0.0], **DOWN}, {"at": [45.0, 7.0, 13.0], "color": "ff8a50", "power": 12, "reach": 11},
+    {"at": [21.6, 7.2, 8.4], "color": "b05cff", "power": 9, "reach": 10, "halo": 1.6}, {"at": [21.8, 5.2, 13.0], "color": "ff3a20", "power": 9, "reach": 9, "fx": "pulse"},
+    {"at": [28.8, 0.8, 64.4], "color": AMBER, "power": 11, "reach": 10, "halo": 1.4}, {"at": [32.0, -1.6, 71.0], "color": "ff3a1a", "power": 9, "reach": 11, "fx": "fire"},
+    {"at": [18.6, 0.9, 69.4], "color": COLD, "power": 15, "reach": 12, "halo": 1.4, "shadow": True}, {"at": [45.4, 0.9, 69.4], "color": AMBER, "power": 15, "reach": 12, "halo": 1.4, "shadow": True}, {"at": [49.4, 0.2, 65.0], "color": "ff3a1a", "power": 6, "reach": 8, "fx": "pulse"},
+    {"at": [59.0, 4.8, 39.0], "color": "ff8a50", "power": 12, "reach": 11, "halo": 1.8},
+]
+props += [
+    stain(SPLAT, 3.6, 0, 50.4, 1.3), *trail((4.0, 50.0), (4.8, 46.0), (5.2, 41.0)), stain(HAND, 7.0, 1.4, 44.6, 0.62, out=[-1, 0, 0], turn=0), stain(POOL, 7.6, 0, 38.2, 1.8), stain(SOOT, 5.6, 0, 35.6, 1.8), stain(SPLAT2, 8.4, 0, 33.4, 1.2),
+    stain(POOL, 44.8, 3, 11.0, 1.6), *trail((44.9, 12.4), (42.4, 14.0), (36.0, 14.2), y=3), stain(SPLAT3, 21.6, 3, 11.4, 1.6), stain(SOOT, 35.0, 3, 14.6, 1.6),
+    stain(POOL, 29.0, -3, 66.4, 1.7), *trail((28.8, 67.0), (25.0, 69.2), (18.0, 69.4), y=-3), stain(SPLAT, 45.0, -3, 68.6, 1.5), stain(POOL, 46.0, -3, 64.6, 1.3), stain(SPLAT2, 42.6, -3, 72.0, 1.2),
+    stain(POOL, 58.0, 0.5, 40.6, 1.6),
+    {"what": "vault", "box": [25, 62, 39, 77], "spring": -0.6, "top": 1.5, "ribs": [25, 29.7, 34.3, 39], "tex": "wall_nave"}, {"what": "vault", "box": [14, 63, 24, 76], "spring": -0.6, "top": 1.5, "ribs": [14, 19, 24], "tex": "wall_nave"}, {"what": "vault", "box": [40, 63, 52, 76], "spring": -0.6, "top": 1.5, "ribs": [40, 46, 52], "tex": "wall_nave"},
+    *[{"what": "chain", "at": [x, y, z], "long": n, "hook": True} for x, y, z, n in ((43.4, 1.0, 66.2, 1.5), (48.2, 1.0, 72.0, 1.3), (57.2, 5.4, 37.0, 1.6), (60.4, 5.4, 41.6, 2.0), (21.0, 8.3, 9.6, 2.4), (23.4, 8.3, 12.6, 1.8))],
+]
 m.settle(things, large=("brute", "lord", "coffin"))
 
 legend["∆"] = {**legend["y"], "lift": {"to": -0.5, "speed": 1.4, "wait": 8.0, "trap": "floor"}}
@@ -335,14 +417,17 @@ m.place(things, legend, [
     *[["rib", x, z, turn] for x in (14.8, 17.2, 47.6, 50.2) for z, turn in ((35.9, 0), (42.1, 180))],
     ["throne", 98.3, 38.9, 270], *[["rib", 97.4, z, turn] for z, turn in ((33.6, 0), (44.4, 180))],
     # heads on stakes: along the fire, and before the lord
-    *[["stake", x, z, turn] for x, z, turn in ((26.8, 30.5, 270), (37.2, 30.5, 270), (27.0, 46.4, 270), (37.2, 47.6, 270), (46.6, 33.4, 270), (46.6, 44.6, 270), (66.0, 36.4, 90), (66.0, 41.6, 90), (92.6, 34.4, 270), (92.6, 43.6, 270), (20.4, 14.6, 90), (46.4, 9.4, 270))],
+    *[["stake", x, z, turn] for x, z, turn in ((26.8, 30.5, 270), (37.2, 30.5, 270), (27.0, 46.4, 270), (37.2, 47.6, 270), (46.6, 33.4, 270), (46.6, 44.6, 270), (66.0, 36.4, 90), (66.0, 41.6, 90), (92.6, 34.4, 270), (92.6, 43.6, 270), (47.4, 9.6, 270), (30.4, 12.6, 0), (35.6, 12.6, 0))],
     # the prison in the cave of flesh
     ["cage", 4.4, 19.7, 0], ["cage", 6.8, 19.6, 0], ["cage", 8.6, 24.3, 180],
+    # hearts were weighed here; the tree grew where the losers were thrown; the mouths are fed; the heart beats behind the gate
+    ["scales", 44.6, 10.2, 0], ["shackles", 43.0, 15.6, 0], ["shackles", 47.0, 15.0, 0], ["bonetree", 33.0, 6.6, 0], ["maw", 21.6, 9.4, 0], ["heart", 57.4, 36.6, 90],
+    ["bonebench", 45.4, 69.2, 0], ["bonebench", 42.4, 67.0, 90], ["shackles", 50.4, 71.0, 270], ["ossuary", 36.6, 62.6, 0], ["ossuary", 41.6, 63.6, 0], ["ossuary", 14.6, 72.4, 90],
     # at the fire, under the hanged
-    ["cauldron", 9.4, 7.9, 0], ["cauldron", 43.3, 69.4, 0],
+    ["cauldron", 9.4, 7.9, 0], ["cauldron", 49.0, 67.0, 0],
     # among the coffins, and both sides of the throne
-    ["skulls", 31.4, 62.8, 0], ["skulls", 31.7, 76.1, 180], ["skulls", 36.1, 76.0, 180], ["skulls", 99.2, 35.6, 270], ["skulls", 99.2, 42.2, 270],
+    ["skulls", 34.6, 62.7, 0], ["skulls", 30.4, 76.2, 180], ["skulls", 22.8, 71.8, 270], ["skulls", 99.2, 35.6, 270], ["skulls", 99.2, 42.2, 270],
 ])
 
 if __name__ == "__main__":
-    m.save("hell", "Ад: за дверью", "hell", [X(4.4), Z(33.0), 0], legend, things, lights=lights, props=props, par=610, air="hell")
+    m.save("hell", "Ад: за дверью", "hell", [4.4, 52.2, -90], legend, things, lights=lights, props=props, par=610, air="hell")

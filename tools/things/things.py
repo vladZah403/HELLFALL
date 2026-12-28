@@ -14,6 +14,7 @@ from field import PLACES as FIELD
 from choir import PLACES as CHOIR
 from fort import PLACES as FORT
 from foundry import PLACES as FOUNDRY
+from gehenna import PLACES as GEHENNA
 from icemine import PLACES as ICEMINE
 from inferno import PLACES as INFERNO
 from living import PLACES as LIVING
@@ -603,7 +604,7 @@ THINGS = CREW | {  # the frames: what to build with which word
     "gore_arm": [(gore, "arm")], "gore_leg": [(gore, "leg")], "gore_head": [(gore, "head")], "gore_sleeve": [(gore, "sleeve")], "doctor_nailed": [(nailed, "doctor"), (remains,)], "body_bag": [(body_bag,), (remains,)],
     "doctor_dying": [(sitting, "doctor", True), (sitting, "doctor")], "soldier_dying": [(sitting, "soldier", True), (sitting, "soldier")],
 }
-THINGS.update(GOODS | PLACES | MORE | CHURCH | PIT | INFERNO | FIELD | LABWORK | ICEMINE | CHOIR | FORT | FOUNDRY | LIVING | SOUND)
+THINGS.update(GOODS | PLACES | MORE | CHURCH | PIT | INFERNO | FIELD | LABWORK | ICEMINE | CHOIR | FORT | FOUNDRY | GEHENNA | LIVING | SOUND)
 
 import ride  # noqa: E402  it needs hand() and face()
 
