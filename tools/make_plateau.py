@@ -260,6 +260,8 @@ for x0, z0, x1, z1 in ((72, 46, 90, 46), (81, 47, 81, 51), (86, 39, 86, 45)):  #
     rect("K", x0, z0, x1, z1)
 for x0, z0, x1, z1 in ((76, 46, 78, 46), (87, 46, 89, 46)):
     rect("k", x0, z0, x1, z1)
+rect("k", 86, 42, 86, 44)  # who climbs over the crates into the rooms behind walks out again
+rect("k", 81, 48, 81, 50)
 rect("?", 91, 43, 91, 44)
 rect("o", 92, 41, 96, 46)
 # the bunker: the switch of the gate
@@ -347,14 +349,14 @@ things = [
     ["helmets", 10.4, 50.45, 0], ["bench", 12.9, 50.5, 0], ["terminal", 10.0, 57.5, "plateau1"], ["locker", 12.4, 57.5, "shells"], ["locker", 13.3, 57.5], ["med", 14.6, 51.8],
     ["shells", 8.7, 51.2], ["bullets", 13.9, 56.4], ["medkit_small", 8.7, 52.2],
     ["soldier_dying", 8.32, 55.8, "last_plateau", E],
-    ["bags", 18.4, 57.3, 175], ["bags", 21.4, 57.5, 195], ["stones", 18.4, 49.9, 20], ["rover", 21.4, 50.9, 205], ["sign", 23.2, 57.0, 270], ["searchlight", 16.8, 51.8, 100],
+    ["bags", 17.9, 57.3, 175], ["bags", 21.4, 57.5, 195], ["stones", 18.4, 49.9, 20], ["rover", 21.4, 50.9, 205], ["sign", 23.2, 57.0, 270], ["searchlight", 16.8, 51.8, 100],
     ["soldier_back", 19.4, 55.6, "bullets", 80], ["soldier_sits", 15.29 + 1.0, 56.8, "note:note_shift", E], ["burster", 36.4, 54.0, 180], ["crawler", 29.0, 49.6, 180, "r"],
     ["armor", 11.8, 61.0], ["grenades", 13.4, 63.4], ["shells", 15.4, 62.0], ["medkit", 11.8, 63.4], ["part", 15.4, 63.4],
     # the landing field
     ["gun_shotgun", 46.5, 48.0], ["shells", 41.6, 53.6], ["bullets", 52.0, 45.6], ["medkit", 33.6, 40.0], ["medkit_small", 63.6, 43.0], ["cells", 68.0, 47.0], ["armor", 65.0, 63.0], ["shells", 59.0, 61.6], ["medkit", 58.6, 65.0], ["bullets", 38.0, 62.8], ["shells", 30.8, 58.4], ["medkit", 49.4, 72.0, "1"],
     ["shooter", 46.5, 50.6, 180], ["crawler", 57.6, 45.0, 180], ["crawler", 35.4, 60.0, -150, "r"], ["hunter", 62.0, 56.4, 180], ["moth", 53.0, 62.0, -160], ["burster", 63.0, 36.0, 160, "23"], ["crawler", 49.0, 66.0, 180], ["shooter", 60.6, 63.6, 180],
     ["hunter", 43.0, 67.0, -140, "r"], ["burster", 55.6, 65.0, 180], ["crawler", 41.0, 36.0, 120], ["shooter", 66.6, 52.0, 180], ["crawler", 32.6, 62.6, -90], ["shooter", 37.9, 38.9, 90, "23"],
-    ["barrel", 37.0, 43.4], ["barrel", 57.0, 48.4], ["barrel", 57.6, 49.2], ["barrel", 36.4, 57.4], ["box", 41.2, 44.8, "shells"], ["box", 52.6, 54.4, "bullets"], ["brazier", 39.2, 50.0], ["brazier", 54.4, 50.0], ["post", 35.0, 41.0], ["generator", 65.6, 68.6, 0], ["pallet", 48.0, 34.6, 0], ["pallet", 58.4, 72.0, 90],
+    ["barrel", 37.0, 43.4], ["barrel", 57.0, 48.4], ["barrel", 57.6, 49.2], ["barrel", 36.4, 57.4], ["box", 41.2, 44.8, "shells"], ["box", 52.6, 54.4, "bullets"], ["brazier", 39.2, 50.0], ["brazier", 54.4, 50.0], ["post", 35.0, 41.0], ["generator", 65.6, 68.6, 0], ["pallet", 47.25, 31.85, 0], ["pallet", 58.4, 72.0, 90],
     ["bones", 46.6, 64.8], ["bones", 62.4, 47.0], ["ammo", 68.6, 58.6], ["bottle", 32.0, 71.6], ["box", 60.4, 69.0], ["overturned", 44.0, 54.0, 60],
     ["canister", 27.6, 46.6], ["canister", 42.4, 40.6], ["canister", 49.4, 40.8], ["canister", 56.6, 53.4], ["canister", 57.2, 54.0], ["canister", 66.0, 40.4], ["canister", 42.4, 70.4], ["canister", 39.0, 66.8],
     ["soldier_face", 43.6, 47.0, "", -30], ["soldier_back", 50.4, 52.6, "shells", 140], ["soldier_half", 34.8, 55.4, "scrap", E], ["soldier_sits", 30.29, 60.4, "note:note_sniper", E], ["soldier_back", 38.0, 62.4, "bullets", 95], ["soldier_face", 58.4, 43.0, "", 200], ["soldier_back", 63.0, 62.6, "", 60], ["doctor_sits", 64.4, 66.7, "note:note_ship", N],
@@ -372,7 +374,7 @@ things = [
     ["bones", 84.0, 20.0], ["bones", 90.0, 23.0], ["box", 83.6, 16.6, "bullets"], ["box", 91.0, 20.4, "medkit_small"], ["medkit", 76.0, 23.6], ["shells", 82.8, 14.9], ["cells", 98.0, 20.0], ["grenades", 91.6, 19.5], ["canister", 86.6, 14.0], ["canister", 94.6, 19.0], ["canister", 78.6, 24.6],
     ["soldier_back", 86.4, 19.0, "shells", 40], ["soldier_face", 83.0, 18.4, "", 170], ["soldier_half", 89.0, 17.4, "", W], ["soldier_back", 94.0, 16.4, "scrap", -70], ["doctor_back", 81.0, 24.0, "note:note_camp", 100], ["body_bag", 87.0, 9.4, "", S], ["body_bag", 85.9, 9.5, "", 5], ["body_bag", 84.8, 9.4, "scrap", -4], ["overturned", 97.6, 15.2, 250],
     # the radio house
-    ["terminal", 108.5, 7.5, "plateau2"], ["rack", 103.5, 7.4], ["rack", 104.5, 7.4], ["rack", 113.5, 7.4], ["console", 106.4, 7.5], ["console", 121.4, 12.6], ["radio", 117.0, 7.5, 0], ["chair", 117.0, 8.7, 180], ["bed", 119.4, 21.4, 0], ["bed", 121.0, 21.4, 0], ["locker", 103.5, 23.5, "armor"], ["locker", 104.4, 23.5, "grenades"], ["locker", 105.3, 23.5], ["ammo", 121.4, 8.6], ["med", 121.4, 18.6], ["hung", 113.4, 20.0], ["generator", 113.4, 13.4, 90],
+    ["terminal", 108.5, 7.5, "plateau2"], ["rack", 103.5, 7.4], ["rack", 104.5, 7.4], ["rack", 113.5, 7.4], ["console", 106.4, 7.5], ["console", 121.4, 12.6], ["radio", 117.0, 7.5, 0], ["chair", 117.0, 8.7, 180], ["bed", 119.4, 21.4, 0], ["bed", 121.0, 21.4, 0], ["locker", 103.5, 23.5, "armor"], ["locker", 104.4, 23.5, "grenades"], ["locker", 105.3, 23.5], ["ammo", 121.4, 8.6], ["med", 121.4, 18.6], ["hung", 113.4, 20.0], ["generator", 114.15, 13.65, 90],
     ["lurker", 109.0, 20.4, 180], ["shooter", 118.6, 12.0, 180], ["crawler", 114.0, 21.0, 180, "c"], ["crawler", 106.0, 10.0, 90], ["brute", 117.0, 18.4, 180], ["shells", 102.8, 18.6], ["bullets", 114.0, 9.0], ["medkit", 110.0, 22.8], ["cells", 120.8, 23.0],
     ["doctor_sits", 104.0, 13.31, "note:note_radio", S], ["doctor_face", 108.0, 14.6, "", 70], ["doctor_nailed", 115.6, 7.18, "", S], ["soldier_sits", 120.2, 14.7, "note:note_desk", N], ["soldier_back", 115.4, 17.6, "bullets", 200], ["soldier_sits", 102.29, 11.6, "scrap", E], ["overturned", 113.6, 12.4, 30],
     ["armor_big", 116.8, 28.0], ["fuel", 119.6, 28.6], ["grenades", 119.6, 26.0], ["cells", 114.8, 26.4], ["part", 114.8, 28.6],
@@ -505,7 +507,7 @@ assert not lost, f"in a wall: {lost}"
 
 m.place(things, legend, [
     # nests look at the way the enemy comes: out of the gully, both sides of the camp's gate, the door of the radio, of the bunker, before the exit
-    ["sandbags", 77.4, 16.4, 270], ["sandbags", 77.6, 20.8, 270], ["sandbags", 105.6, 15.2, 270], ["sandbags", 46.9, 81.4, 180], ["sandbags", 116.9, 56.9, 270],
+    ["sandbags", 77.4, 16.4, 270], ["sandbags", 77.6, 20.8, 270], ["sandbags", 104.6, 15.2, 270], ["sandbags", 46.9, 81.4, 180], ["sandbags", 116.9, 56.9, 270],
     # dishes under the open sky, beside a generator or the hut
     ["dish", 24.0, 15.4, 30], ["dish", 94.2, 11.0, 320], ["dish", 63.9, 68.9, 330], ["dish", 114.4, 69.6, 30],
     # rocks of the field: cover from the ridge
@@ -517,7 +519,7 @@ m.place(things, legend, [
     ["sign", 35.4, 53.0, 0], ["bags", 36.4, 66.0, 20], ["sign", 49.8, 72.6, 180], ["searchlight", 37.2, 47.6, 60], ["cross", 65.6, 36.4, 20], ["cross", 67.2, 36.6, 350],
     ["mast", 47.6, 14.4, 0], ["sign", 68.6, 20.6, 180], ["stones", 34.0, 17.0, 60], ["stones", 58.6, 15.4, 150],
     # the camp: the kitchen, the bowls, three graves
-    ["tent", 84.4, 11.0, 200], ["kitchen", 82.6, 21.0, 30], ["bags", 78.6, 13.0, 15], ["cross", 92.6, 9.4, 10], ["cross", 94.2, 9.6, 350], ["searchlight", 98.0, 17.6, 250], ["sign", 76.0, 19.6, 0],
+    ["tent", 84.4, 11.0, 200], ["kitchen", 82.6, 21.0, 30], ["bags", 78.6, 13.25, 15], ["cross", 92.6, 9.4, 10], ["cross", 94.2, 9.6, 350], ["searchlight", 98.0, 17.6, 250], ["sign", 76.0, 19.6, 0],
     # the pass and the last field
     ["boulder", 80.6, 70.4, 60], ["stones", 86.6, 66.2, 0], ["stones", 76.0, 62.0, 140], ["sign", 94.0, 65.4, 180],
     ["boulder", 102.6, 42.0, 0], ["boulder", 114.4, 51.0, 100], ["boulder", 113.2, 61.6, 220], ["boulder", 104.0, 77.8, 160], ["boulder", 115.4, 74.6, 20], ["boulder", 115.8, 39.6, 280],

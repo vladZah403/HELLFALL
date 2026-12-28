@@ -91,7 +91,7 @@ func _has(l: Level, id: String) -> bool:
 
 ## Which cells one can get to with these cards; lifts count at both ends.
 ## `sprung`: the traps that are open, null for all.
-func _reach(l: Level, keys: Array, secrets: bool, c0 := -1, sprung: Variant = null) -> Dictionary:
+func _reach(l: Level, keys: Array, secrets: bool, c0 := -1, sprung: Variant = null, known := {}) -> Dictionary:
 	if c0 < 0:
 		c0 = l.cell(l.start.x, l.start.z)
 	var seen := {c0: true}
@@ -113,6 +113,8 @@ func _reach(l: Level, keys: Array, secrets: bool, c0 := -1, sprung: Variant = nu
 			var to := minf(mb.home, mb.far) if lands and mb.trap == "" else (mb.far if lands else l.floor_h[n])
 			if to <= from + Player.STEP:
 				seen[n] = true
+				if known.has(n):
+					return seen
 				todo.append(n)
 		for n in _leaps(l, a):
 			if seen.has(n):
@@ -121,6 +123,8 @@ func _reach(l: Level, keys: Array, secrets: bool, c0 := -1, sprung: Variant = nu
 			if m and (m.trap != "" and sprung != null and not m.trap in sprung):
 				continue
 			seen[n] = true
+			if known.has(n):
+				return seen
 			todo.append(n)
 	return seen
 
@@ -168,6 +172,13 @@ func _look_for_leaps(l: Level, a: int) -> Array:
 				if l.region[c] < 0 or l.floor_h[c] > top or l.ceil_h[c] < maxf(l.floor_h[c], minf(y0, l.floor_h[n])) + Player.TALL:
 					free = false
 					break
+				if dx != 0 and dz != 0:  # he is not a point: nobody slips through where two corners meet
+					var side := Vector2(-dz, dx).normalized() * 0.2
+					for q: Vector2 in [side, -side]:
+						var e := l.cell(x + 0.5 + dx * float(i) / steps + q.x, z + 0.5 + dz * float(i) / steps + q.y)
+						free = free and l.region[e] >= 0 and l.floor_h[e] <= top
+					if not free:
+						break
 			if free:
 				out.append(n)
 	return out
@@ -225,9 +236,17 @@ func _order() -> void:
 func _nobody_stuck(l: Level, goal: int) -> void:
 	var all := _reach(l, ["red", "blue"], true)
 	var stuck := 0
+	var good := {goal: true}  # from here there is a way on: whoever gets to one of these gets on too
 	for c: int in all:
-		if l.legend[l.kind[c]].has("hurt") or l.regions[l.region[c]].cells[0] == c:
-			stuck += 0 if _reach(l, ["red", "blue"], true, c).has(goal) else 1
+		if good.has(c):
+			continue
+		var there := _reach(l, ["red", "blue"], true, c, null, good)
+		if there.keys().any(func(n: int) -> bool: return good.has(n)):
+			good[c] = true
+		else:
+			stuck += 1
+			if stuck <= 3:
+				print("    stuck at %d, %d" % [c % l.w, c / l.w])
 	check(stuck == 0, "nobody gets stuck anywhere: %d" % stuck)
 
 

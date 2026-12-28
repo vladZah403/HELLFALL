@@ -341,7 +341,7 @@ things = [
     ["crawler", 36.0, 61.0, -90], ["hunter", 54.0, 66.4, 180], ["shooter", 44.6, 66.6, -120, "23"], ["crawler", 25.0, 67.0, -60],
     ["medkit", 24.0, 47.0, "1"], ["medkit_small", 58.4, 40.2], ["shells", 19.4, 68.6], ["bullets", 37.6, 49.9], ["bullets", 58.4, 68.4], ["medkit", 39.4, 68.6], ["shells", 51.6, 36.0], ["armor", 48.6, 62.8],
     ["barrel", 20.4, 38.0], ["barrel", 34.4, 39.6], ["barrel", 55.6, 51.6], ["barrel", 56.4, 52.2], ["barrel", 29.0, 62.4], ["box", 18.9, 45.2, "bullets"], ["box", 18.8, 44.2], ["hung", 37.6, 45.6], ["post", 19.0, 53.4], ["ammo", 58.6, 45.0],
-    ["pallet", 52.0, 60.0, 90], ["pallet", 34.6, 31.4, 0], ["pallet", 20.6, 63.4, 90], ["console", 47.5, 69.5], ["vendor", 25.0, 69.5, N], ["generator", 58.4, 56.4, 90], ["rack", 30.5, 69.5],
+    ["pallet", 52.0, 60.0, 90], ["pallet", 34.6, 31.4, 0], ["pallet", 20.6, 64.15, 90], ["console", 47.5, 69.5], ["vendor", 25.0, 69.5, N], ["generator", 56.9, 56.4, 90], ["rack", 30.5, 69.5],
     ["canister", 45.8, 59.6], ["canister", 46.6, 60.2], ["canister", 27.0, 40.4], ["canister", 39.0, 31.0], ["canister", 39.8, 31.4], ["canister", 55.4, 40.4], ["canister", 23.4, 52.4], ["canister", 43.0, 44.0],
     ["soldier_back", 33.0, 59.8, "shells", 50], ["soldier_half", 51.0, 50.4, "scrap", E], ["soldier_sits", 35.7, 34.9, "note:note_crane", W], ["soldier_face", 45.6, 40.0, "", -40], ["soldier_sits", 54.7, 64.0, "", W],
     ["doctor_back", 22.6, 50.8, "scrap", 110], ["overturned", 50.6, 44.0, E], ["overturned", 50.8, 53.6, E], ["soldier_back", 52.2, 44.6, "bullets", 200], ["body_bag", 38.6, 66.0, "", S], ["body_bag", 39.7, 66.1, "scrap", 6], ["extinguisher", 59.7, 46.0, W],
@@ -518,9 +518,9 @@ m.settle(things)
 
 m.place(things, legend, [
     # a truck stands with its forks before a pallet
-    ["forklift", 36.3, 31.4, 270], ["forklift", 89.8, 36.4, 270], ["forklift", 84.4, 24.9, 0], ["forklift", 92.8, 99.6, 90],
+    ["forklift", 36.3, 31.4, 270], ["forklift", 89.8, 38.15, 270], ["forklift", 84.4, 24.9, 0], ["forklift", 92.8, 99.6, 90],
     # cable where the current is: at the generators, and the stock of the workshop and the yard
-    ["reel", 58.6, 58.0, 90], ["reel", 24.8, 92.1, 90], ["reel", 71.0, 26.9, 0], ["reel", 72.1, 27.2, 20], ["reel", 64.5, 100.2, 0],
+    ["reel", 56.85, 58.0, 90], ["reel", 24.8, 92.1, 90], ["reel", 71.0, 26.9, 0], ["reel", 72.1, 27.2, 20], ["reel", 64.5, 100.2, 0],
 ])
 
 m.save("dock", "Сектор Ноль: погрузочный док", "dock", [7.0, 100.0, -90], legend, things,

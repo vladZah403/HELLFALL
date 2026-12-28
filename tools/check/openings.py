@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-WIDEST, THICK, FREE = 4, 3, 1.5
+WIDEST, THICK, FREE, LOOKS_OVER, SKY, BESIDE = 4, 3, 1.5, 1.6, 8, 0.35
 AXES = (((1, 0), (0, 1)), ((0, 1), (1, 0)))  # along the wall, through it
 
 
@@ -48,8 +48,8 @@ class Storeys:
         return next((s for s in self.at(x, z) if s[0] - 0.6 <= y <= s[1] + 0.6), None)
 
     def wall(self, x, z, y):
-        """Nothing to see through at this height: neither a floor nor the air over a lower one."""
-        return self.floor(x, z, y) is None and not any(s[1] < y and s[2] > y + 1.0 for s in self.at(x, z))
+        """Nothing to see through at this height: neither a floor, the air over a lower one, nor a step or a crate one sees over."""
+        return self.floor(x, z, y) is None and not any(s[0] < y + LOOKS_OVER and s[2] > y + 1.0 for s in self.at(x, z))
 
 
 def openings(s):
@@ -93,11 +93,12 @@ def look(name, objects, d=None):
     for cells, y, (tx, tz), fronts, k in openings(s):
         secret = k.get("door", {}).get("secret")
         where = f"{name}: opening at {cells[0][0]}, {cells[0][1]} (floor {y:g}, {len(cells)} wide)"
-        if len(cells) == 1 and not secret:
+        under_sky = k.get("ceil", 3) >= SKY  # rocks and dunes make gaps of every kind
+        if len(cells) == 1 and not secret and not under_sky:
             yield f"{where}: a slit"
         for front in fronts:
             air = [c for c in front if s.floor(*c, y) is None]
-            if air:
+            if air and (len(air) == len(front) or not under_sky):
                 yield f"{where}: {'nothing to stand on' if len(air) == len(front) else 'half of it over a drop'} at {air[0][0]}, {air[0][1]}"
         x0, z0, x1, z1 = cells[0][0], cells[0][1], cells[-1][0] + 1, cells[-1][1] + 1
         far = max(abs(f[0][0] - cells[0][0]) + abs(f[0][1] - cells[0][1]) for f in fronts) - 1 + FREE
@@ -111,6 +112,9 @@ def look(name, objects, d=None):
             if stands is None or abs(stands - y) > 0.6:
                 continue
             if x0 - tx * far - r * tx < t[1] < x1 + tx * far + r * tx and z0 - tz * far - r * tz < t[2] < z1 + tz * far + r * tz:
+                at, a, b = (t[1], x0, x1) if tz else (t[2], z0, z1)
+                if min(at + r, b) - max(at - r, a) < BESIDE:
+                    continue  # it only touches the side of the way
                 yield f"{where}: {t[0]} {t[1]}, {t[2]} stands in the way"
 
 
