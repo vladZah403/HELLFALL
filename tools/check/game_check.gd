@@ -2191,7 +2191,7 @@ func _lord() -> void:
 			p.hp = maxf(p.hp, 40.0)
 			if e.state == Enemy.CHASE:
 				break
-		check((least < 80.0) != hidden, "its gaze %s: %.0f health left" % ["stops at a pillar" if hidden else "burns", least])
+		check((least < 100.0 - 20.0 * float(e.def["gentle"][1])) != hidden, "its gaze %s: %.0f health left" % ["stops at a pillar" if hidden else "burns", least])
 	p.powers["shield"] = 999.0
 	var sunk := func(trap: String) -> bool: return b.level.movers.filter(func(m: Level.Mover) -> bool: return m.trap == trap and not m.door).all(func(m: Level.Mover) -> bool: return is_equal_approx(m.pos, m.far))
 	e.hit(e.hp - e.full * 0.5)
