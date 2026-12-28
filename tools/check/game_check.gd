@@ -2289,7 +2289,7 @@ func _boss() -> void:
 	check(w.awake() and g.hud._boss_shown(), "it sees who comes in, its health is shown")
 	var seen := {}
 	var taken := {"claws": 0.0, "fan": 0.0, "stamp": 0.0, "charge": 0.0, "": 0.0}
-	for i in 60 * 60:
+	for i in 60 * 90:
 		if i % 480 == 0:  # from time to time far from it: beside it the claws are all it needs
 			p.pos = Vector3(62.9, -6.5, 75.0 if w.position.z > 82.0 else 90.0)
 		p.hp = 100.0
@@ -2572,12 +2572,12 @@ func _fire() -> void:
 	check(e.burning > 0.0 and off.hp == 1000.0, "fire reaches 4 m, not 13")
 	var was := e.position
 	var ran := 0.0
-	for i in 10:
+	for i in 20:  # long enough that one turn on the spot does not decide
 		run(0.1)
 		ran += was.distance_to(e.position)  # its way: it runs in curves
 		was = e.position
 		p.hp = 100.0
-	check(ran > 1.8, "in flames it runs about: %.1f m" % ran)
+	check(ran > 3.0, "in flames it runs about: %.1f m" % ran)
 	var had := e.hp
 	run(1.5)
 	check(e.hp < had - 8.0, "and burns on: %.0f" % (had - e.hp))
