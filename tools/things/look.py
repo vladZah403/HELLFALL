@@ -2,6 +2,7 @@
 One column for each model, one row for each side it is seen from; the paint is the one that will be baked."""
 import importlib
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -19,7 +20,10 @@ all_, wide, tall = [], 2.0 if "standing" not in " ".join(rest) else 1.15, 1.95
 models = [m.split() for m in " ".join(rest).split(" + ")]
 turns = [float(t) for t in turns.split(",")]
 if wide == 2.0:
-    tall = 1.35
+    tall = 1.95
+low = 0.06
+if os.environ.get("LOOK"):  # for large ones: LOOK=wide,tall,how far below the floor
+    wide, tall, low = (float(q) for q in os.environ["LOOK"].split(","))
 for row, turn in enumerate(turns):
     for col, (what, *words) in enumerate(models):
         module, name = what.split(".")
@@ -38,11 +42,11 @@ s.camera, cam.data.type = cam, "ORTHO"
 w, h = wide * len(models), tall * len(turns)
 cam.data.ortho_scale = max(w, h)
 pitch = math.radians(8)
-mid = Vector(((len(models) - 1) * wide / 2, tall / 2 - 0.06 - (len(turns) - 1) * tall / 2, 0))
+mid = Vector(((len(models) - 1) * wide / 2, tall / 2 - low - (len(turns) - 1) * tall / 2, 0))
 cam.matrix_world = Matrix.Translation(mid) @ Matrix.Translation((0, 0, 40.0))
 cam.data.clip_end = 200
 s.cycles.samples = 12
-s.render.resolution_x, s.render.resolution_y = int(330 * w), int(330 * h)
+s.render.resolution_x, s.render.resolution_y = int(330 * w * min(1, 2 / wide)), int(330 * h * min(1, 2 / wide))
 s.render.resolution_percentage = 100
 s.render.film_transparent = True
 s.view_settings.view_transform = "Standard"
