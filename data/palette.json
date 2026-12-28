@@ -1,0 +1,22 @@
+{
+"at_home": {
+	"dock": ["barrel", "box", "pallet", "forklift", "post", "reel", "overturned", "canister", "med", "bench", "body_bag", "genset", "loudspeaker", "extinguisher", "gurney", "bottle", "vendor"],
+	"lab": ["rack", "locker", "chair", "table", "desk", "console", "generator", "gurney", "bottle", "bed", "basin", "shelf", "stacks", "fridge", "sofa", "pump", "genset", "loudspeaker", "med", "vendor", "extinguisher", "body_bag", "board"],
+	"plateau": ["bags", "boulder", "stones", "cross", "kitchen", "mast", "searchlight", "sign", "radio", "helmets", "canister", "post"],
+	"forge": ["cart", "stove", "helmets", "sign", "brazier", "canister"],
+	"cathedral": ["candles", "cauldron", "coffin", "cocoon", "ossuary", "skulls", "statue", "brazier", "cage", "bones"],
+	"mine": ["tent", "bunks", "sled", "drill", "cross", "kitchen", "stones", "boulder", "mast", "stove", "searchlight"],
+	"hell": ["bones", "candles", "cauldron", "coffin", "cocoon", "ossuary", "skulls", "statue", "brazier", "cage"]
+},
+"tinted": ["barrel", "box", "pallet", "rack", "locker", "chair", "table", "desk", "console", "generator", "genset", "gurney", "bottle", "bed", "shelf", "pump", "reel", "overturned", "post", "bench", "forklift", "med", "vendor", "stove", "helmets", "sign", "bags", "cross", "kitchen", "mast", "searchlight", "radio", "canister", "loudspeaker", "cart", "cage", "statue", "brazier", "terminal", "ammo", "body_bag", "board"],
+"less": {"barrel": 0.45, "canister": 0.45, "med": 0.6, "ammo": 0.5, "terminal": 0.6, "box": 0.7, "vendor": 0.6},
+"tones": {
+	"dock": {"deep": "0a0f1c", "pale": "8d9cb8", "much": 0.55},
+	"lab": {"deep": "0a1418", "pale": "b4c8c8", "much": 0.5},
+	"plateau": {"deep": "1a0d0a", "pale": "b08a68", "much": 0.6},
+	"forge": {"deep": "140a06", "pale": "8c6242", "much": 0.72},
+	"cathedral": {"deep": "120c16", "pale": "a08c84", "much": 0.7},
+	"mine": {"deep": "0c1420", "pale": "9ab0c4", "much": 0.65},
+	"hell": {"deep": "180605", "pale": "a8685a", "much": 0.72}
+}
+}

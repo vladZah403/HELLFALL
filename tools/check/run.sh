@@ -68,6 +68,9 @@ PY
 places)  # what stands in a wall or before a door, hangs or leans on nothing, round walls with a hole
 	timeout 110 "$GODOT" --headless --path . -s res://tools/check/places.gd -- "$@" 2>&1 | grep "^  [a-z]*: \|^places:\|SCRIPT"
 	;;
+glare)  # where the picture is burnt out: run.sh glare 6
+	"$GODOT" --path . --resolution 480x270 --position 4000,0 --disable-vsync -s res://tools/check/glare_check.gd -- ${1:+--level=$1} 2>&1 | grep "BLOWN\|SCRIPT"
+	;;
 reasons)  # backs to the walls, nothing strange, nothing in its neighbour
 	python -X utf8 tools/check/reasons.py "$@"
 	;;

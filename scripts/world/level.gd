@@ -32,6 +32,7 @@ var props: Array = []  # what stands or hangs there for the eye only, see Dressi
 var room := PackedInt32Array()  # cells that the same lamps reach have the same number, doors have -1
 var title := ""
 var music := "dock"
+var place := ""  # which level it is: the name of its file
 var par := 0  # seconds a quick player needs
 var after: Array = []  # the lines shown when it is done
 var haze := "dust"  # what hangs in the air
@@ -123,6 +124,7 @@ static func load_file(path: String) -> Level:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	assert(data is Dictionary, "bad level file " + path)
 	var l := Level.new()
+	l.place = path.get_file().get_basename()
 	l._parse(data)
 	return l
 

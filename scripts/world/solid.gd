@@ -72,6 +72,21 @@ static func _joined(one: Mesh) -> Mesh:
 	return st.commit()
 
 
+static var _palette := {}
+
+
+## A thing that is not at home in this level is painted over in its colours. What glows keeps its own.
+func suit(which: String, place: String) -> void:
+	if _palette.is_empty():
+		_palette = JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json"))
+	if not _palette["tones"].has(place) or not which in _palette["tinted"] or which in _palette["at_home"][place]:
+		return
+	var tone: Dictionary = _palette["tones"][place]
+	mat.set_shader_parameter("deep", Color(tone["deep"]))
+	mat.set_shader_parameter("pale", Color(tone["pale"]))
+	mat.set_shader_parameter("much", float(tone["much"]) * float(_palette["less"].get(which, 1.0)))
+
+
 func show_frame(i: int) -> void:
 	var one: Mesh = _frames[clampi(i, 0, _frames.size() - 1)]
 	if mesh != one:

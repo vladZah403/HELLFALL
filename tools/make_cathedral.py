@@ -354,7 +354,7 @@ m.place(things, legend, [
     # the dead in their rows, somebody prays for them
     *[["coffin", x, 51.2, 90] for x in (28.4, 33.2)], ["coffin", 33.2, 54.0, 90], ["monk", 30.9, 53.6, 180], ["ossuary", 29.2, 48.37, S], ["candles", 34.6, 48.6, 0],
     # they sat at supper
-    ["stove", 40.5, 52.6, E], ["table", 44.8, 51.6, 90], ["table", 46.6, 51.6, 90], ["chair", 44.7, 50.3, 5], ["chair", 46.7, 50.4, 350], ["chair", 44.4, 52.9, 190], ["chair", 47.4, 53.0, 160], ["basin", 50.66, 49.6, W], ["robes", 43.0, 54.69, N],
+    ["cauldron", 41.2, 52.6, 0], ["table", 44.8, 51.6, 90], ["table", 46.6, 51.6, 90], ["chair", 44.7, 50.3, 5], ["chair", 46.7, 50.4, 350], ["chair", 44.4, 52.9, 190], ["chair", 47.4, 53.0, 160], ["robes", 43.0, 54.69, N],
     # the crypt
     ["coffin", 32.4, 66.0, 90], ["coffin", 30.8, 71.0 + 0.9, 0], ["monk", 27.2, 70.4, 0], ["candles", 26.0, 63.6, 0],
     ["ossuary", 38.0, 63.37, S], ["ossuary", 41.9, 63.37, S], ["ossuary", 43.63, 66.2, W], ["ossuary", 36.37, 70.0, E], ["ossuary", 39.2, 73.63, N], ["ossuary", 41.4, 73.63, N], ["skulls", 40.0, 67.0, 0], ["lectern", 38.6, 70.6, 180],

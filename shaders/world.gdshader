@@ -77,3 +77,28 @@ void fragment() {
 	}
 	EMISSION = mirrored + c * around * open * above + texture(shine, uv).rgb * glow * power * mix(1.0, blink(floor(uv / size * 12.0)), screens);
 }
+
+const float MOST = 0.85; // no lamp makes a wall lighter than this; what is above KNEE comes closer and closer to it
+const float KNEE = 0.45;
+
+// The same as Godot does by itself (Lambert, GGX), but a lamp close to a white wall does not burn it out.
+void light() {
+	float to = dot(NORMAL, LIGHT);
+	if (to > 0.0) {
+		vec3 lamp = LIGHT_COLOR * ATTENUATION;
+		vec3 l = lamp * to / PI;
+		float top = max(l.r, max(l.g, l.b));
+		float less = top > KNEE ? (KNEE + (MOST - KNEE) * (1.0 - exp((KNEE - top) / (MOST - KNEE)))) / top : 1.0;
+		DIFFUSE_LIGHT += l * less;
+		vec3 h = normalize(LIGHT + VIEW);
+		float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
+		float lh = clamp(dot(LIGHT, h), 0.0, 1.0);
+		float nv = max(dot(NORMAL, VIEW), 0.0001);
+		float a = ROUGHNESS * ROUGHNESS;
+		float d = nh * a;
+		float k = a / (1.0 - nh * nh + d * d);
+		vec3 f0 = mix(vec3(0.04), ALBEDO, METALLIC);
+		vec3 f = f0 + (clamp(dot(f0, vec3(16.5)), METALLIC, 1.0) - f0) * pow(1.0 - lh, 5.0);
+		SPECULAR_LIGHT += lamp * less * SPECULAR_AMOUNT * to * k * k / PI * f * 0.5 / mix(2.0 * to * nv, to + nv, a);
+	}
+}

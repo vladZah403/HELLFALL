@@ -485,7 +485,7 @@ for t in things:  # nothing stands in a wall
 
 m.place(things, legend, [
     # where the shift changed: the clock, the aprons, the table; the master measured Orth, the smith made his armour
-    ["timeclock", 9.32, 31.4, 90], ["aprons", 5.38, 11.8, 90], ["aprons", 5.38, 14.6, 90], ["basin", 15.6, 10.4, 270], ["basin", 15.6, 16.0, 270], ["helmets", 13.4, 9.4, 0], ["table", 10.2, 14.4, 90], ["chair", 9.0, 14.2, 90], ["chair", 11.5, 14.8, 280],
+    ["timeclock", 9.32, 31.4, 90], ["aprons", 5.38, 11.8, 90], ["aprons", 5.38, 14.6, 90], ["quench", 15.4, 10.6, 270], ["helmets", 13.4, 9.4, 0], ["table", 10.2, 14.4, 90], ["chair", 9.0, 14.2, 90], ["chair", 11.5, 14.8, 280],
     ["desk", 20.6, 11.6, 0], ["chair", 20.6, 10.4, 10], ["growth", 24.68, 14.2, 270], ["stove", 17.6, 16.4, 90],
     ["anvil", 19.4, 23.4, 100], ["ingots", 16.0, 26.8, 90], ["quench", 16.4, 23.0, 90], ["grinder", 24.3, 21.4, 270], ["harness", 17.8, 29.6, 180], ["coalheap", 22.6, 29.9, 180],
     ["coalheap", 14.9, 41.0, 90], ["coalheap", 14.9, 43.6, 90], ["coalheap", 18.6, 47.9, 180], ["coalheap", 21.2, 47.9, 180], ["cart", 22.4, 39.2, 90],

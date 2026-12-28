@@ -44,6 +44,8 @@ static func make(which: String, at: Vector3, b: Battle, holds := "", degrees := 
 	var look: String = t.def.get("looks", which)
 	t.setup("res://assets/sprites/%s.png" % look, int(t.def.get("frames", 1)), Pickup.FINE)
 	t.embody(look, t._turned(at) if is_nan(degrees) else deg_to_rad(degrees))
+	if t.solid:
+		t.solid.suit(which, b.level.place)
 	t.glowing(float(t.def.get("glow", 0.0)))
 	if look == "tank" and t.solid:
 		t._glaze()

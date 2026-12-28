@@ -252,7 +252,7 @@ props = []
 lights = [
     {"at": [10.4, 2.8, 48.0], "color": AMBER, "power": 5, "reach": 8, "halo": 1.6}, {"at": [14.0, 2.9, 40.0], "color": LAMP, "power": 6, "reach": 9, "halo": 1.7}, {"at": [9.6, 2.9, 40.0], "color": LAMP, "power": 4, "reach": 7, "fx": "flicker", "halo": 1.6},
     # the yard: warm lamps at the shaft and at the gate, one finds them through the snow
-    {"at": [29.5, 6.6, 44.5], "color": AMBER, "power": 16, "reach": 12, "halo": 2.2}, {"at": [25.2, 1.5, 45.4], "color": "ff9a40", "power": 9, "reach": 9, "fx": "fire"},
+    {"at": [29.5, 6.6, 44.5], "color": AMBER, "power": 16, "reach": 12, "halo": 2.2}, {"at": [25.2, 1.5, 45.4], "color": "ff9a40", "power": 2, "reach": 9, "fx": "fire"},
     *[{"at": [35.5, 2.4, z], "color": AMBER, "power": 13, "reach": 11, "fx": "fire", "halo": 2.6, "extra": True} for z in (38.2, 41.8)],
     {"at": [22.5, 2.6, 38.2], "color": AMBER, "power": 8, "reach": 8, "halo": 1.8, "extra": True},
     # the drift
@@ -334,7 +334,7 @@ m.place(things, legend, [
     # the lamp room: whose lamp hangs here is still below
     ["lamprack", 9.3, 30.38, S], ["lamprack", 14.0, 30.38, S], ["dryer", 8.45, 32.6, E], ["table", 11.9, 33.6, 90], ["chair", 12.9, 33.7, 250], ["chair", 10.9, 33.4, 95], ["dryer", 13.4, 36.55, N],
     # the office of the foreman
-    ["desk", 10.9, 50.45, N], ["stove", 15.5, 47.0, W], ["sofa", 8.42, 46.8, E], ["table", 11.9, 46.7, 0], ["chair", 11.8, 47.7, 190], ["stacks", 10.0, 43.43, S],
+    ["desk", 10.9, 50.45, N], ["stove", 15.5, 47.0, W], ["bunks", 8.55, 46.8, E], ["table", 11.9, 46.7, 0], ["chair", 11.8, 47.7, 190],
     ["locker", 19.5, 38.3, S],
     # the yard: four feet of the shaft, the cage that came up with one man in it, the winch, a camp, two graves
     ["headframe", 29.5, 44.5, 0], *[["footing", 29.5 + a * 2, 44.5 + b * 2, 0] for a in (-1, 1) for b in (-1, 1)], ["cage", 29.5, 44.5, 90], ["reel", 33.8, 46.0, 90],
@@ -346,15 +346,15 @@ m.place(things, legend, [
     ["frozen", 50.4, 36.0, 250], ["frozen", 51.0, 43.6, 290], ["frozen", 72.8, 35.0, 200], ["frozen", 68.4, 50.6, 120], ["stalagmite", 49.0, 30.6, 0], ["stalagmite", 58.0, 29.4, 60], ["stalagmite", 71.4, 49.6, 120], ["stalagmite", 49.6, 49.6, 200], ["stalagmite", 73.8, 43.0, 30],
     ["crystal", 73.4, 32.8, 0], ["crystal", 48.2, 45.8, 0], ["crystal", 54.6, 50.4, 0], ["crystal", 53.0, 29.4, 0], ["minecart", 49.2, 38.2, 90], ["sled", 48.8, 47.6, 200], ["searchlight", 70.0, 30.9, 220],
     # the canteen
-    ["stove", 37.5, 48.0, E], ["basin", 37.35, 49.8, E], ["table", 40.6, 48.6, 90], ["table", 42.4, 48.6, 90], ["chair", 40.6, 47.4, 10], ["chair", 42.5, 49.9, 190], ["chair", 43.6, 48.4, 270], ["bunks", 45.45, 50.0, W], ["bunks", 39.6, 52.45, N],
+    ["stove", 37.5, 48.0, E], ["table", 40.6, 48.6, 90], ["table", 42.4, 48.6, 90], ["chair", 40.6, 47.4, 10], ["chair", 42.5, 49.9, 190], ["chair", 43.6, 48.4, 270], ["bunks", 45.45, 50.0, W], ["bunks", 39.6, 52.45, N],
     # the generators, the pumps at their basins
     ["generator", 45.8, 61.2, 0], ["generator", 47.8, 61.2, 0], ["generator", 49.8, 61.2, 0], ["reel", 51.8, 60.0 - 0.9, 20], ["rack", 47.4, 54.5, S], ["rack", 48.4, 54.5, S], ["pallet", 50.6, 54.8, 0],
     ["pump", 57.3, 54.0, 0], ["pump", 63.6, 54.0, 0], ["pump", 55.0, 61.4, 90], ["rack", 64.0, 63.5, N],
     # the ward
-    ["bed", 69.6, 54.8, 0], ["bed", 71.5, 54.8, 0], ["bed", 74.0, 54.8, 0], ["gurney", 72.4, 57.6, 12], ["body_bag", 70.0, 61.9, S], ["body_bag", 71.2, 62.0, 172], ["body_bag", 72.4, 61.9, S], ["basin", 74.6, 62.6, N], ["fridge", 68.4, 55.6 + 0.6, E],
+    ["bed", 69.6, 54.8, 0], ["bed", 71.5, 54.8, 0], ["bed", 74.0, 54.8, 0], ["sled", 72.4, 57.6, 12], ["body_bag", 70.0, 61.9, S], ["body_bag", 71.2, 62.0, 172], ["body_bag", 72.4, 61.9, S],
     # the old drifts: the crusher, its belt, the loaded carts
     ["crusher", 52.0, 19.0, 0], ["conveyor", 52.2, 24.9, 0], ["drill", 58.3, 24.6, 200], ["minecart", 59.2, 23.2, 0],
-    ["pallet", 40.8, 21.4, 90], ["pallet", 40.9, 23.4, 90], ["stacks", 47.0, 17.4, S], ["sled", 46.4, 24.2, 80], ["box", 43.4, 23.2, 0],
+    ["pallet", 40.8, 21.4, 90], ["pallet", 40.9, 23.4, 90], ["sled", 46.4, 24.2, 80], ["box", 43.4, 23.2, 0],
     ["minecart", 66.0, 18.0, 90], ["minecart", 67.8, 22.8, 90], ["conveyor", 64.6, 17.95, 0], ["crystal", 69.2, 20.2, 0], ["pallet", 66.0, 24.2, 0],
     ["drill", 54.6, 7.0, 180], ["drill", 58.3, 7.0, 180], ["crystal", 56.4, 6.9, 0], ["crystal", 51.8, 12.0, 0], ["crystal", 52.0, 10.0, 0], ["crystal", 60.9, 9.4, 0], ["frozen", 54.2, 11.6, 60], ["frozen", 59.0, 10.8, 300], ["stalagmite", 53.0, 13.4, 0], ["minecart", 58.4, 14.9, 90],
     # below
