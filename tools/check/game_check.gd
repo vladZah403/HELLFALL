@@ -2086,7 +2086,7 @@ func _plateau() -> void:
 	run(4.0)
 	check("gate" in b.level.pressed and b.level.is_open(Vector3(71.5, 2.0, 63.5)), "after death the gate is still open")
 	g.carry = {}
-	visit(2, 112.5, 32.6, -90)
+	visit(2, 163.5, 14.6, -90)
 	b.use()
 	run(3.0)
 	check(b.level.is_open(Vector3(121.5, 1.5, 57.0)), "the last switch opens the shaft")

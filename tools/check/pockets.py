@@ -34,7 +34,8 @@ def heights(d):
     return floor
 
 
-def look(name, objects, d=None):
+def look(name, objects, d=None, slack=0.02, least=6):
+    """slack: so far one squeezes into a thing when running; with more of it the narrow gaps are found where one gets stuck."""
     d = d or json.loads((ROOT / f"data/levels/{name}.json").read_text(encoding="utf-8"))
     floor = heights(d)
     big = np.kron(floor, np.ones((N, N)))
@@ -54,7 +55,7 @@ def look(name, objects, d=None):
             if r and not objects.get(t[0], {}).get("hangs") and not objects.get(t[0], {}).get("body") and abs(floor[int(t[2]), int(t[1])] - y) < 0.01:
                 far = r + R
                 near = np.s_[max(0, int((t[2] - far) * N) - 1):int((t[2] + far) * N) + 2, max(0, int((t[1] - far) * N) - 1):int((t[1] + far) * N) + 2]
-                full[near] &= (xx[near] - t[1]) ** 2 + (zz[near] - t[2]) ** 2 > (far - 0.02) ** 2
+                full[near] &= (xx[near] - t[1]) ** 2 + (zz[near] - t[2]) ** 2 > (far - slack) ** 2
         _, before = cv2.connectedComponents(empty.astype("uint8"), connectivity=4)
         n, now, stats, mid = cv2.connectedComponentsWithStats(full.astype("uint8"), connectivity=4)
         whole = np.bincount(before.ravel())
@@ -65,7 +66,7 @@ def look(name, objects, d=None):
             largest[home] = max(largest.get(home, 0), stats[i, 4])
         for i in range(1, n):
             home = homes[i]
-            if stats[i, 4] == largest[home] or stats[i, 4] < 6:
+            if stats[i, 4] == largest[home] or stats[i, 4] < least:
                 continue
             edge = cv2.dilate((now == i).astype("uint8"), np.ones((2 * int(R * N) + 3,) * 2)).astype(bool)
             if (edge & ~np.isnan(big) & (big < y - 0.01)).any():
@@ -79,6 +80,6 @@ def look(name, objects, d=None):
 if __name__ == "__main__":
     things = json.loads((ROOT / "data/objects.json").read_text(encoding="utf-8"))
     names = sys.argv[1:] or ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell", "arena", "arena_ice", "arena_flesh"]
-    found = sum(look(n, things) for n in names)
+    found = sum(look(n, things, slack=s) for n in names for s in (0.02, 0.06))
     print("pockets:", "OK" if not found else f"{found} FOUND")
     sys.exit(1 if found else 0)

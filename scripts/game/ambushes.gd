@@ -140,6 +140,8 @@ func _meets(a: Dictionary) -> bool:
 	var p := _b.player.pos
 	if p.x < box[0] or p.x > box[2] or p.z < box[1] or p.z > box[3]:
 		return false
+	if a.has("pressed") and not a["pressed"] in _b.level.pressed:
+		return false
 	return not a.has("after") or not _b.pickups.any(func(i: Pickup) -> bool: return i.id == a["after"])
 
 

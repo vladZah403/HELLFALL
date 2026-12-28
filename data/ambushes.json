@@ -14,7 +14,8 @@
 ],
 "plateau": [
 	{"box": [40, 44, 53, 55], "near": [34, 50], "foes": ["hunter", "hunter", "crawler"], "say": "ИЗ ПЕСКА!"},
-	{"box": [53, 77, 61, 91], "near": [39, 85], "foes": ["stalker", "hunter"], "dark": 7, "say": "СВЕТ ПОГАС"}
+	{"box": [53, 77, 61, 91], "near": [39, 85], "foes": ["stalker", "hunter"], "dark": 7, "say": "СВЕТ ПОГАС"},
+	{"box": [142, 46, 168, 56], "pressed": "shaft", "near": [154, 78], "foes": ["hunter", "crawler", "warder"], "say": "ОНИ ПОДНЯЛИСЬ ИЗ РАСКОПА"}
 ],
 "forge": [
 	{"box": [18, 64, 34, 76], "near": [8, 71], "foes": ["hunter", "burster", "crawler"], "dark": 5, "say": "ЦЕХ ОБЕСТОЧЕН"},

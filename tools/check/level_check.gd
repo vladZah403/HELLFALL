@@ -394,7 +394,7 @@ func _order_plateau() -> void:
 	var l := Level.load_file("res://data/levels/plateau.json")
 	var at := _spots(l)
 	var first := l.cell(48.5, 92.5)
-	var second := l.cell(112.5, 32.5)
+	var second := l.cell(163.5, 14.5)
 	var r := _reach(l, [], false, -1, [])
 	check(r.has(at["key_blue"]) and r.has(at["gun_rifle"]) and not r.has(first), "plateau: the card can be reached, the bunker not without it")
 	r = _reach(l, ["blue"], false, -1, ["key_blue"])

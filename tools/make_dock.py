@@ -332,7 +332,7 @@ things = [
     ["crawler", 13.6, 67.6, 90], ["crawler", 7.4, 58.6, -90, "23"], ["soldier_half", 7.6, 63.4, "", N], ["extinguisher", 8.7, 74.0, W],
     # the start: nobody alive in the first room but one
     ["bench", 8.15, 45.45, 0], ["terminal", 5.0, 54.5, "dock1"], ["console", 2.6, 46.6], ["med", 2.6, 49.0], ["locker", 9.4, 45.5, "bullets"], ["locker", 10.3, 45.5], ["box", 11.2, 52.6, "shells"], ["bed", 3.4, 53.6, 90], ["bottle", 10.6, 54.3],
-    ["medkit_small", 2.7, 51.4], ["shells", 9.4, 54.0], ["soldier_dying", 11.7, 47.4, "last_dock", W], ["soldier_face", 9.6, 50.6, "bullets", 100],
+    ["medkit_small", 2.7, 51.4], ["shells", 9.4, 54.0], ["soldier_dying", 11.7, 47.4, "last_dock", W], ["soldier_crawls", 9.6, 50.6, "bullets", 100],
     ["armor", 4.2, 40.4], ["shells", 7.4, 40.2], ["bullets", 7.8, 42.2], ["part", 5.6, 39.8], ["console", 3.5, 39.6], ["doctor_sits", 3.3, 42.2, "note:note_keys", E],
     ["crawler", 16.6, 49.6, 180], ["extinguisher", 13.3, 51.6, E],
     # the quay
@@ -343,13 +343,13 @@ things = [
     ["barrel", 20.4, 38.0], ["barrel", 34.4, 39.6], ["barrel", 55.6, 51.6], ["barrel", 56.4, 52.2], ["barrel", 29.0, 62.4], ["box", 18.9, 45.2, "bullets"], ["box", 18.8, 44.2], ["hung", 37.6, 45.6], ["post", 19.0, 53.4], ["ammo", 58.6, 45.0],
     ["pallet", 52.0, 60.0, 90], ["pallet", 34.6, 31.4, 0], ["pallet", 20.6, 64.15, 90], ["console", 47.5, 69.5], ["vendor", 25.0, 69.5, N], ["generator", 56.9, 56.4, 90], ["rack", 30.5, 69.5],
     ["canister", 45.8, 59.6], ["canister", 46.6, 60.2], ["canister", 27.0, 40.4], ["canister", 39.0, 31.0], ["canister", 39.8, 31.4], ["canister", 55.4, 40.4], ["canister", 23.4, 52.4], ["canister", 43.0, 44.0],
-    ["soldier_back", 33.0, 59.8, "shells", 50], ["soldier_half", 51.0, 50.4, "scrap", E], ["soldier_sits", 35.7, 34.9, "note:note_crane", W], ["soldier_face", 45.6, 40.0, "", -40], ["soldier_sits", 54.7, 64.0, "", W],
+    ["soldier_back", 33.0, 59.8, "shells", 50], ["soldier_half", 51.0, 50.4, "scrap", E], ["soldier_sits", 35.7, 34.9, "note:note_crane", W], ["soldier_curled", 45.6, 40.0, "", -40], ["soldier_sits", 54.7, 64.0, "", W],
     ["doctor_back", 22.6, 50.8, "scrap", 110], ["overturned", 50.6, 44.0, E], ["overturned", 50.8, 53.6, E], ["soldier_back", 52.2, 44.6, "bullets", 200], ["body_bag", 38.6, 66.0, "", S], ["body_bag", 39.7, 66.1, "scrap", 6], ["extinguisher", 59.7, 46.0, W],
     ["crawler", 40.0, 40.4, 180], ["hunter", 50.0, 47.6, 180], ["crawler", 21.6, 40.0, 60], ["shooter", 51.4, 37.6, 150], ["crawler", 46.0, 61.0, -120], ["shooter", 24.6, 60.8, -40, "23"], ["hunter", 57.4, 62.0, 180, "23"], ["crawler", 30.0, 67.6, -60, "23"],
     # the gallery and the alarm room
     ["terminal", 45.5, 22.5, "dock2"], ["hunter", 54.0, 25.0, 180], ["medkit", 30.0, 23.4], ["canister", 48.0, 22.8], ["canister", 48.8, 23.2], ["soldier_sits", 41.0, 22.3, "shells", S], ["overturned", 47.0, 26.4, W], ["soldier_half", 22.0, 26.0, "", W],
     ["key_red", 9.0, 24.5], ["gun_rifle", 11.6, 22.4], ["crawler", 15.4, 28.4, 0, "23"], ["bullets", 7.0, 28.6], ["crawler", 14.4, 39.0, -90], ["ammo", 7.0, 20.8], ["box", 16.2, 28.6, "shells"], ["bones", 3.4, 24.6], ["rack", 12.5, 20.5], ["canister", 15.8, 21.0],
-    ["soldier_face", 8.2, 26.6, "", 150], ["crawler", 3.0, 24.0, 0], ["hunter", 2.6, 25.8, 0, "23"], ["shooter", 10.8, 16.4, 90], ["crawler", 12.0, 17.0, 90, "3"],
+    ["soldier_crawls", 8.2, 26.6, "", 150], ["crawler", 3.0, 24.0, 0], ["hunter", 2.6, 25.8, 0, "23"], ["shooter", 10.8, 16.4, 90], ["crawler", 12.0, 17.0, 90, "3"],
     ["armor", 31.4, 16.2], ["medkit", 36.4, 16.2], ["bullets", 33.8, 15.8], ["shells", 34.8, 15.8], ["soldier_sits", 37.7, 18.6, "note:note_screens", W],
     # behind the pipes
     ["medkit", 63.0, 61.4], ["cells", 64.4, 64.2], ["shells", 63.2, 64.4], ["part", 64.6, 61.6],
@@ -360,7 +360,7 @@ things = [
     ["medkit", 96.6, 47.0], ["shells", 68.0, 64.4], ["bullets", 80.0, 35.6], ["cells", 97.6, 54.0], ["medkit_small", 68.0, 35.2], ["shells", 87.0, 75.6], ["medkit", 70.0, 51.0, "1"], ["armor", 71.6, 68.6], ["medkit", 75.6, 68.6], ["cells", 73.6, 70.0],
     ["barrel", 86.6, 45.0], ["barrel", 74.6, 63.6], ["box", 68.0, 38.6, "medkit_small"], ["box", 97.4, 57.4, "bullets"], ["box", 96.6, 57.6], ["hung", 74.6, 61.4], ["med", 98.4, 64.4], ["bottle", 86.0, 34.4], ["bottle", 97.5, 67.6], ["console", 95.5, 67.5],
     ["canister", 78.4, 45.4], ["canister", 86.8, 53.8], ["canister", 87.6, 54.2], ["canister", 97.6, 36.4], ["pallet", 88.0, 36.4, 0], ["pallet", 69.4, 47.0, 90], ["pallet", 90.0, 63.6, 0], ["vendor", 85.0, 34.6, S],
-    ["soldier_sits", 70.0, 34.4, "scrap", S], ["soldier_back", 78.0, 57.4, "", 30], ["doctor_nailed", 94.0, 34.18, "", S], ["soldier_face", 90.6, 67.8, "bullets", 10], ["doctor_sits", 86.3, 72.6, "note:note_cold_room", E], ["body_bag", 95.0, 73.6, "", E], ["body_bag", 95.0, 74.8, "", E], ["gurney", 87.6, 69.4, 90],
+    ["soldier_sits", 70.0, 34.4, "scrap", S], ["soldier_back", 78.0, 57.4, "", 30], ["doctor_nailed", 94.0, 34.18, "", S], ["soldier_curled", 90.6, 67.8, "bullets", 10], ["doctor_sits", 86.3, 72.6, "note:note_cold_room", E], ["body_bag", 95.0, 73.6, "", E], ["body_bag", 95.0, 74.8, "", E], ["gurney", 87.6, 69.4, 90],
     # the last fight: shooters on the ledges, the bait in the middle, company behind the walls
     ["checkpoint", 38.5, 78.4, 90],
     ["shooter", 23.0, 86.0, -20], ["shooter", 55.0, 87.0, -160], ["crawler", 31.0, 87.4, -90], ["crawler", 45.0, 87.4, -90, "23"], ["brute", 38.5, 92.0, -90], ["hunter", 35.0, 92.0, -90, "23"], ["crawler", 28.0, 88.0, -60], ["crawler", 49.0, 88.0, -120],
@@ -373,7 +373,7 @@ things = [
     ["med", 61.4, 84.4], ["barrel", 70.0, 93.6], ["barrel", 70.6, 94.4], ["box", 57.8, 100.4, "cells"], ["box", 58.8, 100.5], ["post", 58.0, 92.0], ["barrel", 86.0, 94.8], ["barrel", 79.4, 87.0], ["hung", 74.8, 93.6], ["hung", 88.4, 88.0], ["bones", 79.0, 100.0], ["bones", 94.0, 86.0],
     ["shooter", 84.0, 91.8, 180], ["crawler", 69.6, 91.0, 180], ["hunter", 88.0, 94.4, 180], ["crawler", 92.6, 97.0, 180, "23"], ["brute", 93.6, 92.0, 180, "3"], ["crawler", 60.6, 94.4, 180], ["shells", 87.0, 85.0], ["bullets", 86.0, 97.8], ["medkit", 82.0, 92.0],
     ["armor", 100.0, 96.4], ["gun_launcher", 102.0, 98.0], ["grenades", 102.6, 96.4], ["medkit", 102.6, 99.4], ["pallet", 65.6, 100.0, 0], ["pallet", 94.6, 99.6, 90],
-    ["soldier_back", 79.4, 90.4, "note:note_lever", 40], ["soldier_sits", 60.0, 90.3, "scrap", S], ["doctor_face", 64.0, 92.6, "", 200], ["body_bag", 69.6, 98.6, "", E], ["body_bag", 69.6, 99.8, "", E], ["soldier_half", 86.0, 88.4, "", W],
+    ["soldier_crawls", 79.4, 90.4, "note:note_lever", 40], ["soldier_sits", 60.0, 90.3, "scrap", S], ["doctor_face", 64.0, 92.6, "", 200], ["body_bag", 69.6, 98.6, "", E], ["body_bag", 69.6, 99.8, "", E], ["soldier_half", 86.0, 88.4, "", W],
     # the workshop: two machines still run, what is needed for them stands on pallets
     ["checkpoint", 79.0, 25.4, -90],
     ["generator", 77.4, 19.0, 0], ["genset", 81.2, 19.0, "dock_power", 0], ["pallet", 69.0, 26.4, 0], ["pallet", 90.6, 24.0, 90], ["pallet", 84.4, 26.4, 0], ["rack", 71.5, 10.5], ["rack", 72.5, 10.5], ["rack", 85.5, 10.5], ["console", 78.6, 10.6], ["console", 80.6, 10.6],
@@ -384,7 +384,7 @@ things = [
     ["checkpoint", 103.8, 27.6, 180], ["bed", 98.0, 9.4, 0], ["bed", 102.0, 9.4, 0], ["bed", 106.0, 9.4, 0], ["bed", 110.0, 9.4, 0], ["locker", 97.5, 29.5, "armor"], ["locker", 98.4, 29.5], ["locker", 99.3, 29.5, "shells"], ["locker", 108.0, 29.5, "medkit"], ["locker", 108.9, 29.5, "bullets"],
     ["med", 96.6, 26.6], ["box", 111.3, 28.8, "cells"], ["bones", 101.6, 12.0], ["bones", 109.4, 12.2], ["post", 96.6, 17.0], ["overturned", 101.0, 20.4, 100], ["overturned", 106.6, 18.4, 70], ["vendor", 96.6, 24.0, E],
     ["crawler", 101.0, 17.0, 180], ["crawler", 108.0, 15.0, 180], ["shooter", 109.0, 25.0, 180], ["hunter", 104.0, 22.0, 180, "23"], ["crawler", 98.0, 14.0, 90, "3"], ["crawler", 103.6, 38.0, -90],
-    ["soldier_sits", 111.7, 22.0, "note:note_bunk", W], ["soldier_face", 105.8, 13.4, "", 40], ["soldier_back", 98.6, 21.6, "scrap", -20], ["doctor_back", 104.0, 25.0, "", 160],
+    ["soldier_sits", 111.7, 22.0, "note:note_bunk", W], ["soldier_curled", 105.8, 13.4, "", 40], ["soldier_back", 98.6, 21.6, "scrap", -20], ["doctor_back", 104.0, 25.0, "", 160],
     ["armor", 115.6, 15.8], ["grenades", 115.6, 20.4], ["cells", 114.4, 20.8],
 ]
 

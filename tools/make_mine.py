@@ -454,7 +454,7 @@ NEW_THINGS += [
     ["worker_sits", 46.6, 86.0, "", E], ["guard_sits", 55.4, 97.4, "bullets", W], ["foreman_lies", 8.4, 93.6, "note:note_mine_power", 80], ["worker_lies", 30.6, 91.8, "", 95], ["worker_hugs", 28.5, 98.0, "", E],
     # the old workings: the ice gave some of them back
     ["stalker", 46.0, 22.0, 0], ["hunter", 39.0, 30.0, 0], ["shooter", 30.0, 30.4, 0], ["crawler", 36.0, 20.0, 0, "c"], ["warder", 34.0, 10.4, 45], ["crawler", 48.6, 11.0, 90], ["burster", 28.4, 19.6, 0], ["lurker", 26.0, 10.6, 0], ["sniper", 40.4, 9.0, 60, "23"], ["caller", 29.0, 14.0, 0, "3"],
-    ["medkit", 52.6, 33.4], ["shells", 52.8, 24.0], ["bullets", 45.0, 33.6], ["cells", 25.2, 32.8], ["medkit", 25.0, 14.4], ["grenades", 36.0, 8.0], ["shells", 41.4, 7.8], ["medkit_small", 51.8, 8.6], ["fuel", 26.0, 24.6], ["barrel", 47.6, 30.8], ["barrel", 48.4, 31.4],
+    ["medkit", 52.6, 33.4], ["shells", 52.8, 24.0], ["bullets", 45.0, 33.6], ["cells", 25.2, 32.8], ["medkit", 25.0, 14.4], ["grenades", 36.0, 8.0], ["shells", 41.4, 7.8], ["medkit_small", 51.8, 8.6], ["fuel", 26.0, 24.6], ["barrel", 47.5, 31.4], ["barrel", 48.4, 31.4],
     ["armor_big", 18.0, 18.0], ["double", 18.0, 23.4], ["cells", 21.6, 18.0], ["grenades", 21.4, 23.6],
     ["worker_lies", 40.0, 8.8, "note:note_mine_fuse", 20], ["welder_sits", 45.5, 15.4, "", N], ["checkpoint", 51.0, 27.6, 180],
     # the lake is larger than it was

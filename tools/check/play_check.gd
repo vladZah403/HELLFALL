@@ -20,12 +20,12 @@ const PLANS := [
 ]
 const WINGS := {"1wing": Vector3(106, 0, 21.5), "1wing2": Vector3(94, -2, 90.5), "2wing": Vector3(97.5, 0, 97.5), "2wing2": Vector3(6.0, 0, 101.5), "3wing": Vector3(107.5, 3, 14.5), "3wing2": Vector3(87.5, 3, 17.5), "4wing": Vector3(24.0, 1.5, 71.6), "4wing2": Vector3(11.0, 1.5, 93.6),
 		"5wing": Vector3(61.7, 0, 13.4), "5wing2": Vector3(64.6, 0, 52.6), "6wing": Vector3(102.5, 0, 83.5), "7wing": Vector3(8, 0, 20.5)}  # the parts that lie beside the way; --short leaves them out
-const SWITCHES := {"dock_power": Vector3(81.2, 0.5, 20.2), "bridge": Vector3(66.5, 4, 53.5), "lift": Vector3(90.5, 4, 26.5), "lab_power": Vector3(92.5, -4, 93.5), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(129.5, -4, 28.5), "pumps": Vector3(87.5, 0, 90.4), "power": Vector3(4.6, 0, 92.5), "blast": Vector3(38.5, 0, 7.6), "crane": Vector3(158.2, -1, 26.5), "pit": Vector3(100.5, -3, 103.4), "choir": Vector3(101.5, -3, 66.4), "deep": Vector3(145.4, -5.2, 115.5)}
+const SWITCHES := {"dock_power": Vector3(81.2, 0.5, 20.2), "bridge": Vector3(66.5, 4, 53.5), "lift": Vector3(90.5, 4, 26.5), "lab_power": Vector3(92.5, -4, 93.5), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(163.5, 0, 14.6), "down": Vector3(129.5, -4, 28.5), "pumps": Vector3(87.5, 0, 90.4), "power": Vector3(4.6, 0, 92.5), "blast": Vector3(38.5, 0, 7.6), "crane": Vector3(158.2, -1, 26.5), "pit": Vector3(100.5, -3, 103.4), "choir": Vector3(101.5, -3, 66.4), "deep": Vector3(145.4, -5.2, 115.5)}
 const LOOKS := {"bridge": 0.0, "gate": PI / 2, "pumps": PI / 2, "power": PI, "deep": 0.0, "crane": 0.0}  # the others are to the north
 const PLACES := [  # [name, x0, z0, x1, z1, from what height on], the first that fits
 	[["arrival", 0, 55, 17, 104], ["workshop", 65, 0, 92, 33], ["quarters", 92, 0, 120, 46], ["yard", 56, 82, 120, 120], ["last hall", 0, 70, 62, 120], ["store", 60, 33, 120, 82], ["red card", 0, 0, 17, 32], ["gallery", 17, 0, 60, 30], ["quay", 18, 30, 60, 70], ["start", 0, 0, 120, 120]],
 	[["north", 0, 0, 76, 26, -9], ["office", 0, 26, 30, 47, 3], ["reception", 0, 26, 30, 47, -1], ["gallery", 30, 26, 67, 63, 3], ["cryo hall", 30, 26, 67, 63, -1], ["labs", 30, 63, 67, 118, -9], ["machines", 0, 55, 30, 86, -9], ["living rooms", 0, 86, 30, 118, -9], ["last hall, above", 66, 26, 112, 73, 3], ["last hall", 66, 26, 112, 73, -1], ["canals", 0, 26, 76, 63, -9], ["cold store", 76, 26, 102, 61, -9], ["cage", 76, 73, 112, 84, -9], ["generator", 66, 84, 112, 118, -9]],
-	[["radio", 101, 0, 130, 30], ["camp", 73, 0, 101, 27], ["store", 71, 27, 97, 52], ["last field", 93, 30, 130, 98], ["ravine", 71, 75, 93, 98], ["pass", 71, 52, 98, 75], ["bunker", 26, 75, 71, 98], ["hut", 0, 0, 22, 30], ["ridge", 21, 0, 73, 30], ["landing field", 25, 30, 71, 75], ["start", 0, 0, 130, 98]],
+	[["dig", 130, 43.5, 180, 84.5], ["headquarters", 130, 0, 180, 43.5], ["aid post", 130, 84.5, 180, 98], ["radio", 101, 0, 130, 30], ["camp", 73, 0, 101, 27], ["store", 71, 27, 97, 52], ["last field", 93, 30, 130, 98], ["ravine", 71, 75, 93, 98], ["pass", 71, 52, 98, 75], ["bunker", 26, 75, 71, 98], ["hut", 0, 0, 22, 30], ["ridge", 21, 0, 73, 30], ["landing field", 25, 30, 71, 75], ["start", 0, 0, 180, 98]],
 	[["sinter", 0, 87.5, 38, 107], ["lake", 111, 44.5, 164, 86.5], ["moulds", 111, 0, 164, 44.5], ["chambers", 111, 86.5, 164, 107], ["warden", 36, 73, 112, 107], ["mill", 0, 51, 40.5, 107], ["armoury", 43, 51, 77, 74], ["shambles", 77, 56, 112, 75], ["cooling", 70, 0, 112, 56], ["casting", 25, 0, 70, 51], ["start", 0, 0, 112, 107]],
 	[["bishop", 78.5, 0, 118, 60], ["sacristy", 68, 28, 78.5, 45], ["offering", 40, 75, 89.5, 112.5], ["choir", 89.5, 62, 118, 91.5], ["torturers", 89.5, 91.5, 118, 123], ["catacombs", 0, 75, 40, 123], ["processions", 40, 112.5, 89.5, 123], ["chapter house", 40, 0, 55.5, 30], ["penitents", 38, 47, 55.5, 61.5], ["cells", 0, 51.5, 25.5, 62], ["library", 55.5, 0, 74, 30.5], ["tower", 20, 0, 39.5, 30.5], ["crypt", 16, 56, 78, 77], ["chapel", 25, 47, 38, 56], ["refectory", 55, 47, 74, 56], ["nave", 26, 30, 68, 47.5], ["start", 0, 0, 102, 77]],
 	[["face", 78, 0, 99, 21], ["old workings", 0, 0, 54, 36], ["old drifts", 54, 20, 99, 36.5], ["quarry", 99, 90, 149, 137], ["below", 116, 0, 149, 90], ["ward", 95, 76, 116, 90], ["pumps", 81, 75.5, 95, 97], ["settlement", 0, 80, 57, 112], ["generators", 57, 76.5, 81, 97], ["canteen", 47, 61, 67.5, 77], ["lake", 67.5, 36, 116, 76], ["sorting", 46.5, 38, 67.5, 61], ["start", 0, 0, 149, 137]],
@@ -84,6 +84,8 @@ var _kit := Vector3.INF  # the medkit it is on its way to
 var _side := 1.0
 var _side_for := 0.0
 var _stuck := 0.0
+var _nearest := 1 << 20  # steps to the goal, the best so far
+var _no_gain := 0.0  # seconds without coming nearer
 var _in_vain: Enemy = null
 var _vain_hp := 0.0
 var _vain_for := 0.0
@@ -317,6 +319,16 @@ func _play(goal: Vector3, press := false) -> void:
 				_dodge = 0.0
 		_stuck = 0.0
 		_was = p.pos
+	var left: int = flow.steps_from(p.pos)
+	if foe or left < _nearest or left > _nearest + 25:  # it fights, comes nearer or goes somewhere else
+		_nearest = left
+		_no_gain = 0.0
+	_no_gain += beat
+	if _no_gain > 6.0 and left > 2:  # a wall of sacks it knows nothing of: well to one side, and long enough
+		_no_gain = 0.0
+		_side_for = 1.6
+		_side = -1.0 if randf() < 0.5 else 1.0
+		_dodge = randf_range(0.8, 1.6)
 	if _dodge > 0.0:  # something is in the way: shoot it and step aside
 		_dodge -= beat
 		go = Vector2(-dir.y, dir.x) * _side - dir * 0.3

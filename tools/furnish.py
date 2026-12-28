@@ -27,7 +27,7 @@ ASIDE = ("stores", "stores2", "reels", "power", "pens", "pens3", "morgue", "cart
 GROUPS = {  # what stands in the middle: (name, x, z, degrees) round 0
     "stores": [("pallet", -0.6, 0.0, 8), ("pallet", 0.62, 0.15, 95), ("box", 0.1, 1.15, 20)],
     "stores2": [("pallet", 0.0, 0.0, 4), ("barrel", 1.0, 0.1, 0), ("barrel", 0.85, 0.85, 0)],
-    "reels": [("reel", -0.55, 0.0, 25), ("reel", 0.75, 0.2, 100)],
+    "reels": [("reel", -0.55, 0.0, 25), ("reel", 0.75, 0.0, 100)],
     "meal": [("table", 0.0, 0.0, 0), ("chair", -0.4, 0.82, 185), ("chair", 0.42, 0.8, 172), ("chair", 0.2, -0.84, 10)],
     "work": [("table", 0.0, 0.0, 0), ("chair", 0.1, 0.84, 190)],
     "ward": [("gurney", 0.0, 0.0, 12), ("chair", 1.0, 0.3, 250)],

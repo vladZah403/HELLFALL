@@ -544,7 +544,7 @@ assert not lost, f"in a wall: {lost}"
 OLD_PLACES = [
     # what the pilgrims left, what they put on
     ["cage", 4.2, 39.0, 90], ["penance", 11.0, 36.3, S], ["robes", 14.4, 27.31, S], ["robes", 18.69, 31.6, W], ["pew", 13.0, 30.6, 0], ["pew", 15.4, 31.6, 180],
-    ["candles", 9.6, 41.4, 0], ["candles", 19.6, 36.6, 0], ["statue", 20.0, 41.2, 0],
+    ["candles", 9.6, 41.4, 0], ["candles", 19.6, 36.6, 0], ["statue", 20.5, 41.5, 0],
     # the font; who waited for it still kneels
     ["font", 14.5, 47.0, 0], ["monk", 12.6, 45.6, 55], ["monk", 16.6, 46.0, 290], ["monk", 16.2, 48.6, 220], ["robes", 14.4, 50.68, N],
     # the porch

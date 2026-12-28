@@ -294,7 +294,7 @@ class Map:
     def arms(self, things, legend):
         """The soldiers fell in a fight: beside each lies what he fired with, or only what is left of it, the empty cases."""
         gone = ("dropped_rifle", "dropped_shotgun", "dropped_cases")
-        men = [t for t in things if t[0].startswith("soldier_") and t[0] not in ("soldier_dying", "soldier_nailed")]
+        men = [t for t in things if t[0].startswith(("soldier_", "guard_")) and t[0] not in ("soldier_dying", "soldier_nailed", "guard_nailed", "soldier_horned", "soldier_walled")]
         for n, t in enumerate(men):
             floor = legend[self.grid[int(t[2])][int(t[1])]].get("floor")
             for which, first, near in ((gone[n % 5 % 2], 30, 0.95), (gone[2], 200, 1.5))[: 1 + (n % 2)]:
