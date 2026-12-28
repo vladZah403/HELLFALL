@@ -16,11 +16,11 @@ const PLANS := [
 	["wing", "key_red", "boss", "exit"],
 	["wing", "wing2", "key_red", "choir", "key_blue", "boss", "exit"],
 	["power", "wing", "pumps", "blast", "key_red", "down", "deep", "exit"],
-	["wing", "key_red", "key_blue", "boss", "exit"],
+	["wing", "key_red", "pit", "key_blue", "boss", "exit"],
 ]
 const WINGS := {"1wing": Vector3(106, 0, 21.5), "1wing2": Vector3(94, -2, 90.5), "2wing": Vector3(97.5, 0, 97.5), "2wing2": Vector3(6.0, 0, 101.5), "3wing": Vector3(107.5, 3, 14.5), "3wing2": Vector3(87.5, 3, 17.5), "4wing": Vector3(24.0, 1.5, 71.6),
 		"5wing": Vector3(61.7, 0, 13.4), "5wing2": Vector3(64.6, 0, 52.6), "6wing": Vector3(102.5, 0, 83.5), "7wing": Vector3(8, 0, 20.5)}  # the parts that lie beside the way; --short leaves them out
-const SWITCHES := {"dock_power": Vector3(81.2, 0.5, 20.2), "bridge": Vector3(66.5, 4, 53.5), "lift": Vector3(90.5, 4, 26.5), "lab_power": Vector3(92.5, -4, 93.5), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(129.5, -4, 28.5), "pumps": Vector3(87.5, 0, 90.4), "power": Vector3(4.6, 0, 92.5), "blast": Vector3(38.5, 0, 7.6), "choir": Vector3(101.5, -3, 66.4), "deep": Vector3(145.4, -5.2, 115.5)}
+const SWITCHES := {"dock_power": Vector3(81.2, 0.5, 20.2), "bridge": Vector3(66.5, 4, 53.5), "lift": Vector3(90.5, 4, 26.5), "lab_power": Vector3(92.5, -4, 93.5), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(129.5, -4, 28.5), "pumps": Vector3(87.5, 0, 90.4), "power": Vector3(4.6, 0, 92.5), "blast": Vector3(38.5, 0, 7.6), "pit": Vector3(100.5, -3, 103.4), "choir": Vector3(101.5, -3, 66.4), "deep": Vector3(145.4, -5.2, 115.5)}
 const LOOKS := {"bridge": 0.0, "gate": PI / 2, "pumps": PI / 2, "power": PI, "deep": 0.0}  # the others are to the north
 const PLACES := [  # [name, x0, z0, x1, z1, from what height on], the first that fits
 	[["arrival", 0, 55, 17, 104], ["workshop", 65, 0, 92, 33], ["quarters", 92, 0, 120, 46], ["yard", 56, 82, 120, 120], ["last hall", 0, 70, 62, 120], ["store", 60, 33, 120, 82], ["red card", 0, 0, 17, 32], ["gallery", 17, 0, 60, 30], ["quay", 18, 30, 60, 70], ["start", 0, 0, 120, 120]],
@@ -29,7 +29,7 @@ const PLACES := [  # [name, x0, z0, x1, z1, from what height on], the first that
 	[["warden", 36, 73, 112, 107], ["mill", 0, 51, 40.5, 107], ["armoury", 43, 51, 77, 74], ["shambles", 77, 56, 112, 75], ["cooling", 70, 0, 112, 56], ["casting", 25, 0, 70, 51], ["start", 0, 0, 112, 107]],
 	[["bishop", 78.5, 0, 118, 60], ["sacristy", 68, 28, 78.5, 45], ["offering", 40, 75, 89.5, 112.5], ["choir", 89.5, 62, 118, 91.5], ["torturers", 89.5, 91.5, 118, 123], ["catacombs", 0, 75, 40, 123], ["processions", 40, 112.5, 89.5, 123], ["chapter house", 40, 0, 55.5, 30], ["penitents", 38, 47, 55.5, 61.5], ["cells", 0, 51.5, 25.5, 62], ["library", 55.5, 0, 74, 30.5], ["tower", 20, 0, 39.5, 30.5], ["crypt", 16, 56, 78, 77], ["chapel", 25, 47, 38, 56], ["refectory", 55, 47, 74, 56], ["nave", 26, 30, 68, 47.5], ["start", 0, 0, 102, 77]],
 	[["face", 78, 0, 99, 21], ["old workings", 0, 0, 54, 36], ["old drifts", 54, 20, 99, 36.5], ["quarry", 99, 90, 149, 137], ["below", 116, 0, 149, 90], ["ward", 95, 76, 116, 90], ["pumps", 81, 75.5, 95, 97], ["settlement", 0, 80, 57, 112], ["generators", 57, 76.5, 81, 97], ["canteen", 47, 61, 67.5, 77], ["lake", 67.5, 36, 116, 76], ["sorting", 46.5, 38, 67.5, 61], ["start", 0, 0, 149, 137]],
-	[["brood", 0, 0, 17.5, 21.5], ["throne", 57, 0, 99, 99], ["between the gates", 48, 20, 57, 40], ["cliffs", 17, 0, 49, 20], ["ossuary", 7, 46, 57, 99], ["sea of fire", 11, 19, 48, 46], ["start", 0, 0, 99, 99]],
+	[["brood", 0, 0, 17.5, 24.5], ["road of bones", 55.5, 0, 106, 13.5], ["throne", 63, 13.5, 106, 64.5], ["between the gates", 54, 26, 63, 46], ["cliffs", 17, 0, 55.5, 22], ["field of fire", 63.5, 64.5, 106, 101], ["lever", 68, 101, 106, 115], ["pit", 17.5, 82, 62, 120], ["condemned", 42, 77, 63.5, 82], ["way back", 0, 76.5, 17.5, 105], ["ossuary", 7, 55, 57, 77], ["sea of fire", 12, 21, 54, 55], ["start", 0, 0, 120, 130]],
 ]
 ## What one usually has by then.
 const GEAR := {"hp": 85.0, "armor": 30.0, "weapons": ["shotgun", "rifle", "lance"], "ammo": {"shells": 24, "bullets": 100, "cells": 30}, "current": "shotgun"}

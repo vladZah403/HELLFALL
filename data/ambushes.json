@@ -32,6 +32,7 @@
 ],
 "hell": [
 	{"box": [41, 5, 48, 14], "near": [35, 14], "foes": ["moth", "moth", "hunter"], "say": "СВЕРХУ!"},
-	{"box": [14, 64, 20, 75], "near": [27, 69], "foes": ["stalker", "stalker", "crawler"], "dark": 7, "say": "КОСТИ ШЕВЕЛЯТСЯ"}
+	{"box": [14, 64, 20, 75], "near": [27, 69], "foes": ["stalker", "stalker", "crawler"], "dark": 7, "say": "КОСТИ ШЕВЕЛЯТСЯ"},
+	{"box": [28, 86, 50, 96], "after": "key_blue", "near": [24, 98], "foes": ["hunter", "crawler", "stalker"], "say": "ЯМА ГОЛОДНА"}
 ]
 }
