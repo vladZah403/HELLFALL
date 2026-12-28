@@ -21,7 +21,7 @@ const LONG := [
 		"actors": [{"id": "hunter", "near": 2.3, "from": 0.86, "act": "strike", "rate": 0.55}]},
 	{"id": "s_fight", "lv": "lab", "at": [73.0, 67.5, 180], "off": 0.8, "beats": 9, "gun": "shotgun", "go": [0.3, -0.12], "fov": 84,
 		"foes": [["hunter", 2.2, 0.0, 0.39], ["crawler", 5.0, -1.4, 0.52], ["hunter", 7.5, 0.8, 0.39], ["crawler", 6.4, 1.3, 0.52]]},
-	{"id": "h_forge", "lv": "forge", "at": [19.6, 33.6, 0], "beats": 7, "low": -0.8, "slow": 0.38, "tilt": 0.17, "fov": 60,
+	{"id": "h_forge", "lv": "forge", "at": [27.6, 32.6, 0], "beats": 7, "low": -0.8, "slow": 0.38, "tilt": 0.17, "fov": 60,
 		"foes": [["hunter", 6.4, 0.2, 9], ["hunter", 8.0, -1.8, 9], ["hunter", 9.0, 2.0, 9], ["crawler", 5.8, 1.6, 9], ["crawler", 6.2, -1.6, 9], ["shooter", 10.0, 0.8, 9], ["brute", 11.0, -0.6, 9], ["stalker", 7.4, 3.0, 9]]},
 	# the first picture of the site: with her, and without
 	{"id": "still_cell", "lv": "dock", "at": [102.9, 17.6, -90], "beats": 5, "gun": "", "fov": 74, "walk": [[0.0, 102.9, 17.6], [1.0, 102.9, 17.6]], "looks": [[0.0, -90, 1], [1.0, -90, 1]],
@@ -33,7 +33,7 @@ const LONG := [
 	{"id": "g_rifle", "lv": "plateau", "at": [86.0, 18.7, 180], "beats": 5, "gun": "rifle", "part": 2, "go": [0.9, 0.1], "foes": [["hunter", 5.0, 0.4, 0.5], ["shooter", 8.0, -1.8, 0.5], ["hunter", 6.4, 1.8, 0.5], ["brute", 9.4, 0.2, 0.3], ["crawler", 4.6, -1.6, 0.5]]},
 	{"id": "g_lance", "lv": "mine", "at": [48.4, 40.6, 4], "beats": 5, "gun": "lance", "part": 3, "go": [0.5, 0.4], "foes": [["stalker", 4.6, 0.0, 0.5], ["stalker", 5.2, -1.8, 0.5], ["hunter", 5.6, 1.6, 0.5], ["warder", 7.6, 0.4, 0.4], ["crawler", 4.4, 2.4, 0.5]]},
 	{"id": "g_launch", "lv": "hell", "at": [14.0, 38.0, 4], "off": 0.2, "beats": 5, "gun": "launcher", "part": 3, "go": [-0.7, 0.2], "foes": [["brute", 7.6, 0.2, 0.54], ["hunter", 7.0, -1.8, 0.72], ["hunter", 8.4, 1.8, 0.72], ["shooter", 9.6, -0.4, 0.72], ["crawler", 6.8, 1.0, 0.72]]},
-	{"id": "g_burn", "lv": "forge", "at": [19.0, 37.4, -8], "beats": 5, "gun": "burner", "part": 2, "go": [0.3, 0.6], "foes": [["hunter", 3.4, 0.2, 0.7], ["burster", 5.4, -1.2, 0.5], ["hunter", 4.6, 1.4, 0.7], ["crawler", 3.8, -1.8, 0.7]]},
+	{"id": "g_burn", "lv": "forge", "at": [27.6, 34.4, -8], "beats": 5, "gun": "burner", "part": 2, "go": [0.3, 0.6], "foes": [["hunter", 3.4, 0.2, 0.7], ["burster", 5.4, -1.2, 0.5], ["hunter", 4.6, 1.4, 0.7], ["crawler", 3.8, -1.8, 0.7]]},
 	{"id": "g_double", "lv": "dock", "at": [27.0, 87.4, 20], "beats": 5, "gun": "shotgun", "part": 1, "go": [-0.6, 0.6], "dash": 0.5, "foes": [["brute", 4.6, 0.2, 0.25], ["hunter", 3.4, -1.6, 0.4], ["hunter", 6.0, 1.6, 0.4]]},
 	# larger and larger
 	{"id": "e_rifle", "lv": "mine", "at": [48.6, 45.4, 4], "beats": 5, "gun": "rifle", "part": 3, "go": [0.8, 0.2], "foes": [["sniper", 10.0, 0.4, 0.5], ["stalker", 5.4, -1.8, 0.4], ["stalker", 6.2, 2.0, 0.4], ["moth", 5.8, 0.6, 0.5]]},

@@ -20,7 +20,7 @@ const SCENES := [
 	{"id": "still_dock", "lv": "dock", "at": [19.0, 49.6, 0], "beats": 1, "low": 0.6, "fov": 88},
 	{"id": "still_lab", "lv": "lab", "at": [13.4, 77.4, -90], "beats": 1, "fov": 88},
 	{"id": "still_plateau", "lv": "plateau", "at": [84.4, 18.6, 180], "beats": 1, "tilt": 0.05, "fov": 86},
-	{"id": "still_forge", "lv": "forge", "at": [18.0, 34.0, 0], "beats": 1, "low": 0.5, "fov": 88},
+	{"id": "still_forge", "lv": "forge", "at": [27.0, 26.0, 20], "beats": 1, "low": 0.5, "fov": 88},
 	{"id": "still_cathedral", "lv": "cathedral", "at": [27.8, 39.0, 0], "beats": 1, "low": 0.5, "fov": 88},
 	{"id": "still_mine", "lv": "mine", "at": [47.8, 40.0, 0], "beats": 1, "low": 0.9, "fov": 88},
 	{"id": "still_hell", "lv": "hell", "at": [15.0, 38.6, -12], "beats": 1, "low": 2.2, "tilt": -0.1, "fov": 88},

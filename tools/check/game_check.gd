@@ -905,7 +905,7 @@ func _bench() -> void:
 ## Round pools: beside the edge one stands dry, past it one sinks and burns, and comes out again on every side.
 func _shores() -> void:
 	var l := Level.load_file("res://data/levels/forge.json")
-	check(l.pools.size() == 5, "the forge has %d pools" % l.pools.size())
+	check(l.pools.size() == 4, "the forge has %d pools" % l.pools.size())
 	for q in l.pools:
 		var dry := 0
 		for i in 40:
@@ -1781,8 +1781,8 @@ func _siege() -> void:
 		was = all[0].position
 	check(walked > 1.5 and b.far(was) < now[0] + 2.0, "and do not stand still there: %.1f m in 3 s" % walked)
 	check(all.all(func(e: Enemy) -> bool: return not b.level.def_at(e.position).has("hurt")), "none of them in the acid")
-	visit(3, 86.5, 33.5, 90)  # high up, only a lift goes there
-	var e := add("hunter", 73.5, 26.5, -90)
+	visit(3, 90.5, 32.5, 90)  # high up, only a lift goes there
+	var e := add("hunter", 85.5, 30.5, -90)
 	e.wake()
 	var after := 0.0
 	while e.position.y < 3.0 and after < 40.0:
@@ -1964,8 +1964,8 @@ func _moths() -> void:
 	run(1.5)
 	var floor_y := b.level.ground(e.position, e.radius, e.height, Enemy.STEP)  # or on the edge of a crate
 	check(e.state == Enemy.DEAD and absf(e.position.y - floor_y) < 0.05, "shot down it lies on the floor")
-	visit(3, 74.5, 43.0, 0)  # over the slag, onto the ring above
-	e = add("moth", 100.0, 22.0, 180)
+	visit(3, 84.0, 36.0, 0)  # over the slag, onto the ring above
+	e = add("moth", 98.0, 24.4, 180)
 	e.wake()
 	for i in 60 * 9:
 		p.hp = 100.0
@@ -2541,7 +2541,7 @@ func _checkpoint() -> void:
 	p = b.player
 	check(p.pos.distance_to(Vector3(63.0, -6.5, 75.4)) < 0.2 and p.hp >= 50.0 and p.armor > 0.0 and b.arsenal.ammo["bullets"] == 155, "after death it goes on there: health %.0f, armour %.0f" % [p.hp, p.armor])
 	check(known > 20 and b.level.seen.count(1) >= known, "the map is remembered: %d cells" % known)
-	check(b.boss.hp == b.boss.full and b.kills == fallen and fallen >= 5 and b.enemies.size() == all and b.enemies.filter(func(e: Enemy) -> bool: return e.alive()).size() == all - fallen, "the warden is whole again, the dead stay dead: %d" % b.kills)
+	check(b.boss.hp == b.boss.full and b.kills == fallen and fallen >= 5 and b.enemies.size() == all and b.enemies.filter(func(e: Enemy) -> bool: return e.alive() or e.lurks != "").size() == all - fallen, "the warden is whole again, the dead stay dead: %d of %d, there are %d of %d, alive %d" % [b.kills, fallen, b.enemies.size(), all, b.enemies.filter(func(e: Enemy) -> bool: return e.alive()).size()])
 	check("red" in b.arsenal.keys and b.pickups.size() == left and b.pickups.all(func(i: Pickup) -> bool: return i.id != "key_red"), "the card and the rest as they were")
 	run(0.5)
 	g.to_menu()

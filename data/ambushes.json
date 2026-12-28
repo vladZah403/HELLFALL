@@ -17,8 +17,8 @@
 	{"box": [53, 77, 61, 91], "near": [39, 85], "foes": ["stalker", "hunter"], "dark": 7, "say": "СВЕТ ПОГАС"}
 ],
 "forge": [
-	{"box": [22, 66, 34, 83], "near": [9, 74], "foes": ["hunter", "burster", "crawler"], "dark": 5, "say": "ЦЕХ ОБЕСТОЧЕН"},
-	{"box": [92, 60, 104, 73], "near": [83, 66], "foes": ["warder", "hunter"], "say": "ПУТЬ НАЗАД ЗАКРЫТ"}
+	{"box": [18, 64, 34, 76], "near": [8, 71], "foes": ["hunter", "burster", "crawler"], "dark": 5, "say": "ЦЕХ ОБЕСТОЧЕН"},
+	{"box": [78, 57, 87, 68], "near": [104, 66], "foes": ["warder", "hunter"], "say": "ПУТЬ НАЗАД ЗАКРЫТ"}
 ],
 "cathedral": [
 	{"box": [27, 31, 47, 47], "after": "key_red", "near": [32, 28], "foes": ["hunter", "hunter", "warder"], "say": "ПРИХОЖАНЕ ВЕРНУЛИСЬ"},
