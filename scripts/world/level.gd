@@ -25,6 +25,11 @@ var movers: Array[Mover] = []
 var start := Vector3.ZERO
 var start_angle := 0.0
 var things: Array = []
+var origin: Array = []  # the things as the file has them, line by line; `lines`: as they are with the edits, null: taken away
+var lines: Array = []
+var line_of := PackedInt32Array()  # thing -> its line
+var gone := {}  # thing -> the lines before it that were taken away
+var astray: Array = []  # edits of what is not in the file
 var aloft := {}  # the numbers of those on the second floor: "^shooter" in the file
 var lights: Array = []  # see Lamps
 var lamp_gap := 0.0  # metres: of the lamps that hang by themselves none is nearer to another, for a level that is one big room
@@ -123,13 +128,33 @@ class Mover:
 static var edits := ""  # a folder with what the player changed in the test mode, see Editor
 
 
+## A monster that was taken away for good: the others keep their places in the list, on them hangs who is an elite one.
+static func _gap(l: Level, before: int, line: Array) -> void:
+	if not l.gone.has(before):
+		l.gone[before] = []
+	l.gone[before].append(line)
+
+
 static func load_file(path: String) -> Level:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	assert(data is Dictionary, "bad level file " + path)
 	var l := Level.new()
 	l.place = path.get_file().get_basename()
+	l.origin = data.get("things", []).duplicate(true)
+	l.lines = l.origin.duplicate(true)
 	if edits != "":
-		Editor.amend(data, edits, l.place)
+		Editor.amend(l, data)
+	var kept := []
+	for i in l.lines.size():
+		var line: Variant = l.lines[i]
+		if line != null and not String(line[0]).begins_with("-"):
+			l.line_of.append(i)
+			kept.append(line.duplicate())
+		elif i < l.origin.size():
+			var was: Array = l.origin[i].duplicate()
+			was[0] = String(was[0]).trim_prefix("-").trim_prefix("^")
+			_gap(l, kept.size(), was)
+	data["things"] = kept
 	l._parse(data)
 	return l
 

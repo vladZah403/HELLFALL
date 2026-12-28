@@ -142,13 +142,73 @@ func _editor() -> void:
 	check(p == b.player or g.battle.player.alive, "the game goes on")
 	Level.edits = dir
 	var again := Level.load_file("res://data/levels/plateau.json")
-	check(again.things.size() == whole + 1 and again.things.any(func(t: Array) -> bool: return Editor.same(t, ed._marks[1][1])) and not again.things.any(func(t: Array) -> bool: return Editor.same(t, was)), "the level read anew has all of it")
+	check(again.things.size() == whole + 1 and str(Editor.changes(again)) == str(ed._marks) and not again.things.any(func(t: Array) -> bool: return Editor.same(t, was)), "the level read anew has all of it")
 	g._tested("level2")
 	b = g.battle
 	check(_stands(ed._marks[1][1]) != null, "and it stands there")
+	_swapped(ed)
+	_after_death(ed)
 	Level.edits = ""
-	DirAccess.remove_absolute(Editor._path(dir, "plateau"))
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
 	ed.free()
+
+
+## Two change places over a third; a damaged file is put aside; moved, removed and all undone is as if nothing had been.
+func _swapped(ed: Editor) -> void:
+	var way := Editor._path(ed.folder, "plateau")
+	var f := FileAccess.open(way, FileAccess.WRITE)
+	f.store_string('{"edits": [[["bo')
+	f.close()
+	g._tested("level2")
+	b = g.battle
+	ed.open(b, g.camera, g.torch)
+	var two: Array = b.canisters.filter(func(c: Canister) -> bool: return c is Thing and (c as Thing).id == "boulder").slice(0, 2)
+	var a: Array = ed._line(two[0])
+	var z: Array = ed._line(two[1])
+	var one := ed._change(two[0], Editor.moved(a, a[1] + 0.7, a[2], false, 10.0))
+	check(Array(DirAccess.get_files_at(ed.folder)).any(func(n: String) -> bool: return ".damaged" in n), "a damaged file is put aside")
+	ed._change(two[1], Editor.moved(z, a[1], a[2], false, 20.0))
+	ed._change(one, Editor.moved(a, z[1], z[2], false, 30.0))
+	var l := Level.load_file("res://data/levels/plateau.json")
+	check(str(l.lines) == str(b.level.lines) and l.things.size() == l.origin.size(), "two that changed places are still two")
+	var last := _stands(Editor.moved(a, z[1], z[2], false, 30.0))
+	ed._change(last, null)
+	for i in 4:
+		ed.undo()
+	check(ed._marks.is_empty() and str(b.level.lines) == str(b.level.origin), "all undone: as the file has it")
+	ed.close()
+
+
+## Edits of monsters and of what lies there hold after a death at a checkpoint, and nobody else becomes an elite one.
+func _after_death(ed: Editor) -> void:
+	g._tested("level2")
+	b = g.battle
+	var who := func() -> Dictionary:
+		var out := {}
+		for e in b.enemies:
+			out[e.get_meta("seat")] = "%s %s %s" % [e.id, e.elite, e.alive()]
+		return out
+	ed.open(b, g.camera, g.torch)
+	var free := b.enemies.filter(func(e: Enemy) -> bool: return ed._bound(e) == "")
+	ed._change(free[0], Editor.moved(ed._line(free[0]), free[0].position.x, free[0].position.z, false, 77.0))
+	ed._change(free[1], null)
+	for e: Enemy in [free[3], free[4], free[5]]:
+		e.lie_dead(e.position)
+	b.pickups[0].queue_free()
+	b.pickups.remove_at(0)
+	var lay := b.pickups.size()
+	var was: Dictionary = who.call()
+	b._remember(b._marks[0])
+	var med: Pickup = b.pickups.filter(func(i: Pickup) -> bool: return ed._bound(i) == "")[0]
+	var there := Editor.moved(ed._line(med), med.position.x + 0.2, med.position.z, false, NAN)
+	ed._change(med, there)
+	ed.close()
+	g.begin()
+	b = g.battle
+	check(who.call() == was, "after a death the same are dead, and the same are elite ones")
+	check(b.pickups.size() == lay and b.pickups.any(func(i: Pickup) -> bool: return i.has_meta("no") and Editor.same(b.level.lines[i.get_meta("no")], there)), "what lies there is where it was put, what was taken is gone")
+	g.carry = {}
 
 
 func _stands(line: Array) -> Billboard:

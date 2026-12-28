@@ -535,7 +535,7 @@ func _input(e: InputEvent) -> void:
 		else:
 			get_viewport().set_input_as_handled()
 		return
-	if editor and playing and not _riding and not _behind() and not tester.visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F8:
+	if editor and playing and not _riding and not _behind() and not tester.visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F8 and not (story.visible or shop.visible or bench.visible or map.visible):
 		if editor.visible:
 			editor.close()
 		elif not over() and not entry:

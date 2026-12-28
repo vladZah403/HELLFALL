@@ -96,6 +96,8 @@ var falls := 0  # how often the player has died in this level
 var tally := {}  # what was done in this level, by what noted() says, and "taken": the health lost
 var slow_for := 0.0  # the moment the warden falls
 var breath := 0.0  # until the next monster may begin a blow
+var _seats := 0  # monsters of the level's file so far: the number of one stays, whatever is changed in the test mode
+var laid: Array[int] = []  # the lines of what lay there to take
 var reached := {}  # the run as it was at the checkpoint of this level
 
 var _world: Node
@@ -188,9 +190,10 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}, ric
 		all_secrets += 1 if m.secret else 0
 	for no in level.things.size():
 		var t: Array = level.things[no]
-		# the last word: "23" only for the second and third skill, "a" an ambush, "v", "r", "d" or "c" one that lurks, see Enemy.lurks
-		var mark: String = t[-1] if t[-1] is String and t.size() > 1 and not Thing.knows(t[0]) else ""  # with an object it is what it holds
-		if mark.rstrip("avrdc") != "" and not str(skill + 1) in mark and not (plus > 0 and "3" in mark and Enemy.knows(t[0])):
+		for was: Array in level.gone.get(no, []):
+			_seats += int(Enemy.knows(was[0]) and _meant(was))
+		var mark := _mark(t)
+		if not _meant(t):
 			continue
 		var at := level.place_of(no)
 		if t[0] == "gate" or t[0] == "supply":
@@ -201,9 +204,11 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}, ric
 			_marks.append([at, deg_to_rad(float(t[3]))])
 		elif Enemy.knows(t[0]):
 			var early := plus > 0 and at.distance_to(player.pos) < float(Config.of("plus")["eases"])  # the first room is as it was
-			var who: String = t[0] if early or mark.rstrip("avrdc") != mark else _other(t[0], enemies.size())
-			enemies.append(Enemy.make(who, at, float(t[3]), self, "" if early else _elite(who, enemies.size())).harden(plus))
-			enemies[-1].set_meta("no", no)
+			var who: String = t[0] if early or mark.rstrip("avrdc") != mark else _other(t[0], _seats)
+			enemies.append(Enemy.make(who, at, float(t[3]), self, "" if early else _elite(who, _seats)).harden(plus))
+			enemies[-1].set_meta("no", level.line_of[no])
+			enemies[-1].set_meta("seat", _seats)
+			_seats += 1
 			enemies[-1].waits = mark.ends_with("a")
 			world.add_child(enemies[-1])
 			if mark != "" and mark[-1] in "vrdc":
@@ -211,11 +216,26 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}, ric
 			if enemies[-1] is Boss:
 				boss = enemies[-1]
 		else:
-			stand(t, at).set_meta("no", no)
+			var one := stand(t, at)
+			one.set_meta("no", level.line_of[no])
+			if one is Pickup:
+				laid.append(level.line_of[no])
 	if plus > 0:
 		_scatter()
 	if carry.get("at") is Vector3:
 		_take_up(carry)
+
+
+## The last word of a line: "23" only for the second and third skill, "a" an ambush, "v", "r", "d" or "c" one that lurks, see
+## Enemy.lurks. With an object it is what it holds.
+static func _mark(t: Array) -> String:
+	return t[-1] if t[-1] is String and t.size() > 1 and not Thing.knows(t[0]) else ""
+
+
+## Whether it is there at this skill.
+func _meant(t: Array) -> bool:
+	var mark := _mark(t)
+	return mark.rstrip("avrdc") == "" or str(skill + 1) in mark or plus > 0 and "3" in mark and Enemy.knows(t[0])
 
 
 ## Whatever does not live, from its line in the level's file.
@@ -322,7 +342,7 @@ func _remember(mark: Array) -> void:
 	_marks.erase(mark)
 	reached = pack()
 	reached.merge({"at": mark[0], "angle": mark[1], "marks": _marks.duplicate(), "keys": arsenal.keys.duplicate(), "time": time, "secrets": secrets, "gained": gained, "falls": falls, "tally": tally.duplicate(), "ambushes": ambushes.done.duplicate(), "goal": goals.no, "best_streak": best_streak,
-			"seen": level.seen.duplicate(), "found": [], "sprung": [], "pressed": level.pressed.duplicate(), "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position])})
+			"seen": level.seen.duplicate(), "found": [], "sprung": [], "pressed": level.pressed.duplicate(), "dead": [], "left": pickups.map(func(i: Pickup) -> Array: return [i.id, i.position]), "loose": [], "taken": []})
 	reached["hp"] = 100.0  # a new try begins in good health
 	reached["armor"] = maxf(player.armor, 50.0)
 	for i in level.movers.size():
@@ -330,9 +350,18 @@ func _remember(mark: Array) -> void:
 			reached["found"].append(i)
 		if level.movers[i].trap != "" and level.movers[i].state != Level.Mover.REST:
 			reached["sprung"].append(i)
-	for i in enemies.size():
-		if not enemies[i].alive() and enemies[i].lurks == "":
-			reached["dead"].append([i, enemies[i].position])
+	for e in enemies:
+		if not e.alive() and e.lurks == "" and e.has_meta("seat"):  # not one that was called in the fight
+			reached["dead"].append([e.get_meta("seat"), e.position])
+	var there := {}
+	for i in pickups:
+		if i.has_meta("no"):
+			there[i.get_meta("no")] = true
+		else:
+			reached["loose"].append([i.id, i.position])
+	for no in laid:
+		if not there.has(no) and level.lines[no] != null:
+			reached["taken"].append(level.lines[no].slice(0, 3))
 	said.emit("ПРОГРЕСС ЗАПИСАН", 2.5)
 	remembered.emit()
 
@@ -367,18 +396,34 @@ func _take_up(d: Dictionary) -> void:
 	goals.take_up(int(d.get("goal", 0)))
 	if not level.pressed.is_empty():
 		view.rebuild()
-	for e: Array in d["dead"]:
-		if e[0] < enemies.size():  # not one that was called in the fight
-			enemies[e[0]].lurks = ""
-			enemies[e[0]].visible = true
-			enemies[e[0]].lie_dead(e[1])
-	kills = d["dead"].filter(func(e: Array) -> bool: return e[0] < enemies.size()).size()
+	var seated := {}
+	for e in enemies:
+		seated[e.get_meta("seat")] = e
+	kills = 0
+	for one: Array in d["dead"]:
+		var e: Enemy = seated.get(int(one[0]))
+		if e:
+			e.lurks = ""
+			e.visible = true
+			e.lie_dead(one[1])
+			kills += 1
 	if d.get("seen") is PackedByteArray and d["seen"].size() == level.seen.size():
 		level.seen = d["seen"].duplicate()
-	for i in pickups:
+	var gone := []
+	if d.has("taken"):
+		var taken: Array = d["taken"].duplicate()
+		for i in pickups:
+			for t: Array in taken:
+				if Editor.same(level.lines[i.get_meta("no")], t):
+					gone.append(i)
+					taken.erase(t)
+					break
+	else:  # a run saved by an older version
+		gone = pickups.duplicate()
+	for i: Pickup in gone:
+		pickups.erase(i)
 		i.queue_free()
-	pickups.clear()
-	for i: Array in d["left"]:
+	for i: Array in d.get("loose", d["left"]):
 		_put(i[0], i[1])
 
 

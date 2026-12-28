@@ -18,11 +18,12 @@ var _b: Battle
 var _camera: Camera3D
 var _torch: Torch
 var _marks: Array = []  # [was, now], either can be null
-var _undo: Array = []  # [was, now, who it is]
+var _undo: Array = []  # [number of the line, what it was, who it is]
 var _aim: Billboard = null  # under the crosshair
 var _held: Billboard = null
 var _from: Variant = null  # the line of the held one, null: it is new
 var _turn := 0.0  # of the held one, degrees
+var _home: Array = []  # where it was: place, turn, place of its lamp
 var _spot := Vector3.INF  # where it would stand
 var _wrong := ""
 var _said := ""
@@ -68,74 +69,93 @@ static func _path(dir: String, level: String) -> String:
 	return dir.path_join(level + ".json")
 
 
-static func _load(dir: String, level: String) -> Array:
+## null: the file is there, but damaged.
+static func _load(dir: String, level: String) -> Variant:
 	if not FileAccess.file_exists(_path(dir, level)):
 		return []
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(_path(dir, level)))
-	return data["edits"] if data is Dictionary and data.get("edits") is Array else []
+	var file := JSON.new()
+	if file.parse(FileAccess.get_file_as_string(_path(dir, level))) != OK:
+		return null
+	return file.data["edits"] if file.data is Dictionary and file.data.get("edits") is Array else null
 
 
 static func same(a: Variant, b: Variant) -> bool:
 	return a is Array and b is Array and a[0] == b[0] and absf(a[1] - b[1]) < 0.02 and absf(a[2] - b[2]) < 0.02
 
 
-## The changes of the player, put on a level as its file has it. What is in the file already is not put on twice.
-static func amend(data: Dictionary, dir: String, level: String) -> void:
-	for one: Array in _load(dir, level):
-		var things: Array = data["things"]
+static func _is_line(line: Variant) -> bool:
+	return line is Array and line.size() > 2 and line[0] is String and (line[1] is float or line[1] is int) and (line[2] is float or line[2] is int)
+
+
+## Whether it is a line that can stand in this level.
+static func _sound(line: Variant, data: Dictionary) -> bool:
+	if not _is_line(line):
+		return false
+	var id := String(line[0]).trim_prefix("^")
+	var x := floori(line[1])
+	var z := floori(line[2])
+	var rows: Array = data["rows"]
+	if not (id == "canister" or Thing.knows(id) or Enemy.knows(id) or Pickup.knows(id)) or z < 0 or x < 0 or z >= rows.size() or x >= String(rows[z]).length():
+		return false
+	if String(line[0]).begins_with("^"):
+		return data.has("upper") and String(data["upper"][z])[x] != " "
+	return not data["legend"][String(rows[z])[x]].get("solid", false)
+
+
+## The changes of the player put on the lines of a level, all at once: each tells what the file has there.
+static func amend(l: Level, data: Dictionary) -> void:
+	var edits: Variant = _load(Level.edits, l.place)
+	if edits == null:
+		push_warning("the edits of %s are damaged" % l.place)
+		return
+	var used := {}
+	for one: Variant in edits:
+		if not one is Array or one.size() != 2 or one[0] == null and one[1] == null or one[0] != null and not _is_line(one[0]) or one[1] != null and not _sound(one[1], data):
+			l.astray.append(one)
+			continue
 		var no := -1
-		for i in things.size():
-			if same(things[i], one[0]):
+		for i in l.origin.size():
+			if not used.has(i) and same(l.origin[i], one[0]):
 				no = i
 				break
 		if no >= 0:
-			if one[1] == null:
-				things.remove_at(no)
-			else:
-				things[no] = one[1].duplicate()
-		elif one[0] == null and not things.any(func(t: Array) -> bool: return same(t, one[1])):
-			things.append(one[1].duplicate())
+			used[no] = true
+			l.lines[no] = one[1]
+		elif one[0] == null:
+			if not l.origin.any(func(t: Array) -> bool: return same(t, one[1])):  # else the file has it by now
+				l.lines.append(one[1])
+		elif one[1] == null or not l.origin.any(func(t: Array) -> bool: return same(t, one[1])):
+			l.astray.append(one)
+
+
+## What is different from the file, as [the line there, the line now].
+static func changes(l: Level) -> Array:
+	var out := []
+	for i in l.lines.size():
+		var was: Variant = l.origin[i] if i < l.origin.size() else null
+		if str(was) != str(l.lines[i]):
+			out.append([was, l.lines[i]])
+	return out + l.astray
 
 
 func _write() -> bool:
+	var way := _path(folder, _b.level.place)
 	if DirAccess.make_dir_recursive_absolute(folder) != OK:
 		return false
-	var f := FileAccess.open(_path(folder, _b.level.place), FileAccess.WRITE)
+	if _load(folder, _b.level.place) == null:  # what is damaged is put aside, not written over
+		if DirAccess.rename_absolute(way, way + ".damaged_%d" % int(Time.get_unix_time_from_system())) != OK:
+			return false
+	var f := FileAccess.open(way + ".new", FileAccess.WRITE)
 	if not f:
 		return false
 	f.store_string(JSON.stringify({"level": _b.level.place, "edits": _marks}, "  ", false))
-	return true
-
-
-## One more change, joined with what was done to the same thing before.
-static func note(marks: Array, was: Variant, now: Variant) -> void:
-	for one: Array in marks:
-		if was != null and same(one[1], was):
-			one[1] = now
-			if one[0] == null and now == null or one[0] != null and now != null and str(one[0]) == str(now):
-				marks.erase(one)
-			return
-	if was == null:  # it is put back where it was taken away
-		for one: Array in marks:
-			if one[1] == null and same(one[0], now):
-				one[1] = now
-				if str(one[0]) == str(now):
-					marks.erase(one)
-				return
-	marks.append([was, now])
+	f.close()
+	return DirAccess.rename_absolute(way + ".new", way) == OK
 
 
 ## The line of the level's file for one that stands there, or null: it came during the game.
 func _line(one: Billboard) -> Variant:
-	if one.has_meta("line"):
-		return one.get_meta("line")
-	if not one.has_meta("no"):
-		return null
-	var no: int = one.get_meta("no")
-	var t: Array = _b.level.things[no].duplicate()
-	if _b.level.aloft.has(no):
-		t[0] = "^" + t[0]
-	return t
+	return one.get_meta("line") if one.has_meta("line") else _b.level.lines[one.get_meta("no")] if one.has_meta("no") else null
 
 
 ## Why it has to stay as it is, or "".
@@ -165,7 +185,7 @@ func open(b: Battle, camera: Camera3D, torch: Torch) -> void:
 	_b = b
 	_camera = camera
 	_torch = torch
-	_marks = _load(folder, b.level.place)
+	_marks = changes(b.level)
 	_yaw = camera.rotation.y
 	_tilt = clampf(camera.rotation.x, -1.5, 1.5)
 	_list = false
@@ -204,8 +224,7 @@ func _make(line: Array, like := []) -> Billboard:
 		one = e
 	else:
 		one = _b.stand([id] + line.slice(1), at)
-	one.set_meta("line", line)
-	if one is Canister and not one in _b.scenery:
+	if one is Canister and not (one is Thing and (one as Thing).def.has("scenery")):
 		(one as Canister).tick(0.0, _b.view)
 	elif one is Pickup:
 		(one as Pickup).tick(0.0, _b.view)
@@ -217,10 +236,20 @@ func _make(line: Array, like := []) -> Billboard:
 func _drop(one: Billboard) -> void:
 	if one is Canister:
 		(one as Canister).put_out(_b.view)
+	if one is Enemy:  # nobody is left to be blamed for what still flies
+		for bolt: Array in _b._bolts.duplicate():
+			if is_same(bolt[5], one):
+				(bolt[0] as Node).queue_free()
+				_b._bolts.erase(bolt)
 	for list: Array in [_b.canisters, _b.scenery, _b.pickups, _b.enemies, _b.living, _b.around, _b._close]:
 		for i in range(list.size() - 1, -1, -1):  # erase() complains of what is of another sort
 			if is_same(list[i], one):
 				list.remove_at(i)
+	if one is Thing:  # who shone with its lamp needs one of his own
+		for c in _b.canisters:
+			if c is Thing and (c as Thing).id == (one as Thing).id and (c as Thing)._shares:
+				c.placed = false
+				c.tick(0.0, _b.view)
 	one.queue_free()
 
 
@@ -237,14 +266,33 @@ func _who(one: Billboard) -> Array:
 	return [(one as Enemy).id, (one as Enemy).elite] if one is Enemy else []
 
 
-## From one line to another: the thing itself, the list and the file.
-func _change(one: Billboard, was: Variant, now: Variant, like: Array, undoing := false) -> Billboard:
+## From its line to another: the thing itself, the list and the file. `no`: of the line, if the thing is not there.
+func _change(one: Billboard, now: Variant, like := [], no := -1, undoing := false) -> Billboard:
+	var l := _b.level
+	if one:
+		like = _who(one)
+		no = one.get_meta("no") if one.has_meta("no") else -1
+	if no < 0:
+		no = l.lines.size()
+		l.lines.append(null)
+	var was: Variant = l.lines[no]
+	var seat: int = one.get_meta("seat") if one and one.has_meta("seat") else like[2] if like.size() > 2 else -1
 	if one:
 		_drop(one)
+	l.lines[no] = now
 	var new: Billboard = _make(now, like) if now != null else null
-	note(_marks, was, now)
+	if new:
+		new.set_meta("no", no)
+		if new is Enemy:
+			if seat < 0:
+				seat = _b._seats
+				_b._seats += 1
+			new.set_meta("seat", seat)
+		elif new is Pickup and not no in _b.laid:
+			_b.laid.append(no)
+	_marks = changes(l)
 	if not undoing:
-		_undo.append([was, now, like])
+		_undo.append([no, was, like + [seat] if like else []])
 	if not _write():
 		_say("НЕ ЗАПИСАНО В ФАЙЛ")
 	return new
@@ -259,12 +307,12 @@ func undo() -> void:
 		return
 	var last: Array = _undo.pop_back()
 	var one: Billboard = null
-	if last[1] != null:
-		for it in _all_there():
-			if same(_line(it), last[1]):
-				one = it
-				break
-	_change(one, last[1], last[0], last[2], true)
+	for it in _all_there():
+		if it.has_meta("no") and it.get_meta("no") == last[0]:
+			one = it
+			break
+	_aim = null
+	_change(one, last[1], last[2], last[0], true)
 	_say("ОТМЕНЕНО")
 
 
@@ -297,6 +345,8 @@ static func moved(line: Array, x: float, z: float, up: bool, degrees: float) -> 
 
 func _hold(one: Billboard, line: Variant, degrees: float) -> void:
 	_held = one
+	var lamp: Lamps.Lamp = (one as Canister)._lamp if one is Canister else null
+	_home = [one.position, one.solid.rotation.y if one.solid else (one as Enemy).angle if one is Enemy else 0.0, lamp.node.position if lamp else Vector3.ZERO]
 	_from = line
 	_turn = degrees
 	_aim = null
@@ -323,7 +373,10 @@ func _fresh(line: Array, like := []) -> void:
 		_say("СНАЧАЛА ВЕРНИСЬ В КОМНАТУ")
 		return
 	var degrees := turn_of(line)
-	_hold(_make(moved(line, here.x, here.z, false, degrees), like), null, 0.0 if is_nan(degrees) else degrees)
+	var new := moved(line, here.x, here.z, false, degrees)
+	var one := _make(new, like)
+	one.set_meta("line", new)  # it has no number yet
+	_hold(one, null, 0.0 if is_nan(degrees) else degrees)
 
 
 func _cancel() -> void:
@@ -333,11 +386,14 @@ func _cancel() -> void:
 	_held = null
 	if _from == null:
 		_drop(one)
-	else:  # back to its place
-		var line: Array = _from
-		var like := _who(one)
-		_drop(one)
-		_make(line, like)
+		return
+	one.position = _home[0]  # back to its place
+	if one.solid:
+		one.solid.rotation.y = _home[1]
+	elif one is Enemy:
+		(one as Enemy).angle = _home[1]
+	if one is Canister and (one as Canister)._lamp:
+		(one as Canister)._lamp.node.position = _home[2]
 
 
 func _put() -> void:
@@ -352,14 +408,12 @@ func _put() -> void:
 		if it != _held and same(_line(it), now):
 			_say("ЗДЕСЬ УЖЕ СТОИТ ТАКОЙ ЖЕ")
 			return
+	if _from != null and str(_from) == str(now):
+		_cancel()
+		return
 	var one := _held
 	_held = null
-	if _from != null and str(_from) == str(now):
-		_from = now
-		_drop(one)
-		_make(now, _who(one))
-		return
-	_change(one, _from, now, _who(one))
+	_change(one, now)
 	_say("ПОСТАВЛЕНО")
 
 
@@ -370,13 +424,13 @@ func _remove() -> void:
 			return
 		var one := _held
 		_held = null
-		_change(one, _from, null, _who(one))
+		_change(one, null)
 	elif _aim:
 		var why := _bound(_aim)
 		if why != "":
 			_say(why)
 			return
-		_change(_aim, _line(_aim), null, _who(_aim))
+		_change(_aim, null)
 		_aim = null
 	else:
 		return
@@ -408,9 +462,12 @@ func _nudge(way: Vector2) -> void:
 	var by := Vector2(way.x * cos(yaw) + way.y * sin(yaw), -way.x * sin(yaw) + way.y * cos(yaw)) * 0.05
 	var line: Array = _line(_aim)
 	var now := moved(line, line[1] + by.x, line[2] + by.y, String(line[0]).begins_with("^"), _degrees(_aim))
-	if _b.level.region[_b.level.cell(now[1], now[2])] < 0:
+	var l := _b.level
+	var c := l.cell(now[1], now[2])
+	if c < 0 or l.region[c + (l.deck if String(line[0]).begins_with("^") else 0)] < 0:
+		_say("ДАЛЬШЕ НЕЛЬЗЯ")
 		return
-	_aim = _change(_aim, line, now, _who(_aim))
+	_aim = _change(_aim, now)
 
 
 # ---------- each picture ----------
@@ -466,7 +523,9 @@ func _find_spot() -> Vector3:
 	var at: Vector3 = from + dir * REACH if hit.is_empty() else hit["pos"]
 	if not hit.is_empty() and hit["what"] == "wall":
 		at += (hit["normal"] as Vector3) * (wide + 0.03)
-	var c := l.cell_at(at + Vector3.UP * 0.05)
+	var c: int = hit["cell"] if hit.get("what", "wall") != "wall" else l.cell(at.x, at.z)
+	if c >= 0 and c < l.deck and hit.get("what", "wall") == "wall" and l.region[c + l.deck] >= 0 and at.y > l.ceil_h[c]:
+		c += l.deck  # only from above: under a slab one looks up at it, not onto it
 	if c < 0 or l.region[c] < 0:
 		return Vector3.INF
 	return Vector3(at.x, l.floor_h[c], at.z)
@@ -557,8 +616,11 @@ func _rotate(by: float) -> void:
 		if why != "":
 			_say(why)
 			return
+		if not (_aim is Enemy or _aim is Thing) or _aim is Thing and (_aim as Thing).def.has("hangs"):
+			_say("ЭТО НЕ КРУТИТСЯ")
+			return
 		var line: Array = _line(_aim)
-		_aim = _change(_aim, line, moved(line, line[1], line[2], String(line[0]).begins_with("^"), _degrees(_aim) + by), _who(_aim))
+		_aim = _change(_aim, moved(line, line[1], line[2], String(line[0]).begins_with("^"), _degrees(_aim) + by))
 
 
 func _choose(e: InputEvent) -> void:

@@ -29,6 +29,12 @@ static func make(which: String, at: Vector3) -> Pickup:
 	return p
 
 
+static func knows(which: String) -> bool:
+	if _all.is_empty():
+		_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
+	return _all.has("tape" if which.begins_with("tape_") else which)
+
+
 static func seconds_of(which: String) -> float:
 	return float(_all[which]["seconds"])
 
