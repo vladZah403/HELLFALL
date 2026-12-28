@@ -58,6 +58,8 @@ if __name__ == "__main__":
             shoot(sys.argv[1], ["--film"], avi, "menu_film")
         elif "--enemies" in sys.argv:  # how the monsters move, see tools/check/enemy_film.gd
             shoot(sys.argv[1], [q for q in sys.argv[3:] if q != "--enemies"], avi, "enemy_film")
+        elif any(q.startswith("--tour=") for q in sys.argv):  # the camera walks through rooms, see tools/check/tour.gd
+            shoot(sys.argv[1], sys.argv[3:], avi, "tour")
         elif "--scene" in sys.argv:  # the end of the great laboratories, see tools/check/scene_film.gd
             shoot(sys.argv[1], ["--film"], avi, "scene_film")
         else:
