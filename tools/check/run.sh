@@ -4,6 +4,7 @@
 #   bash tools/check/run.sh checks              the levels and the rules, three processes side by side
 #   bash tools/check/run.sh places              does everything in the levels stand where it can; --level=5: only there
 #   bash tools/check/run.sh reasons             is everything where people would have put it
+#   bash tools/check/run.sh openings            wide enough, a floor on both sides, nothing in the way; a name of a level: only there
 #   bash tools/check/run.sh bots 111 432 ...    a bot plays them: level, skill 0-2, seed; "all" = every level and skill with 5 seeds
 #   bash tools/check/run.sh pace 1 --gun=rifle  how evenly the pictures of a real fight come at 1080p
 #   bash tools/check/run.sh light 2             how bright every room of a level is
@@ -54,6 +55,9 @@ places)  # what stands in a wall or before a door, hangs or leans on nothing, ro
 	;;
 reasons)  # backs to the walls, nothing strange, nothing in its neighbour
 	python -X utf8 tools/check/reasons.py "$@"
+	;;
+openings)  # slits, openings into the air, things before them
+	python -X utf8 tools/check/openings.py "$@"
 	;;
 pockets)  # places between things where the player could get stuck
 	python -X utf8 tools/check/pockets.py
@@ -121,6 +125,6 @@ exe)
 	ls -la "$here/export/windows"
 	;;
 *)
-	sed -n 2,13p "$0"
+	sed -n 2,14p "$0"
 	;;
 esac

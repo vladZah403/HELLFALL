@@ -184,7 +184,7 @@ for x, z in ((82, 11), (90, 46), (100, 25), (80, 35)):
 # the cold store under it, the hole into it, the tunnel to the canals
 rect("s", 82, 14, 99, 37)
 slab("y", 82, 14, 99, 37)
-slab(" ", 87, 17, 92, 21)
+slab(" ", 85, 17, 90, 21)  # three metres of floor before the way at 94
 for x0 in (62, 76):
     rect("k", x0, 14, x0 + 3, 16)
     slab("r", x0, 14, x0 + 3, 16)
@@ -315,15 +315,15 @@ def part(x0, z0, x1, z1, ways, above=()):
                     low[z][x], up[z][x] = "ψ", letter
 
 
-part(14, 27, 14, 42, [(14, 29, 14, 30, "ω"), (14, 40, 14, 41, "ω")], [(14, 29, 14, 30, "Ω"), (14, 40, 14, 41, "Ω")])  # the reception and the office over it
+part(14, 27, 14, 42, [(14, 29, 14, 30, "ω")], [(14, 29, 14, 30, "Ω"), (14, 40, 14, 41, "Ω")])  # the reception and the office over it
 part(4, 37, 13, 37, [(8, 37, 9, 37, "ω")], [(8, 37, 9, 37, "Ω")])
 part(15, 32, 23, 32, [(19, 32, 20, 32, "ω")], [(19, 32, 20, 32, "Ω")])
-part(4, 69, 23, 69, [(9, 69, 11, 69, "ω")], [(5, 69, 5, 69, "Ω"), (22, 69, 22, 69, "Ω")])  # the machines
-part(4, 76, 23, 76, [(12, 76, 14, 76, "ω")], [(5, 76, 5, 76, "Ω"), (22, 76, 22, 76, "Ω")])
-part(76, 34, 105, 34, [(78, 34, 78, 34, "ω"), (89, 34, 91, 34, "ω"), (103, 34, 103, 34, "ω")], [(77, 34, 78, 34, "Ω"), (103, 34, 104, 34, "Ω")])  # the last hall
-part(76, 60, 105, 60, [(78, 60, 78, 60, "ω"), (89, 60, 91, 60, "ω"), (103, 60, 103, 60, "ω")], [(77, 60, 78, 60, "Ω"), (103, 60, 104, 60, "Ω")])
+part(4, 70, 23, 70, [(12, 70, 14, 70, "ω")], [(5, 70, 6, 70, "Ω"), (21, 70, 22, 70, "Ω")])  # the machines
+part(4, 76, 23, 76, [(12, 76, 14, 76, "ω")], [(5, 76, 6, 76, "Ω"), (21, 76, 22, 76, "Ω")])
+part(76, 34, 105, 34, [(77, 34, 78, 34, "ω"), (89, 34, 91, 34, "ω"), (103, 34, 104, 34, "ω")], [(103, 34, 104, 34, "Ω")])  # the last hall
+part(76, 60, 105, 60, [(77, 60, 78, 60, "ω"), (89, 60, 91, 60, "ω"), (103, 60, 104, 60, "ω")], [(77, 60, 78, 60, "Ω"), (103, 60, 104, 60, "Ω")])
 part(94, 35, 94, 59, [(94, 45, 94, 47, "ο")], [(94, 38, 94, 39, "ω"), (94, 52, 94, 54, "ω")])
-part(90, 95, 107, 95, [(97, 95, 99, 95, "ο")])  # the pumps
+part(90, 95, 107, 95, [(100, 95, 102, 95, "ο")])  # the pumps
 
 # the stairs go up between walls, nobody looks at their bare sides
 for box in ((11, 60, 11, 67), (15, 60, 15, 67), (80, 61, 87, 61), (80, 65, 87, 65), (94, 61, 101, 61), (94, 65, 101, 65), (13, 43, 20, 43)):
@@ -393,10 +393,10 @@ things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
     ["desk", 4.5, 17.4, 90], ["shelf", 11.5, 17.6, 270], ["locker", 11.5, 15.2, 270], ["desk", 13.5, 16.6, 90], ["shelf", 20.5, 15.6, 270], ["overturned", 18.2, 17.0, 20], ["desk", 29.5, 17.4, 270], ["locker", 22.5, 15.4, "bullets", 90], ["loudspeaker", 43.4, 22.4, 0], ["vendor", 29.0, 22.5, 0], ["extinguisher", 54.0, 22.2, 0],
     # the hospital
     ["bed", 33.2, 19.6, 180], ["bed", 41.0, 19.6, 180], ["bed", 43.2, 19.6, 180], ["gurney", 40.6, 15.8, 70], ["bed", 47.6, 19.6, 180], ["bed", 54.0, 19.6, 180], ["bed", 56.6, 19.6, 180], ["med", 53.6, 13.5, 0], ["jars", 57.5, 16.4, 270], ["bottle", 45.5, 14.6, 90],
-    ["bed", 60.2, 19.6, 180], ["bed", 68.0, 19.6, 180], ["bed", 70.4, 19.6, 180], ["bottle", 59.5, 14.8, 90], ["scanner", 35.0, 3.9, 0], ["gurney", 40.4, 8.0, 20], ["jars", 32.5, 8.4, 90], ["bed", 46.4, 4.4, 0], ["bed", 48.8, 4.4, 0], ["tank", 45.6, 11.2], ["tank", 53.2, 11.2],
+    ["bed", 60.2, 19.6, 180], ["bed", 68.0, 19.6, 180], ["bed", 70.4, 19.6, 180], ["bottle", 59.5, 14.8, 90], ["scanner", 35.0, 3.9, 0], ["gurney", 40.4, 8.0, 20], ["jars", 32.5, 8.4, 90], ["bed", 46.4, 4.4, 0], ["bed", 48.8, 4.4, 0], 
     ["body_bag", 56.4, 4.2, 10], ["body_bag", 60.4, 4.4, -5], ["body_bag", 56.2, 10.6, 80], ["cocoon", 62.2, 4.8], ["locker", 71.5, 5.6, "medkit", 270], ["desk", 64.9, 3.5, 0], ["bottle", 71.5, 9.6, 270],
     # the four laboratories in the south
-    ["desk", 31.6, 96.5, 0], ["rack", 30.5, 99.0, 90], ["rack", 30.5, 100.0, 90], ["jars", 30.5, 103.4, 90], ["tank", 38.2, 105.2], ["console", 41.0, 96.5, 0], ["tank", 40.6, 105.4], ["tank", 43.0, 105.0], ["tank", 45.0, 105.0], ["tank", 47.4, 105.4], ["gurney", 42.0, 102.2, 80],
+    ["desk", 31.6, 96.5, 0], ["rack", 30.5, 99.0, 90], ["rack", 30.5, 100.0, 90], ["jars", 30.5, 103.4, 90], ["console", 41.0, 96.5, 0], ["tank", 43.0, 105.0], ["tank", 45.0, 105.0], ["gurney", 42.0, 102.2, 80],
     ["scanner", 56.1, 98.4, 270], ["gurney", 54.6, 103.6, 5], ["jars", 50.2, 96.5, 0], ["rack", 58.5, 98.0, 90], ["rack", 58.5, 99.0, 90], ["console", 61.0, 105.5, 180], ["tank", 64.8, 96.9], ["tank", 58.8, 105.2], ["loudspeaker", 46.4, 92.4, 0],
     ["tank_empty", 62.1, 100.6, 180],  # number 9
     # the stores
@@ -408,9 +408,9 @@ things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
     ["pump", 106.6, 91.4, 270], ["pump", 106.6, 99.0, 270], ["pump", 98.4, 88.2, 0], ["reel", 91.2, 106.6, 0], ["pallet", 77.0, 99.4, 0], ["pallet", 77.0, 103.6, 0], ["box", 87.0, 97.2, "cells"], ["barrel", 78.8, 96.8], ["generator", 104.6, 105.0, 0],
     # the old part: the entrance, the four laboratories, the machines, the last hall
     ["desk", 4.5, 33.0, 90], ["desk", 4.5, 39.6, 90], ["med", 4.5, 42.4, 90], ["ammo", 23.5, 31.6, 270], ["loudspeaker", 23.4, 41.6, 270], ["overturned", 17.0, 33.4, 60], ["vendor", 17.0, 27.5, 0],
-    ["desk", 34.0, 67.5, 0], ["desk", 43.0, 67.5, 0], ["jars", 30.5, 69.0, 90], ["gurney", 43.6, 74.6, 30], ["tank", 30.9, 77.2], ["tank", 47.2, 77.2], ["scanner", 65.1, 74.4, 270], ["jars", 51.0, 67.5, 0], ["gurney", 60.6, 71.0, 75], ["tank", 49.8, 77.2], ["loudspeaker", 47.4, 68.6, 270],
-    ["console", 30.5, 82.0, 90], ["console", 30.5, 83.2, 90], ["tank", 30.6, 90.4], ["tank", 35.0, 90.0], ["tank", 46.8, 90.0], ["bed", 51.4, 80.4, 0], ["bed", 53.8, 80.4, 0], ["rack", 65.5, 81.4, 270], ["rack", 65.5, 82.4, 270], ["med", 49.5, 88.8, 90], ["cocoon", 64.8, 89.8],
-    ["rack", 4.5, 66.0, 90], ["rack", 4.5, 67.0, 90], ["rack", 4.5, 68.0, 90], ["generator", 20.4, 68.6, 0], ["generator", 11.6, 75.4, 0], ["console", 23.5, 65.0, 270], ["console", 76.5, 40.0, 90], ["rack", 105.5, 58.0, 270], ["rack", 105.5, 59.0, 270], ["rack", 105.5, 57.0, 270], ["generator", 102.6, 66.0, 0], ["ammo", 76.5, 53.0, 90], ["med", 105.5, 41.4, 270],
+    ["desk", 34.0, 67.5, 0], ["desk", 43.0, 67.5, 0], ["jars", 30.5, 69.0, 90], ["gurney", 43.6, 74.6, 30], ["scanner", 65.1, 74.4, 270], ["jars", 51.0, 67.5, 0], ["gurney", 60.6, 71.0, 75], ["loudspeaker", 47.4, 68.6, 270],
+    ["console", 30.5, 82.0, 90], ["console", 30.5, 83.2, 90], ["tank", 35.0, 90.0], ["tank", 46.8, 90.0], ["bed", 51.4, 80.4, 0], ["bed", 53.8, 80.4, 0], ["rack", 65.5, 81.4, 270], ["rack", 65.5, 82.4, 270], ["med", 49.5, 88.8, 90], ["cocoon", 64.8, 89.8],
+    ["rack", 4.5, 66.0, 90], ["rack", 4.5, 67.0, 90], ["rack", 4.5, 68.0, 90], ["generator", 20.4, 68.6, 0], ["generator", 11.6, 75.4, 0], ["console", 23.5, 65.0, 270], ["console", 76.5, 40.0, 90], ["rack", 105.5, 58.0, 270], ["rack", 105.5, 59.0, 270], ["rack", 105.5, 57.0, 270], ["generator", 102.6, 66.0, 0], ["ammo", 76.5, 53.0, 90], ["med", 105.5, 38.5, 270],
     # behind the secret doors
     ["armor", 77.0, 15.0], ["medkit", 77.0, 17.0], ["grenades", 75.4, 19.0], ["stacks", 75.0, 14.5, 0], ["part", 71.6, 113.6], ["fuel", 71.6, 110.0], ["bullets", 68.6, 114.0], ["bones", 69.6, 111.6], ["cells", 97.0, 113.6], ["grenades", 100.4, 113.6], ["armor", 98.6, 113.8],
     ["stacks", 26.6, 64.5, 0], ["armor", 28.2, 65.6], ["cells", 28.2, 67.2], ["grenades", 27.4, 69.0], ["guard_sits", 25.6, 69.4, 180], ["stacks", 109.0, 64.5, 0], ["armor_big", 110.0, 66.6], ["medkit", 109.8, 68.4], ["shells", 108.4, 69.2], ["part", 107.8, 65.2],
@@ -418,7 +418,7 @@ things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
     *[["table", x, z, turn] for x, z, turn in ((19.2, 98.6, 90), (22.4, 98.8, 90), (25.6, 98.6, 90), (25.4, 104.4, 0), (19.2, 113.2, 90), (24.6, 112.6, 90), (26.2, 108.7, 0))],
     *[["chair", x, z, turn] for x, z, turn in ((18.3, 98.3, 95), (20.1, 98.9, 265), (21.4, 98.5, 80), (23.4, 99.1, 275), (24.6, 98.4, 90), (26.7, 99.0, 250), (25.0, 103.5, 5), (18.2, 113.4, 100), (20.2, 112.8, 270), (23.6, 112.3, 85), (25.7, 113.0, 300), (25.8, 107.8, 10))],
     # the way in: nobody is alive here
-    ["gurney", 20.6, 51.7, 4], ["gurney", 14.4, 51.75, 356], ["bodycart", 17.2, 54.35, 2], ["overturned", 12.0, 54.1, 12], ["chair", 13.4, 53.6, 130], ["doctor_face", 18.4, 52.9, "note:note_lift", 75], ["guard_sits", 10.45, 54.3, "scrap", 90], ["loudspeaker", 11.2, 51.35, 0], ["extinguisher", 22.2, 51.2, 0], ["shells", 12.4, 52.4],
+    ["gurney", 20.6, 51.7, 4], ["gurney", 14.4, 51.75, 356], ["bodycart", 17.2, 54.35, 2], ["overturned", 12.0, 54.1, 12], ["chair", 13.4, 53.6, 130], ["doctor_face", 18.4, 51.6, "note:note_lift", 75], ["guard_sits", 13.2, 54.5, "scrap", 180], ["loudspeaker", 11.2, 51.35, 0], ["extinguisher", 22.2, 51.2, 0], ["shells", 12.4, 52.4],
     ["decon", 4.75, 51.2, 90], ["basin", 7.3, 54.55, 180], ["locker", 8.65, 50.2, "medkit_small", 270], ["locker", 8.65, 49.4, 270], ["body_bag", 5.0, 53.9, 10],
     # chairs before the desks
     ["chair", 5.5, 17.5, 260], ["chair", 14.6, 16.4, 280], ["chair", 28.4, 17.6, 80], ["chair", 13.1, 4.6, 170], ["chair", 28.4, 8.2, 100], ["chair", 5.6, 33.2, 250], ["chair", 5.6, 39.4, 280], ["chair", 31.5, 97.7, 200],
@@ -432,7 +432,7 @@ things = [[one[0], one[1], one[2] + DOWN, *one[3:]] for one in things] + [
 
 # every room is filled up with what belongs there; before and after a room (walls, middle), see furnish.py
 f = Furnish(low, up, legend, things)
-CAPS, MACHINES, STORE = ["tank", "tank", "tank"], ["rack", "rack", "console"], ["stacks", "stacks"]
+CAPS, MACHINES, STORE = ["tank", "tank_live", "tank"], ["rack", "rack", "console"], ["stacks", "stacks"]
 # the reception and the offices
 f.walls((4, 27, 13, 36), [["sofa"], ["shelf", "shelf"], ["locker", "locker:shells", "locker"], ["desk"]])
 f.middle((4, 27, 13, 36), ["lounge", "work"])
@@ -452,8 +452,8 @@ f.middle((4, 27, 13, 36), ["work", "lounge"], slab=True)
 f.walls((15, 27, 23, 31), [["shelf", "shelf"], ["locker", "locker"]], slab=True)
 f.walls((4, 38, 13, 46), [["microscope", "microscope"], ["fumehood"], ["fridge:medkit_small", "fridge"]], slab=True)
 f.middle((4, 38, 13, 46), ["arm", "work"], slab=True)
-f.walls((15, 33, 23, 43), [["tank", "tank"], ["jars", "jars"], ["desk"]], slab=True)
-f.middle((15, 33, 23, 43), ["capsules", "cover"], slab=True)
+f.walls((15, 33, 23, 43), [["jars", "jars"], ["desk"]], slab=True)
+f.middle((15, 33, 23, 43), ["work", "cover"], slab=True)
 # the hospital
 for (x0, x1), what in zip(((32, 43), (45, 57), (59, 71)), ("ward", "carts", "ward")):
     f.walls((x0, 13, x1, 20), [["basin"], ["fridge:medkit_small"], ["bottle", "jars"], ["locker", "locker"], ["bed"]])
@@ -465,7 +465,7 @@ for (x0, x1), what in zip(((32, 43), (45, 53), (55, 62), (64, 71)), ("op", "arm"
 f.walls((4, 22, 72, 25), [["bottle", "gastap"], ["locker", "locker"], ["vendor"], ["sofa"], ["gurney"], ["basin"], ["gurney"], ["stacks"], ["board:board_shift"]])
 f.walls((4, 92, 67, 94), [["bottle", "gastap"], ["locker", "locker"], ["pallet"], ["stacks"], ["gurney"], ["box"], ["vendor"], ["sofa"]])
 # the cryo hall: capsules along the walls, what fell down and was left round the pit
-f.walls((30, 27, 65, 62), [["decon"], CAPS, CAPS, CAPS, ["terminal:pc_doors"], ["gastap", "bottle", "bottle"], MACHINES, ["stacks", "stacks"], ["generator"], ["locker", "locker"], ["fumehood"]])
+f.walls((30, 27, 65, 62), [["decon"], CAPS, CAPS, ["terminal:pc_doors"], ["gastap", "bottle", "bottle"], MACHINES, ["stacks", "stacks"], ["generator"], ["locker", "locker"], ["fumehood"]])
 f.middle((30, 27, 65, 30), ["barricade", "carts"], way=0.8)
 f.middle((30, 59, 65, 62), ["morgue", "power"], way=0.8)
 f.middle((30, 31, 33, 58), ["cover"], way=0.8)
@@ -475,11 +475,11 @@ for box, what in (((34, 31, 61, 33), ("work", "carts")), ((34, 56, 61, 58), ("ar
 f.middle((34, 31, 61, 58), ["reels", "stores2", "stores"], way=0.8)  # below, on the pipes
 # the laboratories, each for its own work: what they looked at, what they kept in cages, what they grew, what they cut
 f.walls((30, 67, 47, 77), [["decon"], ["board:board_fear"], ["microscope", "microscope"], ["centrifuge", "centrifuge"], ["fumehood", "fumehood"], ["fridge:cells", "fridge"], ["jars", "jars"], ["terminal:pc_samples"], MACHINES])
-f.middle((30, 67, 47, 77), ["work", "capsules3", "arm", "work"])
+f.middle((30, 67, 47, 77), ["work", "arm", "work"])
 f.walls((49, 67, 65, 77), [["terminal:pc_feeding"], ["basin"], ["pen", "pen"], ["fridge", "fridge:medkit_small"], ["stacks", "stacks"], ["gastap", "bottle"], ["centrifuge"], ["locker", "locker"]])
 f.middle((49, 67, 65, 77), ["pens3", "pens", "work", "carts"])
 f.walls((30, 79, 47, 90), [["tank", "tank_live", "tank"], CAPS, MACHINES, ["fumehood"], ["jars", "jars"], ["board:board_root"], ["desk"], ["bottle", "gastap"]])
-f.middle((30, 79, 47, 90), ["capsules3", "arm", "capsules", "work"])
+f.middle((30, 79, 47, 90), ["capsules3", "arm", "work"])
 f.walls((49, 79, 65, 90), [["decon"], ["basin", "basin"], ["fridge:shells", "fridge"], ["microscope"], ["locker", "locker"], ["fumehood"], ["terminal:pc_samples"], ["stacks"]])
 f.middle((49, 79, 65, 90), ["op", "arm", "morgue", "surgery"])
 for (x0, x1), row, mid in (((30, 38), [["centrifuge", "centrifuge"], ["fridge:medkit_small"], ["fumehood"], ["board:board_fear"], ["stacks"]], "work"), ((40, 47), [["tank_live"], ["fridge"], ["microscope"], ["terminal:pc_samples"], ["rack", "rack"]], "capsules"),
@@ -487,10 +487,10 @@ for (x0, x1), row, mid in (((30, 38), [["centrifuge", "centrifuge"], ["fridge:me
     f.walls((x0, 96, x1, 105), row)
     f.middle((x0, 96, x1, 105), [mid])
 # the machines
-f.walls((4, 57, 23, 68), [["generator", "generator"], MACHINES, ["pump"], ["bottle", "gastap", "bottle"], ["stacks", "stacks"]])
-f.middle((4, 57, 23, 68), ["power", "reels", "arm"])
-f.walls((4, 70, 23, 75), [MACHINES, ["stacks"], ["sofa"]])
-f.middle((4, 70, 23, 75), ["cover"])
+f.walls((4, 57, 23, 69), [["generator", "generator"], MACHINES, ["pump"], ["bottle", "gastap", "bottle"], ["stacks", "stacks"]])
+f.middle((4, 57, 23, 69), ["power", "reels", "arm"])
+f.walls((4, 71, 23, 75), [MACHINES, ["stacks"], ["sofa"]])
+f.middle((4, 71, 23, 75), ["cover"])
 f.walls((4, 77, 23, 84), [MACHINES, ["reel"], ["generator"], STORE])
 f.middle((4, 77, 23, 84), ["stores", "stores2", "power"])
 # where people lived
@@ -509,14 +509,14 @@ f.middle((49, 107, 65, 115), ["pens", "stores2"])
 # the last hall: the way round the stairs, the two floors over the cold store, the room before the lift
 f.walls((76, 27, 105, 33), [["decon"], MACHINES, ["generator", "generator"], ["bottle", "gastap"], STORE, ["terminal:pc_feeding"]])
 f.middle((76, 27, 105, 33), ["stores", "pens3", "power", "stores2"])
-f.walls((76, 35, 93, 59), [CAPS, ["pump"], ["fumehood", "fumehood"], ["locker:cells", "locker"]])
+f.walls((76, 35, 93, 59), [["pump"], ["fumehood", "fumehood"], ["locker:cells", "locker"]])
 f.middle((76, 35, 81, 59), ["cover", "stores2"])
-f.middle((82, 35, 93, 58), ["capsules3", "arm", "pens", "capsules3"], slab=True)
+f.middle((82, 35, 93, 58), ["arm", "pens"], slab=True)
 f.walls((95, 35, 105, 59), [["tank", "tank_live", "tank"], STORE, ["fridge", "fridge"]])
 f.middle((100, 35, 105, 59), ["carts", "cover"])
-f.middle((95, 35, 99, 58), ["capsules", "carts"], slab=True)
-f.walls((76, 61, 105, 72), [CAPS, MACHINES, ["sofa"], ["reel"], ["bottle", "bottle"], STORE])
-f.middle((76, 61, 105, 72), ["capsules3", "stores", "arm", "barricade"])
+f.middle((95, 35, 99, 58), ["carts"], slab=True)
+f.walls((76, 61, 105, 72), [MACHINES, ["sofa"], ["reel"], ["bottle", "bottle"], STORE])
+f.middle((76, 61, 105, 72), ["stores", "arm", "barricade"])
 f.walls((82, 35, 93, 58), [CAPS, ["fridge:cells", "fridge", "fridge"], ["bottle", "gastap"], STORE])  # the cold store itself: where they lay
 f.middle((82, 35, 93, 58), ["morgue", "carts", "op", "carts"])
 f.walls((95, 35, 99, 58), [["fridge", "fridge"], ["rack", "rack"]])
@@ -563,6 +563,7 @@ data = {"title": "Сектор Ноль: лаборатории", "music": "lab"
                    *({"at": at, "color": "ffd9a0", "power": 4.0, "reach": 9, "halo": 1.4} for at in ([13.5, 3.6, 66.0], [86.0, 3.6, 63.5], [96.0, 3.6, 63.5], [19.0, 3.6, 45.5]))],
         "after": ["Приказ один: погасить ядро. Шахта к нему", "начинается наверху, на другом краю плато."], "props": props, "legend": legend,
         "rows": ["".join(r) for r in low], "upper": ["".join(r) for r in up], "things": things}
+f.fill()
 f.once()
 f.clear(data)
 missing = {c for r in low + up for c in r} - set(legend) - {" "}
