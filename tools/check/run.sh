@@ -73,6 +73,7 @@ reasons)  # backs to the walls, nothing strange, nothing in its neighbour
 	;;
 openings)  # slits, openings into the air, things before them
 	python -X utf8 tools/check/openings.py "$@"
+	python -X utf8 tools/check/slits.py "$@"
 	;;
 pockets)  # places between things where the player could get stuck
 	python -X utf8 tools/check/pockets.py

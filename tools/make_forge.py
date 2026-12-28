@@ -159,6 +159,7 @@ rect("d", 16, 12, 16, 13)
 rect("υ", 17, 9, 24, 17)
 rect("d", 20, 18, 21, 18)
 rect("φ", 15, 19, 24, 30)
+rect("#", 15, 19, 15, 19)  # else its corner opens into the washroom
 rect("d", 25, 25, 25, 26)
 # the casting hall
 rect("A", 26, 14, 33, 50)
