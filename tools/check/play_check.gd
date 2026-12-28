@@ -15,20 +15,20 @@ const PLANS := [
 	["gun_shotgun", "gun_rifle", "wing2", "wing", "key_blue", "gate", "shaft", "exit"],
 	["wing", "key_red", "boss", "exit"],
 	["wing", "wing2", "key_red", "key_blue", "boss", "exit"],
-	["wing", "key_red", "down", "exit"],
+	["wing", "pumps", "key_red", "down", "exit"],
 	["wing", "key_red", "key_blue", "boss", "exit"],
 ]
 const WINGS := {"1wing": Vector3(106, 0, 21.5), "1wing2": Vector3(94, -2, 90.5), "2wing": Vector3(97.5, 0, 97.5), "2wing2": Vector3(6.0, 0, 101.5), "3wing": Vector3(107.5, 3, 14.5), "3wing2": Vector3(87.5, 3, 17.5), "4wing": Vector3(22.5, 1.5, 73.5),
-		"5wing": Vector3(59, 0, 5), "5wing2": Vector3(7, 0, 59.5), "6wing": Vector3(23, 0, 11.5), "7wing": Vector3(8, 0, 20.5)}  # the parts that lie beside the way; --short leaves them out
-const SWITCHES := {"dock_power": Vector3(81.2, 0.5, 20.2), "bridge": Vector3(66.5, 4, 53.5), "lift": Vector3(90.5, 4, 26.5), "lab_power": Vector3(92.5, -4, 93.5), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(83.5, -4, 43.5)}
-const LOOKS := {"bridge": 0.0, "gate": PI / 2, "down": 0.0}  # the others are to the north
+		"5wing": Vector3(59, 0, 5), "5wing2": Vector3(7, 0, 59.5), "6wing": Vector3(70.5, 0, 59.5), "7wing": Vector3(8, 0, 20.5)}  # the parts that lie beside the way; --short leaves them out
+const SWITCHES := {"dock_power": Vector3(81.2, 0.5, 20.2), "bridge": Vector3(66.5, 4, 53.5), "lift": Vector3(90.5, 4, 26.5), "lab_power": Vector3(92.5, -4, 93.5), "gate": Vector3(48.5, 0, 92.5), "shaft": Vector3(112.5, 0, 32.4), "down": Vector3(90.5, -4, 23.5), "pumps": Vector3(60.5, 0, 63.4)}
+const LOOKS := {"bridge": 0.0, "gate": PI / 2, "pumps": PI / 2}  # the others are to the north
 const PLACES := [  # [name, x0, z0, x1, z1, from what height on], the first that fits
 	[["arrival", 0, 55, 17, 104], ["workshop", 65, 0, 92, 33], ["quarters", 92, 0, 120, 46], ["yard", 56, 82, 120, 120], ["last hall", 0, 70, 62, 120], ["store", 60, 33, 120, 82], ["red card", 0, 0, 17, 32], ["gallery", 17, 0, 60, 30], ["quay", 18, 30, 60, 70], ["start", 0, 0, 120, 120]],
 	[["north", 0, 0, 76, 26, -9], ["office", 0, 26, 30, 47, 3], ["reception", 0, 26, 30, 47, -1], ["gallery", 30, 26, 67, 63, 3], ["cryo hall", 30, 26, 67, 63, -1], ["labs", 30, 63, 67, 118, -9], ["machines", 0, 55, 30, 86, -9], ["living rooms", 0, 86, 30, 118, -9], ["last hall, above", 66, 26, 112, 73, 3], ["last hall", 66, 26, 112, 73, -1], ["canals", 0, 26, 76, 63, -9], ["cold store", 76, 26, 102, 61, -9], ["cage", 76, 73, 112, 84, -9], ["generator", 66, 84, 112, 118, -9]],
 	[["radio", 101, 0, 130, 30], ["camp", 73, 0, 101, 27], ["store", 71, 27, 97, 52], ["last field", 93, 30, 130, 98], ["ravine", 71, 75, 93, 98], ["pass", 71, 52, 98, 75], ["bunker", 26, 75, 71, 98], ["hut", 0, 0, 22, 30], ["ridge", 21, 0, 73, 30], ["landing field", 25, 30, 71, 75], ["start", 0, 0, 130, 98]],
 	[["warden", 36, 73, 112, 107], ["mill", 0, 51, 35.5, 107], ["armoury", 43, 51, 77, 74], ["shambles", 77, 56, 112, 75], ["cooling", 70, 0, 112, 56], ["casting", 16.5, 0, 70, 51], ["start", 0, 0, 112, 107]],
 	[["library", 43, 0, 58, 18.5], ["chapel", 0, 38.5, 13.5, 57], ["bishop", 57, 0, 99, 99], ["sacristy", 48, 20, 57, 40], ["tower", 14, 0, 48, 19], ["crypt", 10, 46, 57, 99], ["nave", 13, 19, 48, 46], ["start", 0, 0, 99, 99]],
-	[["old gallery", 0, 0, 35.5, 17.5], ["ice hall", 48, 24, 99, 49], ["lake", 36, 0, 99, 24], ["pumps", 36, 37, 58, 99], ["entrance", 35, 24, 48, 37], ["field", 10, 0, 35, 99], ["start", 0, 0, 99, 99]],
+	[["face", 50, 0, 70, 16.5], ["old drifts", 38, 16, 71, 27.5], ["below", 83, 0, 104, 70], ["ward", 67, 53, 83, 70], ["pumps", 53, 52.5, 67, 70], ["generators", 42, 52.5, 53, 70], ["canteen", 36, 45.5, 46, 53], ["lake", 46.5, 27, 83, 53], ["entrance", 36, 30, 46.5, 46], ["start", 0, 0, 104, 70]],
 	[["brood", 0, 0, 17.5, 21.5], ["throne", 57, 0, 99, 99], ["between the gates", 48, 20, 57, 40], ["cliffs", 17, 0, 49, 20], ["ossuary", 7, 46, 57, 99], ["sea of fire", 11, 19, 48, 46], ["start", 0, 0, 99, 99]],
 ]
 ## What one usually has by then.

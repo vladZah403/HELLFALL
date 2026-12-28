@@ -1,305 +1,236 @@
 """Builds data/levels/mine.json, the mine in the ice: python tools/make_mine.py
 
-Out of a hut into the blizzard, snipers on the rocks; through the gate to a lake whose ice breaks under whoever
-stands on it, the red card lies on its island; past the pumps and down the red shaft into the hall of ice.
+Nobody waits in the lift, the lamp room, the office and the yard in the blizzard. Behind the drift lies the only large hall, the
+frozen lake: its thin ice breaks under whoever stands on it. The old drifts north of it are shut by ice until the pumps south of
+it run; the red card is there, with the foreman. The red stairs go down to where it is warm.
 """
 from math import cos, radians, sin
 
-from level_kit import AMBER, BLUE, COLD, DOWN, POOL, SPLAT, SPLAT2, STEPS, Map, rounded, cable, stain, torn, trail
+from level_kit import AMBER, BLUE, COLD, DOWN, HAND, POOL, SPLAT, SPLAT2, SPLAT3, STEPS, Map, bled, cable, rounded, stain, torn, trail, words
 
-m = Map(74, 58)
+m = Map(104, 70)
 rect = m.rect
 
 SNOW = {"ceil_tex": "sky", "wall": "wall_ice", "floor_tex": "floor_snow", "riser": "wall_ice", "fx": "storm"}
 CAVE = {"wall": "wall_ice", "ceil_tex": "wall_ice", "riser": "wall_ice"}
+ROCK = {"wall": "wall_rock", "ceil_tex": "wall_rock", "riser": "wall_rock"}
 DOOR = {"light": 0.8, "wall": "wall_metal", "floor_tex": "floor_lift", "ceil_tex": "wall_metal"}
+HUT = {"wall": "wall_metal", "floor_tex": "floor_grate"}
 THIN = {"floor": 0, "ceil": 8, "light": [0.5, 0.78, 0.95], "cold": 16, "floor_tex": "floor_thin", "header": "wall_ice",
         "lift": {"to": -0.5, "speed": 1.6, "wait": 9, "crack": True}, **CAVE}
+WATER = {"floor": -0.5, "light": [0.4, 0.8, 1.0], "fx": "pulse", "floor_tex": "coolant", "hurt": 16}
 legend = {
     "#": {"solid": True},
-    "H": {"solid": True, "wall": "wall_ice"},
-    # the hut
-    "a": {"floor": 0, "ceil": 3.2, "light": [0.95, 0.8, 0.62], "wall": "wall_metal", "floor_tex": "floor_grate", "ceil_tex": "ceil_panel"},
-    "A": {"floor": 0, "ceil": 3.2, "light": [1.1, 1.0, 0.85], "wall": "wall_metal", "floor_tex": "floor_grate", "ceil_tex": "ceil_lamp"},
-    "d": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 3.5}, "header": "wall_door", **DOOR},
-    # the field
+    "D": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 3.5}, "header": "wall_door", **DOOR},
+    # what the shift had: the lift, the corridor, the lamp room, the office
+    "a": {"floor": 0, "ceil": 3.2, "light": [0.95, 0.8, 0.62], "ceil_tex": "ceil_panel", **HUT},
+    "A": {"floor": 0, "ceil": 3.2, "light": [1.1, 1.0, 0.85], "ceil_tex": "ceil_lamp", **HUT},
+    "h": {"floor": 0, "ceil": 3.4, "light": [0.82, 0.76, 0.66], "ceil_tex": "ceil_panel", **{**HUT, "floor_tex": "floor_slab"}},
+    # the yard
     "S": {"floor": 0, "ceil": 9, "light": [0.8, 0.9, 1.05], **SNOW},
     "s": {"stairs": {"dir": "x+", "from": 0, "to": 2.8}, "ceil": 9, "light": [0.8, 0.9, 1.05], **SNOW},
     "R": {"floor": 2.8, "ceil": 9, "light": [0.85, 0.95, 1.1], **SNOW},
-    "k": {"floor": 0.95, "ceil": 9, "light": [0.8, 0.9, 1.0], **{**SNOW, "floor_tex": "crate", "riser": "crate"}},
-    # the entrance
-    "m": {"floor": 0, "ceil": 4.4, "light": [0.62, 0.74, 0.9], "floor_tex": "floor_slab", **CAVE},
-    "M": {"floor": 0, "ceil": 4.4, "light": [1.0, 1.08, 1.15], "floor_tex": "floor_slab", **{**CAVE, "ceil_tex": "ceil_lamp"}},
-    "c": {"floor": 0, "ceil": 3, "light": [0.5, 0.64, 0.86], "fx": "flicker", "wall": "wall_pipes", "floor_tex": "floor_grate"},
+    # drifts in the rock
+    "m": {"floor": 0, "ceil": 4.4, "light": [0.86, 0.78, 0.68], "floor_tex": "floor_slab", **ROCK},
+    "f": {"floor": 0, "ceil": 5, "light": [0.62, 0.78, 0.98], "floor_tex": "floor_ice", **{**CAVE, "ceil_tex": "wall_rock"}},
     # the lake
     "L": {"floor": 0, "ceil": 8, "light": [0.56, 0.74, 0.95], "floor_tex": "floor_snow", **CAVE},
     "i": {"floor": 0, "ceil": 8, "light": [0.5, 0.72, 0.95], "floor_tex": "floor_ice", **CAVE},
     "p": THIN, "q": {**THIN, "light": [0.5, 0.78, 0.96]},
-    "w": {"floor": -0.5, "ceil": 8, "light": [0.4, 0.8, 1.0], "fx": "pulse", "floor_tex": "coolant", "hurt": 16, **CAVE},
+    "w": {**WATER, "ceil": 8, **CAVE},
     "I": {"floor": 0.4, "ceil": 8, "light": [0.8, 0.95, 1.1], "floor_tex": "floor_snow", **CAVE},
-    # the pumps
-    "P": {"floor": 0, "ceil": 5, "light": [0.72, 0.78, 0.84], "wall": "wall_pipes", "floor_tex": "floor_iron", "riser": "wall_girder"},
-    "Q": {"floor": 0, "ceil": 5, "light": [1.05, 1.05, 1.0], "wall": "wall_pipes", "floor_tex": "floor_iron", "ceil_tex": "ceil_lamp"},
-    "W": {"floor": -0.5, "ceil": 5, "light": [0.4, 0.8, 1.0], "fx": "pulse", "floor_tex": "coolant", "hurt": 16, "wall": "wall_pipes", "riser": "wall_girder"},
-    "j": {"floor": 0, "ceil": 5, "light": [0.8, 0.9, 1.0], "floor_tex": "floor_grate", "riser": "wall_hazard", "wall": "wall_pipes"},
+    "u": {"stairs": {"dir": "x+", "from": 0, "to": 2.4}, "ceil": 8, "light": [0.6, 0.76, 0.95], **{**CAVE, "floor_tex": "floor_grate", "riser": "wall_girder"}},
+    "J": {"floor": 2.4, "ceil": 8, "light": [0.66, 0.8, 0.98], **{**CAVE, "floor_tex": "floor_grate", "riser": "wall_girder"}},
+    # the pumps, the generators
+    "P": {"floor": 0, "ceil": 5, "light": [0.8, 0.8, 0.8], "wall": "wall_pipes", "floor_tex": "floor_iron", "riser": "wall_girder"},
+    "Q": {"floor": 0, "ceil": 5, "light": [1.05, 1.02, 0.95], "wall": "wall_pipes", "floor_tex": "floor_iron", "ceil_tex": "ceil_lamp"},
+    "W": {**WATER, "ceil": 5, "wall": "wall_pipes", "riser": "wall_girder"},
+    "U": {"solid": True, "wall": "wall_switch", "switch": {"id": "pumps", "say": "НАСОСЫ РАБОТАЮТ. ЛЁД В ШТРЕКАХ ТАЕТ"}},
+    "G": {"floor": 0, "door": {"to": 3.0, "speed": 0.8, "wait": 1e9, "trap": "pumps", "shown": True}, "header": "wall_ice", **{**DOOR, "wall": "wall_rock"}},
+    "c": {"floor": 0, "ceil": 3.4, "light": [0.9, 0.78, 0.62], "wall": "wall_metal", "floor_tex": "floor_slab", "ceil_tex": "ceil_panel"},
+    "o": {"floor": 0, "ceil": 3.4, "light": [0.74, 0.86, 0.88], "wall": "wall_metal", "floor_tex": "floor_tile", "ceil_tex": "ceil_panel"},
     # down
     "r": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 4, "key": "red"}, "header": "wall_door_red", **DOOR},
     "v": {"stairs": {"dir": "x-", "from": -4, "to": 0}, "ceil": 3.4, "light": [1.0, 1.2, 1.5], **CAVE},
-    "C": {"floor": -4, "ceil": 5, "light": [0.6, 0.78, 1.0], "floor_tex": "floor_ice", **CAVE},
-    "N": {"floor": -4, "ceil": 5, "light": [0.8, 0.95, 1.1], "floor_tex": "floor_snow", **CAVE},
-    "t": {"floor": -3.5, "ceil": 5, "light": [0.8, 0.95, 1.1], "floor_tex": "floor_grate", **{**CAVE, "riser": "wall_hazard"}},
-    "T": {"floor": -3.0, "ceil": 5, "light": [0.9, 1.05, 1.2], "floor_tex": "floor_grate", **{**CAVE, "riser": "wall_hazard"}},
+    "C": {"floor": -4, "ceil": 4, "light": [0.66, 0.8, 1.0], "floor_tex": "floor_ice", **CAVE},
+    "N": {"floor": -4, "ceil": 0.6, "light": [0.86, 0.7, 0.66], "floor_tex": "floor_ice", **CAVE},
+    "t": {"floor": -4, "ceil": 0.2, "light": [0.92, 0.74, 0.6], "floor_tex": "floor_iron", "wall": "wall_girder", "ceil_tex": "wall_rock"},
     "K": {"solid": True, "wall": "wall_switch", "switch": {"id": "down", "say": "ВОРОТА ВНИЗ ОТКРЫТЫ"}},
     "g": {"floor": -4, "door": {"to": -1, "speed": 1.6, "wait": 1e9, "trap": "down", "shown": True}, "header": "wall_hazard", **DOOR},
     "x": {"floor": -4, "ceil": -0.8, "light": [0.9, 0.7, 0.5], "wall": "wall_girder", "floor_tex": "floor_iron"},
     "e": {"floor": -4, "ceil": -0.8, "light": [0.7, 1.4, 0.95], "fx": "pulse", "exit": True, "wall": "wall_girder", "floor_tex": "exit_pad"},
     # what opens by itself
     "[": {"floor": 0, "door": {"to": 2.6, "speed": 3.2, "wait": 1e9, "trap": "key_red"}, "header": "wall_ice", **DOOR},
+    "{": {"floor": 0, "door": {"to": 2.6, "speed": 3.2, "wait": 1e9, "trap": "pumps"}, "header": "wall_pipes", **DOOR},
     "(": {"floor": -4, "door": {"to": -1.4, "speed": 3.2, "wait": 1e9, "trap": "down"}, "header": "wall_ice", **DOOR},
     "n": {"floor": 0, "ceil": 3, "light": [0.7, 0.34, 0.26], "wall": "wall_ice", "floor_tex": "floor_grate"},
     "b": {"floor": -4, "ceil": -1, "light": [0.7, 0.34, 0.26], "wall": "wall_ice", "floor_tex": "floor_grate"},
     # secrets
     "!": {"floor": 0, "door": {"to": 2.5, "speed": 2.5, "wait": 1e9, "secret": True}, "header": "wall_ice", **DOOR},
-    "?": {"floor": 0, "door": {"to": 2.5, "speed": 2.5, "wait": 1e9, "secret": True}, "header": "wall_pipes", **DOOR},
+    "?": {"floor": 0, "door": {"to": 2.5, "speed": 2.5, "wait": 1e9, "secret": True}, "header": "wall_metal", **DOOR},
     "%": {"floor": -4, "door": {"to": -1.5, "speed": 2.5, "wait": 1e9, "secret": True}, "header": "wall_ice", **DOOR},
     "0": {"floor": -4, "ceil": -1.2, "light": [0.75, 1.1, 0.95], "wall": "wall_metal", "floor_tex": "floor_lift"},
-    "o": {"floor": 0, "ceil": 2.8, "light": [0.75, 1.1, 0.95], "wall": "wall_metal", "floor_tex": "floor_lift"},
+    "k": {"floor": 0, "ceil": 2.8, "light": [0.75, 1.1, 0.95], "wall": "wall_metal", "floor_tex": "floor_lift"},
 }
 
-rect("a", 3, 28, 9, 34)
-rect("A", 6, 31, 7, 32)
-rect("d", 10, 31, 10, 32)
-# the field, its rocks and the ledge over it
-rect("S", 11, 18, 34, 45)
-rect("s", 13, 18, 19, 20)
-rect("R", 20, 18, 34, 21)
-for x0, z0, x1, z1 in ((16, 24, 18, 26), (17, 36, 19, 38), (24, 29, 25, 33), (28, 39, 31, 40), (29, 25, 30, 26), (12, 42, 14, 45)):
-    rect("H", x0, z0, x1, z1)
-rect("k", 21, 41, 22, 42)
-rect("k", 32, 34, 32, 35)
-# the entrance
-rect("d", 35, 31, 35, 32)
-rect("m", 36, 27, 46, 36)
-for x, z in ((38, 29), (43, 33)):
-    rect("M", x, z, x + 1, z + 1)
-rect("H", 41, 31, 42, 32)
-rect("d", 40, 26, 41, 26)
-rect("c", 40, 24, 41, 25)
-# the lake
-rect("L", 36, 4, 64, 23)
-rect("i", 39, 6, 61, 21)
+# the lift, the corridor, the lamp room north of it, the office south of it, the lock before the yard
+rect("a", 3, 38, 6, 41)
+rect("A", 4, 39, 5, 40)
+rect("D", 7, 39, 7, 40)
+rect("h", 8, 38, 16, 41)
+rect("a", 8, 30, 15, 36)
+rect("A", 11, 32, 12, 33)
+rect("h", 10, 37, 11, 37)
+rect("a", 8, 43, 15, 50)
+rect("A", 11, 46, 12, 47)
+rect("h", 13, 42, 14, 42)
+rect("D", 17, 39, 17, 40)
+rect("h", 18, 38, 20, 41)
+rect("D", 21, 39, 21, 40)
+# the yard: a ledge in the north, the shaft in the south
+rect("S", 22, 29, 35, 50)
+rect("s", 23, 29, 28, 31)
+rect("R", 29, 29, 35, 31)
+rect("!", 28, 51, 29, 51)
+rect("k", 26, 52, 31, 55)
+rect("D", 36, 39, 36, 40)
+# the drift where the carts were sorted
+rect("m", 37, 35, 45, 44)
+rect("D", 46, 39, 46, 40)
+rect("D", 41, 45, 42, 45)
+# the lake: an island, thin ice round it, a scaffold over the shore
+rect("L", 47, 28, 74, 51)
+rect("i", 49, 30, 72, 49)
 for a in range(6):
-    for b in range(4):
-        rect("pq"[(a + b) % 2], 42 + a * 3, 8 + b * 3, 44 + a * 3, 10 + b * 3)
-for x, z in ((45, 8), (54, 17), (48, 17), (57, 8)):
-    rect("w", x, z, x + 2, z + 2)
-rect("I", 50, 12, 53, 15)
-# the pumps
-rect("d", 40, 37, 41, 37)
-rect("P", 36, 38, 52, 53)
-rect("Q", 38, 40, 39, 41)
-rect("Q", 49, 50, 50, 51)
-rect("W", 41, 42, 48, 49)
-rect("j", 44, 42, 45, 49)
-rect("j", 41, 45, 48, 46)
-# down into the hall of ice
-rect("r", 47, 31, 47, 32)
-rect("v", 48, 30, 55, 33)
-rect("C", 56, 26, 71, 46)
-rect("N", 56, 26, 71, 27)
-rect("N", 56, 45, 71, 46)
-for x, z in ((60, 31), (66, 31), (60, 40), (66, 40)):
-    rect("H", x, z, x + 1, z + 1)
-rect("t", 62, 34, 65, 37)
-rect("T", 63, 35, 64, 36)
-rect("K", 72, 36, 72, 36)
-rect("g", 63, 47, 64, 47)
-rect("x", 61, 48, 66, 52)
-rect("e", 63, 50, 64, 51)
+    for b in range(6):
+        rect("pq"[(a + b) % 2], 52 + a * 3, 31 + b * 3, 54 + a * 3, 33 + b * 3)
+for a, b in ((0, 1), (4, 0), (5, 4), (1, 5), (3, 4), (1, 1)):
+    rect("w", 52 + a * 3, 31 + b * 3, 54 + a * 3, 33 + b * 3)
+rect("I", 58, 37, 63, 42)
+rect("u", 64, 28, 68, 29)
+rect("J", 69, 28, 74, 31)
+# south: the canteen, the generators, the pumps, those who froze and were carried in
+rect("c", 37, 46, 45, 52)
+rect("c", 43, 53, 44, 53)
+rect("P", 43, 54, 52, 62)
+rect("P", 53, 57, 53, 58)
+rect("D", 60, 52, 61, 52)
+rect("P", 54, 53, 66, 63)
+rect("Q", 60, 54, 61, 55)
+rect("Q", 47, 57, 48, 58)
+rect("W", 56, 56, 58, 60)
+rect("W", 63, 56, 64, 60)
+rect("U", 60, 64, 60, 64)
+rect("{", 56, 64, 57, 64)
+rect("n", 54, 65, 59, 67)
+rect("P", 67, 57, 67, 58)
+rect("o", 68, 54, 76, 62)
+rect("?", 77, 57, 77, 58)
+rect("k", 78, 55, 81, 60)
+# north: the old drifts, shut by ice
+rect("G", 54, 27, 55, 27)
+rect("m", 50, 17, 59, 26)
+rect("m", 49, 21, 49, 22)
+rect("m", 40, 17, 48, 25)
+rect("m", 55, 16, 56, 16)
+rect("f", 51, 6, 61, 15)
+rect("!", 62, 10, 62, 11)
+rect("k", 63, 8, 67, 13)
+rect("m", 60, 20, 60, 21)
+rect("m", 61, 17, 69, 24)
+rect("m", 62, 25, 63, 26)
+rect("G", 62, 27, 63, 27)
+# east: down to where it is warm
+rect("r", 75, 39, 75, 40)
+rect("v", 76, 38, 83, 41)
+rect("C", 84, 33, 96, 46)
+rect("N", 89, 32, 90, 32)
+rect("N", 85, 23, 95, 31)
+rect("K", 90, 22, 90, 22)
+rect("%", 96, 26, 96, 27)
+rect("0", 97, 24, 101, 29); rect("%", 96, 51, 96, 52); rect("0", 97, 48, 101, 54)
+rect("t", 89, 47, 90, 47)
+rect("t", 85, 48, 95, 55)
+rect("g", 89, 56, 90, 56)
+rect("x", 87, 57, 92, 61)
+rect("e", 89, 59, 90, 60)
 # closets
-rect("[", 65, 13, 65, 14)
-rect("n", 66, 11, 69, 16)
-rect("(", 57, 47, 58, 47)
-rect("b", 56, 48, 59, 51)
-rect("(", 69, 47, 70, 47)
-rect("b", 68, 48, 71, 51)
+rect("[", 75, 34, 75, 35)
+rect("n", 76, 32, 79, 36)
+rect("[", 75, 45, 75, 46)
+rect("n", 76, 43, 79, 48)
+rect("(", 97, 36, 97, 37)
+rect("b", 98, 34, 101, 38)
+rect("(", 97, 42, 97, 43)
+rect("b", 98, 40, 101, 45)
 
-# secrets: south and west of the field, off the pumps, off the hall
-rect("!", 22, 46, 23, 46)
-rect("o", 20, 47, 25, 49)
-rect("?", 53, 51, 53, 52)
-rect("o", 54, 50, 55, 53)
-rect("!", 10, 40, 10, 41)
-rect("o", 6, 39, 9, 42)
-rect("%", 68, 25, 69, 25)
-rect("0", 66, 22, 71, 24)
+E, W, S, N = 90, -90, 0, 180  # where the dead look
+LX, LZ = 61.0, 40.0  # the middle of the lake
+HX, HZ = 90.5, 40.0  # the middle of the hall below
 
 things = [
-    ["bench", 9.55, 30.1, -90], ["terminal", 11.5, 34.5, "mine1"], ["terminal", 45.5, 38.5, "mine2"],
-    # what breaks
-    ["crystal", 36.5, 16.5], ["crystal", 56.5, 39.5], ["crystal", 26.5, 18.5], ["crystal", 64.5, 6.5], ["crystal", 11.5, 37.5], ["crystal", 44.5, 36.5], ["crystal", 66.5, 26.5], ["crystal", 11.5, 23.5], ["crystal", 26.5, 31.5], ["crystal", 29.5, 41.5], ["crystal", 44.5, 23.5], ["crystal", 61.5, 23.5], ["console", 39.5, 53.5], ["console", 61.5, 50.5], ["console", 36.5, 44.5], ["bottle", 52.5, 46.5], ["bottle", 46.5, 53.5], ["bottle", 49.5, 38.5],
-    ["part", 24.6, 48.4], ["part", 55.0, 52.4],
-    # the hut
-    ["med", 3.8, 31.0], ["ammo", 3.8, 33.4], ["shells", 5.0, 28.8], ["bullets", 6.4, 28.8], ["cells", 7.8, 28.8], ["medkit", 8.8, 34.2], ["armor", 5.0, 34.2],
-    ["gun_shotgun", 8.8, 28.8], ["gun_rifle", 6.6, 34.2], ["bones", 4.6, 29.8],
-    # the field
-    ["sniper", 31.4, 19.6, 160], ["sniper", 24.4, 19.4, 160, "23"], ["hunter", 22.0, 30.6, 180], ["shooter", 27.6, 36.4, 180], ["crawler", 20.0, 33.6, 180], ["crawler", 20.6, 28.0, 180, "23"],
-    ["stalker", 28.0, 43.4, 180], ["hunter", 32.6, 42.6, 180, "a"], ["shooter", 33.4, 24.6, 180], ["warder", 33.4, 31.0, 180], ["crawler", 15.6, 40.6, 90, "3"], ["stalker", 14.0, 23.0, 0, "3"],
-    ["barrel", 26.6, 29.4], ["barrel", 31.6, 38.4], ["canister", 27.0, 33.8], ["canister", 23.4, 23.2], ["box", 32.2, 44.6, "shells"], ["box", 12.0, 22.4, "bullets"], ["bones", 21.6, 36.0], ["bones", 30.0, 29.4], ["brazier", 34.4, 29.6], ["brazier", 34.4, 34.4],
-    ["medkit", 21.0, 18.6], ["grenades", 34.0, 18.6], ["cells", 28.4, 18.6], ["shells", 21.6, 41.6], ["medkit_small", 32.4, 34.6], ["bullets", 11.6, 41.0], ["medkit_small", 27.0, 44.4], ["gun_lance", 33.8, 20.8],
-    ["armor_big", 21.0, 48.2], ["grenades", 22.2, 48.8], ["medkit", 23.4, 48.8], ["rage", 20.8, 49.4],
-    ["shield", 6.8, 40.0], ["medkit", 6.8, 42.0], ["cells", 8.0, 39.8],
-    # the entrance
-    ["shooter", 44.6, 35.0, 180], ["burster", 44.0, 28.4, 180], ["crawler", 38.6, 34.6, 180], ["warder", 45.4, 31.4, 180, "23"],
-    ["checkpoint", 37.2, 32.0, 0], ["ammo", 45.8, 27.8], ["med", 36.7, 35.6], ["shells", 37.6, 27.8], ["bullets", 39.0, 27.8], ["medkit", 43.0, 36.0], ["cells", 46.0, 35.8], ["bones", 39.6, 33.4], ["canister", 45.8, 30.0], ["hung", 43.8, 30.4],
+    # the lift, the corridor, the rooms of the shift
+    ["box", 3.6, 41.4, "medkit_small"], ["bench", 9.6, 41.5, N], ["locker", 15.4, 38.3, "shells"], ["locker", 16.3, 38.3], ["extinguisher", 16.8, 41.6, W], ["worker_sits", 11.9, 41.7, "", N],
+    ["med", 15.76, 35.4], ["gun_shotgun", 12.0, 31.2], ["shells", 9.0, 36.2], ["worker_sits", 15.6, 33.9, "note:note_mine_lamps", W], ["locker", 15.7, 31.3, "bullets"], ["locker", 15.7, 32.2],
+    ["terminal", 9.2, 50.5, "mine1"], ["gun_rifle", 12.2, 49.4], ["bullets", 15.2, 44.0], ["armor", 8.7, 43.8], ["foreman_sits", 8.4, 48.6, "", E], ["locker", 12.4, 50.7, "medkit"], ["locker", 13.3, 50.7],
+    ["ammo", 18.4, 41.7], ["bones", 20.2, 38.6],
+    # the yard: nobody is there, only what he left
+    ["brazier", 25.2, 45.4], ["med", 22.3, 43.6], ["shells", 31.4, 34.4], ["bullets", 23.0, 49.8], ["cells", 34.6, 30.4], ["grenades", 32.0, 29.8], ["medkit", 29.8, 30.0], ["box", 34.8, 42.8, "shells"], ["box", 22.8, 36.6, "bullets"],
+    ["soldier_back", 27.6, 38.6, "scrap", 60], ["soldier_half", 31.6, 41.0, "shells", 120], ["soldier_sits", 35.6, 47.6, "note:note_mine_tracks", W], ["soldier_face", 26.4, 44.0, "", 30], ["barrel", 34.9, 49.6], ["barrel", 34.2, 50.3],
+    ["armor_big", 27.0, 54.8], ["rage", 30.8, 54.6], ["grenades", 31.0, 52.8], ["part", 26.8, 52.8],
+    # the drift
+    ["checkpoint", 38.8, 40.0, 0], ["ammo", 44.6, 35.3], ["shells", 37.8, 43.4], ["bullets", 39.0, 44.2], ["medkit", 45.0, 43.6], ["soldier_back", 43.0, 42.2, "", 200], ["bones", 40.6, 36.0],
     # the lake
-    ["key_red", 52.0, 14.0], ["sniper", 63.4, 5.4, 160], ["sniper", 63.0, 22.4, -160, "23"], ["lurker", 63.6, 16.4, 180], ["hunter", 47.0, 5.2, 160], ["stalker", 40.0, 6.4, 90], ["moth", 38.0, 11.0, 90], ["moth", 56.0, 18.0, -150, "23"],
-    ["crawler", 46.0, 22.6, 180], ["crawler", 55.0, 22.4, 180, "23"], ["shooter", 62.4, 13.0, 180], ["brute", 62.6, 9.0, 160, "3"],
-    ["medkit", 64.4, 4.6], ["shells", 36.6, 4.6], ["bullets", 50.0, 4.6], ["cells", 64.4, 23.2], ["fuel", 38.0, 4.6], ["grenades", 57.0, 23.2], ["medkit_small", 36.6, 14.0], ["medkit", 53.4, 12.6], ["armor", 50.6, 12.6], ["gun_burner", 48.0, 23.0], ["fuel", 49.4, 23.0],
-    ["bones", 41.0, 5.0], ["bones", 59.0, 22.8], ["hung", 37.4, 20.0], ["barrel", 36.8, 9.0], ["canister", 64.2, 17.0],
-    ["brute", 67.6, 13.8, 180], ["stalker", 68.8, 12.0, 180], ["crawler", 67.0, 15.6, 180], ["caller", 69.0, 15.4, 180, "3"],
+    ["sniper", 72.0, 29.8, 160], ["hunter", 71.0, 33.4, 180], ["shooter", 72.0, 38.6, 180], ["crawler", 62.0, 30.4, 180], ["crawler", 57.0, 50.0, 180], ["stalker", 50.2, 31.0, 90], ["hunter", 70.4, 46.0, 180], ["shooter", 60.6, 40.0, 180], ["moth", 60.0, 37.8, 180, "23"],
+    ["lurker", 73.0, 48.0, 180], ["crawler", 71.4, 42.4, 180, "23"], ["warder", 73.4, 40.0, 180, "23"], ["sniper", 73.0, 30.2, 160, "3"], ["brute", 72.4, 44.0, 180, "3"], ["stalker", 66.0, 50.4, 180, "3"],
+    ["shield", 61.0, 40.0], ["gun_lance", 59.4, 38.4], ["cells", 62.4, 41.4], ["medkit", 59.2, 41.6], ["grenades", 73.4, 28.9], ["medkit", 70.0, 28.8], ["shells", 48.0, 43.4], ["bullets", 48.2, 35.6], ["cells", 72.8, 33.6], ["shells", 56.6, 50.8], ["medkit_small", 67.0, 50.6], ["medkit", 50.8, 48.6], ["fuel", 73.4, 36.6], ["medkit_small", 56.4, 28.8],
+    ["barrel", 65.0, 51.0], ["barrel", 66.1, 50.9], ["barrel", 48.0, 33.2], ["soldier_back", 50.6, 41.4, "scrap", 90], ["soldier_headless", 63.4, 50.6, "scrap", 100], ["soldier_face", 70.8, 36.4, "", 200], ["worker_lies", 61.0, 43.4 - 1.6, "", 20], ["soldier_sits", 57.6, 28.5, "bullets", S],
+    ["brute", 77.6, 33.6, 180], ["crawler", 78.4, 35.2, 180], ["stalker", 78.0, 45.0, 180], ["hunter", 77.6, 46.6, 180], ["caller", 78.8, 44.2, 180, "3"],
+    # the canteen
+    ["worker_lies", 41.0, 51.0, "note:note_mine_supper", 70], ["medkit", 37.7, 51.0], ["medkit_small", 45.2, 47.0], ["crawler", 38.8, 49.6, 90, "r"],
+    # the generators
+    ["burster", 50.6, 56.0, 180], ["stalker", 45.0, 57.6, -90], ["shooter", 51.8, 61.0, 180], ["crawler", 48.4, 59.0, 180, "c"], ["welder_sits", 43.4, 59.6, "", E], ["cells", 44.0, 61.8], ["shells", 52.2, 54.8], ["console", 43.5, 56.6, E],
     # the pumps
-    ["burster", 39.0, 50.6, -90], ["shooter", 50.8, 40.0, 160], ["stalker", 50.4, 47.0, 180], ["crawler", 38.0, 45.6, -90], ["caller", 50.6, 52.4, -160], ["hunter", 38.0, 52.4, -90, "23"], ["warder", 45.0, 51.4, -90, "3"],
-    ["shells", 36.6, 38.8], ["bullets", 52.4, 38.8], ["medkit", 52.2, 44.6], ["cells", 36.6, 53.2], ["fuel", 42.0, 53.2], ["gun_launcher", 45.0, 45.9], ["grenades", 46.6, 45.9], ["grenades", 47.8, 53.2], ["medkit_small", 36.8, 47.4], ["armor", 52.2, 49.0],
-    ["barrel", 36.8, 43.0], ["barrel", 51.6, 42.4], ["canister", 43.0, 39.4], ["box", 36.8, 50.0, "cells"], ["bones", 47.0, 39.6],
-    ["double", 55.2, 50.6], ["cells", 54.4, 53.2], ["medkit", 55.2, 53.4],
-    # the hall of ice
-    ["sniper", 70.4, 27.0, 160], ["sniper", 70.4, 45.6, -160], ["warder", 59.0, 35.4, 180], ["brute", 68.6, 36.0, 180, "a"], ["stalker", 64.0, 30.0, 180], ["stalker", 64.0, 42.6, 180, "23"], ["hunter", 58.0, 43.4, -120], ["shooter", 62.0, 28.4, 160, "23"],
-    ["checkpoint", 57.4, 32.0, 0], ["medkit", 56.8, 26.6], ["medkit", 56.8, 45.8], ["shells", 58.4, 26.6], ["bullets", 60.0, 26.6], ["cells", 61.6, 26.6], ["grenades", 63.2, 27.2], ["fuel", 58.4, 45.8], ["shells", 60.0, 45.8], ["bullets", 61.4, 45.8], ["cells", 66.6, 45.8], ["shells", 68.0, 45.8], ["bullets", 68.0, 26.6], ["bullets", 71.2, 35.0], ["shells", 71.2, 38.4], ["cells", 71.2, 41.6],
-    ["shield", 63.9, 35.9], ["medkit", 71.2, 33.0], ["medkit", 71.2, 40.0, "12"], ["armor_big", 71.2, 30.4], ["bones", 61.4, 38.8], ["bones", 68.2, 29.4], ["canister", 58.6, 38.6], ["canister", 69.2, 42.4], ["barrel", 69.4, 29.0], ["barrel", 57.4, 40.2],
-    ["double", 67.0, 23.0], ["armor", 70.6, 23.0], ["medkit", 68.8, 22.8],
-    ["lurker", 57.6, 49.4, -90], ["crawler", 58.6, 50.4, -90], ["burster", 57.2, 50.6, -90, "23"], ["brute", 69.8, 49.6, -90], ["stalker", 69.0, 50.6, -90], ["hunter", 70.8, 50.6, -90, "3"],
+    ["shooter", 65.4, 61.4, 180], ["hunter", 60.6, 58.6, -90], ["crawler", 65.8, 57.0, 180], ["caller", 55.0, 54.6, 0], ["crawler", 55.0, 60.0, 0, "23"], ["warder", 60.4, 61.4, -90, "3"],
+    ["bullets", 54.6, 62.8], ["medkit", 66.4, 53.6], ["gun_launcher", 60.9, 60.6], ["grenades", 65.6, 63.4], ["bottle", 59.0, 63.6], ["guard_sits", 62.4, 63.7, "note:note_mine_pumps", N],
+    ["brute", 55.4, 66.4, -90], ["crawler", 58.0, 66.2, -90], ["burster", 58.6, 67.2, -90, "23"],
+    # the ward
+    ["lurker", 74.6, 60.0, 180], ["crawler", 71.0, 57.6, 180, "r"], ["shooter", 75.6, 56.0, 180, "23"], ["med", 72.4, 54.3], ["medkit", 76.4, 54.6], ["medkit_small", 68.6, 61.8], ["medic_sits", 76.6, 60.6, "note:note_mine_ward", W], ["medic_headless", 72.6, 59.2, "scrap", 40],
+    ["double", 80.8, 57.4], ["cells", 78.8, 55.8], ["medkit", 80.8, 60.2], ["part", 78.8, 60.2],
+    # the old drifts
+    ["terminal", 58.0, 17.5, "mine2"], ["crawler", 53.6, 19.4, 90], ["hunter", 57.4, 23.0, 90], ["shooter", 58.6, 19.0, 180], ["crawler", 55.0, 18.4, 90, "c"], ["warder", 54.4, 23.6, 90, "3"], ["shells", 59.4, 26.2], ["medkit", 53.8, 26.2], ["welder_lies", 53.2, 21.6, "scrap", 60],
+    ["burster", 45.8, 19.8, 0], ["shooter", 42.4, 24.2, 0], ["stalker", 47.6, 24.0, 0, "23"], ["barrel", 41.0, 18.0], ["barrel", 41.8, 17.7], ["barrel", 41.1, 18.9], ["barrel", 48.2, 25.2], ["guard_sits", 44.6, 25.6, "note:note_mine_blast", N], ["grenades", 43.6, 17.8], ["fuel", 44.6, 17.8], ["gun_burner", 45.6, 18.0], ["bullets", 48.2, 17.8],
+    ["warder", 67.0, 21.8, 180], ["crawler", 63.0, 18.6, 180], ["crawler", 68.6, 18.2, 180, "r"], ["shooter", 64.4, 24.0, 180, "23"], ["cells", 69.2, 24.2], ["medkit_small", 61.8, 24.0], ["shells", 69.2, 17.8], ["worker_sits", 61.4, 18.8, "note:note_mine_store", E],
+    # the face of the mine: the foreman has the card
+    ["key_red", 56.4, 10.6], ["foreman_lies", 57.6, 9.6, "note:note_mine_face", 40], ["brute", 58.6, 13.0, 90], ["stalker", 53.4, 10.0, 90], ["stalker", 59.6, 8.4, 90], ["lurker", 53.4, 8.4, 90, "23"], ["armor", 51.8, 14.8], ["bullets", 60.8, 14.6], ["medkit", 52.2, 7.2], ["cells", 60.6, 7.0],
+    ["armor_big", 65.6, 8.8], ["double", 67.0, 10.6], ["shells", 63.8, 12.8], ["grenades", 66.6, 12.8],
+    # below
+    ["checkpoint", 85.6, 40.0, 0], ["stalker", 93.6, 36.4, 180], ["shooter", 95.4, 41.0, 180], ["hunter", 92.4, 44.0, 180], ["sniper", 95.6, 39.0, 180], ["crawler", 88.6, 35.0, 180], ["warder", 93.0, 40.6, 180, "23"], ["brute", 90.4, 38.0, 180, "3"],
+    ["medkit", 85.0, 36.8], ["shells", 85.0, 43.0], ["cells", 92.6, 33.8], ["bullets", 88.0, 46.2], ["medkit", 95.4, 34.8 + 0.6], ["fuel", 93.0, 46.2], ["soldier_back", 87.2, 41.4, "cells", 100], ["soldier_half", 91.8, 35.4, "scrap", 20],
+    ["crawler", 88.4, 27.4, 90], ["stalker", 93.4, 29.0, 90], ["crawler", 92.6, 25.0, 90, "c"], ["burster", 86.6, 30.0, 90, "23"], ["shells", 85.8, 31.2], ["medkit", 95.2, 31.2], ["worker_sits", 85.4, 28.6, "note:note_mine_warm", E], ["grenades", 86.0, 24.0],
+    ["double", 100.6, 26.4], ["armor_big", 100.4, 51.4], ["rage", 98.6, 53.6], ["medkit", 100.6, 53.8], ["grenades", 98.4, 49.0], ["armor", 98.6, 24.8], ["medkit", 98.6, 29.2], ["cells", 100.8, 29.0],
+    ["shooter", 92.8, 52.4, -90], ["hunter", 88.0, 51.4, -90], ["burster", 92.6, 50.4, -90, "23"], ["medkit", 85.6, 48.8], ["bullets", 95.2, 48.8], ["shells", 95.2, 55.2], ["soldier_sits", 85.4, 51.2, "scrap", E],
+    ["lurker", 99.4, 36.0, 180], ["crawler", 100.4, 35.0, 180], ["burster", 100.4, 37.4, 180, "23"], ["brute", 99.8, 42.4, 180], ["stalker", 100.6, 44.0, 180], ["hunter", 99.6, 41.0, 180, "3"],
 ]
 
-lights = [
-    {"at": [6.6, 2.7, 29.4], "color": AMBER, "power": 6, "reach": 8, "halo": 1.6, "extra": True},
-    # by the gate two warm lamps: one finds it through the snow
-    *[{"at": [34.3, 2.4, z], "color": AMBER, "power": 13, "reach": 11, "fx": "fire", "halo": 2.6, "extra": True} for z in (29.6, 34.4)],
-    # the lake glows from below, light falls onto the island
-    {"at": [52.0, 7.4, 14.0], "to": [52.0, 0.4, 14.1], "color": "bfe4ff", "power": 34, "reach": 13, "beam": [0.5, 7.0, 0.3, 3.6, 0.0], "shadow": True, **DOWN},
-    *[{"at": [x, 0.8, z], "color": "2cb0ff", "power": 7, "reach": 9, "fx": "pulse"} for x, z in ((46.5, 9.5), (55.5, 18.5), (49.5, 18.5), (58.5, 9.5))],
-    {"at": [38.0, 5.6, 6.0], "color": COLD, "power": 9, "reach": 12, "halo": 1.8}, {"at": [63.0, 5.6, 21.0], "color": COLD, "power": 9, "reach": 12, "halo": 1.8},
-    {"at": [45.0, 1.2, 45.8], "color": "2cb0ff", "power": 6, "reach": 9, "fx": "pulse"},
-    # the hall
-    {"at": [64.0, 4.4, 36.0], "to": [64.0, -4.0, 36.1], "color": "d2ecff", "power": 40, "reach": 15, "beam": [0.6, 8.0, 0.3, 4.4, 0.0], "shadow": True, **DOWN},
-    *[{"at": [x, 1.6, z], "color": BLUE, "power": 13, "reach": 14, "halo": 2.4} for x, z in ((58, 28), (70, 28), (58, 44), (70, 44))],
-    {"at": [71.4, -1.4, 36.5], "color": AMBER, "power": 7, "reach": 7, "halo": 1.4, "extra": True},
-]
-props = [
-    stain(POOL, 5.4, 0, 30.4, 1.5), *trail((5.8, 30.8), (9.6, 31.9)), *trail((11.4, 31.8), (15.0, 31.0), (19.8, 31.4)), stain(SPLAT, 20.6, 0, 31.8, 1.2),
-    *[stain(STEPS, 12.0 + i * 1.1, 0, 33.4 + (i % 2) * 0.3, 0.7, turn=90) for i in range(6)],
-    stain(POOL, 38.4, 0, 33.8, 1.6), stain(SPLAT2, 44.4, 0, 29.4, 1.2), stain(POOL, 51.2, 0.4, 14.6, 1.4), stain(POOL, 61.0, -4, 38.4, 1.7), stain(POOL, 67.6, -4, 29.8, 1.7),
-    {"what": "shade", "at": [52.0, 7.7, 14.0], "rod": 0.25, "color": "bfe4ff"}, {"what": "shade", "at": [64.0, 4.7, 36.0], "rod": 0.25, "color": "d2ecff"},
-    cable([36.1, 4.0, 28.0], [46.9, 4.1, 30.0], 0.7), cable([36.1, 4.2, 40.0], [52.9, 4.4, 43.0], 0.9), *torn([46.6, 4.8, 40.4], [46.8, 2.2, 40.7]),
-    {"what": "steam", "at": [40.4, 0.1, 47.5], "way": [0.4, 1.0, 0.1], "on": 1.6, "off": 3.0, "power": 3.2}, {"what": "steam", "at": [49.6, 0.1, 43.0], "way": [-0.4, 1.0, 0.1], "on": 1.4, "off": 3.6, "power": 3.2},
-]
 
-# the rooms that were there before: what belongs into them
-things += [
-    ["locker", 3.5, 29.6, "bullets"], ["locker", 3.5, 28.7, "armor"], ["cart", 13.4, 27.6, 90], ["cart", 26.4, 36.4, 0], ["pallet", 33.6, 24.8, 90], ["cart", 44.0, 35.6, 0], ["pallet", 38.2, 36.4, 0],
-    ["generator", 37.2, 47.4, 90], ["generator", 51.6, 41.0, 90], ["rack", 38.6, 38.5], ["rack", 39.6, 38.5], ["pallet", 38.0, 52.6, 0], ["cart", 57.6, 37.0, 90],
-]
-
-# the old gallery under the ice: rails, carts, a cold lake. It joins the field, the ridge and the frozen lake
-legend.update({
-    "α": {"floor": 0, "ceil": 5, "light": [0.55, 0.72, 0.95], "wall": "wall_ice", "floor_tex": "floor_slab", "ceil_tex": "wall_ice", "riser": "riser"},
-    "β": {"stairs": {"dir": "z+", "from": 0, "to": 2.8}, "ceil": 6, "light": [0.6, 0.75, 0.95], "wall": "wall_ice", "floor_tex": "floor_snow", "ceil_tex": "wall_ice", "riser": "wall_ice"},
-    "γ": {"floor": -0.5, "ceil": 5, "light": [0.4, 0.9, 1.2], "fx": "pulse", "wall": "wall_ice", "floor_tex": "coolant", "ceil_tex": "wall_ice", "hurt": 16, "riser": "wall_ice"},
-    "δ": {"floor": 0, "ceil": 3.4, "light": [0.5, 0.6, 0.8], "wall": "wall_ice", "floor_tex": "floor_grate", "ceil_tex": "wall_ice"},
-})
-rect("δ", 13, 16, 14, 17)
-rect("α", 3, 9, 16, 15)
-rect("δ", 8, 7, 10, 8)
-rect("α", 4, 2, 15, 6)
-rect("δ", 17, 11, 20, 13)
-rect("α", 21, 6, 33, 14)
-rect("γ", 24, 9, 27, 11)
-rect("β", 30, 12, 31, 17)
-rect("δ", 34, 8, 35, 9)
-rect("H", 7, 11, 8, 12)
-rect("H", 22, 7, 22, 8)
-rect("!", 27, 5, 28, 5)
-rect("o", 25, 2, 30, 4)
-things += [
-    ["checkpoint", 19.0, 12.4, 0],
-    ["cart", 12.4, 12.4, 0], ["cart", 14.2, 12.4, 0], ["cart", 18.6, 11.5, 0], ["cart", 28.8, 13.2, 0], ["cart", 6.0, 4.0, 90], ["pallet", 4.0, 14.6, 0], ["pallet", 5.4, 14.7, 0], ["generator", 4.0, 10.0, 90], ["pallet", 14.6, 3.0, 90], ["locker", 11.0, 2.4, "shells"], ["locker", 12.0, 2.4, "medkit"], ["bed", 8.6, 3.0, 0],
-    ["crystal", 32.4, 7.0], ["crystal", 22.0, 13.6], ["crystal", 29.0, 8.4], ["crystal", 15.8, 9.8], ["crystal", 4.8, 6.0], ["barrel", 9.6, 14.8], ["barrel", 10.4, 15.2], ["post", 16.4, 14.6], ["post", 21.6, 10.6], ["post", 32.8, 11.0], ["bones", 10.4, 10.4], ["bones", 24.6, 7.6], ["bones", 13.0, 5.2], ["ammo", 33.4, 13.4],
-    ["crawler", 11.0, 13.4, 90], ["crawler", 5.6, 12.6, 0], ["shooter", 10.0, 9.8, 90], ["hunter", 12.4, 4.6, 180], ["brute", 7.6, 5.4, 90], ["stalker", 23.4, 12.6, 180], ["shooter", 31.4, 9.0, 180], ["lurker", 28.6, 7.2, 180], ["crawler", 25.6, 13.2, 180, "23"], ["warder", 32.6, 8.6, 180, "3"], ["moth", 26.0, 12.8, 180, "23"],
-    ["shells", 3.8, 12.0], ["cells", 15.4, 10.6], ["medkit", 14.6, 5.6], ["armor", 4.6, 2.8], ["bullets", 23.6, 6.8], ["medkit", 33.0, 6.8], ["grenades", 21.8, 12.0], ["fuel", 9.8, 6.2],
-    ["armor_big", 29.6, 3.4], ["double", 26.0, 3.0], ["cells", 27.8, 2.6], ["grenades", 25.8, 4.2],
-]
-lights += [
-    {"at": [11.0, 4.2, 12.4], "color": "ffb060", "power": 8, "reach": 10, "halo": 2.2}, {"at": [5.0, 3.8, 10.6], "color": "5cc8ff", "power": 5, "reach": 8, "fx": "pulse"}, {"at": [10.0, 4.2, 4.0], "color": "ffb060", "power": 7, "reach": 9, "fx": "flicker", "halo": 2.0},
-    {"at": [25.9, 0.9, 10.4], "color": "3ac8ff", "power": 7, "reach": 9, "fx": "pulse"}, {"at": [30.6, 4.2, 9.4], "color": "ffb060", "power": 8, "reach": 10, "halo": 2.2}, {"at": [22.6, 3.8, 11.0], "color": "6a9cff", "power": 4, "reach": 7},
-]
-props += [stain(5, 10.8, 0, 10.8, 1.7), *trail((11.2, 11.0), (14.6, 11.2), (18.4, 12.6), (22.4, 12.4)), stain(5, 24.8, 0, 7.4, 1.6), stain(3, 13.2, 0, 5.6, 1.1), cable([3.1, 4.3, 12.0], [11.0, 4.9, 12.6], 0.9), cable([21.1, 4.4, 9.0], [30.0, 4.9, 9.6], 1.0)]
-
-# ---------- wider halls, round walls ----------
-X, Z = m.grow({26: 4, 51: 4, 59: 2, 71: 2}, {12: 4, 29: 3, 42: 3}, things, lights, props)
-# the stairs to the ledge begin three metres beside the way out of the drift: one steps out into the open, not against their side
-rect("S", 13, 22, 15, 24)
-rect("s", 16, 22, 22, 24)
-for t in things:
-    if t[0] == "medkit" and abs(t[1] - 21.0) < 0.1 and abs(t[2] - 22.6) < 0.1:
-        t[1] = 24.2
+def height(x, z):
+    kind = legend[m.grid[int(z)][int(x)]]
+    return kind.get("floor", kind.get("stairs", {}).get("from", 0))
 
 
-def room(x0, z0, x1, z1, *radii, flat=False):
-    """In the numbers of the old map."""
-    x0, z0, x1, z1 = round(X(x0)), round(Z(z0)), round(X(x1 + 1)) - 1, round(Z(z1 + 1)) - 1  # with what its last column has grown by
-    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
+def on(what):
+    """The marks of a trail, each on the floor it lies on."""
+    return [{**p, "at": [p["at"][0], height(p["at"][0], p["at"][2]), p["at"][2]]} for p in what if "stairs" not in legend[m.grid[int(p["at"][2])][int(p["at"][0])]]]
 
 
-m.swap("H", "S", (round(X(11)), round(Z(18)), round(X(34)), round(Z(45))))  # square rocks go, round ones come
-m.swap("H", "m", (round(X(36)), round(Z(27)), round(X(46)), round(Z(36))))
-m.swap("H", "C", (round(X(56)), round(Z(26)), round(X(71)), round(Z(46))))
-room(3, 28, 9, 34, 1.5, 1.5, 1.5, 1.5, flat=True)
-room(11, 18, 34, 45, 2, 3, 7, 0)  # no corner may reach a way in: behind it one would look out of the level
-room(36, 27, 46, 36, 2, 2, 2, 2, flat=True)
-room(36, 4, 64, 23, 4, 9, 8, 4)
-room(36, 38, 52, 53, 3, 4, 0, 4)
-room(56, 26, 71, 46, 3, 4, 3, 0)
-room(3, 9, 16, 15, 2, 0, 0, 3)
-room(4, 2, 15, 6, 2, 2, 2, 2)
-room(21, 6, 33, 14, 0, 2, 0, 0)
-for x, z, r in ((17.5, 25.5, 1.9), (18.5, 38.0, 1.8), (13.5, 44.8, 1.6), (25.0, 31.0, 1.5), (25.6, 35.6, 1.6), (30.0, 26.6, 1.5), (30.4, 40.4, 2.2), (22.4, 24.4, 1.2)):
-    m.column(X(x), Z(z), r, legend, "H", "wall_ice")
-m.column(X(42.0), Z(32.0), 1.5, legend, "H", "wall_ice")
-hx, hz = (X(56) + X(72)) / 2, (Z(26) + Z(47)) / 2
-for a in (-1, 1):
-    for b in (-1, 1):
-        m.column(hx + a * 5.5, hz + b * 7.0, 1.5, legend, "H", "wall_ice")
-lx, lz = X(50) + 4.0, Z(12) + 4.0  # the island
-things += [
-    # the field
-    ["crystal", X(31.0), Z(43.8)], ["crystal", X(16.0), Z(30.0)], ["crystal", X(24.0), Z(42.0)], ["pallet", X(28.6), Z(33.4), 0], ["bones", X(20.0), Z(43.0)], ["barrel", X(20.4), Z(26.4)], ["hunter", X(28.0), Z(28.4), 180, "23"], ["crawler", X(30.6), Z(33.0), 180], ["medkit_small", X(26.0) + 2, Z(31.6)], ["shells", X(17.0), Z(33.2)],
-    # the lake
-    ["crystal", X(60.0), 5.2], ["crystal", X(63.6), Z(11.0)], ["crystal", X(38.0), Z(15.4)], ["crystal", X(56.0), Z(23.2)], ["lurker", X(44.0), 4.9, 160], ["crawler", X(63.0), Z(18.0), 180], ["shells", X(37.0), Z(17.4)], ["medkit", X(64.2), Z(14.6)],
-    # the hall
-    ["crystal", hx - 2.2, Z(26.6)], ["crystal", hx + 2.4, Z(45.8)], ["crystal", X(56.8), hz + 4.0], ["shooter", hx + 6.0, hz - 2.0, 180, "23"], ["crawler", hx - 5.0, hz + 1.0, 180], ["medkit_small", hx, Z(44.6)], ["cells", X(71.2), hz + 6.6],
-]
-props = [p for p in props if p["what"] != "shade"]  # the domes have their own light
-lights = [q for q in lights if not ("beam" in q and q["at"][0] > X(40))]
-props += [
-    {"what": "dome", "at": [lx, 0, lz], "r": 9.0, "spring": 8, "top": 14.5, "ribs": 14, "tex": "wall_ice", "sky": "#9fdcff"},
-    {"what": "dome", "at": [hx, 0, hz], "r": 7.6, "spring": 5, "top": 11, "ribs": 12, "tex": "wall_ice", "sky": "#9fdcff"},
-    *[{"what": "chain", "at": [lx + x, 7.9, lz + z], "long": n, "hook": True} for x, z, n in ((-10.4, 3.0, 2.6), (10.8, -4.0, 3.4), (10.2, 6.0, 2.2))],
-]
-lights += [
-    {"at": [lx, 12.6, lz], "to": [lx, 0.4, lz + 0.1], "color": "bfe4ff", "power": 40, "reach": 20, "beam": [0.5, 10.0, 0.5, 4.6, 0.0], **DOWN},
-    {"at": [hx, 9.4, hz], "to": [hx, -4.0, hz + 0.1], "color": "d2ecff", "power": 40, "reach": 20, "beam": [0.5, 10.0, 0.5, 4.6, 0.0], **DOWN},
-    *[{"at": [lx + 5.5 * x, 9.4, lz + 5.5 * z], "color": "6ab8ff", "power": 10, "reach": 10} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))],
-    *[{"at": [hx + 4.4 * x, 6.2, hz + 4.4 * z], "color": "6ab8ff", "power": 9, "reach": 9} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))],
-    {"at": [X(56.0), 3.0, Z(5.6)], "color": BLUE, "power": 10, "reach": 13}, {"at": [X(39.0), 3.0, Z(21.6)], "color": BLUE, "power": 10, "reach": 13},
-    {"at": [hx, 1.0, Z(27.4)], "color": COLD, "power": 9, "reach": 12}, {"at": [hx, 1.0, Z(45.6)], "color": COLD, "power": 9, "reach": 12},
-]
+def spot(frame, x, z, size, **more):
+    return stain(frame, x, height(x, z), z, size, **more)
 
-# ---------- a mine, not caves of blue ice ----------
-for q in "αδ":  # the old drifts are cut in rock; only the pillars in them are ice
-    legend[q].update({"wall": "wall_rock", "ceil_tex": "wall_rock", "light": [0.9, 0.76, 0.62]})
-legend["γ"]["wall"] = "wall_rock"
-for q in "PQ":
-    legend[q]["light"] = [1.0, 0.96, 0.9]
+
+def shaded(x, y, z, floor, color, power, reach=10, rod=0.7, shadow=False, **more):
+    props.append({"what": "shade", "at": [x, y + 0.2, z], "rod": rod, "color": color + ("~" + more["fx"] if "fx" in more else "")})
+    return {"at": [x, y, z], "to": [x, floor, z + 0.1], "color": color, "power": power, "reach": reach, "beam": [0.35, 2.6, 0.18, y - floor - 0.5, 0.0], "shadow": shadow, **DOWN, **more}
 
 
 def timber(x, y, z, along, wide, high):
@@ -315,51 +246,122 @@ def ring(cx, cz, r, n, seed):
     return [[round(cx + cos(radians(i * 360 / n + seed)) * (r + (i * seed) % 7 * 0.28), 2), round(cz + sin(radians(i * 360 / n + seed)) * (r + (i * seed) % 7 * 0.28), 2), 0.7 + (i * 37 % 10) * 0.13] for i in range(n)]
 
 
+OUT_S, OUT_N, OUT_E, OUT_W = (0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0)
+LAMP = "ffb468"
+props = []
+lights = [
+    {"at": [10.4, 2.8, 48.0], "color": AMBER, "power": 5, "reach": 8, "halo": 1.6}, {"at": [14.0, 2.9, 40.0], "color": LAMP, "power": 6, "reach": 9, "halo": 1.7}, {"at": [9.6, 2.9, 40.0], "color": LAMP, "power": 4, "reach": 7, "fx": "flicker", "halo": 1.6},
+    # the yard: warm lamps at the shaft and at the gate, one finds them through the snow
+    {"at": [29.5, 6.6, 44.5], "color": AMBER, "power": 16, "reach": 12, "halo": 2.2}, {"at": [25.2, 1.5, 45.4], "color": "ff9a40", "power": 9, "reach": 9, "fx": "fire"},
+    *[{"at": [35.5, 2.4, z], "color": AMBER, "power": 13, "reach": 11, "fx": "fire", "halo": 2.6, "extra": True} for z in (38.2, 41.8)],
+    {"at": [22.5, 2.6, 38.2], "color": AMBER, "power": 8, "reach": 8, "halo": 1.8, "extra": True},
+    # the drift
+    {"at": [41.5, 3.7, 37.0], "color": LAMP, "power": 10, "reach": 11, "halo": 1.8}, {"at": [41.5, 3.7, 43.0], "color": LAMP, "power": 9, "reach": 10, "halo": 1.8},
+    # the lake glows from below, light falls onto the island
+    {"at": [LX, 12.6, LZ], "to": [LX, 0.4, LZ + 0.1], "color": "bfe4ff", "power": 40, "reach": 20, "beam": [0.5, 10.0, 0.5, 4.6, 0.0], **DOWN},
+    *[{"at": [LX + 5.5 * x, 9.4, LZ + 5.5 * z], "color": "6ab8ff", "power": 10, "reach": 10} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))],
+    *[{"at": [x, 0.8, z], "color": "2cb0ff", "power": 7, "reach": 9, "fx": "pulse"} for x, z in ((53.5, 35.5), (65.5, 32.5), (68.5, 44.5), (56.5, 47.5))],
+    {"at": [50.0, 5.4, 31.0], "color": COLD, "power": 10, "reach": 12, "halo": 1.8}, {"at": [72.0, 5.4, 49.0], "color": COLD, "power": 10, "reach": 12, "halo": 1.8}, {"at": [71.6, 5.6, 32.0], "color": LAMP, "power": 9, "reach": 11, "halo": 1.8}, {"at": [50.0, 5.4, 48.6], "color": COLD, "power": 9, "reach": 12, "halo": 1.8},
+    {"at": [48.4, 3.4, 40.0], "color": LAMP, "power": 9, "reach": 10, "halo": 1.6}, {"at": [73.6, 3.4, 40.0], "color": "ff5a40", "power": 9, "reach": 10, "halo": 1.6},
+    # south
+    {"at": [41.4, 2.9, 49.4], "color": LAMP, "power": 9, "reach": 9, "halo": 1.6}, {"at": [47.8, 4.3, 60.8], "color": LAMP, "power": 9, "reach": 11, "halo": 1.8, "fx": "flicker"}, {"at": [44.8, 4.3, 55.6], "color": LAMP, "power": 8, "reach": 10, "halo": 1.8},
+    {"at": [57.5, 0.8, 58.5], "color": "2cb0ff", "power": 6, "reach": 9, "fx": "pulse"}, {"at": [64.0, 0.8, 58.5], "color": "2cb0ff", "power": 6, "reach": 9, "fx": "pulse"}, {"at": [60.6, 3.8, 61.8], "color": LAMP, "power": 11, "reach": 11, "halo": 1.8},
+    {"at": [55.2, 4.0, 55.0], "color": LAMP, "power": 8, "reach": 10, "halo": 1.8}, {"at": [65.4, 4.0, 62.0], "color": LAMP, "power": 8, "reach": 10, "halo": 1.8},
+    {"at": [70.4, 2.9, 56.4], "color": COLD, "power": 7, "reach": 9, "halo": 1.6}, {"at": [74.0, 2.9, 60.2], "color": COLD, "power": 7, "reach": 9, "halo": 1.6, "fx": "flicker"},
+    # north: lamps of the drifts, the crystals shine themselves
+    {"at": [55.0, 4.0, 24.6], "color": "ffb060", "power": 9, "reach": 10, "halo": 1.8}, {"at": [57.0, 4.0, 19.4], "color": "ffb060", "power": 8, "reach": 10, "halo": 1.8}, {"at": [52.0, 4.0, 19.8], "color": "ffb060", "power": 7, "reach": 9, "halo": 1.8, "fx": "flicker"},
+    {"at": [44.4, 3.8, 21.4], "color": "ffb060", "power": 10, "reach": 11, "halo": 1.8}, {"at": [65.4, 3.8, 20.8], "color": "ffb060", "power": 9, "reach": 11, "halo": 1.8}, {"at": [67.6, 1.4, 18.8], "color": "5cc8ff", "power": 6, "reach": 8, "fx": "pulse"},
+    {"at": [56.4, 4.2, 11.0], "color": "9fdcff", "power": 12, "reach": 12, "halo": 1.8}, {"at": [52.6, 1.6, 7.6], "color": "3ac8ff", "power": 8, "reach": 9, "fx": "pulse"}, {"at": [60.4, 1.6, 13.6], "color": "3ac8ff", "power": 7, "reach": 9, "fx": "pulse"},
+    # below: cold from above, warm out of the cracks
+    {"at": [HX, 7.6, HZ], "to": [HX, -4.0, HZ + 0.1], "color": "d2ecff", "power": 36, "reach": 18, "beam": [0.5, 9.0, 0.45, 4.2, 0.0], **DOWN},
+    *[{"at": [HX + 3.6 * x, 5.0, HZ + 3.6 * z], "color": "6ab8ff", "power": 8, "reach": 9} for x, z in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))],
+    *[{"at": [x, 0.4, z], "color": BLUE, "power": 10, "reach": 11, "halo": 2.0} for x, z in ((86.4, 35.4), (94.6, 44.8))], {"at": [94.8, 0.6, 35.2], "color": COLD, "power": 8, "reach": 10}, {"at": [86.2, 0.6, 44.6], "color": COLD, "power": 8, "reach": 10},
+    {"at": [87.0, -2.6, 25.4], "color": "ff6a38", "power": 8, "reach": 9, "fx": "pulse"}, {"at": [93.8, -2.6, 29.6], "color": "ff6a38", "power": 7, "reach": 9, "fx": "pulse"}, {"at": [90.4, -0.2, 27.4], "color": "ffc89a", "power": 9, "reach": 10, "halo": 1.8},
+    {"at": [87.4, -0.6, 51.6], "color": LAMP, "power": 9, "reach": 10, "halo": 1.8}, {"at": [93.0, -0.6, 52.4], "color": LAMP, "power": 9, "reach": 10, "halo": 1.8, "fx": "flicker"}, {"at": [90.0, -1.5, 58.6], "color": AMBER, "power": 6, "reach": 8, "fx": "pulse"},
+]
+lights += [shaded(11.9, 2.7, 33.4, 0, LAMP, 15, reach=8, rod=0.3, shadow=True), shaded(41.4, 2.7, 49.4, 0, LAMP, 14, reach=8, rod=0.3), shaded(72.4, 2.7, 58.2, 0, "cfe6ff", 14, reach=8, rod=0.3, fx="flicker")]
 props += [
-    *[timber(x, 0, 14.5, "x", 7, 3.3) for x in (17.3, 19.0, 20.7)], *[timber(14.0, 0, z, "z", 2, 3.2) for z in (20.2, 21.8)], *[timber(9.5, 0, z, "z", 3, 3.3) for z in (7.2, 8.8)],
-    *[timber(44.0, 0, z, "z", 2, 2.9) for z in (28.2, 29.7)], *[timber(x, round(-(x - 52) / 3, 2), 39.0, "x", 4, 3.3) for x in (53.0, 56.0, 59.0, 62.0)],
-    timber(12.4, 0, 14.5, "x", 11, 4.9), timber(25.0, 0, 13.0, "x", 14, 4.9), timber(30.4, 0, 13.0, "x", 14, 4.9),
-    rails(0, (14.0, 10.4), (14.0, 50.0)), rails(0, (9.6, 14.5), (33.4, 14.5)), rails(-4, (67.6, 52.4), (81.0, 52.4)),
-    {"what": "icicles", "at": [lx, 0, lz], "all": [q for q in ring(lx, lz, 9.4, 40, 11) if 5 < q[1] < 27]}, {"what": "icicles", "at": [hx, -4, hz], "all": ring(hx, hz, 7.9, 34, 13)},
-    {"what": "icicles", "at": [46, 0, 38], "all": [[41.2 + (i * 29 % 95) / 10, 32.0 + (i * 53 % 115) / 10, 0.35 + (i % 5) * 0.12] for i in range(26)]},
-    stain(POOL, 27.6, 0, 51.2, 1.5), *trail((27.0, 51.0), (24.4, 47.0), (22.8, 40.0)), stain(SPLAT, 50.0, 0, 53.6, 1.2),
+    # what happened in the rooms of the shift, footsteps into the storm
+    *on(trail((12.0, 41.0), (15.0, 40.2), (19.6, 40.0))), stain(HAND, 17.0, 1.35, 41.4, 0.62, out=OUT_W, turn=0), spot(SPLAT2, 9.4, 45.4, 1.0),
+    *[stain(STEPS, 23.0 + i * 1.15, 0, 39.7 + (i % 2) * 0.32, 0.7, turn=90) for i in range(10)], spot(SPLAT, 27.0, 39.4, 1.2), *on(trail((31.4, 41.4), (33.4, 44.0), (34.8, 46.8))),
+    # the drift
+    timber(41.5, 0, 36.4, "z", 9, 4.2), timber(41.5, 0, 43.4, "z", 9, 4.2), rails(0, (37.2, 40.0), (45.8, 40.0)), spot(POOL, 42.6, 41.0, 1.3), cable([37.1, 4.0, 36.0], [45.9, 4.1, 38.0], 0.7),
+    # the lake
+    {"what": "dome", "at": [LX, 0, LZ], "r": 9.0, "spring": 8, "top": 14.5, "ribs": 14, "tex": "wall_ice", "sky": "#9fdcff"},
+    {"what": "icicles", "at": [LX, 0, LZ], "all": ring(LX, LZ, 9.4, 40, 11)},
+    *[{"what": "chain", "at": [LX + x, 7.9, LZ + z], "long": n, "hook": True} for x, z, n in ((-10.4, 3.0, 2.6), (10.8, 4.0, 3.4), (4.2, 10.2, 2.2))],
+    rails(0, (47.2, 40.0), (50.8, 40.0)), *on(trail((60.4, 42.0), (56.0, 45.4), (50.8, 45.0))), spot(SPLAT3, 70.8, 38.0, 1.2), spot(POOL, 60.4, 40.4, 1.3), cable([47.2, 6.4, 34.0], [56.0, 7.4, 28.2], 1.0),
+    # south
+    rails(0, (61.0, 53.6), (61.0, 55.0)), cable([54.1, 4.2, 55.0], [66.9, 4.4, 58.0], 0.9), *torn([49.6, 4.8, 58.4], [49.8, 2.2, 58.7]),
+    {"what": "steam", "at": [59.6, 0.1, 57.4], "way": [-0.4, 1.0, 0.1], "on": 1.6, "off": 3.0, "power": 3.2}, {"what": "steam", "at": [65.6, 0.1, 59.6], "way": [0.4, 1.0, 0.1], "on": 1.4, "off": 3.6, "power": 3.2},
+    *on(trail((61.4, 62.4), (66.8, 58.4), (72.0, 58.6))), spot(SPLAT2, 41.0, 48.2, 1.0), spot(SPLAT, 47.0, 56.4, 1.1),
+    # north
+    timber(55.0, 0, 25.6, "x", 3, 4.2), timber(55.0, 0, 21.6, "z", 9.6, 4.2), timber(65.4, 0, 21.0, "z", 8.6, 4.2), timber(44.5, 0, 21.4, "z", 8.6, 4.2), timber(63.0, 0, 25.6, "x", 1.9, 3.4),
+    rails(0, (55.6, 26.6), (55.6, 11.6)), rails(0, (55.6, 21.0), (68.4, 21.0)), cable([50.1, 4.0, 19.0], [59.9, 4.1, 24.0], 0.8), spot(POOL, 56.8, 11.0, 1.5), *on(trail((56.4, 11.8), (55.6, 15.6), (55.2, 19.0))), spot(SPLAT3, 65.0, 19.6, 1.1),
+    {"what": "icicles", "at": [56, 0, 11], "all": [[52.4 + (i * 29 % 80) / 10, 7.2 + (i * 53 % 76) / 10, 0.35 + (i % 5) * 0.14] for i in range(24)]},
+    # below
+    {"what": "dome", "at": [HX, 0, HZ], "r": 5.4, "spring": 4, "top": 9.4, "ribs": 12, "tex": "wall_ice", "sky": "#9fdcff"}, {"what": "icicles", "at": [HX, -4, HZ], "all": ring(HX, HZ, 5.7, 26, 13)},
+    timber(77.0, -0.3, 40.0, "x", 4, 3.3), timber(80.0, -1.8, 40.0, "x", 4, 3.6), rails(-4, (90.0, 47.2), (90.0, 55.8)), spot(POOL, 89.4, 42.6, 1.6), spot(SPLAT, 93.6, 37.4, 1.2), *on(trail((90.0, 44.0), (90.0, 48.0), (88.0, 51.0))),
+    {"what": "steam", "at": [88.4, -3.9, 26.4], "way": [0.1, 1.0, 0.2], "on": 2.0, "off": 2.4, "power": 3.4}, {"what": "steam", "at": [93.8, -3.9, 27.6], "way": [-0.2, 1.0, 0.0], "on": 1.8, "off": 3.0, "power": 3.2},
+    # what they wrote
+    words("dont_wake", 12.6, 2.2, 38.0, OUT_S, 0.8), words("no_down", 8.0, 2.0, 45.0, OUT_E, 0.8), words("counted", 13.6, 2.3, 30.0, OUT_S, 0.8), words("storm_wait", 20.4, 2.0, 42.0, OUT_N, 0.8), words("behind_them", 46.0, 2.0, 37.4, OUT_W, 0.8), words("breathe", 60.0, 2.0, 24.4, OUT_W, 0.8),
+    words("draught", 62.0, 1.9, 13.0, OUT_W, 0.8), words("still_alive", 72.0, 2.2, 63.0, OUT_N, 0.8), words("god_below", 96.0, -2.0, 29.0, OUT_W, 0.7), words("not_ours", 85.0, -2.0, 50.0, OUT_E, 0.8), words("saw_door", 40.0, 2.0, 24.6, OUT_E, 0.8),
 ]
-lights += [
-    {"at": [20.0, 6.6, 35.4], "color": AMBER, "power": 16, "reach": 12, "halo": 2.2},
-    {"at": [23.4, 1.5, 53.0], "color": "ff9a40", "power": 9, "reach": 9, "fx": "fire"},
-    *[{"at": [x, 3.8, z], "color": "ffb468", "power": 12, "reach": 12, "halo": 1.8} for x, z in ((44.0, 48.6), (56.0, 48.6), (44.0, 60.0), (56.0, 60.0))],
-    {"at": [12.4, 4.2, 16.6], "color": "ffb060", "power": 9, "reach": 10, "halo": 1.8}, {"at": [27.6, 4.0, 15.8], "color": "ffb060", "power": 8, "reach": 10, "halo": 1.8},
-]
-OUT = [("crystal", 16.0, 37.0), ("pallet", 14.6, 3.0), ("minecart", 0, 0)]
-AWAY = {("hunter", 22.0, 37.6): (24.6, 35.0), ("crawler", 20.6, 32.0): (22.0, 31.0), ("cart", 13.4, 31.6): (12.2, 33.4), ("cart", 14.2, 12.4): (15.6, 11.6), ("cart", 12.4, 12.4): (11.6, 11.2), ("crawler", 20.0, 40.6): (21.0, 41.0), ("bones", 20.0, 53.0): (21.0, 54.2)}
-same = lambda t, q: t[0] == q[0] and abs(t[1] - q[1]) < 0.3 and abs(t[2] - q[2]) < 0.3  # noqa: E731
-for q in [*OUT[:-1], *AWAY]:
-    if not any(same(t, q) for t in things):
-        print("NOT THERE:", q)
-things = [t for t in things if not any(same(t, q) for q in OUT)]
-for t in things:
-    for q, (x, z) in AWAY.items():
-        if same(t, q):
-            t[1], t[2] = x, z
-            break
-things += [  # the last shift, and those who were sent after it
-    ["soldier_back", 16.4, 40.6, "scrap", 60], ["soldier_half", 27.4, 50.6, "shells", 120], ["soldier_face", 23.4, 41.0, "", 30], ["soldier_sits", 4.4, 5.4, "bullets", 90], ["soldier_back", 29.0, 16.6, "scrap", 80],
-    ["soldier_headless", 46.0, 40.6, "scrap", 20], ["soldier_half", 49.6, 53.4, "", 200], ["soldier_back", 57.6, 60.6, "cells", 100], ["soldier_back", 70.4, 41.2, "scrap", 140], ["soldier_face", 77.0, 50.2, "shells", 40],
-]
+props += bled(things, height)
+
+
+def room(x0, z0, x1, z1, *radii, flat=False):
+    m.carve(rounded(x0, z0, x1 + 1, z1 + 1, *radii, flat=flat), (x0, z0, x1, z1), legend)
+
+
+room(22, 29, 35, 50, 0, 3, 3, 4)
+room(37, 35, 45, 44, 2, 2, 2, 2, flat=True)
+room(47, 28, 74, 51, 4, 4, 5, 5)
+room(54, 53, 66, 63, 2, 2, 2, 0)
+room(43, 54, 52, 62, 0, 0, 2, 2, flat=True)
+room(50, 17, 59, 26, 2, 1.5, 2, 2, flat=True)
+room(40, 17, 48, 25, 2, 2, 0, 2)
+room(51, 6, 61, 15, 3, 3, 2, 3)
+room(61, 17, 69, 24, 0, 2, 2, 0)
+room(84, 33, 96, 46, 3, 2, 2, 3)
+room(85, 23, 95, 31, 3, 2, 2, 2)
+room(85, 48, 95, 55, 0, 0, 2, 2, flat=True)
 m.settle(things, large=("brute",))
+lost = [t for t in things if legend[m.grid[int(t[2])][int(t[1])]].get("solid")]
+assert not lost, f"in a wall: {lost}"
 
 m.place(things, legend, [
-    # at the crystals they were filled with, and one left in the drift
-    ["minecart", 14.0, 43.4, 0], ["minecart", 14.0, 48.6, 0], ["minecart", 24.0, 14.5, 90], ["minecart", 42.2, 17.2, 0], ["minecart", 73.6, 52.4, 90], ["post", 72.4, 50.4, 0], ["post", 79.6, 38.4, 200],
-    # the shaft: four feet, the cage that came up with one man in it, the winch
-    ["headframe", 20.0, 35.4, 0], *[["footing", 20.0 + a * 2, 35.4 + b * 2, 0] for a in (-1, 1) for b in (-1, 1)], ["cage", 20.0, 35.4, 90], ["reel", 24.4, 32.4, 90],
-    # the camp of the shift round its fire
-    ["tent", 18.4, 53.2, 150], ["tent", 27.6, 53.6, 200], ["tent", 30.6, 51.0, 250], ["brazier", 23.4, 53.4, 0],
-    # the pumps at their basins
-    ["pump", 43.4, 52.0, 90], ["pump", 43.4, 58.0, 90], ["pump", 54.6, 51.0, 270], ["pump", 54.6, 59.4, 270],
-    # at the rock they bore into
-    ["drill", 28.4, 22.9, 0], ["drill", 54.2, 26.9, 180], ["drill", 4.6, 14.2, 90],
+    # the lamp room: whose lamp hangs here is still below
+    ["lamprack", 9.3, 30.38, S], ["lamprack", 14.0, 30.38, S], ["dryer", 8.45, 32.6, E], ["table", 11.9, 33.6, 90], ["chair", 12.9, 33.7, 250], ["chair", 10.9, 33.4, 95], ["dryer", 13.4, 36.55, N],
+    # the office of the foreman
+    ["desk", 10.9, 50.45, N], ["stove", 15.5, 47.0, W], ["sofa", 8.42, 46.8, E], ["table", 11.9, 46.7, 0], ["chair", 11.8, 47.7, 190], ["stacks", 10.0, 43.43, S],
+    ["locker", 19.5, 38.3, S],
+    # the yard: four feet of the shaft, the cage that came up with one man in it, the winch, a camp, two graves
+    ["headframe", 29.5, 44.5, 0], *[["footing", 29.5 + a * 2, 44.5 + b * 2, 0] for a in (-1, 1) for b in (-1, 1)], ["cage", 29.5, 44.5, 90], ["reel", 33.8, 46.0, 90],
+    ["tent", 24.2, 47.6, 60], ["tent", 27.2, 49.2, 175], ["kitchen", 23.3, 44.3, 100], ["sled", 26.6, 41.9, 70], ["searchlight", 30.6, 31.2, 0], ["bags", 25.4, 36.0, 20], ["mast", 32.8, 30.2, 0], ["cross", 33.4, 34.4, 10], ["cross", 34.6, 34.6, 350],
+    ["boulder", 28.8, 35.0, 40], ["stones", 24.4, 33.4, 100], ["frozen", 33.0, 37.2, 250], ["stones", 31.6, 48.8, 10],
+    # the drift
+    ["minecart", 44.0, 37.2, 90], ["minecart", 40.4, 38.0, 90], ["pallet", 38.7, 36.8, 4], ["drill", 44.0, 42.9, 200], ["frozen", 39.4, 42.9, 300],
+    # the lake: they ran for the gate; the ice was faster
+    ["frozen", 50.4, 36.0, 250], ["frozen", 51.0, 43.6, 290], ["frozen", 72.8, 35.0, 200], ["frozen", 68.4, 50.6, 120], ["stalagmite", 49.0, 30.6, 0], ["stalagmite", 58.0, 29.4, 60], ["stalagmite", 71.4, 49.6, 120], ["stalagmite", 49.6, 49.6, 200], ["stalagmite", 73.8, 43.0, 30],
+    ["crystal", 73.4, 32.8, 0], ["crystal", 48.2, 45.8, 0], ["crystal", 54.6, 50.4, 0], ["crystal", 53.0, 29.4, 0], ["minecart", 49.2, 38.2, 90], ["sled", 48.8, 47.6, 200], ["searchlight", 70.0, 30.9, 220],
+    # the canteen
+    ["stove", 37.5, 48.0, E], ["basin", 37.35, 49.8, E], ["table", 40.6, 48.6, 90], ["table", 42.4, 48.6, 90], ["chair", 40.6, 47.4, 10], ["chair", 42.5, 49.9, 190], ["chair", 43.6, 48.4, 270], ["bunks", 45.45, 50.0, W], ["bunks", 39.6, 52.45, N],
+    # the generators, the pumps at their basins
+    ["generator", 45.8, 61.2, 0], ["generator", 47.8, 61.2, 0], ["generator", 49.8, 61.2, 0], ["reel", 51.8, 60.0 - 0.9, 20], ["rack", 47.4, 54.5, S], ["rack", 48.4, 54.5, S], ["pallet", 50.6, 54.8, 0],
+    ["pump", 57.3, 54.0, 0], ["pump", 63.6, 54.0, 0], ["pump", 55.0, 61.4, 90], ["rack", 64.0, 63.5, N],
+    # the ward
+    ["bed", 69.6, 54.8, 0], ["bed", 71.5, 54.8, 0], ["bed", 74.0, 54.8, 0], ["gurney", 72.4, 57.6, 12], ["body_bag", 70.0, 61.9, S], ["body_bag", 71.2, 62.0, 172], ["body_bag", 72.4, 61.9, S], ["basin", 74.6, 62.6, N], ["fridge", 68.4, 55.6 + 0.6, E],
+    # the old drifts: the crusher, its belt, the loaded carts
+    ["crusher", 52.0, 19.0, 0], ["conveyor", 52.2, 24.9, 0], ["drill", 58.3, 24.6, 200], ["minecart", 59.2, 23.2, 0],
+    ["pallet", 40.8, 21.4, 90], ["pallet", 40.9, 23.4, 90], ["stacks", 47.0, 17.4, S], ["sled", 46.4, 24.2, 80], ["box", 43.4, 23.2, 0],
+    ["minecart", 66.0, 18.0, 90], ["minecart", 67.8, 22.8, 90], ["conveyor", 64.6, 17.95, 0], ["crystal", 69.2, 20.2, 0], ["pallet", 66.0, 24.2, 0],
+    ["drill", 54.6, 7.0, 180], ["drill", 58.3, 7.0, 180], ["crystal", 56.4, 6.9, 0], ["crystal", 51.8, 12.0, 0], ["crystal", 52.0, 10.0, 0], ["crystal", 60.9, 9.4, 0], ["frozen", 54.2, 11.6, 60], ["frozen", 59.0, 10.8, 300], ["stalagmite", 53.0, 13.4, 0], ["minecart", 58.4, 14.9, 90],
+    # below
+    ["frozen", 87.6, 37.6, 90], ["frozen", 93.8, 42.8, 270], ["frozen", 87.8, 44.0, 40], ["stalagmite", 94.8, 34.6, 0], ["stalagmite", 85.6, 45.2, 80], ["stalagmite", 95.4, 45.4, 160], ["crystal", 86.0, 34.6, 0],
+    ["drill", 94.2, 25.6, 240], ["minecart", 86.4, 26.8, 0], ["crystal", 88.4, 23.6, 0], ["crystal", 93.0, 31.0, 0], ["stalagmite", 94.4, 30.0, 0], ["frozen", 87.6, 30.4, 100],
+    ["reel", 94.4, 49.3, 90], ["reel", 94.4, 53.9, 90], ["generator", 86.4, 49.4, 90], ["pallet", 87.2, 54.2, 0], ["cage", 92.6, 54.9, 90],
 ])
 
 if __name__ == "__main__":
-    m.save("mine", "Ледяная шахта", "ice", [X(4.6), Z(32.0), 0], legend, things, lights=lights, props=props, par=510, air="snow")
+    m.save("mine", "Ледяная шахта", "ice", [4.8, 40.0, 0], legend, things, lights=lights, props=props, par=510, air="snow")
