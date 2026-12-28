@@ -121,6 +121,13 @@ static func make(which: String, at: Vector3, degrees: float, battle: Battle, eli
 		e.def = e.def.duplicate()
 		for key: String in ["hp", "speed", "wind", "rest", "pain"]:
 			e.def[key] = float(e.def[key]) * float(more.get(key, 1.0))
+	if e.def.has("gentle") and battle.skill < 2:  # below the veteran it has less health and its blows are softer
+		var part: Array = e.def["gentle"]  # of its health, of its damage
+		e.def = e.def.duplicate(true)
+		e.def["hp"] = roundf(float(e.def["hp"]) * float(part[0]))
+		for one: Dictionary in e.def["attacks"].values():
+			if one.has("damage"):
+				one["damage"] = float(one["damage"]) * float(part[1])
 	var many: bool = e.def.has("stride")
 	e._moves = MANY if many else FEW
 	var solid := Beast.knows(which)

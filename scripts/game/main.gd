@@ -742,7 +742,10 @@ func tick(dt: float, go: Vector2, turn: float, firing: bool, slow := false, tilt
 		battle.player.pitch = clampf(battle.player.pitch + tilt, -Player.LOOK, Player.LOOK)
 	if not battle.finished:
 		battle.tick(dt, go, firing, slow)
-		torch.tick(dt, battle.goals.out, battle.time)
+		var who := battle.player
+		var ahead := Vector3(cos(who.angle) * cos(who.pitch), sin(who.pitch), sin(who.angle) * cos(who.pitch))
+		var wall := battle.level.ray(who.eye(), ahead, Torch.NEAR) if torch.on else {}
+		torch.tick(dt, battle.goals.out, battle.time, float(wall.get("t", 99.0)))
 		_seconds += dt
 		if _seconds >= 1.0:
 			_seconds -= 1.0
