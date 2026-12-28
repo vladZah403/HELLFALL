@@ -9,7 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve()
 words = sys.argv[sys.argv.index("--") + 1:]
 sys.argv = [*sys.argv[:sys.argv.index("--") + 1], words[0]]
-text = (HERE.parent / "dose.py").read_text(encoding="utf-8").replace("elbow.y + 24, elbow.z - 4", "elbow.y + 23, elbow.z + 5")  # the shoulders are over the hands
+text = (HERE.parent / "dose.py").read_text(encoding="utf-8").replace("elbow.y + 24, elbow.z - 4", "elbow.y + 24, elbow.z + 5")  # the shoulders are over the hands
 part = lambda a, b: text[text.index(a):text.index(b)]  # noqa: E731
 DOSE = {"__file__": str(HERE.parent / "dose.py"), "__name__": "dose"}
 for a, b in (("import math", "SHOW, OVER = "), ("# ---------- the injector", "injector = bpy"), ("def lamp(", "# the sleeve is olive"), ("# the sleeve is olive", "def show(sec)")):
@@ -53,7 +53,7 @@ FLAT = {1: flat_hand(L), -1: flat_hand(R)}
 
 def laid(x, deep):
     s = 1 if x > 0 else -1
-    k = key(0, (x, -36, deep), (-0.2 * s, -1, 0.0), DOWN, (x + 3.5 * s, -23, deep + 24), 0.03, -0.2)
+    k = key(0, (x, -36, deep), (-0.1 * s, -1, 0.0), DOWN, (x + 1.5 * s, -17, deep + 15), 0.03, -0.2)
     k["angles"] = FLAT[s]
     return k
 
