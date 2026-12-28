@@ -11,6 +11,9 @@ const FEW := {"idle": [0, 1], "walk": [0, 8], "wind": [4, 1], "strike": [5, 1], 
 const MANY := {"idle": [0, 6], "walk": [6, 12], "wind": [18, 4], "strike": [22, 4], "pain": [26, 4], "death": [0, 12]}  # a ninth row holds two ways to die
 const HALVES := {"idle": [0, 1], "walk": [0, 1], "wind": [0, 1], "strike": [0, 1], "pain": [0, 1], "death": [0, 8]}
 const STEP := 0.56
+const GRIP := 30.0  # metres a second it gains, loses or turns round in a second; the heavy ones less
+const CLINGS := 30.0  # how fast its body comes after its place: a bump is a tenth of a second long, not one picture
+const TURNS := 15.0  # the same for the way it looks
 
 static var tears := 1.0  # times the odds to fly to pieces; the checks set it
 static var _all := {}
@@ -84,7 +87,16 @@ var _lick := 0.0
 var _wild := Vector2.RIGHT
 var _age := 0.0  # seconds it was there, and when its body was last moved
 var _moved_at := 0.0
+var _glided_at := 0.0
 var _laid := false  # it lies as it will lie
+var _vel := Vector2.ZERO  # how it walks now
+var _went := false  # in this step
+var _hits_wall := false
+var _drawn := Vector3.INF  # where its body is seen, how fast that moves, how it is turned
+var _drawn_v := Vector3.ZERO
+var _yaw := 0.0
+var _yaw_v := 0.0
+var _tilt := Vector2.ZERO  # forwards, to the right
 
 
 static func knows(which: String) -> bool:
@@ -560,10 +572,9 @@ func _burn_on(dt: float) -> void:
 
 ## In flames it runs anywhere.
 func _run_wild(dt: float) -> void:
-	var was := position
 	_wild = _wild.rotated(randf_range(-4.0, 4.0) * dt)
 	_go(_wild, speed * 1.25, dt, false)
-	if Vector2(position.x - was.x, position.z - was.z).length() < speed * dt * 0.4:
+	if _hits_wall:
 		_wild = _wild.rotated(randf_range(1.2, 4.0))
 
 
@@ -633,6 +644,7 @@ func tick(dt: float) -> void:
 			_flinch()
 		_t = 0.0
 		_face(to.angle(), dt)
+	_went = false
 	match state:
 		SLEEP:
 			_look -= dt
@@ -666,6 +678,8 @@ func tick(dt: float) -> void:
 			if _t > float(_moves["death"][1]) * float(def.get("fall", 0.1)):
 				_set_state(DEAD)
 				_battle.fell_down(self)
+	if not _went and _vel != Vector2.ZERO:
+		_run_out(dt)
 	if state == SLEEP and far > 14.0 and _push == Vector2.ZERO and _age > 0.2:  # nobody sees it breathe
 		if _turn_no % 4 == 0:
 			_settle(dt * 4.0)
@@ -797,13 +811,12 @@ func _prowl(to: Vector2, across: Vector2, far: float, dt: float) -> void:
 
 ## Goes round the player, `ring` metres away, with its eyes on them.
 func _circle(to: Vector2, far: float, ring: float, share: float, dt: float) -> void:
-	var was := position
 	var ahead := to / maxf(far, 0.01)
 	var turned := angle
 	_go((Vector2(-ahead.y, ahead.x) * _side + ahead * clampf((far - ring) * 0.8, -1.2, 1.0)).normalized(), speed * share, dt, false)
 	angle = turned
 	_face(to.angle(), dt)
-	if Vector2(position.x - was.x, position.z - was.z).length() < speed * share * dt * 0.3:  # a wall
+	if _hits_wall:
 		_side_for -= dt * 5.0
 		if _side_for <= 0.0:
 			_side_for = randf_range(0.8, 1.6)
@@ -823,28 +836,47 @@ func _free_side(ahead: Vector2) -> float:
 	return signf(next) if next < 9.0 and next != 0.0 else -_side
 
 
-## Walks; will not step off a ledge unless its way leads down there.
+## Walks; will not step off a ledge unless its way leads down there. It has weight: it gets under way, turns and stops.
 func _go(dir: Vector2, fast: float, dt: float, down: bool) -> void:
 	var level := _battle.level
-	var to := level.slide(position, dir * fast * dt, radius, height, STEP)
+	_went = true
+	_hits_wall = false
+	_vel = dir * fast if state == STRIKE else _vel.move_toward(dir * fast, GRIP / sqrt(maxf(1.0, float(def.get("mass", 1.0)))) * dt)
+	var step := _vel * dt
+	var to := level.slide(position, step, radius, height, STEP)
 	if not down and _is_ledge(to):  # along the edge, if it goes on there
-		var by := Vector2(0, dir.y) if absf(dir.y) > absf(dir.x) else Vector2(dir.x, 0)
-		to = level.slide(position, by * fast * dt, radius, height, STEP)
+		var by := Vector2(0, step.y) if absf(step.y) > absf(step.x) else Vector2(step.x, 0)
+		to = level.slide(position, by, radius, height, STEP)
 		if _is_ledge(to):
-			to = level.slide(position, (dir - by) * fast * dt, radius, height, STEP)
+			to = level.slide(position, step - by, radius, height, STEP)
 			if _is_ledge(to):
 				_side = -_side
+				_vel = Vector2.ZERO
 				return
-	var gone := Vector2(to.x - position.x, to.z - position.z).length()
+	var real := Vector2(to.x - position.x, to.z - position.z)
+	var gone := real.length()
+	_hits_wall = gone < step.length() * 0.3
+	_vel = real / dt
 	if gone > dt * 0.3:
 		_stood = 0.0
-	_walk += gone * _pace
+	_walk += gone * _pace * (-1.0 if real.dot(Vector2.from_angle(angle)) < -gone * 0.5 else 1.0)  # its steps go backwards when it does
 	position = to
 	_trod += gone
 	if _trod > maxf(0.6, radius * 1.5) and not self is Flyer:
 		_trod = 0.0
 		_battle.trod(self)
 	_face(dir.angle(), dt)
+
+
+## Nobody stops within one picture.
+func _run_out(dt: float) -> void:
+	_vel = _vel.move_toward(Vector2.ZERO, GRIP * dt) if alive() else Vector2.ZERO
+	var to := _battle.level.slide(position, _vel * dt, radius, height, STEP)
+	if _is_ledge(to):
+		_vel = Vector2.ZERO
+		return
+	_walk += Vector2(to.x - position.x, to.z - position.z).length() * _pace
+	position = to
 
 
 func _is_ledge(to: Vector3) -> bool:
@@ -982,6 +1014,8 @@ func _show() -> void:
 	if beast:
 		_move_body()
 		_lean(to)
+		if not _laid:
+			_glide()
 		return
 	show_frame(_frame())
 	var row := posmod(roundi((to.angle() - angle) / (PI / 4)), 8) if alive() else (8 if _moves == MANY else 0)
@@ -998,11 +1032,15 @@ func _move_body() -> void:
 	var far := to.length()
 	if state == DEAD and _laid:
 		return
-	if alive() and far > 4.0 and p.forward().dot(to) < far * 0.4 or alive() and far > 14.0 and _turn_no % 2 == 0:
+	if alive() and far > 4.0 and p.forward().dot(to) < far * 0.4 or alive() and far > 24.0 and _turn_no % 2 == 0:
 		return  # out of sight it stands still, far away every other step is enough
 	var dt := clampf(_age - _moved_at, 0.0, 0.1)
+	if _age - _moved_at > 0.15:  # nobody saw it meanwhile
+		_yaw = angle
+		_yaw_v = 0.0
 	_moved_at = _age
-	beast.turn_to(angle)
+	_look_round(dt)
+	beast.turn_to(_yaw)
 	if held and alive() and _shaken > 0.0:  # it jerks with every tooth and throws its arms about
 		beast.rotation.z = 0.045 * sin(_age * 43.0) + 0.02 * sin(_age * 19.0)
 		beast.rotation.x = 0.03 * sin(_age * 37.0 + 1.0)
@@ -1024,7 +1062,8 @@ func _move_body() -> void:
 			beast.act(_blow("wind"), 0.0, dt, minf(1.0, wound() * 1.3))
 			return
 		STRIKE:
-			beast.act(_blow("strike"), 0.0, dt, _t / _part("strike"))
+			var k := _t / _part("strike")
+			beast.act(_blow("strike"), 0.0, dt, k * (0.6 + 0.4 * k))  # the swing is seen, not only its end
 			return
 		PAIN:
 			beast.act("pain_%d" % (_way + 1), 0.0, dt, _t / 0.3)
@@ -1037,6 +1076,40 @@ func _move_body() -> void:
 			_laid = state == DEAD
 			return
 	_rest_body(dt)
+
+
+## Its body turns with some weight, too: it speeds up and slows down.
+func _look_round(dt: float) -> void:
+	var gap := angle_difference(_yaw, angle)
+	_yaw_v += clampf(TURNS * TURNS * gap - 2.0 * TURNS * _yaw_v, -150.0, 150.0) * minf(dt, 0.033)
+	_yaw = wrapf(_yaw + _yaw_v * dt, -PI, PI)
+
+
+## What throws it about for one picture (another one beside it, a hit, a step up) comes softly to the eye. While it only
+## walks its body is where it is; it leans into its way.
+func _glide() -> void:
+	var dt := clampf(_age - _glided_at, 0.0, 0.05)
+	_glided_at = _age
+	var at := position + beast.position
+	if _drawn == Vector3.INF or _drawn.distance_to(at) > 1.2 or half or state == DEAD:
+		_drawn = at
+		_drawn_v = Vector3.ZERO
+	else:
+		var walks := Vector3(_vel.x, 0, _vel.y)
+		for i in 2:
+			_drawn_v += (CLINGS * CLINGS * (at + walks * 2.0 / CLINGS - _drawn) - 2.0 * CLINGS * _drawn_v) * dt / 2.0
+			_drawn += _drawn_v * dt / 2.0
+	var aim := Vector2.ZERO
+	if alive() and not held and _way_up():
+		var f := Vector2.from_angle(_yaw)
+		aim = Vector2(clampf(_vel.dot(f) * 0.022, -0.06, 0.12), clampf(_vel.dot(Vector2(-f.y, f.x)) * 0.02 + _yaw_v * 0.012, -0.12, 0.12))
+	_tilt = _tilt.lerp(aim, 1.0 - exp(-9.0 * dt))
+	beast.drift(_drawn - at, _tilt)
+
+
+## On its feet: only then it leans.
+func _way_up() -> bool:
+	return state == CHASE or state == ALERT
 
 
 ## The movement of its blow.
@@ -1070,7 +1143,7 @@ func _lean(to: Vector2) -> void:
 			tall += float(_fight["rise"]) * sin(k * PI / 2.0)
 		heat += float(_fight["heat"]) * k
 		if k > 0.55:  # it trembles
-			by += Vector2(randf_range(-0.02, 0.02), randf_range(-0.02, 0.02))
+			by += Vector2(sin(_age * 51.0), cos(_age * 43.0)) * 0.012
 	elif state == STRIKE:
 		var k := 1.0 - clampf(_t / _part("strike"), 0.0, 1.0)
 		by += ahead * float(_fight["thrust"]) * k

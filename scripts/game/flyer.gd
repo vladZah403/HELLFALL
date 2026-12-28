@@ -42,9 +42,8 @@ func _walk_to(to: Vector2, far: float, dt: float) -> void:
 		_side_for = randf_range(1.2, 3.0)
 		_side = -_side
 	var ahead := to / maxf(far, 0.01)
-	var was := position
 	_go((Vector2(-ahead.y, ahead.x) * _side + ahead * clampf((far - NEAR) * 0.5, -1.0, 1.0)).normalized(), speed, dt, true)
-	if Vector2(position.x - was.x, position.z - was.z).length() < speed * dt * 0.25:
+	if _hits_wall:
 		_side = -_side  # a wall: round the other way
 	_face(to.angle(), dt)
 

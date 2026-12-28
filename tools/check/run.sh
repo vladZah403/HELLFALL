@@ -6,11 +6,13 @@
 #   bash tools/check/run.sh reasons             is everything where people would have put it
 #   bash tools/check/run.sh openings            wide enough, a floor on both sides, nothing in the way; a name of a level: only there
 #   bash tools/check/run.sh bots 111 432 ...    a bot plays them: level, skill 0-2, seed; "all" = every level and skill with 5 seeds
+#   bash tools/check/run.sh smooth              do the monsters jerk: three fights in the arena, side by side
 #   bash tools/check/run.sh pace 1 --gun=rifle  how evenly the pictures of a real fight come at 1080p
 #   bash tools/check/run.sh light 2             how bright every room of a level is
 #   bash tools/check/run.sh shots DIR --level=1 "--view=30;12;-90" --look=all --size=1920x1080
 #   bash tools/check/run.sh film OUT.mp4 --level=2 --gun=shotgun --from=12 --seconds=10
 #   bash tools/check/run.sh film OUT.mp4 --menu   the main menu: the mouse in all corners, a rest, a new game
+#   bash tools/check/run.sh film OUT.mp4 --enemies   how the monsters move
 #   bash tools/check/run.sh menu DIR            the menu in several windows, are there holes at the corners
 #   bash tools/check/run.sh exe NAME            HEAD from a clean copy -> export/windows/NAME.exe, started once; the copy is deleted if all went well
 # Logs are in $LOGS. Windows open off the screen and take no focus. Godot: $GODOT, or it is unpacked
@@ -79,6 +81,11 @@ bots)
 		printf '%s\n' "$@"
 	fi | xargs -P 5 -I{} bash -c 'play {}'
 	;;
+smooth)
+	fight() { timeout 110 "$GODOT" --headless --path . -s res://tools/check/smooth_check.gd -- --seconds=25 --seed=$1 2>&1 | grep "thousand steps\|_check\|SCRIPT" | sed "s/^/$1 /"; }
+	export -f fight
+	printf '%s\n' 1 2 3 | xargs -P 3 -I{} bash -c 'fight {}'
+	;;
 pace)
 	level=$1; shift; window
 	timeout 150 "$GODOT" --path . --resolution 1920x1080 --position 4000,0 --disable-vsync -s res://tools/check/pace_check.gd -- --level=$level "$@" 2>&1 | grep -v "$NOISE"
@@ -125,6 +132,6 @@ exe)
 	ls -la "$here/export/windows"
 	;;
 *)
-	sed -n 2,14p "$0"
+	sed -n 2,18p "$0"
 	;;
 esac

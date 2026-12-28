@@ -47,6 +47,17 @@ func climbing() -> bool:
 	return _on == WALL or _on == ROOF
 
 
+func _way_up() -> bool:
+	return _on == FLOOR and super()
+
+
+func _run_out(dt: float) -> void:
+	if _on == FLOOR:
+		super(dt)
+	else:
+		_vel = Vector2.ZERO
+
+
 func tick(dt: float) -> void:
 	_tired -= dt
 	if climbing() and (not alive() or held or burning > 0.0 or dazed > 0.0):
@@ -255,4 +266,4 @@ func _move_body() -> void:
 	if _on == FLOOR and not lies and _turned.angle_to(aim) < 0.08:
 		_off = false
 		beast.position = flat
-		beast.rotation = Vector3(0, PI / 2.0 - angle, 0)
+		beast.rotation = Vector3(0, PI / 2.0 - _yaw, 0)

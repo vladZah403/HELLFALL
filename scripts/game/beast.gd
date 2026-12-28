@@ -2,7 +2,8 @@ class_name Beast
 extends Node3D
 ## The body of a monster in three dimensions, from tools/bodies: it does what its Enemy does and stands in for its picture.
 
-const FADE := 0.12  # seconds from one movement into the next
+const FADE := 0.22  # seconds from one movement into the next
+const FADES := {"strike": 0.09, "throw": 0.09, "wind": 0.14, "pain": 0.07, "death": 0.1}
 const AWAY := 100000.0
 
 const LOOKS := [preload("res://shaders/beast.gdshader"), preload("res://shaders/beast_cut.gdshader"), preload("res://shaders/beast_veil.gdshader")]
@@ -20,6 +21,12 @@ var _now := ""
 var _zoom := 1.0
 var _inner: Node3D
 var _rate := -1.0
+var _bones: Skeleton3D
+var _left := 0.0  # seconds until the last pose is forgotten, of so many
+var _takes := FADE
+var _was_at: Array[Vector3] = []
+var _was_turned: Array[Quaternion] = []
+var _was_wide: Array[Vector3] = []
 var _low := 0.0  # it lies so high above its place
 var _flesh: ShaderMaterial = null  # what one sees where it is cut
 
@@ -71,6 +78,7 @@ static func make(which: String, zoom := 1.0) -> Beast:
 	b._inner = body
 	body.scale = Vector3.ONE * zoom
 	b._player = body.find_children("*", "AnimationPlayer", true, false)[0]
+	b._bones = body.find_children("*", "Skeleton3D", true, false)[0]
 	b._player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for title: String in ["idle", "walk"]:
 		b._player.get_animation(title).loop_mode = Animation.LOOP_LINEAR
@@ -191,22 +199,55 @@ func on_layer(layer: int) -> void:
 		m.layers = layer
 
 
-## `move` goes on at `rate` (1: a second takes a second of it); with `at` >= 0 it is brought just there.
+## `move` goes on at `rate` (1: a second takes a second of it); with `at` >= 0 it is brought just there. The next movement
+## begins with the pose it is seen in, whatever that is: the engine's own blending jumps when a third one comes in between.
 func act(move: String, rate: float, dt: float, at := -1.0) -> void:
-	if move != _now:
-		_now = move
-		_rate = -1.0
-		_player.play(move, FADE if move != "strike" else 0.04)
-		if at < 0.0:
-			_player.seek(0.0)
-	if at >= 0.0:
-		_player.seek(minf(at, 0.999))
 	if at >= 0.0:
 		rate = 0.0
-	if rate != _rate:
+	if move != _now or rate != _rate:
+		if move != _now and _now != "":
+			_hold_pose()
+			_takes = FADES.get(move.get_slice("_", 0), FADE)
+			_left = _takes
+		_player.play(move, 0.0, rate)
+		if at < 0.0 and move != _now:
+			_player.seek(0.0)
+		_now = move
 		_rate = rate
-		_player.play(move, -1, rate)
+	if at >= 0.0:
+		_player.seek(minf(at, 0.999))
+	var fades := _left > 0.0
+	if fades:
+		_bones.reset_bone_poses()  # what this movement does not touch
 	_player.advance(dt)
+	if fades:
+		_left -= dt
+		if _left > 0.0:
+			_come_from(1.0 - smoothstep(0.0, 1.0, 1.0 - _left / _takes))
+
+
+func _hold_pose() -> void:
+	_was_at.clear()
+	_was_turned.clear()
+	_was_wide.clear()
+	for i in _bones.get_bone_count():
+		_was_at.append(_bones.get_bone_pose_position(i))
+		_was_turned.append(_bones.get_bone_pose_rotation(i))
+		_was_wide.append(_bones.get_bone_pose_scale(i))
+
+
+## So much is left of the pose it had.
+func _come_from(k: float) -> void:
+	for i in _was_at.size():
+		_bones.set_bone_pose_position(i, _bones.get_bone_pose_position(i).lerp(_was_at[i], k))
+		_bones.set_bone_pose_rotation(i, _bones.get_bone_pose_rotation(i).slerp(_was_turned[i], k))
+		_bones.set_bone_pose_scale(i, _bones.get_bone_pose_scale(i).lerp(_was_wide[i], k))
+
+
+## It is seen beside its place, and leans: forwards, to its right.
+func drift(by: Vector3, lean: Vector2) -> void:
+	_inner.position = basis.inverse() * by
+	_inner.rotation = Vector3(lean.x, 0.0, lean.y)
 
 
 func turn_to(angle: float) -> void:

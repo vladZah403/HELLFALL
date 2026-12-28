@@ -56,6 +56,8 @@ if __name__ == "__main__":
         avi = Path(d) / "film.avi"
         if "--menu" in sys.argv:  # the main menu, see tools/check/menu_film.gd
             shoot(sys.argv[1], ["--film"], avi, "menu_film")
+        elif "--enemies" in sys.argv:  # how the monsters move, see tools/check/enemy_film.gd
+            shoot(sys.argv[1], [q for q in sys.argv[3:] if q != "--enemies"], avi, "enemy_film")
         elif "--scene" in sys.argv:  # the end of the great laboratories, see tools/check/scene_film.gd
             shoot(sys.argv[1], ["--film"], avi, "scene_film")
         else:

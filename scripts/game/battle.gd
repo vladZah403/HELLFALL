@@ -436,7 +436,7 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	_beat += 1
 	for i in enemies.size():
 		var e := enemies[i]
-		if e.state == Enemy.CHASE and e.foe == null and far(e.position) > 13.0:  # those far away walk in turns, two steps at once
+		if e.state == Enemy.CHASE and e.foe == null and far(e.position) > 26.0:  # those far away walk in turns, two steps at once
 			if (i + _beat) % 2 == 0:
 				e.tick(dt * 2.0)
 		else:

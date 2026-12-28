@@ -220,7 +220,8 @@ func _move_body() -> void:
 	if _attack == "charge" and state == STRIKE and beast:
 		var dt := clampf(_age - _moved_at, 0.0, 0.1)
 		_moved_at = _age
-		beast.turn_to(angle)
+		_look_round(dt)
+		beast.turn_to(_yaw)
 		beast.act("walk", 0.0, dt, _step())
 		return
 	super()
