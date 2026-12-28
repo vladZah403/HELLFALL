@@ -38,7 +38,7 @@ func _initialize() -> void:
 		[_plateau, _arena, _records, _parts, _snipers, _stalkers, _streaks, _thin_ice, _dazes, _elites, _blood, _torn, _bench],
 		[_second_ways, _dashes, _powers, _shields, _callers, _bishop, _handled, _voices, _goals, _entries],
 		[_shotguns, _parted, _shores, _tales, _shop, _feats, _heat, _lord, _tricks, _ambushed, _lurkers, _climbers, _challenged, _lessons],
-		[_cyrite, _dose],
+		[_cyrite, _dose, _tester],
 	]
 	for i in parts.size():
 		if part == 0 or part == i + 1:
@@ -47,6 +47,49 @@ func _initialize() -> void:
 	print("game_check: ", "OK" if bad == 0 else "%d FAILED" % bad)
 	g.free()
 	quit(1 if bad else 0)
+
+
+## The test panel: every level begins with something in the hands, and its help does what it says.
+func _tester() -> void:
+	var t := Tester.new()
+	g.add_child(t)
+	g.tester = t
+	check(Tester.NAMES.size() == g.LEVELS.size() and Tester.ARENAS.size() == g.ARENAS.size(), "the panel knows all levels")
+	for i in g.LEVELS.size():
+		g._tested("level%d" % i)
+		b = g.battle
+		p = b.player
+		check(g.level_no == i and g.playing and not g.arena and b.arsenal.has("shotgun") == (i > 0), "level %d begins from the panel" % (i + 1))
+		var marks := b.marks_ahead().size()
+		if marks > 0:
+			Tester.help(b, "mark")
+			run(0.2)
+			check(p.alive and b.marks_ahead().size() == marks - 1, "%s: at the first of %d checkpoints" % [g.LEVELS[i], marks])
+		if b.boss:
+			Tester.help(b, "boss")
+			check(p.pos.distance_to(b.boss.position) < 12.0 and b.level.is_open(p.pos + Vector3(0, 0.5, 0)), "%s: before the boss" % g.LEVELS[i])
+		Tester.help(b, "keys")
+		check(b.level.movers.all(func(m: Level.Mover) -> bool: return m.key == "" or m.key in b.arsenal.keys), "and all cards")
+		Tester.help(b, "clear")
+		run(0.2)
+		check(b.enemies.all(func(e: Enemy) -> bool: return e == b.boss or not e.alive()), "and nobody is left but the boss")
+	t.on["god"] = true
+	t.on["ammo"] = true
+	t.tick(b)
+	p.hp = 50.0
+	p.damage(500.0)
+	check(p.hp == 50.0 and b.arsenal.ammo["shells"] == b.arsenal.most("shells"), "nothing hurts, no shell is missing")
+	Tester.help(b, "guns")
+	check(b.arsenal.weapons.size() == 6, "all six weapons")
+	g._tested("arena1")
+	check(g.arena and g.arena_no == 1 and g.battle.waves != null, "and the arenas")
+	g.tester = null
+	t.free()
+	g.arena = false
+	g.arena_no = 0
+	g.level_no = 0
+	g.carry = {}
+	g.begin()
 
 
 ## The blue gas: what a flask does, what the echo costs, what comes of too much.

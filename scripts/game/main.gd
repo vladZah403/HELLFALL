@@ -26,6 +26,7 @@ var bench := Workshop.new()
 var _to_bench := false  # the player is told of it as soon as the level is there
 var feats := Feats.new()
 var feats_page := FeatsPage.new()
+var tester: Tester  # only with --test
 var _hurt_at_all := false  # in this level
 var touch := TouchPad.new()
 var menu := GameMenu.new()
@@ -66,11 +67,12 @@ var _shake := 0.0
 var _over_for := 0.0  # since the player died or got out
 var _done := false  # the end of the level is written down
 var _heart := 0.0  # until the next beat that can be heard
-var telling := OS.get_cmdline_user_args().is_empty()  # the rides between the levels
+static var plain := Array(OS.get_cmdline_user_args()) in [[], ["--test"]]  # nothing special is asked for
+var telling := plain  # the rides between the levels
 var _riding := false
-var teaching := OS.get_cmdline_user_args().is_empty()  # a new player is told the keys
+var teaching := plain  # a new player is told the keys
 var _seconds := 0.0
-var curtained := OS.get_cmdline_user_args().is_empty()  # levels begin behind a curtain; the checks do not wait for it
+var curtained := plain  # levels begin behind a curtain; the checks do not wait for it
 var _curtain := ColorRect.new()
 var _down := 0.0  # seconds until the curtain is gone
 var _warm: Warm
@@ -138,6 +140,15 @@ func _ready() -> void:
 			draft = a.trim_prefix("--draft=")
 			files = "user://"
 	_load()
+	if args.has("--test"):  # the settings of the player, but nothing of his game is touched
+		files = "user://"
+		_load()
+		files = "user://test_"
+		feats.open(files + "feats.cfg")
+		tester = Tester.new()
+		add_child(tester)
+		tester.chosen.connect(_tested)
+		tester.closed.connect(func() -> void: sounds.play("click"))
 	if draft != "":
 		files = "user://draft_"
 		feats.open(files + "feats.cfg")
@@ -373,6 +384,29 @@ func _chosen(action: String) -> void:
 			get_tree().quit()
 
 
+## Something was chosen in the test panel.
+func _tested(what: String) -> void:
+	sounds.play("click")
+	menu.values["skill"] = float(tester.skill)
+	if not what.begins_with("level") and not what.begins_with("arena"):
+		return
+	_note_wave()
+	for page: Control in [story, shop, bench, feats_page]:
+		page.visible = false
+	arena = what.begins_with("arena")
+	arena_no = int(what) if arena else 0
+	level_no = 0 if arena else int(what)
+	_falls = 0
+	_to_bench = false
+	carry = {}
+	begin()
+	if not arena and level_no > 0:
+		Tester.equip(battle, level_no)
+		carry = battle.pack()
+		arms.get_ready(battle)
+	resume()
+
+
 func _toggle_screen() -> void:
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -471,6 +505,19 @@ func over() -> bool:
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F11:
 		_toggle_screen()
+	if tester and not _riding and not _behind() and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10:
+		if tester.visible:
+			tester.close()
+		else:
+			touch.release_all()
+			sounds.play("click")
+			tester.open(battle, int(menu.values["skill"]))
+		get_viewport().set_input_as_handled()
+		return
+	if tester and tester.visible:
+		tester.handle(e)
+		get_viewport().set_input_as_handled()
+		return
 	if feats_page.visible:
 		if e.device != InputEvent.DEVICE_ID_EMULATION:
 			feats_page.handle(e)
@@ -636,7 +683,10 @@ func _process(dt: float) -> void:
 	touch.modulate.a = 0.0 if menu.visible else 1.0
 	battle.view.set_process(playing or menu.page in ["main", "maps", "skill", "options", "screen", "keys", "aim"])
 	_follow_sounds(dt)
-	var still := not playing or bench.visible or shop.visible or story.visible or map.visible or _behind()
+	if tester:
+		tester.tick(battle)
+	var tried := tester != null and tester.visible
+	var still := not playing or tried or bench.visible or shop.visible or story.visible or map.visible or _behind()
 	var alone := menu.visible and menu.page == "tapes"
 	voices.hold(still and not alone)
 	voices.alone = entry is Wound
@@ -663,7 +713,7 @@ func _process(dt: float) -> void:
 		_to_bench = false
 		if Workshop.worth_a_look(battle):
 			hud.say("ЕСТЬ ЛОМ: ЗАГЛЯНИ В МАСТЕРСКУЮ", 4.0)
-	if bench.visible or shop.visible or story.visible or map.visible or _behind():
+	if tried or bench.visible or shop.visible or story.visible or map.visible or _behind():
 		_mouse_turn = 0.0
 		_mouse_tilt = 0.0
 		return

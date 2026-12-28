@@ -153,6 +153,14 @@ func take(game: Variant, to: String) -> void:
 					await _shot("tapes")
 					g.menu.open("pause_options")
 					await _shot("options")
+				elif OS.get_cmdline_user_args().has("--panel"):
+					var t := Tester.new()
+					g.add_child(t)
+					t.on["god"] = true
+					t.open(g.battle, 1)
+					t._said = "УБРАНО ВРАГОВ: 12"
+					await _shot(name + "_panel")
+					t.queue_free()
 				elif OS.get_cmdline_user_args().has("--feats"):
 					for what: Array in [["kills", 412], ["kill_warden", 1], ["heads", 37], ["streak", 7], ["secrets", 12], ["saws", 9], ["elites", 6], ["kill_sniper", 4], ["seconds", 9250], ["levels", 5], ["deaths", 21]]:
 						g.feats.counts[what[0]] = what[1]

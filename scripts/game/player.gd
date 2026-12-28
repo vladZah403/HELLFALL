@@ -38,6 +38,7 @@ var alive := true
 var toughness := 1.0  # times every blow
 var powers := {}  # "rage", "shield", "double" -> seconds left
 var cyrite := Cyrite.new()  # how much of the gas is in him
+var immortal := false  # of the test panel, see Tester
 var guarded := false  # while the cutter works most of a blow goes past
 
 var recoil := 0.0  # the view jumps up after a shot
@@ -233,7 +234,7 @@ func _floor_hurts(dt: float) -> void:
 
 ## `from`: where the blow came from, if it came from somewhere.
 func damage(amount: float, from := Vector3.INF) -> void:
-	if not alive or has_power("shield") or dashing():
+	if not alive or immortal or has_power("shield") or dashing():
 		return
 	amount *= toughness * (0.35 if guarded else 1.0)
 	var kept := minf(armor, amount * 0.4)

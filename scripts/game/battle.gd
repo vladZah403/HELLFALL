@@ -328,6 +328,11 @@ func _remember(mark: Array) -> void:
 	remembered.emit()
 
 
+## The checkpoints not reached yet: [where, angle].
+func marks_ahead() -> Array:
+	return _marks
+
+
 ## The level as it was when the checkpoint was reached.
 func _take_up(d: Dictionary) -> void:
 	reached = d
