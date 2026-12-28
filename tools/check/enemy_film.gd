@@ -1,5 +1,5 @@
 extends "res://tools/check/film.gd"
-## Films how the monsters move: the player walks slowly backwards through the cathedral, looks at the nearest ones and does not shoot.
+## Films how the monsters move: the player walks slowly backwards through the hall of the bishop, looks at the nearest ones and does not shoot.
 ## python tools/film.py GODOT OUT.mp4 --enemies [--from=0] [--seconds=14] [--seed=1]
 
 
@@ -22,9 +22,9 @@ func _initialize() -> void:
 	g.hud.visible = true
 	g.sounds.volume = 0.0
 	g.set_process(false)
-	p.pos = Vector3(18.0, b.level.floor_h[b.level.cell(18.0, 39.0)], 39.0)
+	p.pos = Vector3(70.0, 0.0, 33.0)
 	p.angle = 0.0
-	for f: Array in [["hunter", 27.0, 38.0], ["hunter", 30.0, 41.0], ["shooter", 32.0, 37.0], ["crawler", 26.0, 41.0], ["crawler", 29.0, 36.5], ["brute", 33.0, 39.5], ["lurker", 35.0, 38.5]]:
+	for f: Array in [["hunter", 78.0, 31.5], ["hunter", 81.0, 34.5], ["shooter", 83.0, 30.5], ["crawler", 77.0, 34.4], ["crawler", 80.0, 30.0], ["brute", 84.0, 33.0], ["lurker", 86.0, 32.0]]:
 		var e: Enemy = b.add_enemy(f[0], Vector3(f[1], b.level.floor_h[b.level.cell(f[1], f[2])], f[2]), 180.0)
 		e.wake()
 	for i in (_arg("from", 0) + _arg("seconds", 14)) * 60:

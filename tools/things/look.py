@@ -24,7 +24,7 @@ for row, turn in enumerate(turns):
     for col, (what, *words) in enumerate(models):
         module, name = what.split(".")
         k = kit.Kit()
-        getattr(importlib.import_module(module), name)(k, *words)
+        getattr(importlib.import_module(module), name)(k, *(w != "broken" and w for w in words))
         o = k.joined(f"m{row}_{col}")
         o.data.transform(Matrix.Rotation(math.radians(turn), 4, "Y"))
         o.location = Vector((col * wide, -row * tall, -row * 6.0))

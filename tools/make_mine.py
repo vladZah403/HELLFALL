@@ -191,8 +191,8 @@ things = [
     # the generators
     ["burster", 50.6, 56.0, 180], ["stalker", 45.0, 57.6, -90], ["shooter", 51.8, 61.0, 180], ["crawler", 48.4, 59.0, 180, "c"], ["welder_sits", 43.4, 59.6, "", E], ["cells", 44.0, 61.8], ["shells", 52.2, 54.8], ["console", 43.5, 56.6, E],
     # the pumps
-    ["shooter", 65.4, 61.4, 180], ["hunter", 60.6, 58.6, -90], ["crawler", 65.8, 57.0, 180], ["caller", 55.0, 54.6, 0], ["crawler", 55.0, 60.0, 0, "23"], ["warder", 60.4, 61.4, -90, "3"],
-    ["bullets", 54.6, 62.8], ["medkit", 66.4, 53.6], ["gun_launcher", 60.9, 60.6], ["grenades", 65.6, 63.4], ["bottle", 59.0, 63.6], ["guard_sits", 62.4, 63.7, "note:note_mine_pumps", N],
+    ["shooter", 65.4, 61.4, 180], ["hunter", 60.6, 58.6, -90], ["crawler", 65.8, 57.0, 180, "23"], ["caller", 55.0, 54.6, 0], ["crawler", 55.0, 60.0, 0, "23"], ["warder", 60.4, 61.4, -90, "3"],
+    ["bullets", 54.6, 62.8], ["medkit", 66.4, 53.6], ["armor", 54.6, 53.7], ["gun_launcher", 60.9, 60.6], ["grenades", 65.6, 63.4], ["bottle", 59.0, 63.6], ["guard_sits", 62.4, 63.7, "note:note_mine_pumps", N],
     ["brute", 55.4, 66.4, -90], ["crawler", 58.0, 66.2, -90], ["burster", 58.6, 67.2, -90, "23"],
     # the ward
     ["lurker", 74.6, 60.0, 180], ["crawler", 71.0, 57.6, 180, "r"], ["shooter", 75.6, 56.0, 180, "23"], ["med", 72.4, 54.3], ["medkit", 76.4, 54.6], ["medkit_small", 68.6, 61.8], ["medic_sits", 76.6, 60.6, "note:note_mine_ward", W], ["medic_headless", 72.6, 59.2, "scrap", 40],

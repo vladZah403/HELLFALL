@@ -5,7 +5,7 @@ from pathlib import Path
 
 KNOWN = json.loads((Path(__file__).resolve().parent.parent / "data/objects.json").read_text(encoding="utf-8"))
 # half their depth, metres
-BACKED = {"locker": 0.24, "rack": 0.42, "jars": 0.3, "vendor": 0.42, "shelf": 0.24, "stacks": 0.25, "microscope": 0.35, "helmets": 0.22, "radio": 0.4, "centrifuge": 0.36, "fumehood": 0.4, "fridge": 0.34, "board": 0.3, "decon": 0.6, "stove": 0.36, "sofa": 0.4, "basin": 0.24, "console": 0.4, "terminal": 0.4, "med": 0.24, "ammo": 0.24, "bench": 0.4, "organ": 0.6, "booth": 0.55, "recorder": 0.3, "loudspeaker": 0.26, "extinguisher": 0.14, "bottle": 0.26, "lamprack": 0.24, "bunks": 0.44, "dryer": 0.34}
+BACKED = {"locker": 0.24, "robes": 0.26, "ossuary": 0.32, "penance": 0.18, "rack": 0.42, "jars": 0.3, "vendor": 0.42, "shelf": 0.24, "stacks": 0.25, "microscope": 0.35, "helmets": 0.22, "radio": 0.4, "centrifuge": 0.36, "fumehood": 0.4, "fridge": 0.34, "board": 0.3, "decon": 0.6, "stove": 0.36, "sofa": 0.4, "basin": 0.24, "console": 0.4, "terminal": 0.4, "med": 0.24, "ammo": 0.24, "bench": 0.4, "organ": 0.6, "booth": 0.55, "recorder": 0.3, "loudspeaker": 0.26, "extinguisher": 0.14, "bottle": 0.26, "lamprack": 0.24, "bunks": 0.44, "dryer": 0.34}
 SITS = {"soldier_sits": 0.3, "doctor_sits": 0.3, "soldier_dying": 0.3, "doctor_dying": 0.3}
 SLACK = 0.45  # so much air may be behind
 

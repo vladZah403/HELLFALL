@@ -420,8 +420,8 @@ func _callers() -> void:
 
 func _bishop() -> void:
 	g.level_no = 4
-	fresh(60.0, 33.0, 0)
-	var e := b.add_enemy("bishop", Vector3(78.0, 0.0, 33.0), 180)
+	fresh(67.0, 36.0, 0)
+	var e := b.add_enemy("bishop", Vector3(85.0, 0.0, 33.4), 180)
 	b.boss = e
 	e.wake()
 	p.powers["shield"] = 999.0
@@ -492,9 +492,9 @@ func _tricks() -> void:
 			e.hit(10.0)
 			check(is_equal_approx(had - e.hp, 10.0 * Boss.SOFT), "now it is soft")
 	g.level_no = g.LEVELS.find("cathedral")
-	fresh(84.0, 30.0, 0)
+	fresh(74.6, 34.0, 0)
 	p.powers["shield"] = 999.0
-	e = b.add_enemy("bishop", Vector3(90.0, 0.0, 30.0), 180) as Boss
+	e = b.add_enemy("bishop", Vector3(80.6, 0.0, 34.0), 180) as Boss
 	b.boss = e
 	e.wake()
 	for won: bool in [true, false]:

@@ -21,8 +21,8 @@
 	{"box": [92, 60, 104, 73], "near": [83, 66], "foes": ["warder", "hunter"], "say": "ПУТЬ НАЗАД ЗАКРЫТ"}
 ],
 "cathedral": [
-	{"box": [26, 26, 40, 52], "after": "key_red", "near": [18, 38], "foes": ["hunter", "hunter", "warder"], "say": "ПРИХОЖАНЕ ВЕРНУЛИСЬ"},
-	{"box": [42, 63, 51, 75], "near": [31, 69], "foes": ["crawler", "crawler", "burster"], "dark": 8, "say": "СВЕЧИ ПОГАСЛИ"}
+	{"box": [27, 31, 47, 47], "after": "key_red", "near": [32, 28], "foes": ["hunter", "hunter", "warder"], "say": "ПРИХОЖАНЕ ВЕРНУЛИСЬ"},
+	{"box": [45, 63, 56, 74], "near": [40, 68], "foes": ["crawler", "crawler", "burster"], "dark": 8, "say": "СВЕЧИ ПОГАСЛИ"}
 ],
 "mine": [
 	{"box": [47, 28, 72, 51], "after": "key_red", "near": [48.5, 44], "foes": ["lurker", "crawler", "stalker"], "say": "ОНИ ОТТАЯЛИ"},

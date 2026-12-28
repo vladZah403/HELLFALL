@@ -356,7 +356,7 @@ func _order_forge() -> void:
 func _order_cathedral() -> void:
 	var l := Level.load_file("res://data/levels/cathedral.json")
 	var at := _spots(l)
-	var hall := l.cell(70.0, 28.0)
+	var hall := l.cell(68.0, 39.5)
 	var r := _reach(l, [], false, -1, [])
 	check(r.has(at["key_red"]) and r.has(at["key_blue"]) and not r.has(hall), "cathedral: both cards lie before the doors")
 	check(not _reach(l, ["blue"], false, -1, []).has(hall) and not _reach(l, ["red"], false, -1, []).has(hall), "cathedral: one card is not enough")
