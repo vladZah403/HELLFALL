@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEVELS = ["dock", "lab", "plateau", "forge", "cathedral", "mine", "hell"]
 WAYS = ((1, 0), (0, 1))
-MEANT = {("mine", 67, 31)}  # a floor that breaks in, its edge is ragged
+MEANT = {("mine", 94, 40)}  # a floor that breaks in, its edge is ragged
 
 
 class Map:

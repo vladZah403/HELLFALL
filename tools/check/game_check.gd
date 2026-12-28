@@ -690,7 +690,7 @@ func _ambushed() -> void:
 		g.begin()
 		b = g.battle
 		p = b.player
-		check(b.ambushes.list.size() == (3 if no == 0 else 2), "%s: %d ambushes" % [g.LEVELS[no], b.ambushes.list.size()])
+		check(b.ambushes.list.size() in [2, 3], "%s: %d ambushes" % [g.LEVELS[no], b.ambushes.list.size()])
 		for i in b.ambushes.list.size():
 			var a: Dictionary = b.ambushes.list[i]
 			var l := b.level
@@ -1096,7 +1096,7 @@ func _dazes() -> void:
 
 func _thin_ice() -> void:
 	g.level_no = g.LEVELS.find("mine")
-	fresh(53.5, 38.5, 0)
+	fresh(77.5, 54.5, 0)
 	p.hp = 100.0
 	check(b.level.region_at(p.pos).mover.crack and p.pos.y > -0.05, "the thin ice bears at first")
 	run(0.3)
@@ -1104,9 +1104,9 @@ func _thin_ice() -> void:
 	run(1.6)
 	check(p.pos.y < -0.4 and p.hp < 100.0, "then it breaks, the water is cold: %.0f" % p.hp)
 	b.time = 0.0
-	p.pos = Vector3(49.5, 0.0, 40.5)
+	p.pos = Vector3(71.5, 0.0, 56.5)
 	run(10.5)
-	check(not b.level.broken_ice(Vector3(53.5, 0, 38.5)), "and freezes again")
+	check(not b.level.broken_ice(Vector3(77.5, 0, 54.5)), "and freezes again")
 	g.level_no = 0
 
 

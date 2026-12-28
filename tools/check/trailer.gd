@@ -10,7 +10,7 @@ const DT := 1.0 / 60.0
 const SCENES := [
 	# the quiet part: where it goes, and what waits there
 	{"id": "nave", "lv": "cathedral", "at": [27.8, 39.0, 0], "beats": 6, "fly": [40.0, 39.0, 0], "low": 0.5, "rise": 1.6, "tilt": 0.1, "fov": 88},
-	{"id": "ice", "lv": "mine", "at": [23.0, 40.0, -10], "beats": 6, "foes": [["sniper", 13.0, 3.4, 9], ["stalker", 8.0, 2.0, 9]], "fly": [27.4, 41.0, 14], "low": 1.4, "rise": -0.9, "tilt": 0.05, "fov": 88},
+	{"id": "ice", "lv": "mine", "at": [27.0, 56.0, -10], "beats": 6, "foes": [["sniper", 13.0, 3.4, 9], ["stalker", 8.0, 2.0, 9]], "fly": [31.4, 57.0, 14], "low": 1.4, "rise": -0.9, "tilt": 0.05, "fov": 88},
 	{"id": "sea", "lv": "hell", "at": [12.8, 39.0, -20], "beats": 6, "fly": [21.0, 37.5, 14], "low": 2.6, "rise": -1.2, "tilt": -0.12, "fov": 90},
 	{"id": "horde", "lv": "cathedral", "at": [28.0, 39.0, 0], "beats": 6, "low": -0.75, "slow": 0.4, "tilt": 0.16, "fov": 62, "walkers": true,
 		"foes": [["hunter", 6.0, 0.0, 9], ["hunter", 7.4, -1.5, 9], ["shooter", 9.0, 1.7, 9], ["crawler", 5.6, 1.3, 9], ["crawler", 6.4, -2.4, 9], ["brute", 10.5, 0.2, 9]]},
@@ -22,7 +22,7 @@ const SCENES := [
 	{"id": "still_plateau", "lv": "plateau", "at": [84.4, 18.6, 180], "beats": 1, "tilt": 0.05, "fov": 86},
 	{"id": "still_forge", "lv": "forge", "at": [27.0, 26.0, 20], "beats": 1, "low": 0.5, "fov": 88},
 	{"id": "still_cathedral", "lv": "cathedral", "at": [27.8, 39.0, 0], "beats": 1, "low": 0.5, "fov": 88},
-	{"id": "still_mine", "lv": "mine", "at": [47.8, 40.0, 0], "beats": 1, "low": 0.9, "fov": 88},
+	{"id": "still_mine", "lv": "mine", "at": [68.8, 56.0, 0], "beats": 1, "low": 0.9, "fov": 88},
 	{"id": "still_hell", "lv": "hell", "at": [15.0, 38.6, -12], "beats": 1, "low": 2.2, "tilt": -0.1, "fov": 88},
 	# the fight
 	{"id": "pump", "lv": "dock", "at": [20.0, 48.0, 4], "beats": 5, "gun": "shotgun", "go": [0.25, 1.0],
@@ -35,7 +35,7 @@ const SCENES := [
 		"foes": [["shooter", 5.0, 0.0, 0.5], ["warder", 7.0, 1.8, 0.4], ["shooter", 7.5, -1.6, 0.5], ["moth", 5.5, 2.4, 0.5]]},
 	{"id": "burn", "lv": "cathedral", "at": [28.4, 39.0, 0], "beats": 5, "gun": "burner", "go": [-0.3, 0.7],
 		"foes": [["hunter", 3.6, -0.6, 0.5], ["hunter", 4.6, 1.0, 0.5], ["crawler", 4.0, 2.0, 0.6], ["burster", 7.0, -1.4, 0.4], ["hunter", 7.4, 0.6, 0.5]]},
-	{"id": "snipe", "lv": "mine", "at": [22.8, 40.0, 0], "beats": 4, "gun": "rifle", "go": [1.0, 0.4], "dash": 0.4,
+	{"id": "snipe", "lv": "mine", "at": [22.8, 56.0, 0], "beats": 4, "gun": "rifle", "go": [1.0, 0.4], "dash": 0.4,
 		"foes": [["sniper", 9.0, 0.6, 0.6], ["stalker", 4.2, -1.4, 0.4], ["stalker", 5.4, 2.0, 0.4]]},
 	{"id": "quick", "lv": "plateau", "at": [100.0, 63.4, 0], "beats": 4, "gun": "pistol", "go": [0.8, 0.6],
 		"foes": [["hunter", 3.4, 0.2, 0.2], ["shooter", 5.0, -1.4, 0.2], ["hunter", 5.6, 1.6, 0.2]]},

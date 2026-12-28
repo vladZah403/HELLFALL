@@ -117,6 +117,10 @@ shots)
 	nice -n 10 timeout 200 "$GODOT" --path . --resolution 640x360 --position 4000,0 -- --shots="$(cygpath -m "$(realpath "$dir")" 2>/dev/null || realpath "$dir")" "$@" 2>&1 | grep -v "$NOISE"
 	ls "$dir"
 	;;
+entry)  # how a level begins: DIR LEVEL
+	mkdir -p "$1"; window
+	nice -n 10 timeout 200 "$GODOT" --path . --resolution 960x540 --position 4000,0 --fixed-fps 30 -s res://tools/check/entry_shots.gd -- "$(cygpath -m "$(realpath "$1")")" "$2" 2>&1 | grep -v "$NOISE"
+	;;
 menu)
 	window; mkdir -p "$1"
 	for size in ${SIZES:-1920x1080 1280x720 1024x768 2560x1080 800x600}; do

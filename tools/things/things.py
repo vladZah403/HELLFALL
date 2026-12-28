@@ -10,6 +10,7 @@ from mathutils import Matrix
 from mathutils import Vector as V
 from church import PLACES as CHURCH
 from more import PLACES as MORE
+from dead import PLACES as DEAD
 from field import PLACES as FIELD
 from choir import PLACES as CHOIR
 from fort import PLACES as FORT
@@ -21,6 +22,7 @@ from living import PLACES as LIVING
 from sound import PLACES as SOUND
 from labwork import PLACES as LABWORK
 from pit import PLACES as PIT
+from rites import PLACES as RITES
 from stuff import PLACES
 
 
@@ -604,7 +606,7 @@ THINGS = CREW | {  # the frames: what to build with which word
     "gore_arm": [(gore, "arm")], "gore_leg": [(gore, "leg")], "gore_head": [(gore, "head")], "gore_sleeve": [(gore, "sleeve")], "doctor_nailed": [(nailed, "doctor"), (remains,)], "body_bag": [(body_bag,), (remains,)],
     "doctor_dying": [(sitting, "doctor", True), (sitting, "doctor")], "soldier_dying": [(sitting, "soldier", True), (sitting, "soldier")],
 }
-THINGS.update(GOODS | PLACES | MORE | CHURCH | PIT | INFERNO | FIELD | LABWORK | ICEMINE | CHOIR | FORT | FOUNDRY | GEHENNA | LIVING | SOUND)
+THINGS.update(GOODS | PLACES | MORE | CHURCH | PIT | INFERNO | FIELD | LABWORK | ICEMINE | CHOIR | FORT | FOUNDRY | GEHENNA | LIVING | SOUND | DEAD | RITES)
 
 import ride  # noqa: E402  it needs hand() and face()
 

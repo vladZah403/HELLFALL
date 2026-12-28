@@ -266,7 +266,7 @@ class Map:
                     wrong.add("a wall")
                 elif any(k in q for k in ("door", "lift", "hurt", "stairs", "exit", "switch")):
                     wrong.add("a door, a lift or a pool")
-                elif q["floor"] != legend[self.grid[int(z)][int(x)]]["floor"]:
+                elif q["floor"] != legend[self.grid[int(z)][int(x)]].get("floor"):
                     wrong.add("a step")
             wrong |= {f"a door at {i},{j}" for j, row in enumerate(self.grid) for i, c in enumerate(row) if "door" in legend[c] and hypot(x - i - 0.5, z - j - 0.5) < r + 1.2}
             wrong |= {f"{t[0]} at {t[1]},{t[2]}" for t in things if hypot(x - t[1], z - t[2]) < r + (known.get(t[0], {}).get("radius") or 0.3)}
@@ -290,6 +290,20 @@ class Map:
                 if all(self._plain(legend, x + u, z + v) == floor for u in (-0.4, 0, 0.4) for v in (-0.4, 0, 0.4)) and all(hypot(o[1] - x, o[2] - z) > 0.85 for o in things):
                     things.append([LACKS[t[0]], round(x, 2), round(z, 2), (n * 137) % 360])
                     break
+
+    def arms(self, things, legend):
+        """The soldiers fell in a fight: beside each lies what he fired with, or only what is left of it, the empty cases."""
+        gone = ("dropped_rifle", "dropped_shotgun", "dropped_cases")
+        men = [t for t in things if t[0].startswith("soldier_") and t[0] not in ("soldier_dying", "soldier_nailed")]
+        for n, t in enumerate(men):
+            floor = legend[self.grid[int(t[2])][int(t[1])]].get("floor")
+            for which, first, near in ((gone[n % 5 % 2], 30, 0.95), (gone[2], 200, 1.5))[: 1 + (n % 2)]:
+                for i in range(18):
+                    a, far = radians(first + n * 67 + i * 80), near + 0.07 * i
+                    x, z = t[1] + cos(a) * far, t[2] + sin(a) * far
+                    if all(self._plain(legend, x + u, z + v) == floor for u in (-0.45, 0, 0.45) for v in (-0.45, 0, 0.45)) and all(hypot(o[1] - x, o[2] - z) > (0.8 if o is not t else 0.9) for o in things):
+                        things.append([which, round(x, 2), round(z, 2), (n * 97 + 20) % 360])
+                        break
 
     def signs(self, things, legend, props, big=4, behind=()):
         """The horned skull in blood: over who sits or hangs at a wall, and large where a long wall is bare. `behind`: [x, z] where a pillar of the wall would hide it."""
@@ -336,6 +350,7 @@ class Map:
                         t[1], t[2] = a, b
             lean(Rooms(self.grid, legend, self.slants.values()), things)
             self.strew(things, legend)
+            self.arms(things, legend)
             self.signs(things, legend, more["props"], 7 if name in ("cathedral", "hell") else 4, {"dock": [[70.2, 34], [86, 72.57]], "plateau": [[47.6, 87]]}.get(name, ()))
         rows = ["".join(r) for r in self.grid]
         missing = {c for r in rows for c in r} - set(legend)

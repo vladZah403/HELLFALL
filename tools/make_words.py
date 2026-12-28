@@ -35,9 +35,12 @@ WORDS = {  # id: (the lines, how high a letter is in metres)
     "storm_wait": ("ЖДИ ШКВАЛ\nИ БЕГИ", 0.36), "from_above": ("ОНИ ВИДЯТ\nСВЕРХУ", 0.34), "no_ship": ("КОРАБЛЯ\nНЕ БУДЕТ", 0.36), "forty": ("40 ДНЕЙ\nБУРИ", 0.38), "not_ours": ("ЭТО НЕ НАШ\nГОЛОС", 0.34), "sky_looks": ("НЕБО\nСМОТРИТ", 0.38),
     # the forge
     "hot_plates": ("ПЛИТЫ\nЖГУТ", 0.4), "ort": ("ОРТ БЫЛ\nЧЕЛОВЕКОМ", 0.34), "more_heat": ("ЕМУ\nХОЛОДНО", 0.42), "feed_fire": ("МЫ ДРОВА", 0.42), "dont_wake": ("НЕ БУДИ\nСТРАЖА", 0.42),
+    # the cathedral
+    "kneel": ("НА КОЛЕНИ", 0.42), "flesh_word": ("ПЛОТЬ ЕСТЬ\nСЛОВО", 0.38), "chosen": ("ТЕБЯ\nВЫБРАЛИ", 0.42), "sing": ("ПОЙ ПОКА\nДЫШИШЬ", 0.38),
     "no_exit": ("ВЫХОДА\nНЕТ", 0.42), "save_us": ("СПАСИ НАС", 0.4), "alone": ("Я ОДИН", 0.36),
 }
 SIGNS = {"eye": 3.2}  # drawn below: a circle with an eye, on a floor
+STARS = {"star": 2.6, "star_big": 9.0}  # five points in two rings; the large one on the floor of a hall
 SKULLS = {"skull": 1.5, "skull_big": 2.7}  # the horned skull on the banners of Hell: the monsters paint it where they were
 PPM = 64
 
@@ -143,6 +146,22 @@ def sign(name):
     return picture(paint([curve(s) for s in strokes], int(m * PPM), int(m * PPM), 2.6, rng, 0.0), rng)
 
 
+def star(name):
+    """Five points down, two rings, marks between them."""
+    m, rng = STARS[name], np.random.default_rng(zlib.crc32(name.encode()))
+    c, r = m / 2, m * 0.44
+    at = lambda a, k: (c + np.sin(np.radians(a)) * r * k, c + np.cos(np.radians(a)) * r * k)  # noqa: E731
+    ring = lambda k: np.array([at(a, k) for a in np.linspace(4, 366, int(m * 150))])  # noqa: E731
+    line = lambda p, q: np.array([p, ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), q])  # noqa: E731
+    strokes = [ring(1.0), ring(0.84)] + [curve(line(at(i * 144, 0.84), at(i * 144 + 144, 0.84))) for i in range(5)]
+    for i in range(15):
+        a = i * 24 + 12
+        strokes.append(curve(line(at(a - 3, 0.88), at(a + 3, 0.96))))
+        if i % 3:
+            strokes.append(curve(line(at(a + 3, 0.88), at(a - 3 * (i % 2), 0.97))))
+    return picture(paint(strokes, int(m * PPM), int(m * PPM), 2.6 if m < 4 else 6.5, rng, 0.5 if m < 4 else 0.0), rng)
+
+
 def skull(name):
     """Traced from the banner in the menu, smeared on with a paw."""
     m, rng = SKULLS[name], np.random.default_rng(zlib.crc32(name.encode()))
@@ -171,7 +190,7 @@ def skull(name):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    done = {**{n: words(n) for n in WORDS}, **{n: sign(n) for n in SIGNS}, **{n: skull(n) for n in SKULLS}}
+    done = {**{n: words(n) for n in WORDS}, **{n: sign(n) for n in SIGNS}, **{n: skull(n) for n in SKULLS}, **{n: star(n) for n in STARS}}
     for n, im in done.items():
         im.save(OUT / f"{n}.png")
     if sys.argv[1:2] == ["look"]:
