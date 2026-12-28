@@ -18,7 +18,8 @@
 ],
 "forge": [
 	{"box": [18, 64, 34, 76], "near": [8, 71], "foes": ["hunter", "burster", "crawler"], "dark": 5, "say": "ЦЕХ ОБЕСТОЧЕН"},
-	{"box": [78, 57, 87, 68], "near": [104, 66], "foes": ["warder", "hunter"], "say": "ПУТЬ НАЗАД ЗАКРЫТ"}
+	{"box": [78, 57, 87, 68], "near": [104, 66], "foes": ["warder", "hunter"], "say": "ПУТЬ НАЗАД ЗАКРЫТ"},
+	{"box": [132, 60, 144, 72], "near": [137.6, 78.6], "foes": ["hunter", "crawler", "burster"], "say": "ШЛАК КИПИТ"}
 ],
 "cathedral": [
 	{"box": [27, 31, 63, 47], "after": "key_red", "near": [32, 28], "foes": ["hunter", "hunter", "warder"], "say": "ПРИХОЖАНЕ ВЕРНУЛИСЬ"},
