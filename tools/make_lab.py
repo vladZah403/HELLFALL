@@ -7,6 +7,7 @@ import json
 from math import cos, radians, sin
 from pathlib import Path
 
+from edits import bake
 from furnish import Furnish
 from level_kit import BARE, DRAG, POOL, SPLAT, SPLAT2, SPLAT3, cable, stain, torn, trail
 
@@ -566,6 +567,7 @@ data = {"title": "Сектор Ноль: лаборатории", "music": "lab"
 f.fill()
 f.once()
 f.clear(data)
+bake("lab", data["things"])
 missing = {c for r in low + up for c in r} - set(legend) - {" "}
 assert not missing, missing
 out = Path(__file__).resolve().parent.parent / "data/levels/lab.json"

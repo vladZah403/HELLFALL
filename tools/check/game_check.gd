@@ -83,6 +83,81 @@ func _marker() -> void:
 	m.free()
 
 
+## The editor: a thing is moved, turned, copied, removed and put back; the level read anew has all of it.
+func _editor() -> void:
+	var dir := ProjectSettings.globalize_path("user://check_edits")
+	var ed := Editor.new()
+	ed.folder = dir
+	g.add_child(ed)
+	Level.edits = ""  # as the file has it
+	g._tested("level2")
+	b = g.battle
+	if FileAccess.file_exists(Editor._path(dir, "plateau")):
+		DirAccess.remove_absolute(Editor._path(dir, "plateau"))
+	var whole := b.level.things.size()
+	ed.open(b, g.camera, g.torch)
+	var one: Billboard = null
+	for c: Canister in b.canisters:
+		if c is Thing and (c as Thing).id == "boulder":
+			one = c
+			break
+	var was: Array = ed._line(one)
+	ed._aim = one
+	ed._take()
+	check(ed._held == one, "a boulder is in the hand")
+	ed._turn += 90.0
+	ed._spot = one.position + Vector3(0.5, 0, 0.5)
+	ed._put()
+	var now: Array = Editor.moved(was, was[1] + 0.5, was[2] + 0.5, false, Editor.turn_of(was) + 90.0)
+	check(ed._marks.size() == 1 and str(ed._marks[0]) == str([was, now]), "moved and turned: %s" % [ed._marks])
+	ed._aim = _stands(now)
+	check(ed._aim != null and _stands(was) == null, "it stands there and no more where it was")
+	ed._nudge(Vector2.RIGHT)
+	check(ed._marks.size() == 1 and _stands(now) == null, "a nudge is part of the same change")
+	ed.undo()
+	ed.undo()
+	check(ed._marks.is_empty() and _stands(was) != null, "all taken back: nothing is left in the list")
+	ed._aim = _stands(was)
+	ed._remove()
+	check(str(ed._marks) == str([[was, null]]) and _stands(was) == null, "removed")
+	g.camera.position = b.player.eye()
+	ed._fresh(["barrel", 0.0, 0.0, 0.0])
+	ed._spot = b.level.start + Vector3(1.0, 0, 0)
+	ed._put()
+	ed._fresh(["hunter", 0.0, 0.0, 0.0])
+	ed._spot = b.level.start + Vector3(2.0, 0, 1.0)
+	ed._turn = 90.0
+	ed._put()
+	ed._fresh(["medkit", 0.0, 0.0])
+	ed._cancel()
+	check(ed._marks.size() == 3, "a barrel and a monster are new, what was not put down leaves nothing")
+	for c in b.canisters:
+		if c is Thing and (c as Thing).def.has("starts"):
+			check(ed._bound(c) != "", "what the way needs stays")
+	for i in b.pickups:
+		if i.data.has("key"):
+			check(ed._bound(i) != "", "%s stays" % i.id)
+	ed.close()
+	run(0.5)
+	check(p == b.player or g.battle.player.alive, "the game goes on")
+	Level.edits = dir
+	var again := Level.load_file("res://data/levels/plateau.json")
+	check(again.things.size() == whole + 1 and again.things.any(func(t: Array) -> bool: return Editor.same(t, ed._marks[1][1])) and not again.things.any(func(t: Array) -> bool: return Editor.same(t, was)), "the level read anew has all of it")
+	g._tested("level2")
+	b = g.battle
+	check(_stands(ed._marks[1][1]) != null, "and it stands there")
+	Level.edits = ""
+	DirAccess.remove_absolute(Editor._path(dir, "plateau"))
+	ed.free()
+
+
+func _stands(line: Array) -> Billboard:
+	for c: Billboard in b.canisters:
+		if c is Thing and (c as Thing).id == line[0] and absf(c.position.x - line[1]) < 0.02 and absf(c.position.z - line[2]) < 0.02:
+			return c
+	return null
+
+
 ## The test panel: every level begins with something in the hands, and its help does what it says.
 func _tester() -> void:
 	var t := Tester.new()
@@ -118,6 +193,7 @@ func _tester() -> void:
 	g._tested("arena1")
 	check(g.arena and g.arena_no == 1 and g.battle.waves != null, "and the arenas")
 	_marker()
+	_editor()
 	g.tester = null
 	t.free()
 	g.arena = false

@@ -28,6 +28,7 @@ var feats := Feats.new()
 var feats_page := FeatsPage.new()
 var tester: Tester  # only with --test
 var marker: Marker  # and this one
+var editor: Editor  # and this
 var _hurt_at_all := false  # in this level
 var touch := TouchPad.new()
 var menu := GameMenu.new()
@@ -150,6 +151,12 @@ func _ready() -> void:
 		add_child(tester)
 		tester.chosen.connect(_tested)
 		tester.closed.connect(func() -> void: sounds.play("click"))
+		editor = Editor.new()
+		add_child(editor)
+		editor.closed.connect(func() -> void:
+			sounds.play("click")
+			arms.visible = true
+			hud.visible = true)
 		marker = Marker.new()
 		add_child(marker)
 		marker.closed.connect(func(text: String) -> void:
@@ -511,7 +518,7 @@ func over() -> bool:
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F11:
 		_toggle_screen()
-	if tester and not (marker and marker.visible) and not _riding and not _behind() and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10:
+	if tester and not (marker and marker.visible) and not (editor and editor.visible) and not _riding and not _behind() and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10:
 		if tester.visible:
 			tester.close()
 		else:
@@ -527,6 +534,21 @@ func _input(e: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		else:
 			get_viewport().set_input_as_handled()
+		return
+	if editor and playing and not _riding and not _behind() and not tester.visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F8:
+		if editor.visible:
+			editor.close()
+		elif not over() and not entry:
+			touch.release_all()
+			sounds.play("click")
+			arms.visible = false
+			hud.visible = false
+			editor.open(battle, camera, torch)
+		get_viewport().set_input_as_handled()
+		return
+	if editor and editor.visible:
+		editor.handle(e)
+		get_viewport().set_input_as_handled()
 		return
 	if marker and playing and not _riding and not _behind() and not tester.visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F9:
 		touch.release_all()
@@ -708,7 +730,7 @@ func _process(dt: float) -> void:
 	_follow_sounds(dt)
 	if tester:
 		tester.tick(battle)
-	var tried := tester != null and (tester.visible or marker != null and marker.visible)
+	var tried := tester != null and (tester.visible or marker != null and marker.visible or editor != null and editor.visible)
 	var still := not playing or tried or bench.visible or shop.visible or story.visible or map.visible or _behind()
 	var alone := menu.visible and menu.page == "tapes"
 	voices.hold(still and not alone)
@@ -739,6 +761,8 @@ func _process(dt: float) -> void:
 	if tried or bench.visible or shop.visible or story.visible or map.visible or _behind():
 		_mouse_turn = 0.0
 		_mouse_tilt = 0.0
+		if editor and editor.visible:
+			editor.tick(dt)
 		return
 	hud.scene = entry != null
 	if entry:

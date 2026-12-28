@@ -120,11 +120,16 @@ class Mover:
 	var crack := false  # thin ice: it goes down under whoever stands on it, and freezes again
 
 
+static var edits := ""  # a folder with what the player changed in the test mode, see Editor
+
+
 static func load_file(path: String) -> Level:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	assert(data is Dictionary, "bad level file " + path)
 	var l := Level.new()
 	l.place = path.get_file().get_basename()
+	if edits != "":
+		Editor.amend(data, edits, l.place)
 	l._parse(data)
 	return l
 

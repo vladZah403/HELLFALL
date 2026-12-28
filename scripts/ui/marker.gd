@@ -20,7 +20,7 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	visible = false
 	if folder == "":
-		folder = OS.get_executable_path().get_base_dir().path_join("marks") if OS.has_feature("template") else ProjectSettings.globalize_path("res://export/windows/marks")
+		folder = beside("marks")
 	_line.max_length = 200
 	_line.context_menu_enabled = false
 	_line.add_theme_font_override("font", Hud.FONT)
@@ -31,6 +31,11 @@ func _ready() -> void:
 		_line.add_theme_stylebox_override(look, box)
 	add_child(_line)
 	_line.text_submitted.connect(func(text: String) -> void: finish(text))
+
+
+## A folder beside the game.
+static func beside(what: String) -> String:
+	return OS.get_executable_path().get_base_dir().path_join(what) if OS.has_feature("template") else ProjectSettings.globalize_path("res://export/windows/" + what)
 
 
 ## `picture` as the player saw it. False: it could not be written.
@@ -105,29 +110,16 @@ func _write() -> bool:
 
 # ---------- what is there ----------
 
-## Everything to find the place again: {view, player, at, surface, far, thing, things, props}.
-static func look(b: Battle, camera: Camera3D) -> Dictionary:
+## What the crosshair is on: [how far, a thing or null, else which picture of the walls, all things].
+static func under(b: Battle, camera: Camera3D) -> Array:
 	var from := camera.global_position
 	var dir := -camera.global_basis.z
-	var p := b.player
-	var up := b.level.deck > 0 and b.level.cell_at(p.pos) >= b.level.deck
-	var view := "%.2f;%.2f;%.1f;%.1f" % [p.pos.x, p.pos.z, rad_to_deg(p.angle), -rad_to_deg(p.pitch)]
-	var out := {"view": view + (";1" if up else ""), "player": _v(p.pos)}  # as `run.sh shots "--view=..."` takes it
 	var far := REACH
 	var surface := "nothing"
 	var wall := b.level.ray(from, dir, REACH)
 	if not wall.is_empty():
 		far = wall["t"]
 		surface = wall["what"]
-	for tex: String in b.view._mats:  # the walls and all that is built onto them have one picture for each mesh
-		b.view._mats[tex].set_meta("tex", tex)
-	for node in b.view.get_children():
-		if node is MeshInstance3D and node.mesh:
-			var t := _meets(node, from, dir)
-			if t < far + 0.02:
-				far = minf(t, far)
-				var mat: Material = node.get_active_material(0)
-				surface = String(mat.get_meta("tex")) if mat and mat.has_meta("tex") else surface
 	var thing: Billboard = null
 	var all: Array[Billboard] = []
 	all.append_array(b.canisters)
@@ -140,6 +132,32 @@ static func look(b: Battle, camera: Camera3D) -> Dictionary:
 			if t < far:
 				far = t
 				thing = one
+	return [far, thing, surface, all]
+
+
+## Everything to find the place again: {view, player, at, surface, far, thing, things, props}.
+static func look(b: Battle, camera: Camera3D) -> Dictionary:
+	var from := camera.global_position
+	var dir := -camera.global_basis.z
+	var p := b.player
+	var up := b.level.deck > 0 and b.level.cell_at(p.pos) >= b.level.deck
+	var view := "%.2f;%.2f;%.1f;%.1f" % [p.pos.x, p.pos.z, rad_to_deg(p.angle), -rad_to_deg(p.pitch)]
+	var out := {"view": view + (";1" if up else ""), "player": _v(p.pos)}  # as `run.sh shots "--view=..."` takes it
+	var seen := under(b, camera)
+	var far: float = seen[0]
+	var thing: Billboard = seen[1]
+	var surface: String = seen[2]
+	var all: Array[Billboard] = seen[3]
+	for tex: String in b.view._mats:  # the walls and all that is built onto them have one picture for each mesh
+		b.view._mats[tex].set_meta("tex", tex)
+	for node in b.view.get_children():
+		if node is MeshInstance3D and node.mesh:
+			var t := _meets(node, from, dir)
+			if t < far + (-0.05 if thing else 0.02):
+				far = minf(t, far)
+				thing = null  # hidden behind what is built onto the walls
+				var mat: Material = node.get_active_material(0)
+				surface = String(mat.get_meta("tex")) if mat and mat.has_meta("tex") else surface
 	var at := from + dir * far
 	out["at"] = _v(at)
 	out["far"] = snappedf(far, 0.01)

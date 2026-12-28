@@ -199,21 +199,11 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}, ric
 			(waves.gates if t[0] == "gate" else waves.supplies).append(at)
 		elif t[0] == "checkpoint":
 			_marks.append([at, deg_to_rad(float(t[3]))])
-		elif t[0] == "canister":
-			canisters.append(Canister.new().place(at))
-			world.add_child(canisters[-1])
-		elif Thing.knows(t[0]):
-			var one := Thing.make(t[0], at, self, t[3] if t.size() > 3 and t[3] is String else "", float(t[-1]) if t.size() > 3 and not t[-1] is String else NAN)
-			world.add_child(one)
-			if one.def.has("scenery"):
-				scenery.append(one)
-				one.tick(0.0, view)
-			else:
-				canisters.append(one)
 		elif Enemy.knows(t[0]):
 			var early := plus > 0 and at.distance_to(player.pos) < float(Config.of("plus")["eases"])  # the first room is as it was
 			var who: String = t[0] if early or mark.rstrip("avrdc") != mark else _other(t[0], enemies.size())
 			enemies.append(Enemy.make(who, at, float(t[3]), self, "" if early else _elite(who, enemies.size())).harden(plus))
+			enemies[-1].set_meta("no", no)
 			enemies[-1].waits = mark.ends_with("a")
 			world.add_child(enemies[-1])
 			if mark != "" and mark[-1] in "vrdc":
@@ -221,11 +211,30 @@ func _init(path: String, world: Node, s: Sounds, how_hard := 1, carry := {}, ric
 			if enemies[-1] is Boss:
 				boss = enemies[-1]
 		else:
-			_put(t[0], at)
+			stand(t, at).set_meta("no", no)
 	if plus > 0:
 		_scatter()
 	if carry.get("at") is Vector3:
 		_take_up(carry)
+
+
+## Whatever does not live, from its line in the level's file.
+func stand(t: Array, at: Vector3) -> Billboard:
+	if t[0] == "canister":
+		canisters.append(Canister.new().place(at))
+		_world.add_child(canisters[-1])
+		return canisters[-1]
+	if not Thing.knows(t[0]):
+		_put(t[0], at)
+		return pickups[-1]
+	var one := Thing.make(t[0], at, self, t[3] if t.size() > 3 and t[3] is String else "", float(t[-1]) if t.size() > 3 and not t[-1] is String else NAN)
+	_world.add_child(one)
+	if one.def.has("scenery"):
+		scenery.append(one)
+		one.tick(0.0, view)
+	else:
+		canisters.append(one)
+	return one
 
 
 func _put(id: String, at: Vector3) -> void:

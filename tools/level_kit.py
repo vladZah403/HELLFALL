@@ -4,6 +4,7 @@ import json
 from math import atan2, cos, degrees, hypot, inf, radians, sin
 from pathlib import Path
 
+from edits import bake
 from rooms import Rooms, lean
 
 # the light: every room has a main colour and one against it
@@ -352,6 +353,7 @@ class Map:
             self.strew(things, legend)
             self.arms(things, legend)
             self.signs(things, legend, more["props"], 7 if name in ("cathedral", "hell") else 4, {"dock": [[70.2, 34], [86, 72.57]], "plateau": [[47.6, 87]], "cathedral": [[103.5, 66], [102.5, 66], [101.5, 66]]}.get(name, ()))
+        bake(name, things)
         rows = ["".join(r) for r in self.grid]
         missing = {c for r in rows for c in r} - set(legend)
         assert not missing, f"not in the legend: {missing}"
