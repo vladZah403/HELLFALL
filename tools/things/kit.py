@@ -44,6 +44,7 @@ TOON = {
     "safety5": ("3a1204", "80300a", "c25414", "e2701e", "ffae62"), "navy5": ("0b0d14", "1c202c", "2f3546", "424a5e", "67718a"), "slate5": ("0e1014", "23272f", "3a404b", "525a67", "7e8795"), "sun5": ("4a2c04", "9a6408", "d89a18", "f2bc34", "ffe58a"),  # the workers, see crew.py
     "sand5": ("140b0a", "2e1b16", "4a2c22", "684232", "90604a"), "dune5": ("1e110e", "3c231b", "5a372a", "744a39", "946450"),
     "cross5": ("063018", "0f6434", "1fa058", "34c878", "a4f4c4"), "teal5": ("06201d", "124640", "1f6e64", "2f9084", "6cc4b6"), "ivory5": ("4a4434", "8f8668", "c9bf9a", "e6dfc2", "fffbea"), "amber5": ("4a1404", "a23a08", "ee7414", "ff9e34", "ffdc94"), "glass5": ("050a16", "10203c", "1f3f70", "3466a4", "9cc8ff"), "ice5": ("23464a", "4e8a8e", "8cc6c6", "bfe6e2", "ffffff"),
+    "cyr5": ("0a2452", "1558a0", "2a96dc", "66ccf6", "dcf8ff"), "pale5": ("0a0f1c", "1c2740", "38496a", "566a8c", "90a6c4"), "field5": ("0a0e0a", "161e14", "252f20", "36432c", "586846"),  # the Dispatcher, see dispatcher.py
     "white5": ("4c4e66", "8a8da6", "bcc0d2", "dde0ea", "ffffff"), "brown5": ("15100c", "332921", "4e4136", "665748", "8c7a66"), "hair5": ("20222b", "454954", "6a707d", "8f96a3", "c4cad4"),
 }
 STUFF |= {n: (c, "", 0, 0, "toon") for n, c in TOON.items()} | {"lampglass": ("ffc23a", "ffc23a", 0, 0, "glow")}
