@@ -46,6 +46,19 @@ what="${1:-}"; [ $# -gt 0 ] && shift
 case "$what" in
 import)
 	"$GODOT" --headless --path . --import 2>&1 | grep -i "error" | head -20
+	python - <<'PY'  # the relief of a thing at half its size: nobody sees it, and the exe is 180 MB smaller
+import glob
+from PIL import Image
+for f in glob.glob("assets/things/*_n.png"):
+    wide, way = max(Image.open(f).size), f + ".import"
+    try:
+        s = open(way, encoding="utf-8", newline="").read()
+    except FileNotFoundError:
+        continue
+    if wide >= 1024 and "process/size_limit=0" in s:
+        open(way, "w", encoding="utf-8", newline="").write(s.replace("process/size_limit=0", "process/size_limit=%d" % (wide // 2)))
+        print("half size:", f)
+PY
 	new=$(grep -L "compress/mode=2" assets/things/*.png.import assets/bodies/*.png.import)
 	if [ -n "$new" ]; then  # the paint of the models: with mipmaps, and packed for the graphics card, a quarter of the memory
 		printf '%s\n' "$new" | xargs sed -i 's/compress\/mode=0/compress\/mode=2/; s/high_quality=false/high_quality=true/; s/mipmaps\/generate=false/mipmaps\/generate=true/; s/detect_3d\/compress_to=1/detect_3d\/compress_to=0/'
