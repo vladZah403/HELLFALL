@@ -8,7 +8,6 @@ signal chosen(what: String)
 
 const NAMES := ["ДОКИ", "ЛАБОРАТОРИЯ", "ПЛАТО", "КУЗНЯ", "СОБОР", "ЛЕДЯНАЯ ШАХТА", "АД"]
 const ARENAS := ["АРЕНА", "АРЕНА ВО ЛЬДУ", "АРЕНА ПЛОТИ"]
-const SKILLS := ["НОВИЧОК", "БОЕЦ", "ВЕТЕРАН"]
 const SWITCHES := [["god", "БЕССМЕРТИЕ"], ["ammo", "БЕСКОНЕЧНЫЕ ПАТРОНЫ"]]
 const DEEDS := [["guns", "ВСЁ ОРУЖИЕ"], ["keys", "ВСЕ КАРТЫ"], ["heal", "ВЫЛЕЧИТЬ, БРОНЯ 100"], ["mark", "К СЛЕДУЮЩЕЙ ТОЧКЕ СОХРАНЕНИЯ"], ["boss", "К БОССУ"], ["clear", "УБРАТЬ ВРАГОВ, КРОМЕ БОССА"]]
 const ROW := 11.0
@@ -50,7 +49,7 @@ func rows() -> Array:
 		all.append(["level%d" % i, "%d  %s" % [i + 1, NAMES[i]], ""])
 	for i in ARENAS.size():
 		all.append(["arena%d" % i, "   " + ARENAS[i], ""])
-	all.append(["skill", "СЛОЖНОСТЬ", SKILLS[skill]])
+	all.append(["skill", "СЛОЖНОСТЬ", Battle.SKILLS[skill]])
 	for s: Array in SWITCHES:
 		all.append([s[0], s[1], "ВКЛ" if on[s[0]] else "ВЫКЛ"])
 	for d: Array in DEEDS:
@@ -135,7 +134,7 @@ static func _put(b: Battle, at: Vector3) -> void:
 func _press(row: int) -> void:
 	var what: String = rows()[row][0]
 	if what == "skill":
-		skill = (skill + 1) % SKILLS.size()
+		skill = (skill + 1) % Battle.SKILLS.size()
 	elif on.has(what):
 		on[what] = not on[what]
 	elif what.begins_with("level") or what.begins_with("arena"):
