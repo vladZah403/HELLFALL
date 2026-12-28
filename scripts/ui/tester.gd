@@ -229,4 +229,4 @@ func _draw() -> void:
 			_say(all[i][2], box.position + Vector2(box.size.x / k - 14, y + 1) * k, Color("9fe06a") if all[i][2] == "ВКЛ" else color, true)
 	var y := box.size.y / k - 28
 	_say(_said, box.position + Vector2(14, y) * k, Color("9fe06a"))
-	_say("КОЛЕСО, КЛИК, ЦИФРЫ 1-7 УРОВЕНЬ", box.position + Vector2(14, y + 14) * k, Color("6a8791"))
+	_say("ЦИФРЫ 1-7 УРОВЕНЬ, В ИГРЕ F9 МЕТКА", box.position + Vector2(14, y + 14) * k, Color("6a8791"))

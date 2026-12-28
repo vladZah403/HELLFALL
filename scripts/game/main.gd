@@ -27,6 +27,7 @@ var _to_bench := false  # the player is told of it as soon as the level is there
 var feats := Feats.new()
 var feats_page := FeatsPage.new()
 var tester: Tester  # only with --test
+var marker: Marker  # and this one
 var _hurt_at_all := false  # in this level
 var touch := TouchPad.new()
 var menu := GameMenu.new()
@@ -149,6 +150,11 @@ func _ready() -> void:
 		add_child(tester)
 		tester.chosen.connect(_tested)
 		tester.closed.connect(func() -> void: sounds.play("click"))
+		marker = Marker.new()
+		add_child(marker)
+		marker.closed.connect(func(text: String) -> void:
+			sounds.play("click")
+			hud.say(text, 2.0))
 	if draft != "":
 		files = "user://draft_"
 		feats.open(files + "feats.cfg")
@@ -505,13 +511,30 @@ func over() -> bool:
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F11:
 		_toggle_screen()
-	if tester and not _riding and not _behind() and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10:
+	if tester and not (marker and marker.visible) and not _riding and not _behind() and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10:
 		if tester.visible:
 			tester.close()
 		else:
 			touch.release_all()
 			sounds.play("click")
 			tester.open(battle, int(menu.values["skill"]))
+		get_viewport().set_input_as_handled()
+		return
+	if marker and marker.visible:  # its line takes the letters
+		if e is InputEventKey:
+			if e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
+				marker.drop()
+				get_viewport().set_input_as_handled()
+		else:
+			get_viewport().set_input_as_handled()
+		return
+	if marker and playing and not _riding and not _behind() and not tester.visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F9:
+		touch.release_all()
+		var where := ground.get_file().get_basename() if ground != "" else ARENA if arena else LEVELS[level_no]
+		if marker.open(battle, camera, where, get_viewport().get_texture().get_image()):
+			sounds.play("click")
+		else:
+			hud.say("МЕТКА НЕ ЗАПИСАНА", 3.0)
 		get_viewport().set_input_as_handled()
 		return
 	if tester and tester.visible:
@@ -685,7 +708,7 @@ func _process(dt: float) -> void:
 	_follow_sounds(dt)
 	if tester:
 		tester.tick(battle)
-	var tried := tester != null and tester.visible
+	var tried := tester != null and (tester.visible or marker != null and marker.visible)
 	var still := not playing or tried or bench.visible or shop.visible or story.visible or map.visible or _behind()
 	var alone := menu.visible and menu.page == "tapes"
 	voices.hold(still and not alone)

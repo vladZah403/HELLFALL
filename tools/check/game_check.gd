@@ -49,6 +49,40 @@ func _initialize() -> void:
 	quit(1 if bad else 0)
 
 
+## The key for marks: the thing under the crosshair is found, the note is written, a mistake leaves nothing.
+func _marker() -> void:
+	g._tested("level0")
+	b = g.battle
+	var m := Marker.new()
+	m.folder = ProjectSettings.globalize_path("user://check_marks")
+	g.add_child(m)
+	var found := 0
+	var tried := 0
+	for one: Canister in b.canisters:
+		if one.solid and one.height > 0.6 and tried < 12:
+			tried += 1
+			var mid: Vector3 = one.solid.global_transform * one.solid.mesh.get_aabb().get_center()
+			for i in 8:  # from the first side that is free
+				g.camera.global_position = mid + Vector3(cos(i * PI / 4), 0.25, sin(i * PI / 4)) * 1.3
+				g.camera.look_at(mid)
+				var seen: Dictionary = Marker.look(b, g.camera).get("thing", {})
+				if not seen.is_empty() and Vector3(seen["at"][0], seen["at"][1], seen["at"][2]).distance_to(one.global_position) < 0.02:
+					found += 1
+					break
+	check(tried > 5 and found >= tried - 1, "the mark knows %d of %d things looked at" % [found, tried])
+	check(m.open(b, g.camera, "dock", null) and m.visible, "a mark is written")
+	var way := m._path("json")
+	m.finish(" бочка в стене ")
+	var had: Variant = JSON.parse_string(FileAccess.get_file_as_string(way))
+	check(had is Dictionary and had["note"] == "бочка в стене" and had["level"] == "dock" and not m.visible, "with its note")
+	m.open(b, g.camera, "dock", null)
+	var other := m._path("json")
+	m.drop()
+	check(other != way and not FileAccess.file_exists(other) and FileAccess.file_exists(way), "a mistake leaves nothing, the one before stays")
+	DirAccess.remove_absolute(way)
+	m.free()
+
+
 ## The test panel: every level begins with something in the hands, and its help does what it says.
 func _tester() -> void:
 	var t := Tester.new()
@@ -83,6 +117,7 @@ func _tester() -> void:
 	check(b.arsenal.weapons.size() == 6, "all six weapons")
 	g._tested("arena1")
 	check(g.arena and g.arena_no == 1 and g.battle.waves != null, "and the arenas")
+	_marker()
 	g.tester = null
 	t.free()
 	g.arena = false
