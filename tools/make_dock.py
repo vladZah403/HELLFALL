@@ -264,7 +264,7 @@ rect("j", 72, 88, 77, 90)
 rect("=", 72, 97, 77, 98)
 boxed("Ф", 60, 88, 6, 2)
 boxed("ц", 62, 96, 6, 2)
-boxed("ж", 67, 84, 2, 5)
+boxed("ж", 67, 84, 2, 3)
 boxed("Ж", 84, 84, 6, 2, ("7", 83, 84), ("V", 82, 84), ("U", 81, 84))
 boxed("Ц", 81, 91, 6, 2, ("7", 87, 91), ("V", 88, 91), ("U", 89, 91))
 boxed("ф", 90, 89, 2, 5)
@@ -358,7 +358,7 @@ things = [
     ["hunter", 88.6, 50.0, 180], ["crawler", 79.0, 41.6, 180], ["crawler", 90.0, 47.0, 180, "23"], ["shooter", 79.6, 38.8, 120, "23"],
     ["brute", 91.6, 70.0, -90], ["brute", 92.0, 49.6, 180, "3"], ["shooter", 96.6, 62.0, -140, "23"], ["gun_lance", 83.6, 49.4], ["key_blue", 91.6, 75.0],
     ["medkit", 96.6, 47.0], ["shells", 68.0, 64.4], ["bullets", 80.0, 35.6], ["cells", 97.6, 54.0], ["medkit_small", 68.0, 35.2], ["shells", 87.0, 75.6], ["medkit", 70.0, 51.0, "1"], ["armor", 71.6, 68.6], ["medkit", 75.6, 68.6], ["cells", 73.6, 70.0],
-    ["barrel", 86.6, 45.0], ["barrel", 74.6, 63.6], ["box", 68.0, 38.6, "medkit_small"], ["box", 97.4, 57.4, "bullets"], ["box", 96.6, 57.6], ["hung", 74.6, 61.4], ["med", 98.4, 64.4], ["bottle", 98.4, 35.6], ["bottle", 97.5, 67.6], ["console", 95.5, 67.5],
+    ["barrel", 86.6, 45.0], ["barrel", 74.6, 63.6], ["box", 68.0, 38.6, "medkit_small"], ["box", 97.4, 57.4, "bullets"], ["box", 96.6, 57.6], ["hung", 74.6, 61.4], ["med", 98.4, 64.4], ["bottle", 86.0, 34.4], ["bottle", 97.5, 67.6], ["console", 95.5, 67.5],
     ["canister", 78.4, 45.4], ["canister", 86.8, 53.8], ["canister", 87.6, 54.2], ["canister", 97.6, 36.4], ["pallet", 88.0, 36.4, 0], ["pallet", 69.4, 47.0, 90], ["pallet", 90.0, 63.6, 0], ["vendor", 85.0, 34.6, S],
     ["soldier_sits", 70.0, 34.4, "scrap", S], ["soldier_back", 78.0, 57.4, "", 30], ["doctor_nailed", 94.0, 34.18, "", S], ["soldier_face", 90.6, 67.8, "bullets", 10], ["doctor_sits", 86.3, 72.6, "note:note_cold_room", E], ["body_bag", 95.0, 73.6, "", E], ["body_bag", 95.0, 74.8, "", E], ["gurney", 87.6, 69.4, 90],
     # the last fight: shooters on the ledges, the bait in the middle, company behind the walls
@@ -370,7 +370,7 @@ things = [
     ["canister", 26.6, 93.2], ["canister", 27.4, 93.8], ["canister", 48.4, 93.6], ["canister", 33.4, 84.0],
     ["soldier_sits", 34.6, 81.4, "", S], ["soldier_sits", 41.4, 81.4, "shells", S], ["soldier_headless", 38.0, 90.8, "", 80], ["soldier_half", 43.0, 84.2, "scrap", -60], ["overturned", 36.4, 83.6, N], ["soldier_face", 40.6, 96.0, "", N], ["doctor_nailed", 52.0, 77.18, "", S],
     # the yard of containers
-    ["med", 57.6, 85.6], ["barrel", 70.0, 93.6], ["barrel", 70.6, 94.4], ["box", 57.8, 100.4, "cells"], ["box", 58.8, 100.5], ["post", 58.0, 92.0], ["barrel", 86.0, 94.8], ["barrel", 79.4, 87.0], ["hung", 74.8, 93.6], ["hung", 88.4, 88.0], ["bones", 79.0, 100.0], ["bones", 94.0, 86.0],
+    ["med", 61.4, 84.4], ["barrel", 70.0, 93.6], ["barrel", 70.6, 94.4], ["box", 57.8, 100.4, "cells"], ["box", 58.8, 100.5], ["post", 58.0, 92.0], ["barrel", 86.0, 94.8], ["barrel", 79.4, 87.0], ["hung", 74.8, 93.6], ["hung", 88.4, 88.0], ["bones", 79.0, 100.0], ["bones", 94.0, 86.0],
     ["shooter", 84.0, 91.8, 180], ["crawler", 69.6, 91.0, 180], ["hunter", 88.0, 94.4, 180], ["crawler", 92.6, 97.0, 180, "23"], ["brute", 93.6, 92.0, 180, "3"], ["crawler", 60.6, 94.4, 180], ["shells", 87.0, 85.0], ["bullets", 86.0, 97.8], ["medkit", 82.0, 92.0],
     ["armor", 100.0, 96.4], ["gun_launcher", 102.0, 98.0], ["grenades", 102.6, 96.4], ["medkit", 102.6, 99.4], ["pallet", 65.6, 100.0, 0], ["pallet", 94.6, 99.6, 90],
     ["soldier_back", 79.4, 90.4, "note:note_lever", 40], ["soldier_sits", 60.0, 90.3, "scrap", S], ["doctor_face", 64.0, 92.6, "", 200], ["body_bag", 69.6, 98.6, "", E], ["body_bag", 69.6, 99.8, "", E], ["soldier_half", 86.0, 88.4, "", W],
