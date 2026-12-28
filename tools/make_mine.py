@@ -18,7 +18,7 @@ DOOR = {"light": 0.8, "wall": "wall_metal", "floor_tex": "floor_lift", "ceil_tex
 HUT = {"wall": "wall_metal", "floor_tex": "floor_grate"}
 THIN = {"floor": 0, "ceil": 8, "light": [0.5, 0.78, 0.95], "cold": 16, "floor_tex": "floor_thin", "header": "wall_ice",
         "lift": {"to": -0.5, "speed": 1.6, "wait": 9, "crack": True}, **CAVE}
-WATER = {"floor": -0.5, "light": [0.4, 0.8, 1.0], "fx": "pulse", "floor_tex": "coolant", "hurt": 16}
+WATER = {"floor": -0.5, "light": [0.4, 0.8, 1.0], "fx": "pulse", "floor_tex": "coolant", "hurt": 10}
 legend = {
     "#": {"solid": True},
     "D": {"floor": 0, "door": {"to": 2.6, "speed": 4, "wait": 3.5}, "header": "wall_door", **DOOR},
@@ -179,19 +179,19 @@ things = [
     ["soldier_back", 27.6, 38.6, "scrap", 60], ["soldier_half", 31.6, 41.0, "shells", 120], ["soldier_sits", 35.6, 47.6, "note:note_mine_tracks", W], ["soldier_face", 26.4, 44.0, "", 30], ["barrel", 34.9, 49.6], ["barrel", 34.2, 50.3],
     ["armor_big", 27.0, 54.8], ["rage", 30.8, 54.6], ["grenades", 31.0, 52.8], ["part", 26.8, 52.8],
     # the drift
-    ["checkpoint", 38.8, 40.0, 0], ["ammo", 44.6, 35.3], ["shells", 37.8, 43.4], ["bullets", 39.0, 44.2], ["medkit", 45.0, 43.6], ["soldier_back", 43.0, 42.2, "", 200], ["bones", 40.6, 36.0],
+    ["checkpoint", 38.8, 40.0, 0], ["checkpoint", 60.4, 60.6, -90], ["medkit", 66.0, 61.6], ["shells", 58.6, 54.0], ["bullets", 65.8, 65.0], ["shells", 60.0, 54.0], ["bullets", 45.4, 53.8], ["cells", 66.4, 54.6], ["ammo", 44.6, 35.3], ["shells", 37.8, 43.4], ["bullets", 39.0, 44.2], ["medkit", 45.0, 43.6], ["soldier_back", 43.0, 42.2, "", 200], ["bones", 40.6, 36.0],
     # the lake
-    ["sniper", 72.0, 29.8, 160], ["hunter", 71.0, 33.4, 180], ["shooter", 72.0, 38.6, 180], ["crawler", 62.0, 30.4, 180], ["crawler", 57.0, 50.0, 180], ["stalker", 50.2, 31.0, 90], ["hunter", 70.4, 46.0, 180], ["shooter", 60.6, 40.0, 180], ["moth", 60.0, 37.8, 180, "23"],
-    ["lurker", 73.0, 48.0, 180], ["crawler", 71.4, 42.4, 180, "23"], ["warder", 73.4, 40.0, 180, "23"], ["sniper", 73.0, 30.2, 160, "3"], ["brute", 72.4, 44.0, 180, "3"], ["stalker", 66.0, 50.4, 180, "3"],
+    ["sniper", 72.0, 29.8, 160], ["hunter", 71.0, 33.4, 180], ["shooter", 72.0, 38.6, 180], ["medkit", 48.6, 31.6], ["crawler", 62.0, 30.4, 180], ["crawler", 57.0, 50.0, 180], ["stalker", 50.2, 31.0, 90], ["hunter", 70.4, 46.0, 180], ["shooter", 60.6, 40.0, 180], ["moth", 60.0, 37.8, 180, "23"],
+    ["lurker", 73.0, 48.0, 180], ["armor", 47.6, 44.6], ["medkit", 47.6, 42.8], ["medkit_small", 72.4, 44.0], 
     ["shield", 61.0, 40.0], ["gun_lance", 59.4, 38.4], ["cells", 62.4, 41.4], ["medkit", 59.2, 41.6], ["grenades", 73.4, 28.9], ["medkit", 70.0, 28.8], ["shells", 48.0, 43.4], ["bullets", 48.2, 35.6], ["cells", 72.8, 33.6], ["shells", 56.6, 50.8], ["medkit_small", 67.0, 50.6], ["medkit", 50.8, 48.6], ["fuel", 73.4, 36.6], ["medkit_small", 56.4, 28.8],
     ["barrel", 65.0, 51.0], ["barrel", 66.1, 50.9], ["barrel", 48.0, 33.2], ["soldier_back", 50.6, 41.4, "scrap", 90], ["soldier_headless", 63.4, 50.6, "scrap", 100], ["soldier_face", 70.8, 36.4, "", 200], ["worker_lies", 61.0, 43.4 - 1.6, "", 20], ["soldier_sits", 57.6, 28.5, "bullets", S],
     ["brute", 77.6, 33.6, 180], ["crawler", 78.4, 35.2, 180], ["stalker", 78.0, 45.0, 180], ["hunter", 77.6, 46.6, 180], ["caller", 78.8, 44.2, 180, "3"],
     # the canteen
     ["worker_lies", 41.0, 51.0, "note:note_mine_supper", 70], ["medkit", 37.7, 51.0], ["medkit_small", 45.2, 47.0], ["crawler", 38.8, 49.6, 90, "r"],
     # the generators
-    ["burster", 50.6, 56.0, 180], ["stalker", 45.0, 57.6, -90], ["shooter", 51.8, 61.0, 180], ["crawler", 48.4, 59.0, 180, "c"], ["welder_sits", 43.4, 59.6, "", E], ["cells", 44.0, 61.8], ["shells", 52.2, 54.8], ["console", 43.5, 56.6, E],
+    ["burster", 50.6, 56.0, 180], ["stalker", 45.0, 57.6, -90], ["shooter", 51.8, 61.0, 180], ["medkit", 45.0, 60.4], ["medkit_small", 51.0, 62.6], ["crawler", 48.4, 59.0, 180, "c"], ["welder_sits", 43.4, 59.6, "", E], ["cells", 44.0, 61.8], ["shells", 52.2, 54.8], ["console", 43.5, 56.6, E],
     # the pumps
-    ["shooter", 65.4, 61.4, 180], ["hunter", 60.6, 58.6, -90], ["crawler", 65.8, 57.0, 180, "23"], ["caller", 55.0, 54.6, 0], ["crawler", 55.0, 60.0, 0, "23"], ["warder", 60.4, 61.4, -90, "3"],
+    ["shooter", 65.4, 61.4, 180], ["hunter", 60.6, 58.6, -90], ["crawler", 65.8, 57.0, 180, "23"], ["caller", 55.0, 54.6, 0], 
     ["bullets", 54.6, 62.8], ["medkit", 66.4, 53.6], ["armor", 54.6, 53.7], ["gun_launcher", 60.9, 60.6], ["grenades", 65.6, 63.4], ["bottle", 59.0, 63.6], ["guard_sits", 62.4, 63.7, "note:note_mine_pumps", N],
     ["brute", 55.4, 66.4, -90], ["crawler", 58.0, 66.2, -90], ["burster", 58.6, 67.2, -90, "23"],
     # the ward

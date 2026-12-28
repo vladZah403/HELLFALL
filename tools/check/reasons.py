@@ -13,11 +13,16 @@ from rooms import KNOWN, Rooms, fault  # noqa: E402
 
 STRANGE = {"cathedral": ("crystal", "vendor"), "hell": ("crystal", "vendor", "box", "pallet"), "mine": ("vendor",), "dock": ("crystal",)}
 TOGETHER = {"cage", "footing", "headframe"}
+TAKEN = ("medkit", "medkit_small", "shells", "bullets", "cells", "grenades", "fuel", "armor", "armor_big", "part", "key_red", "key_blue")  # what one walks over to get
 
 
 def look(name):
     d = json.loads((ROOT / f"data/levels/{name}.json").read_text(encoding="utf-8"))
     rooms, things = Rooms(d["rows"], d["legend"], d.get("slants", [])), [t for t in d["things"] if t[0] in KNOWN]
+    for t in d["things"]:
+        for o in things if t[0] in TAKEN else ():
+            if math.hypot(o[1] - t[1], o[2] - t[2]) < (0.0 if KNOWN[o[0]].get("scenery") else KNOWN[o[0]].get("radius", 0.0) - 0.3):
+                yield f"{t[0]} {t[1]}, {t[2]}: lies inside {o[0]} {o[1]}, {o[2]}, nobody can take it"
     for n, t in enumerate(things):
         what, x, z = t[:3]
         if rooms.floor(x, z) is None:
