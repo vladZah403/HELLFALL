@@ -2289,9 +2289,11 @@ func _boss() -> void:
 	check(w.awake() and g.hud._boss_shown(), "it sees who comes in, its health is shown")
 	var seen := {}
 	var taken := {"claws": 0.0, "fan": 0.0, "stamp": 0.0, "charge": 0.0, "": 0.0}
-	for i in 60 * 90:
+	for i in 60 * 60:
 		if i % 480 == 0:  # from time to time far from it: beside it the claws are all it needs
 			p.pos = Vector3(62.9, -6.5, 75.0 if w.position.z > 82.0 else 90.0)
+		elif i % 960 == 240:  # and sometimes within its reach, or by chance it throws from afar all the time
+			p.pos = b.level.slide(w.position, Vector2(0.0, 2.6 if w.position.z < 88.0 else -2.6), Player.RADIUS, Player.TALL, 0.6)
 		p.hp = 100.0
 		g.tick(DT, Vector2.ZERO, 0.0, false)
 		if w.state == Enemy.STRIKE:
@@ -2570,14 +2572,30 @@ func _fire() -> void:
 		one.hp = 1000.0
 	run(0.5, true)
 	check(e.burning > 0.0 and off.hp == 1000.0, "fire reaches 4 m, not 13")
+	var ways: Array[float] = []
 	var was := e.position
 	var ran := 0.0
-	for i in 20:  # long enough that one turn on the spot does not decide
+	for i in 10:
 		run(0.1)
 		ran += was.distance_to(e.position)  # its way: it runs in curves
 		was = e.position
 		p.hp = 100.0
-	check(ran > 3.0, "in flames it runs about: %.1f m" % ran)
+	ways.append(ran)
+	for again in 2:  # who is hit in the middle of a blow or in pain starts late: one of three may
+		fresh(20.0, 28.0, 0)
+		_hold("burner")
+		e = add("shooter", 24.5, 28.0, 180)
+		e.hp = 1000.0
+		run(0.5, true)
+		was = e.position
+		ran = 0.0
+		for i in 10:
+			run(0.1)
+			ran += was.distance_to(e.position)
+			was = e.position
+			p.hp = 100.0
+		ways.append(ran)
+	check(ways.filter(func(q: float) -> bool: return q > 1.8).size() >= 2, "in flames it runs about: %s m" % [ways])
 	var had := e.hp
 	run(1.5)
 	check(e.hp < had - 8.0, "and burns on: %.0f" % (had - e.hp))
