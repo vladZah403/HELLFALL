@@ -38,8 +38,8 @@ const LONG := [
 	# larger and larger
 	{"id": "e_rifle", "lv": "mine", "at": [69.6, 61.4, 4], "beats": 5, "gun": "rifle", "part": 3, "go": [0.8, 0.2], "foes": [["sniper", 10.0, 0.4, 0.5], ["stalker", 5.4, -1.8, 0.4], ["stalker", 6.2, 2.0, 0.4], ["moth", 5.8, 0.6, 0.5]]},
 	{"id": "e_charge", "lv": "forge", "at": [65.6, 91.6, 180], "beats": 11, "low": -0.55, "tilt": 0.14, "fov": 72, "fly": [66.4, 90.4, 187], "things": [["pillar", 4.6, 0.2]], "foes": [["warden", 12.5, 0.2, 9]], "attack": "charge"},
-	{"id": "e_night", "lv": "cathedral", "at": [90.6, 39.0, 176], "beats": 10, "gun": "lance", "part": 3, "go": [0.5, 0.05], "foes": [["bishop", 8.0, 0.0, 9], ["hunter", 6.0, 2.4, 0.5]], "attack": "night"},
-	{"id": "e_saw", "lv": "cathedral", "at": [40.0, 37.0, 180], "beats": 6, "gun": "shotgun", "part": 3, "saw": true, "slow": 0.42, "fov": 76, "foes": [["lurker", 1.55, 0.0, 0.08]]},
+	{"id": "e_night", "lv": "cathedral", "at": [106.6, 39.0, 176], "beats": 10, "gun": "lance", "part": 3, "go": [0.5, 0.05], "foes": [["bishop", 8.0, 0.0, 9], ["hunter", 6.0, 2.4, 0.5]], "attack": "night"},
+	{"id": "e_saw", "lv": "cathedral", "at": [56.0, 37.0, 180], "beats": 6, "gun": "shotgun", "part": 3, "saw": true, "slow": 0.42, "fov": 76, "foes": [["lurker", 1.55, 0.0, 0.08]]},
 	# everybody
 	{"id": "x_sea", "lv": "hell", "at": [49.0, 39.0, 172], "beats": 6, "fly": [42.0, 39.0, 184], "low": 2.6, "rise": -1.5, "tilt": -0.1, "fov": 90},
 	{"id": "x_swarm", "lv": "hell", "at": [73.0, 39.0, 0], "off": 0.2, "beats": 10, "gun": "launcher", "part": 3, "go": [0.8, -0.05], "dash": 2.6,

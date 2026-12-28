@@ -9,13 +9,13 @@ const DT := 1.0 / 60.0
 
 const SCENES := [
 	# the quiet part: where it goes, and what waits there
-	{"id": "nave", "lv": "cathedral", "at": [27.8, 39.0, 0], "beats": 6, "fly": [40.0, 39.0, 0], "low": 0.5, "rise": 1.6, "tilt": 0.1, "fov": 88},
+	{"id": "nave", "lv": "cathedral", "at": [27.8, 39.0, 0], "beats": 6, "fly": [56.0, 39.0, 0], "low": 0.5, "rise": 1.6, "tilt": 0.1, "fov": 88},
 	{"id": "ice", "lv": "mine", "at": [27.0, 56.0, -10], "beats": 6, "foes": [["sniper", 13.0, 3.4, 9], ["stalker", 8.0, 2.0, 9]], "fly": [31.4, 57.0, 14], "low": 1.4, "rise": -0.9, "tilt": 0.05, "fov": 88},
 	{"id": "sea", "lv": "hell", "at": [12.8, 39.0, -20], "beats": 6, "fly": [21.0, 37.5, 14], "low": 2.6, "rise": -1.2, "tilt": -0.12, "fov": 90},
 	{"id": "horde", "lv": "cathedral", "at": [28.0, 39.0, 0], "beats": 6, "low": -0.75, "slow": 0.4, "tilt": 0.16, "fov": 62, "walkers": true,
 		"foes": [["hunter", 6.0, 0.0, 9], ["hunter", 7.4, -1.5, 9], ["shooter", 9.0, 1.7, 9], ["crawler", 5.6, 1.3, 9], ["crawler", 6.4, -2.4, 9], ["brute", 10.5, 0.2, 9]]},
 	{"id": "camp", "lv": "plateau", "at": [84.9, 18.6, 180], "beats": 6, "fly": [81.4, 18.6, 180], "low": -0.2, "rise": 0.7, "tilt": 0.06, "fov": 84},
-	{"id": "organ", "lv": "cathedral", "at": [44.0, 41.4, -20], "beats": 6, "fly": [47.0, 37.0, -34], "low": -0.3, "rise": 0.5, "tilt": 0.08, "fov": 78},
+	{"id": "organ", "lv": "cathedral", "at": [60.0, 41.4, -20], "beats": 6, "fly": [63.0, 37.0, -34], "low": -0.3, "rise": 0.5, "tilt": 0.08, "fov": 78},
 	# one picture of every level, for the site
 	{"id": "still_dock", "lv": "dock", "at": [19.0, 49.6, 0], "beats": 1, "low": 0.6, "fov": 88},
 	{"id": "still_lab", "lv": "lab", "at": [13.4, 77.4, -90], "beats": 1, "fov": 88},
@@ -51,7 +51,7 @@ const SCENES := [
 	{"id": "maw", "lv": "hell", "at": [72.0, 39.0, 0], "beats": 5, "low": -0.5, "tilt": 0.3, "fov": 74, "slow": 0.6, "fly": [75.4, 39.0, 0], "foes": [["lord", 6.4, 0.0, 9]], "attack": "claws"},
 	# the tricks of the other two
 	{"id": "charge", "lv": "forge", "at": [65.5, 92.0, 180], "beats": 9, "low": -0.35, "tilt": 0.1, "fov": 80, "things": [["pillar", 5.0, 0.0]], "foes": [["warden", 14.0, 0.0, 9]], "attack": "charge"},
-	{"id": "night", "lv": "cathedral", "at": [90.6, 39.0, 180], "beats": 10, "gun": "rifle", "go": [0.5, 0.0], "foes": [["bishop", 8.0, 0.0, 9]], "attack": "night"},
+	{"id": "night", "lv": "cathedral", "at": [106.6, 39.0, 180], "beats": 10, "gun": "rifle", "go": [0.5, 0.0], "foes": [["bishop", 8.0, 0.0, 9]], "attack": "night"},
 	# the lurker by itself, not in the trailer: tools/trailer.py GODOT WORKDIR shoot lab:lurk_comes,lurk_duel ...
 	{"id": "lurk_comes", "lv": "lab", "at": [78.0, 45.5, 8], "beats": 10, "low": -0.3, "tilt": 0.1, "fov": 72, "foes": [["lurker", 10.0, 0.0, 9]]},
 	{"id": "lurk_duel", "lv": "lab", "at": [78.0, 45.5, 8], "beats": 14, "gun": "shotgun", "go": [0.7, -0.1], "dash": 2.2, "foes": [["lurker", 9.0, 0.6, 1.4]]},

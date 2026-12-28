@@ -8,6 +8,7 @@ import trooper
 from kit import STAINS
 from mathutils import Matrix
 from mathutils import Vector as V
+from agony import PLACES as AGONY
 from church import PLACES as CHURCH
 from more import PLACES as MORE
 from dead import PLACES as DEAD
@@ -606,7 +607,7 @@ THINGS = CREW | {  # the frames: what to build with which word
     "gore_arm": [(gore, "arm")], "gore_leg": [(gore, "leg")], "gore_head": [(gore, "head")], "gore_sleeve": [(gore, "sleeve")], "doctor_nailed": [(nailed, "doctor"), (remains,)], "body_bag": [(body_bag,), (remains,)],
     "doctor_dying": [(sitting, "doctor", True), (sitting, "doctor")], "soldier_dying": [(sitting, "soldier", True), (sitting, "soldier")],
 }
-THINGS.update(GOODS | PLACES | MORE | CHURCH | PIT | INFERNO | FIELD | LABWORK | ICEMINE | CHOIR | FORT | FOUNDRY | GEHENNA | LIVING | SOUND | DEAD | RITES)
+THINGS.update(GOODS | PLACES | MORE | CHURCH | PIT | INFERNO | FIELD | LABWORK | ICEMINE | CHOIR | FORT | FOUNDRY | GEHENNA | LIVING | SOUND | DEAD | RITES | AGONY)
 
 import ride  # noqa: E402  it needs hand() and face()
 

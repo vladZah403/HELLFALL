@@ -351,7 +351,7 @@ class Map:
             lean(Rooms(self.grid, legend, self.slants.values()), things)
             self.strew(things, legend)
             self.arms(things, legend)
-            self.signs(things, legend, more["props"], 7 if name in ("cathedral", "hell") else 4, {"dock": [[70.2, 34], [86, 72.57]], "plateau": [[47.6, 87]]}.get(name, ()))
+            self.signs(things, legend, more["props"], 7 if name in ("cathedral", "hell") else 4, {"dock": [[70.2, 34], [86, 72.57]], "plateau": [[47.6, 87]], "cathedral": [[103.5, 66], [102.5, 66], [101.5, 66]]}.get(name, ()))
         rows = ["".join(r) for r in self.grid]
         missing = {c for r in rows for c in r} - set(legend)
         assert not missing, f"not in the legend: {missing}"
