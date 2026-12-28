@@ -2,6 +2,7 @@
 # Everything that checks the game, one word each. From the project folder, in Git Bash:
 #   bash tools/check/run.sh import              after new pictures, sounds or scripts
 #   bash tools/check/run.sh checks              the levels and the rules, three processes side by side
+#   bash tools/check/run.sh level plateau       builds it, compares, checks, pictures what changed; --bot: a bot plays it; "--at=x;z": this place too
 #   bash tools/check/run.sh places              does everything in the levels stand where it can; --level=5: only there
 #   bash tools/check/run.sh reasons             is everything where people would have put it
 #   bash tools/check/run.sh openings            wide enough, a floor on both sides, nothing in the way; a name of a level: only there
@@ -64,6 +65,9 @@ PY
 		printf '%s\n' "$new" | xargs sed -i 's/compress\/mode=0/compress\/mode=2/; s/high_quality=false/high_quality=true/; s/mipmaps\/generate=false/mipmaps\/generate=true/; s/detect_3d\/compress_to=1/detect_3d\/compress_to=0/'
 		"$GODOT" --headless --path . --import 2>&1 | grep -i "error" | head -20
 	fi
+	;;
+level)  # everything about one level, see level.py
+	python -X utf8 tools/check/level.py "$@"
 	;;
 places)  # what stands in a wall or before a door, hangs or leans on nothing, round walls with a hole
 	timeout 110 "$GODOT" --headless --path . -s res://tools/check/places.gd -- "$@" 2>&1 | grep "^  [a-z]*: \|^places:\|SCRIPT"
@@ -153,6 +157,6 @@ exe)
 	ls -la "$here/export/windows"
 	;;
 *)
-	sed -n 2,18p "$0"
+	sed -n 2,20p "$0"
 	;;
 esac
