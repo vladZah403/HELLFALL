@@ -17,6 +17,9 @@ var gone := 0.0  # metres he has walked
 var walks := 0.0  # 0 he stands, 1 he walks
 var lean := 0.0
 var nod := 0.0
+var aside := 0.0  # his head to the shoulder
+var look := 0.0  # and round
+var lives := 0.0  # seconds: he breathes
 var elbow: Vector3 = RIGHT[1]  # where the right one points to, and the wrist
 var wrist: Vector3 = RIGHT[2]
 var takes := false  # the heart is in his hand
@@ -57,26 +60,28 @@ func _put(i: int, turn: Basis, rest: Vector3, at: Vector3, all: Transform3D) -> 
 ## All parts as the numbers above say.
 func stand() -> void:
 	var phase := gone / STRIDE * TAU
-	var bob := -absf(sin(phase)) * 0.045 * walks
+	var bob := -(1.0 - cos(phase * 2.0)) * 0.02 * walks
 	var low := Transform3D(Basis.IDENTITY, Vector3(0, bob, 0))
 	for i: int in LEGS:
 		var a := phase + (0.0 if i == THIGH_L else PI)
 		var hip: Vector3 = LEGS[i][0]
 		var knee: Vector3 = LEGS[i][1]
 		var thigh := Basis(Vector3.RIGHT, -0.4 * sin(a) * walks)
-		var shin := thigh * Basis(Vector3.RIGHT, (0.12 + 0.75 * maxf(0.0, cos(a))) * walks)
+		var shin := thigh * Basis(Vector3.RIGHT, (0.12 + 0.85 * ((1.0 + cos(a)) / 2.0) ** 2) * walks)
 		_put(i, thigh, hip, hip, low)
 		_put(i + 1, shin, knee, hip + thigh * (knee - hip), low)
-	var bend := Basis(Vector3.RIGHT, lean)
-	var up := low * Transform3D(bend, HIPS - bend * HIPS)
+	var breath := sin(lives * 1.5)
+	var round_ := 0.07 * sin(phase) * walks
+	var bend := Basis(Vector3.UP, round_ + 0.2 * look) * Basis(Vector3.BACK, 0.02 * cos(phase) * walks) * Basis(Vector3.RIGHT, lean + 0.007 * breath)
+	var up := low * Transform3D(bend, HIPS - bend * HIPS + Vector3(-0.012 * cos(phase) * walks, 0.003 * breath, 0))
 	_put(TRUNK, Basis.IDENTITY, Vector3.ZERO, Vector3.ZERO, up)
-	_put(HEAD, Basis(Vector3.RIGHT, nod), NECK, NECK, up)
-	var swing := Basis(Vector3.RIGHT, 0.22 * sin(phase) * walks)
+	_put(HEAD, Basis(Vector3.UP, 0.8 * look - round_) * Basis(Vector3.BACK, aside) * Basis(Vector3.RIGHT, nod - 0.007 * breath), NECK, NECK, up)
+	var swing := Basis(Vector3.RIGHT, 0.22 * sin(phase - 0.25) * walks + 0.01 * breath)
 	_put(UPPER_L, swing, LEFT[0], LEFT[0], up)
-	_put(FORE_L, swing * Basis(Vector3.RIGHT, -0.12 * walks), LEFT[1], LEFT[0] + swing * (LEFT[1] - LEFT[0]), up)
-	var over := Basis(Vector3.RIGHT, -0.22 * sin(phase) * walks) * _turned(RIGHT[1] - RIGHT[0], elbow - RIGHT[0])
+	_put(FORE_L, swing * Basis(Vector3.RIGHT, (-0.16 + 0.08 * sin(phase - 0.7)) * walks), LEFT[1], LEFT[0] + swing * (LEFT[1] - LEFT[0]), up)
+	var over := Basis(Vector3.RIGHT, -0.22 * sin(phase - 0.25) * walks) * _turned(RIGHT[1] - RIGHT[0], elbow - RIGHT[0])
 	var at: Vector3 = RIGHT[0] + over * (RIGHT[1] - RIGHT[0])
-	var aim := over if elbow.is_equal_approx(RIGHT[1]) and wrist.is_equal_approx(RIGHT[2]) else _turned(RIGHT[2] - RIGHT[1], wrist - at)
+	var aim := over if elbow.distance_to(RIGHT[1]) < 0.002 and wrist.distance_to(RIGHT[2]) < 0.002 else _turned(RIGHT[2] - RIGHT[1], wrist - at)
 	_put(UPPER_R, over, RIGHT[0], RIGHT[0], up)
 	_put(FORE_R, aim, RIGHT[1], at, up)
 	var end: Vector3 = at + aim * (RIGHT[2] - RIGHT[1])

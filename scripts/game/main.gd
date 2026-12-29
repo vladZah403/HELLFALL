@@ -519,8 +519,7 @@ func _close() -> void:
 
 ## A page or a ride is over.
 func _told() -> void:
-	if story.radio:
-		story.radio = false
+	if story.names():
 		voices.hush()
 	else:
 		sounds.play("click")
@@ -765,7 +764,7 @@ func _process(dt: float) -> void:
 	var still := not playing or tried or bench.visible or shop.visible or story.visible or map.visible or _behind()
 	var alone := menu.visible and menu.page == "tapes"
 	var calls := story.radio and playing
-	if calls:  # after the names, in the dark
+	if calls:  # in the dark, before the names
 		still = false
 	voices.hold(still and not alone)
 	voices.alone = entry is Wound or calls

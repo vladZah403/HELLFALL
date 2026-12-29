@@ -1645,12 +1645,16 @@ func _the_end() -> void:
 				f.hold(false, DT)
 		check(b.finished and p.alive and (skip or said == ["di_end_1", "di_end_2"]), "it comes to its end after %.0f seconds" % (steps * DT) + (", left early" if skip else ""))
 		g._close()
-		check(g.story.visible and g.story.names() and g.story._ride == null, "then the names")
-		g.story._t = 0.5
+		check(g.story.visible and g.story.names() and g.story._ride == null, "then the dark")
+		g.story._process(0.5)
 		g.story.press()
 		g.story._process(1.0)
 		check(g.story.radio and g.voices.line == "di_end_call", "in the dark the radio calls")
 		g.story._process(Story.CALL)
+		check(not g.story.radio and g.story.visible and not g.story.all_said(), "then the names")
+		g.story.press()
+		g.story.press()
+		g.story._process(1.1)
 		check(g.menu.visible and not g.playing and g.level_no == 0 and g.voices.line == "", "and then the menu")
 
 

@@ -17,6 +17,9 @@ const LOOKS := COMES + (FAR - NEAR) / PACE + 0.7  # up at him
 const FIRST := LOOKS + 3.8
 const SILENCE := 5.5
 const HOLD := 1.0
+const TOPPLES := 2.1  # seconds, from the first swaying until he lies
+const SETS_OFF := 0.6  # the other: until he is at his pace
+const STOPS := 0.8
 
 var veins := 0.0
 var beat := 0.0
@@ -26,6 +29,8 @@ var _second: float
 var _reach: float
 var _strike: float
 var _falls_at: float
+var _lies: float  # all that is after the fall is counted from here
+var _soft := {}  # what follows its aim like a thing with weight: name -> [where, how fast]
 var _end: float
 var _at := Vector3.ZERO  # where he kneels
 var _yaw := 0.0
@@ -56,7 +61,8 @@ static func close(b: Battle) -> Finale:
 	f._reach = f._second + long_of("di_end_2") + 0.4
 	f._strike = f._reach + 0.75
 	f._falls_at = f._strike + 7.4
-	f._end = f._falls_at + 9.4
+	f._lies = f._falls_at + TOPPLES
+	f._end = f._lies + 8.2
 	f._find_place()
 	f.he = Dispatcher.make()
 	f.he.visible = false
@@ -119,6 +125,48 @@ func _open(at: Vector3, yaw: float) -> bool:
 	return true
 
 
+## From 0 to 1 between two moments, without a jerk at either end.
+static func _ease(from: float, to: float, t: float) -> float:
+	var u := clampf((t - from) / (to - from), 0.0, 1.0)
+	return u * u * u * (u * (u * 6.0 - 15.0) + 10.0)
+
+
+## The same for what falls: slow at first, then faster and faster, softly at the ground.
+static func _drop(from: float, to: float, t: float) -> float:
+	var u := clampf((t - from) / (to - from), 0.0, 1.0) ** 1.7
+	return u * u * (3.0 - 2.0 * u)
+
+
+## What is left of a blow: it swings out.
+static func _swings(since: float) -> float:
+	return exp(-since * 4.5) * sin(since * 9.0) * (1.0 - exp(-since * 14.0)) * 1.3 if since > 0.0 else 0.0
+
+
+## Metres somebody has walked after `t` seconds: he sets off and stops, he does not jump.
+static func _walked(t: float, all: float) -> float:
+	var ramp := func(u: float) -> float: return u * u * u - u * u * u * u / 2.0
+	var long := all / PACE + (SETS_OFF + STOPS) / 2.0
+	t = clampf(t, 0.0, long)
+	if t < SETS_OFF:
+		return PACE * SETS_OFF * ramp.call(t / SETS_OFF)
+	if t > long - STOPS:
+		return all - PACE * STOPS * ramp.call((long - t) / STOPS)
+	return PACE * (t - SETS_OFF / 2.0)
+
+
+## Follows `aim` as a spring that does not swing over; the bigger `quick`, the closer.
+func _follow(name: String, aim: Vector3, quick: float, dt: float) -> Vector3:
+	if not _soft.has(name):
+		_soft[name] = [aim, Vector3.ZERO]
+	var one: Array = _soft[name]
+	var off: Vector3 = one[0] - aim
+	var go: Vector3 = (one[1] + off * quick) * dt
+	var fade := exp(-quick * dt)
+	one[0] = aim + (off + go) * fade
+	one[1] = (one[1] - go * quick) * fade
+	return one[0]
+
+
 func hold(held: bool, dt: float) -> void:
 	skips = skips + dt / HOLD if held else 0.0
 	if skips >= 1.0:
@@ -151,10 +199,10 @@ func tick(dt: float) -> void:
 
 ## His heart: it is all one hears. In the hand of the other it beats on, and stops.
 func _beats(dt: float) -> void:
-	_slow = 1.0 + 0.35 * smoothstep(FIRST, _second, _t) + 1.5 * smoothstep(_falls_at, _falls_at + 6.0, _t)
+	_slow = 1.0 + 0.35 * smoothstep(FIRST, _second, _t) + 1.5 * smoothstep(_falls_at, _lies + 4.8, _t)
 	_pulse -= dt
 	_since += dt
-	if _pulse <= 0.0 and _t < _falls_at + 7.2 and not (_t > _strike - 0.1 and _t < _strike + 1.5):
+	if _pulse <= 0.0 and _t < _lies + 6.0 and not (_t > _strike - 0.1 and _t < _strike + 1.5):
 		_pulse = 1.15 * _slow
 		_since = 0.0
 		_b.sounds.play("knock", 3.0 if _t < _strike else 1.0, 0.95)
@@ -171,6 +219,12 @@ func _his_hands() -> void:
 		film = _own.at(clampf(_t - DOWN, 0.0, _own.long - 0.01))
 	if _once("falls", KNEELS + 0.85):
 		_b.sounds.play("downed", 0.0, 0.9)
+	if _once("lies", _lies - 0.3):
+		_b.sounds.play("downed", 0.0, 0.8)
+		_b.sounds.play("thud", 1.0, 0.75)
+		_b.shook.emit(0.3)
+	if _once("head", _lies + 0.05):
+		_b.sounds.play("thud", -5.0, 1.15)
 	if _once("hands", DOWN - 0.1):
 		_b.sounds.play("thud", 1.0, 0.9)
 		_b.shook.emit(0.35)
@@ -184,27 +238,34 @@ func _his_hands() -> void:
 func _him(dt: float) -> void:
 	var way := Vector3(cos(_yaw), 0, sin(_yaw))
 	he.visible = _t >= COMES - 0.1
-	var gone := clampf((_t - COMES) * PACE, 0.0, FAR - NEAR)
-	he.gone = gone
-	he.walks = smoothstep(COMES, COMES + 0.2, _t) * (1.0 - smoothstep(FAR - NEAR - 0.35, FAR - NEAR, gone))
-	var closer := 0.16 * smoothstep(_reach, _strike, _t) * (1.0 - smoothstep(_strike + 0.9, _strike + 2.2, _t))
-	var turns := smoothstep(_falls_at + 1.9, _falls_at + 2.9, _t)  # he has what he came for
-	var leaves := clampf((_t - _falls_at - 2.7) * PACE, 0.0, FAR - NEAR)
-	if turns > 0.0:
-		he.gone = gone + leaves
-		he.walks = 0.5 * sin(turns * PI) + smoothstep(_falls_at + 2.6, _falls_at + 2.9, _t)
+	var gone := _walked(_t - COMES, FAR - NEAR)
+	var closer := 0.16 * _ease(_reach - 0.1, _strike, _t) * (1.0 - _ease(_strike + 0.8, _strike + 2.4, _t))
+	var turns := _ease(_lies + 0.6, _lies + 2.1, _t)  # he has what he came for
+	var leaves := _walked(_t - _lies - 1.7, 40.0)
+	var before := _walked(_t - 0.02 - (COMES if leaves == 0.0 else _lies + 1.7), FAR - NEAR if leaves == 0.0 else 40.0)
+	var pace := ((gone if leaves == 0.0 else leaves) - before) / 0.02 / PACE
+	he.walks = 1.0 - (1.0 - smoothstep(0.0, 1.0, pace)) * (1.0 - 0.45 * sin(turns * PI))
+	he.gone = gone + leaves + Dispatcher.STRIDE / 2.0 * turns
+	he.look = 0.7 * tanh((_ease(_lies + 0.4, _lies + 1.6, _t) - turns) * PI / 0.7)
+	he.lives += dt
 	he.position = _at + way * (FAR - gone - closer + leaves)
 	he.rotation.y = atan2(-way.x, -way.z) + PI * turns
 	if gone + leaves > (_steps + 0.5) * Dispatcher.STRIDE / 2.0 and (gone < FAR - NEAR or leaves > 0.0):
 		_steps += 1
 		_b.sounds.play("step", (FAR - gone) * 0.8 + leaves * 2.0, 0.72)
-	var back := smoothstep(_reach, _reach + 0.5, _t)
-	var hit := smoothstep(_strike - 0.16, _strike, _t)
-	var shows := smoothstep(_strike + 1.0, _strike + 2.4, _t)
-	he.elbow = (Dispatcher.RIGHT[1] as Vector3).lerp(Vector3(-0.36, 1.25, -0.2), back).lerp(Vector3(-0.2, 1.26, 0.2), hit).lerp(Vector3(-0.27, 1.19, 0.08), shows)
-	he.wrist = (Dispatcher.RIGHT[2] as Vector3).lerp(Vector3(-0.34, 1.12, 0.02), back).lerp(Vector3(-0.06, 1.05, 0.48), hit).lerp(Vector3(-0.15, 1.2, 0.33), shows)
-	he.lean = 0.03 + 0.3 * hit * (1.0 - shows)
-	he.nod = 0.06 + 0.26 * smoothstep(FAR - NEAR - 1.0, FAR - NEAR, gone) - 0.1 * shows
+	var back := _ease(_reach - 0.1, _reach + 0.55, _t)
+	var hit := smoothstep(_strike - 0.2, _strike, _t)
+	var shows := _ease(_strike + 0.8, _strike + 2.6, _t)
+	var quick := 60.0 if _t > _strike - 0.25 and _t < _strike + 0.5 else 9.0
+	var speaking := _ease(FIRST - 0.3, FIRST + 0.5, _t) * (1.0 - _ease(_reach - 0.8, _reach, _t))
+	var asks := _ease(FIRST + long_of("di_end_1") - 2.4, FIRST + long_of("di_end_1") - 1.4, _t) * (1.0 - _ease(_second - 1.6, _second - 0.2, _t))
+	he.elbow = _follow("elbow", (Dispatcher.RIGHT[1] as Vector3).lerp(Vector3(-0.36, 1.25, -0.2), back).lerp(Vector3(-0.2, 1.26, 0.2), hit).lerp(Vector3(-0.27, 1.19, 0.08), shows), quick * 1.3, dt)
+	he.wrist = _follow("wrist", (Dispatcher.RIGHT[2] as Vector3).lerp(Vector3(-0.34, 1.12, 0.02), back).lerp(Vector3(-0.06, 1.05, 0.48), hit).lerp(Vector3(-0.15, 1.2, 0.33), shows), quick, dt)
+	var bent := _follow("bent", Vector3(0.03 - 0.05 * back * (1.0 - hit) + 0.3 * hit * (1.0 - shows),
+			0.06 + 0.26 * _ease(LOOKS - 2.0, LOOKS, _t) - 0.1 * shows + 0.025 * sin(_t * 2.3) * speaking, 0.13 * asks - 0.07 * shows), quick, dt)
+	he.lean = bent.x
+	he.nod = bent.y
+	he.aside = bent.z
 	he.takes = _t > _strike + 0.5
 	he.beat = beat if he.takes else 0.0
 	he.stand()
@@ -231,11 +292,11 @@ func _eyes() -> void:
 	var struck := smoothstep(_strike - 0.02, _strike + 0.03, _t) * (1.0 - smoothstep(_strike + 0.2, _strike + 2.6, _t))
 	blue = maxf(blue, struck)
 	lids = 0.0
-	for l: Array in [[DOWN + 1.4, DOWN + 1.55, 0.14], [LOOKS - 0.5, LOOKS - 0.3, 0.2], [still + 2.6, still + 2.75, 0.14], [_strike + 0.12, _strike + 0.3, 0.12], [_falls_at + 1.15, _falls_at + 1.35, 0.2], [_falls_at + 3.4, _falls_at + 3.9, 0.5]]:
-		lids = maxf(lids, minf(smoothstep(l[0], l[0] + l[2], _t), 1.0 - smoothstep(l[1], l[1] + l[2] * 1.6, _t)))
-	lids = maxf(lids, smoothstep(_falls_at + 5.0, _falls_at + 6.6, _t))
+	for l: Array in [[DOWN + 1.4, DOWN + 1.55, 0.14], [LOOKS - 0.5, LOOKS - 0.3, 0.2], [still + 2.6, still + 2.75, 0.14], [_strike + 0.12, _strike + 0.3, 0.12], [_lies - 0.1, _lies + 0.15, 0.25], [_lies + 2.2, _lies + 2.7, 0.5]]:
+		lids = maxf(lids, minf(_ease(l[0], l[0] + l[2], _t), 1.0 - _ease(l[1], l[1] + l[2] * 1.6, _t)))
+	lids = maxf(lids, _ease(_lies + 3.6, _lies + 5.4, _t))
 	black = 1.0 - smoothstep(0.0, 0.12, absf(_t - KNEELS - 0.4) - 0.25) if _jumps else 0.0
-	if _t > _falls_at + 6.6:
+	if _t > _lies + 5.4:
 		black = 1.0
 		blue = 0.0
 	blue *= 1.0 - lids
@@ -243,11 +304,14 @@ func _eyes() -> void:
 
 ## Degrees he looks up.
 func _pitch() -> float:
-	var p := lerpf(rad_to_deg(_tilt0), TILT + 5.0, smoothstep(KNEELS, DOWN - 0.1, _t))
-	p = lerpf(p, -41.0, smoothstep(COMES + 2.4, COMES + 4.6, _t))
-	p = lerpf(p, 28.0, smoothstep(LOOKS, LOOKS + 3.0, _t))
-	p += 7.0 * (smoothstep(_strike, _strike + 0.12, _t) - smoothstep(_strike + 0.5, _strike + 1.8, _t)) * -1.0
-	return lerpf(p, 9.0, smoothstep(_falls_at, _falls_at + 1.3, _t))
+	var p := lerpf(rad_to_deg(_tilt0), -24.0, _drop(KNEELS - 0.2, KNEELS + 0.95, _t))
+	p = lerpf(p, TILT + 5.0, _ease(KNEELS + 0.65, DOWN + 0.05, _t))
+	p = lerpf(p, -41.0, _ease(COMES + 2.0, COMES + 4.8, _t))
+	p = lerpf(p, 28.0, _ease(LOOKS - 0.2, LOOKS + 3.4, _t))
+	p -= 7.0 * (smoothstep(_strike, _strike + 0.12, _t) - _ease(_strike + 0.4, _strike + 2.0, _t))
+	p -= 1.6 * _swings(_t - KNEELS - 0.85) + 1.2 * _swings(_t - _lies + 0.2)
+	p += 5.0 * _ease(_falls_at, _falls_at + 0.8, _t)  # his head sinks back first
+	return lerpf(p, 9.0, _drop(_falls_at + 0.5, _lies, _t))
 
 
 func place(camera: Camera3D) -> void:
@@ -256,19 +320,25 @@ func place(camera: Camera3D) -> void:
 	if over:
 		camera.fov = _wide
 		return
-	var down := smoothstep(KNEELS, DOWN - 0.1, _t)
-	var up := smoothstep(LOOKS, LOOKS + 3.0, _t)
-	var lies := smoothstep(_falls_at, _falls_at + 1.2, _t) ** 1.6
-	var high := lerpf(lerpf(lerpf(_p.eye().y - _p.pos.y, EYE, down), 0.95, up), 0.24, lies)
+	var knees := _drop(KNEELS - 0.1, KNEELS + 0.9, _t)
+	var down := _ease(KNEELS + 0.65, DOWN, _t)  # from his knees on his hands
+	var up := _ease(LOOKS - 0.2, LOOKS + 3.4, _t)
+	var lies := _drop(_falls_at + 0.45, _lies - 0.15, _t)  # his shoulder is on the ground, then his head falls too
+	var head := _drop(_lies - 0.5, _lies + 0.15, _t)
+	var high := lerpf(lerpf(lerpf(_p.eye().y - _p.pos.y, 1.0, knees), EYE, down), 0.95, up)
+	high -= 0.24 * _ease(_falls_at, _falls_at + 1.2, _t)  # he sinks down on his heels
+	high = 0.36 + (high - 0.36) * cos(lies * PI / 2) - 0.12 * head - 0.035 * _swings(_t - KNEELS - 0.85) - 0.012 * _swings(_t - _lies + 0.2)
+	down = _ease(KNEELS, DOWN, _t)
+	var sways := _ease(_falls_at, _falls_at + 0.7, _t) * (1.0 - lies)  # to the other side, before he goes over
 	var at := _start.lerp(_at, down) if not _jumps else _p.pos
 	at.y = _p.pos.y if _jumps else lerpf(_start.y, _at.y, down)
 	var yaw := lerp_angle(_turn0, _yaw, down) if not _jumps else (_yaw if _t > KNEELS + 0.4 else _turn0)
-	var tremble := Vector2(sin(_t * 9.0) + sin(_t * 13.7), cos(_t * 11.0)) * 0.0016 * down
+	var tremble := Vector2(sin(_t * 9.0) + sin(_t * 13.7), cos(_t * 11.0)) * 0.0016 * down * (0.25 + 0.75 * up)  # while one sees the hands they lie on the ground
 	var shook := camera.position - _p.eye()  # what main.gd has given it
-	camera.position = at + Vector3(0, high + sin(_t * 1.7) * 0.006 + tremble.y, 0) + shook.limit_length(0.12)
+	camera.position = at + Vector3(0, high + sin(_t * 1.7) * 0.006 * (0.2 + 0.8 * up) + tremble.y, 0) + shook.limit_length(0.12)
 	var side := Vector3(-sin(yaw), 0, cos(yaw))
-	camera.position += side * 0.35 * lies
-	camera.rotation = Vector3(deg_to_rad(_pitch()) + tremble.x, -yaw - PI / 2, -deg_to_rad(74.0) * lies)
+	camera.position += side * (0.35 * sin(lies * PI / 2) - 0.05 * sways)
+	camera.rotation = Vector3(deg_to_rad(_pitch()) + tremble.x, -yaw - PI / 2, -deg_to_rad(54.0 * lies + 20.0 * head - 5.0 * sways + 3.0 * _swings(_t - _lies + 0.2) + 1.5 * _swings(_t - KNEELS - 0.85)))
 	var size := camera.get_viewport().get_visible_rect().size
 	var seen := size.y / maxf(size.x * 9.0 / 16.0, size.y)
 	var painted := rad_to_deg(2.0 * atan(tan(deg_to_rad(30.0)) * 9.0 / 16.0 * seen))

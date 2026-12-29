@@ -2,14 +2,14 @@ class_name Story
 extends Control
 ## What is told: the pages of the terminals, and the ride in the cage from one level to the next (see Ride). The game stands
 ## still meanwhile. The words come letter by letter; a key shows the rest of them, the next one goes on. After the end of
-## the game there is no ride: the names come on black, then in the dark the radio calls, as it did in the beginning.
+## the game there is no ride: in the dark the radio calls, as it did in the beginning, then the names come on black.
 
 signal closed
 signal called  # now the radio
 
 const NAME := 3.6  # seconds of each piece of the names
-const DARK := 2.4  # and of nothing after them
-const CALL := 6.4
+const DARK := 1.4  # and of nothing before the radio
+const CALL := 5.2
 const SPEED := 34.0  # letters a second
 const LINE := 13.0  # from one to the next, in pixels of `k`
 
@@ -65,8 +65,9 @@ func names() -> bool:
 	return _scene.has("names")
 
 
-func _dark() -> float:
-	return 1.0 + NAME * _scene["names"].size()
+## When the last of the names has gone.
+func _out() -> float:
+	return DARK + CALL + NAME * _scene["names"].size()
 
 
 func _open() -> void:
@@ -89,7 +90,7 @@ func _letters() -> int:
 
 func all_said() -> bool:
 	if names():
-		return _t > _dark() + DARK
+		return _t > _out()
 	return _said() >= _letters()
 
 
@@ -99,10 +100,10 @@ func _said() -> int:
 
 ## A key: first the rest of the words, then on.
 func press() -> void:
-	if _t < 0.25:
+	if _t < 0.25 or names() and _t < DARK + CALL:  # nobody misses the radio by a key
 		return
 	if not all_said():
-		_t = _dark() + DARK - 0.6 if names() else _letters() / SPEED + 1.0
+		_t = _out() if names() else _letters() / SPEED + 1.0
 		queue_redraw()
 		return
 	visible = false
@@ -119,10 +120,11 @@ func _process(dt: float) -> void:
 	if visible:
 		_t += dt
 		if names():
-			if not radio and _t > _dark() + DARK:
-				radio = true
+			var now := _t > DARK and _t < DARK + CALL
+			if now and not radio:
 				called.emit()
-			if _t > _dark() + DARK + CALL:
+			radio = now
+			if _t > _out() + 1.0:
 				visible = false
 				closed.emit()
 		if _ride:
@@ -184,8 +186,8 @@ func _draw_names() -> void:
 	if radio and not words.is_empty():
 		_say(words[0], Vector2(size.x / 2, size.y * 0.8 - 14 * _k), Color(words[2], 0.6), true)
 		_say(words[1], Vector2(size.x / 2, size.y * 0.8), Color("e8dcc4"), true)
-	var now := _t - 1.0
-	if now < 0.0 or now >= _dark() - 1.0:
+	var now := _t - DARK - CALL
+	if now < 0.0 or _t >= _out():
 		return
 	var part: Array = _scene["names"][int(now / NAME)]
 	var u := fmod(now, NAME)
