@@ -1,7 +1,8 @@
 """The Dispatcher of the last scene (inside Blender), after Vlad's words: a man in the uniform of the squad, but without its armour; where
 the plates were, cyrite has mended him: crystals on the shoulder, the breast, the arm and the knee, veins of light between them.
 Known by: the peaked cap that leaves his face in the shadow with two lights in it, the headset of the radio post, the crystals.
-He stands on the origin and looks along +z; 1.9 metres with the cap."""
+He stands on the origin and looks along +z; 1.9 metres with the cap. For the game he is made of parts that scripts/world/dispatcher.gd turns
+round his joints: each is a frame of the model "dispatcher", in the order of PARTS."""
 import math
 import random
 from pathlib import Path
@@ -116,23 +117,80 @@ def tree_of(parts):
     return tree(p)
 
 
-def leg(k, x, knee, ankle, toes):
-    hip, knee, ankle, front = V((x * 0.095, 0.93, 0.0)), V(knee), V(ankle), V((x * 0.18, 0, 1))
+LEGS = {1: ((0.095, 0.93, 0.0), (0.125, 0.5, 0.025), (0.14, 0.12, -0.02), (0.22, 0, 1)), -1: ((-0.095, 0.93, 0.0), (-0.125, 0.5, 0.045), (-0.14, 0.12, 0.02), (-0.2, 0, 1))}
+ARMS = {1: ((0.215, 1.45, 0.0), (0.292, 1.17, -0.03), (0.305, 0.915, 0.045)), -1: ((-0.215, 1.45, 0.0), (-0.285, 1.17, -0.035), (-0.29, 0.915, 0.04))}
+
+
+def thigh(k, x, *_):
+    first = len(k.parts)
+    hip, knee, front = V(LEGS[x][0]), V(LEGS[x][1]), V((x * 0.18, 0, 1))
     bar(k, hip, knee, front, [(0.0, 0.1, 0.12), (0.2, 0.108, 0.122, x * 0.006), (0.6, 0.094, 0.104, x * 0.006), (0.88, 0.076, 0.084), (1.0, 0.074, 0.082)], "field5", 0.01, 0.5)
+    skin = tree_of(k.parts[first:])
+    if x < 0:
+        vein(k, skin, ((-0.13, 0.76, 0), (-0.11, 0.66, 0), (-0.14, 0.56, 0)), r=0.0055)
+        vein(k, skin, ((-0.11, 0.66, 0), (-0.07, 0.6, 0)), r=0.004)
+        torn(k, (-0.13, 0.55, 0.12), (-0.15, 0.1, 1.0), 0.045, 7)
+        cluster(k, (-0.13, 0.55, 0.122), (-0.15, 0.25, 1.0), 0.042, 0.085, 9, 7)
+    else:
+        vein(k, skin, ((0.12, 0.74, 0), (0.15, 0.62, 0), (0.13, 0.52, 0)), r=0.0045)
+
+
+def shin(k, x, *_):
+    first = len(k.parts)
+    _hip, knee, ankle, toes = (V(q) for q in LEGS[x])
+    front = V((x * 0.18, 0, 1))
     bar(k, knee + UP * 0.02, knee.lerp(ankle, 0.72), front, [(0.0, 0.072, 0.08), (0.3, 0.078, 0.088, 0, -0.01), (0.8, 0.072, 0.08), (0.94, 0.082, 0.088), (1.0, 0.07, 0.074)], "field5", 0.01, 0.5)  # tucked into the boot
     bar(k, knee.lerp(ankle, 0.66), ankle, front, [(0.0, 0.066, 0.07), (0.1, 0.071, 0.076), (0.9, 0.058, 0.066), (1.0, 0.056, 0.064)], "tar", 0.006, 0.5)
-    first = len(k.parts)
     boot(k, ankle, toes)
     other(k, first, {"orange": "black"})
+    if x < 0:
+        vein(k, tree_of(k.parts[first:]), ((-0.14, 0.46, 0), (-0.13, 0.4, 0), (-0.16, 0.32, 0)), r=0.0045)
 
 
-def sleeve(k, x, shoulder, elbow, wrist):
-    shoulder, elbow, wrist = V(shoulder), V(elbow), V(wrist)
+def upper(k, x, arm=None):
+    first = len(k.parts)
+    shoulder, elbow, _ = (V(q) for q in arm or ARMS[x])
     top = shoulder + V((-x * 0.075, 0.05, 0))
     bar(k, top, shoulder + (elbow - shoulder) * 0.22, (0, 0, 1), [(0.0, 0.05, 0.075), (0.3, 0.064, 0.086), (0.65, 0.071, 0.084), (1.0, 0.068, 0.076)], "field5", 0.014, 0.6)
     bar(k, shoulder, elbow, (0, 0, 1), [(0.0, 0.056, 0.064), (0.12, 0.07, 0.078), (0.45, 0.066, 0.072), (0.86, 0.057, 0.062), (1.0, 0.058, 0.062)], "field5", 0.009, 0.5)
+    skin, at = tree_of(k.parts[first:]), shoulder.lerp
+    if x > 0:
+        vein(k, skin, (at(elbow, 0.2), at(elbow, 0.5) + V((0.012, 0, 0)), at(elbow, 0.96)), r=0.006)
+        cluster(k, (0.27, 1.42, 0.03), (1.0, 0.25, 0.25), 0.05, 0.11, 7, 4)
+    else:
+        vein(k, skin, (at(elbow, 0.55), at(elbow, 0.96)), r=0.004)
+
+
+def fore(k, x, arm=None, hand=True):
+    first = len(k.parts)
+    shoulder, elbow, wrist = (V(q) for q in arm or ARMS[x])
     bar(k, elbow + (shoulder - elbow).normalized() * 0.02, elbow.lerp(wrist, 0.9), (0, 0, 1), [(0.0, 0.056, 0.06), (0.3, 0.06, 0.063), (0.8, 0.046, 0.049), (0.82, 0.054, 0.057), (1.0, 0.052, 0.055)], "field5", 0.008, 0.5)
     bar(k, elbow.lerp(wrist, 0.86), wrist, (0, 0, 1), [(0.0, 0.034, 0.034), (1.0, 0.028, 0.026)], "pale5", 0.004)
+    vein(k, tree_of(k.parts[first:]), (elbow, elbow.lerp(wrist, 0.35) + V((0.01 * x, 0, 0)), elbow.lerp(wrist, 0.75)), r=0.0055 if x > 0 else 0.004)
+    if x > 0:
+        f = frame(elbow, wrist, (1, 0, 0.35))
+        mid = elbow.lerp(wrist, 0.4)
+        torn(k, mid + f[2] * 0.052, f[2], 0.042, 5)
+        cluster(k, mid + f[2] * 0.054, f[2] + f[1] * 0.5, 0.045, 0.13, 7, 5)
+    if hand:
+        palm(k, x)
+
+
+def palm(k, x, *_):
+    """Hanging down."""
+    first = len(k.parts)
+    fist(k, ARMS[x][2], V(ARMS[x][2]) - V(ARMS[x][1]), (x, 0, 0.25), x)
+    other(k, first, {"face": "pale5"})
+
+
+HOLDS = ((-0.215, 1.45, 0.0), (-0.27, 1.19, 0.08), (-0.15, 1.2, 0.33))  # the right arm that shows the heart
+
+
+def grip(k, *_):
+    """The right hand that holds something up."""
+    first = len(k.parts)
+    fist(k, HOLDS[2], (0.3, 0.42, 1.0), (0.1, -1, 0.5), -1)
+    other(k, first, {"face": "pale5"})
 
 
 def tunic(k):
@@ -155,11 +213,10 @@ def tunic(k):
     bar(k, (-0.1, 1.55, 0.0), (-0.235, 1.505, 0.0), (0, 0, 1), [(0.0, 0.012, 0.024), (1.0, 0.012, 0.03)], "black", 0.003)  # the strap on the whole shoulder
 
 
-def cyrite(k, arms):
-    """What has taken the place of the armour."""
-    skin = tree(k)
-    left, right = arms
-    e, w = V(left[1]), V(left[2])
+def trunk(k, *_):
+    first = len(k.parts)
+    tunic(k)
+    skin = tree_of(k.parts[first:])
     v = lambda *p, **m: vein(k, skin, p, **m)  # noqa: E731
     v((0.12, 1.33, 0), (0.09, 1.25, 0), (0.105, 1.17, 0), (0.07, 1.09, 0), r=0.0065)
     v((0.105, 1.2, 0), (0.05, 1.18, 0), (-0.03, 1.21, 0), (-0.09, 1.17, 0), r=0.0055)
@@ -167,24 +224,10 @@ def cyrite(k, arms):
     v((-0.03, 1.21, 0), (-0.05, 1.27, 0), (-0.04, 1.35, 0), (-0.09, 1.42, 0), (-0.16, 1.44, 0), r=0.0045)
     v((0.16, 1.32, 0), (0.18, 1.24, 0), (0.15, 1.15, 0), r=0.0045)
     v((0.06, 0.98, 0), (0.09, 0.9, 0), (0.07, 0.83, 0), r=0.005)
-    s = V(left[0])
-    v(s.lerp(e, 0.2), s.lerp(e, 0.5) + V((0.012, 0, 0)), s.lerp(e, 0.8), e, e.lerp(w, 0.3) + V((0.01, 0, 0)), e.lerp(w, 0.75), r=0.006)
-    s, e2, w2 = (V(q) for q in right)
-    v(s.lerp(e2, 0.55), s.lerp(e2, 0.8), e2, e2.lerp(w2, 0.5), r=0.004)
-    v((-0.13, 0.76, 0), (-0.11, 0.66, 0), (-0.15, 0.55, 0), (-0.13, 0.42, 0), (-0.16, 0.34, 0), r=0.0055)
-    v((-0.11, 0.66, 0), (-0.07, 0.6, 0), r=0.004)
-    v((0.12, 0.74, 0), (0.15, 0.62, 0), (0.13, 0.52, 0), r=0.0045)
     torn(k, (0.232, 1.505, 0.0), (0.6, 1.0, 0.05), 0.07, 1, 0.004)
     cluster(k, (0.225, 1.5, 0.0), (0.5, 1.0, 0.05), 0.085, 0.25, 14, 1)  # for the plate on the shoulder
-    cluster(k, (0.27, 1.42, 0.03), (1.0, 0.25, 0.25), 0.05, 0.11, 7, 4)
     torn(k, (0.115, 1.32, 0.148), (0.12, 0.0, 1.0), 0.05, 2, 0.006)
     cluster(k, (0.115, 1.32, 0.15), (0.25, 0.12, 1.0), 0.062, 0.135, 16, 2)  # for the breast plate
-    mid = V(left[1]).lerp(V(left[2]), 0.4)
-    f = frame(left[1], left[2], (1, 0, 0.35))
-    torn(k, mid + f[2] * 0.052, f[2], 0.042, 5)
-    cluster(k, mid + f[2] * 0.054, f[2] + f[1] * 0.5, 0.045, 0.13, 7, 5)
-    torn(k, (-0.13, 0.52, 0.12), (-0.15, 0.1, 1.0), 0.045, 7)
-    cluster(k, (-0.13, 0.52, 0.122), (-0.15, 0.25, 1.0), 0.042, 0.085, 9, 7)
     torn(k, (-0.1, 1.42, -0.135), (-0.1, 0.2, -1.0), 0.06, 9)
     cluster(k, (-0.1, 1.42, -0.135), (-0.2, 0.6, -1.0), 0.07, 0.17, 7, 9)
 
@@ -203,28 +246,29 @@ def heart(k, at, high, turn=0.0):
         bpy.data.objects.remove(o)
 
 
+def cap_and_face(k, *_):
+    head(k, (0, 1.715, 0.012), (0, 0, 1))
+
+
+def torn_out(k, *_):
+    """Round 0, so that it can beat."""
+    heart(k, (0, 0, 0), 0.165, 12)
+
+
+PARTS = [(trunk,), (cap_and_face,), (thigh, 1), (shin, 1), (thigh, -1), (shin, -1), (upper, 1), (fore, 1), (upper, -1), (fore, -1, None, False), (palm, -1), (grip,), (torn_out,)]
+
+
 def dispatcher(k, takes=False):
+    """All of him, to look at."""
     stained([])
-    left = ((0.215, 1.45, 0.0), (0.292, 1.17, -0.03), (0.305, 0.915, 0.045))
-    right = ((-0.215, 1.45, 0.0), (-0.285, 1.17, -0.035), (-0.29, 0.915, 0.04))
+    for build, *words in PARTS[:8]:
+        build(k, *words)
+    arm = HOLDS if takes else None
+    upper(k, -1, arm)
+    fore(k, -1, arm, not takes)
     if takes:
-        right = ((-0.215, 1.45, 0.0), (-0.27, 1.19, 0.08), (-0.15, 1.2, 0.33))
-    tunic(k)
-    leg(k, 1, (0.125, 0.5, 0.025), (0.14, 0.12, -0.02), (0.22, 0, 1))
-    leg(k, -1, (-0.125, 0.5, 0.045), (-0.14, 0.12, 0.02), (-0.2, 0, 1))
-    for x, arm in ((1, left), (-1, right)):
-        sleeve(k, x, *arm)
-    first = len(k.parts)
-    fist(k, left[2], V(left[2]) - V(left[1]), (1, 0, 0.25), 1)
-    if takes:
-        fist(k, right[2], (0.3, 0.42, 1.0), (0.1, -1, 0.5), -1)
-    else:
-        fist(k, right[2], V(right[2]) - V(right[1]), (-1, 0, 0.25), -1)
-    other(k, first, {"face": "pale5"})
-    cyrite(k, (left, right))
-    head(k, (0, 1.715, 0.012), (0, -0.16 if takes else -0.05, 1), (0, 1, 0.1))
-    if takes:
+        grip(k)
         heart(k, (-0.115, 1.365, 0.4), 0.165, 12)
 
 
-PLACES = {"dispatcher": [(dispatcher, False)]}
+PLACES = {"dispatcher": PARTS}

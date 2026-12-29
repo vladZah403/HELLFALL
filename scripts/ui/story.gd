@@ -1,10 +1,15 @@
 class_name Story
 extends Control
 ## What is told: the pages of the terminals, and the ride in the cage from one level to the next (see Ride). The game stands
-## still meanwhile. The words come letter by letter; a key shows the rest of them, the next one goes on.
+## still meanwhile. The words come letter by letter; a key shows the rest of them, the next one goes on. After the end of
+## the game there is no ride: the names come on black, then in the dark the radio calls, as it did in the beginning.
 
 signal closed
+signal called  # now the radio
 
+const NAME := 3.6  # seconds of each piece of the names
+const DARK := 2.4  # and of nothing after them
+const CALL := 6.4
 const SPEED := 34.0  # letters a second
 const LINE := 13.0  # from one to the next, in pixels of `k`
 
@@ -15,6 +20,8 @@ var _scene := {}
 var _t := 0.0
 var _k := 2
 var _ride: Ride  # the picture of the ride, only while there is one
+var radio := false  # it calls
+var words := []  # what it says, see Voices.words()
 var grade: Material  # the same as over the game
 
 
@@ -48,12 +55,22 @@ func open_log(id: String) -> void:
 func open_scene(id: String) -> void:
 	_scene = _read()["scenes"][id]
 	_page = {}
-	_ride = Ride.make(_scene, grade)
-	add_child(_ride)
+	if not names():
+		_ride = Ride.make(_scene, grade)
+		add_child(_ride)
 	_open()
 
 
+func names() -> bool:
+	return _scene.has("names")
+
+
+func _dark() -> float:
+	return 1.0 + NAME * _scene["names"].size()
+
+
 func _open() -> void:
+	radio = false
 	_t = 0.0
 	visible = true
 	queue_redraw()
@@ -71,6 +88,8 @@ func _letters() -> int:
 
 
 func all_said() -> bool:
+	if names():
+		return _t > _dark() + DARK
 	return _said() >= _letters()
 
 
@@ -83,7 +102,7 @@ func press() -> void:
 	if _t < 0.25:
 		return
 	if not all_said():
-		_t = _letters() / SPEED + 1.0
+		_t = _dark() + DARK - 0.6 if names() else _letters() / SPEED + 1.0
 		queue_redraw()
 		return
 	visible = false
@@ -99,6 +118,13 @@ func _notification(what: int) -> void:
 func _process(dt: float) -> void:
 	if visible:
 		_t += dt
+		if names():
+			if not radio and _t > _dark() + DARK:
+				radio = true
+				called.emit()
+			if _t > _dark() + DARK + CALL:
+				visible = false
+				closed.emit()
 		if _ride:
 			_ride.at(_t, dt)
 		queue_redraw()
@@ -106,7 +132,9 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	_k = clampi(int(size.x / Hud.WIDTH), 1, maxi(1, roundi(size.y / 250.0)))
-	if _scene.is_empty():
+	if names():
+		_draw_names()
+	elif _scene.is_empty():
 		_draw_page()
 	else:
 		_draw_ride()
@@ -148,6 +176,24 @@ func _draw_page() -> void:
 	_tell(box.position + Vector2(12, 28) * _k, Color("63e6a0"), false)
 	if fmod(_t, 0.9) < 0.6:
 		_say("ДАЛЬШЕ" if not all_said() else "ЗАКРЫТЬ", box.position + Vector2(wide / _k - 72, high / _k - 15) * _k, Color("ffb84a"))
+
+
+## One after the other on black; the first line of each is small.
+func _draw_names() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
+	if radio and not words.is_empty():
+		_say(words[0], Vector2(size.x / 2, size.y * 0.8 - 14 * _k), Color(words[2], 0.6), true)
+		_say(words[1], Vector2(size.x / 2, size.y * 0.8), Color("e8dcc4"), true)
+	var now := _t - 1.0
+	if now < 0.0 or now >= _dark() - 1.0:
+		return
+	var part: Array = _scene["names"][int(now / NAME)]
+	var u := fmod(now, NAME)
+	var seen := smoothstep(0.0, 0.6, u) * (1.0 - smoothstep(NAME - 0.7, NAME - 0.1, u))
+	var at := Vector2(size.x / 2, (size.y - part.size() * (LINE + 3.0) * _k) / 2)
+	for i in part.size():
+		_say(part[i], at, Color(Color("8fdcff") if i == 0 and part.size() > 1 else Color("e8dcc4"), seen * (0.75 if i == 0 else 1.0)), true)
+		at.y += (LINE + 3.0) * _k
 
 
 ## The picture is made by Ride; here are the bars above and below it and the words.

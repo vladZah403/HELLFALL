@@ -88,7 +88,7 @@ def paint(folder, no, over=None):
     if not over:
         return Image.fromarray(out.astype("uint8"))
     there = np.asarray(Image.open(over / f"over_{no}.png"), float)[..., 3] / 255
-    solid = (there > 0.9) & ~np.isin(what, [names.index("table"), names.index("wall")])
+    solid = (there > 0.9) & ~np.isin(what, [names.index("table"), names.index("wall"), names.index("ground")])
     solid = np.asarray(Image.fromarray((solid * 255).astype("uint8")).filter(ImageFilter.ModeFilter(3))) > 0
     round_it = np.asarray(Image.fromarray((solid * 255).astype("uint8")).filter(ImageFilter.MaxFilter(5))) > 0
     shade = smooth(np.where(solid, 0.0, there), 2.0)

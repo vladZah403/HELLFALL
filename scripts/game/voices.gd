@@ -9,7 +9,7 @@ extends Node
 ## any more when this lever is pressed or this thing taken. `heard`: a tape to its end. `dark`: there is no current. `torch`: his
 ## lamp is on. `urgent`: also in a fight. `again`: so many times more. `sees`: this thing that can be taken is before his eyes.
 ## `late`: he may have left the box again. A fight that begins breaks the dispatcher off; he says it once more afterwards, if it
-## still fits. Whoever lurks waits until he has spoken, see Ambushes.
+## still fits. A line with `file` is the beginning of that other recording. Whoever lurks waits until he has spoken, see Ambushes.
 
 signal found(tape: String)  # for the first time
 
@@ -283,7 +283,7 @@ func _begin(id: String, from := 0.0) -> void:
 	line = id
 	_t = from
 	_silent = 0.0
-	var path := "res://assets/own/voice/%s.ogg" % id
+	var path := "res://assets/own/voice/%s.ogg" % all["lines"][id].get("file", id)
 	_player.stop()
 	_player.stream = load(path) if ResourceLoader.exists(path) else null
 	_player.bus = BUS if all["lines"][id]["kind"] == "speaker" else &"Master"

@@ -1,5 +1,7 @@
 """Runs inside Blender: the hands of the player at the very end: he is on his knees, his hands on the ground turn blue, cyrite grows out of them.
 end.py -- OUT_FOLDER SHARE [SHARE ...]: one picture for each share 0..1 of the way (0 whole, 0.5 blue, 1 grown over), for paint.py.
+end.py -- OUT_FOLDER film FIRST STEP [mask]: the film of the game, every STEP-th of its pictures from FIRST on; mask: over_NUMBER.png, without the ground.
+It is seen from 0.57 metres above the ground, 59 degrees down, 60 degrees wide: scripts/game/finale.gd stands there.
 The arms, how a hand is laid and what is written beside the pictures are those of dose.py: its parts are taken from there."""
 import math
 import random
@@ -24,7 +26,7 @@ bpy.context.object.data.materials.append(GROUND)
 dice = random.Random(4)
 for i in range(60):  # stones, so that one sees it is ground
     x, y, r = dice.uniform(-60, 60), dice.uniform(-110, -20), dice.uniform(0.5, 1.8)
-    if abs(abs(x) - 13) < 9 and y > -52:
+    if words[1] == "film" or abs(abs(x) - 13) < 9 and y > -52:
         continue
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r, location=(x, y, FLOOR), rotation=(x, y, r))
     bpy.context.object.scale.z = 0.5
@@ -100,6 +102,7 @@ def spike(at, way, long, r, turn):
     me = bpy.data.meshes.new("spike")
     me.from_pydata(ps, [], fs)
     o = bpy.data.objects.new("spike", me)
+    o.hide_render = long < 0.12
     me.materials.append(CRYSTAL)
     s.collection.objects.link(o)
     return o
@@ -120,42 +123,52 @@ def grow(share):
     made.clear()
     full = max(0.0, (share - 0.5) / 0.5)
     lit = min(1.0, share / 0.5)
+
+    def born(dice):
+        """Each begins at its own time and shoots out."""
+        u = min(1.0, max(0.0, (full - 0.62 * dice.random()) / 0.38))
+        return 1.0 - (1.0 - u) ** 2.5
     for side, sign in (("L", 1), ("R", -1)):
         dice = random.Random(11 + sign)
         wrist = where(side, "wrist")
-        for name in ("point", "middle", "ring", "pink"):
+        for f, name in enumerate(("point", "middle", "ring", "pink")):
+            shaky = random.Random(f * 7 + sign)
             a, b, c = (where(side, f"{name}{i}") for i in (1, 2, 3))
             line = [wrist.lerp(a, u / 5) for u in range(1, 6)] + [a.lerp(b, u / 3) for u in range(1, 4)] + [b.lerp(c, u / 3) for u in range(1, 4)]
-            got = [on(q)[0] for q in line[:max(2, round(len(line) * lit))]]
-            got = [q for q in got if q]
-            if lit > 0.05 and len(got) > 2:
+            got = [on(q)[0] for q in line]
+            got = [q + V((shaky.uniform(-0.25, 0.25), 0, 0.08)) for q in got if q]
+            far = lit * (len(got) - 1)  # the last piece grows, it does not jump
+            whole = int(far)
+            if whole < len(got) - 1:
+                got = got[:whole + 1] + [got[whole].lerp(got[whole + 1], far - whole)]
+            if lit > 0.03 and len(got) > 1:
                 c_ = bpy.data.curves.new("vein", "CURVE")
                 c_.dimensions, c_.bevel_depth, c_.bevel_resolution = "3D", 0.3, 1
                 sp = c_.splines.new("POLY")
                 sp.points.add(len(got) - 1)
                 for p, q in zip(sp.points, got):
-                    p.co = (q.x + dice.uniform(-0.25, 0.25), q.y, q.z + 0.08, 1)
+                    p.co = (*q, 1)
                 o = bpy.data.objects.new("vein", c_)
                 o.data.materials.append(BLUE)
                 s.collection.objects.link(o)
                 made.append(o)
-            if full > 0:
+            if full > 0.0:
                 for at, long, n in ((a, 4.4, 3), (b, 2.2, 1), (c, 1.5, 1)):
                     for i in range(n):
                         q, up = on(at + V((dice.uniform(-0.7, 0.7), dice.uniform(-0.8, 0.8), 0)))
                         if q:
-                            size = long * dice.uniform(0.55, 1.1) * full
+                            size = long * dice.uniform(0.55, 1.1) * born(dice)
                             made.append(spike(q, V((sign * 0.3 + dice.uniform(-0.5, 0.5), -0.9 + dice.uniform(-0.3, 0.3), 0.7)), size, 0.16 * size + 0.12, dice.random() * 6))
         if full > 0:
             for i in range(20):  # the back of the hand and the wrist, the longest there
                 u = dice.random()
                 q, up = on(wrist + V((dice.uniform(-3.0, 3.0), -7.5 * u + 2.0, 0)))
                 if q:
-                    size = dice.uniform(2.6, 8.5) * full
+                    size = dice.uniform(2.6, 8.5) * born(dice)
                     made.append(spike(q, V((sign * 0.3 + dice.uniform(-0.8, 0.8), 0.35 - 1.3 * u + dice.uniform(-0.3, 0.3), 0.7)), size, 0.13 * size + 0.15, dice.random() * 6))
             for i in range(26):  # and out of the ground round it
                 a = dice.random() * math.tau
-                size = dice.uniform(2.0, 7.5) * full
+                size = dice.uniform(2.0, 7.5) * born(dice)
                 at = V((wrist.x + math.cos(a) * dice.uniform(7, 10), wrist.y - 7 + math.sin(a) * dice.uniform(9, 13), FLOOR))
                 made.append(spike(at, V((math.cos(a) * 1.1, math.sin(a) * 1.1, 0.7)), size, 0.16 * size + 0.15, a))
     sick.inputs[1].default_value = 0.65 * lit
@@ -166,8 +179,30 @@ lamp_ = lamp("POINT", (0, -40, FLOOR + 12), 0, (0.1, 0.5, 1.0))
 eye.data.angle = math.radians(60)
 eye.location = V((0, -7, 17))
 eye.rotation_euler = (V((0, -41, FLOOR)) - eye.location).to_track_quat("-Z", "Y").to_euler()
-for i, share in enumerate(words[1:]):
-    grow(float(share))
+FPS, LONG = 12, 7.5  # of the film
+
+
+def way(sec):
+    """The share at this second: his fingers turn blue, then it breaks out."""
+    ease = lambda u: u * u * (3 - 2 * u)  # noqa: E731
+    return 0.5 * ease(min(1.0, max(0.0, (sec - 0.6) / 2.7))) + 0.5 * min(1.0, max(0.0, (sec - 3.3) / 4.0))
+
+
+if words[1] == "film":
+    todo = [(f, way(f / FPS)) for f in range(int(words[2]), int(LONG * FPS), int(words[3]))]
+else:
+    todo = [(i, float(share)) for i, share in enumerate(words[1:])]
+masks = "mask" in words
+if masks:
+    s.use_nodes = False
+    s.render.film_transparent = True
+    s.render.image_settings.color_mode = "RGBA"
+    s.cycles.samples = 8
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.data.materials and o.data.materials[0] == GROUND:
+            o.is_shadow_catcher = True
+for i, share in todo:
+    grow(share)
     s.frame_set(i)
-    s.render.filepath = f"{out}/{i:04d}.png"
+    s.render.filepath = f"{out}/{'over_' if masks else ''}{i:04d}.png"
     bpy.ops.render.render(write_still=True)

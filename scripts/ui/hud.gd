@@ -126,6 +126,8 @@ func _draw_wound() -> void:
 		for i: int in [int(stage), mini(int(stage) + 1, 5)]:
 			var part := see * (1.0 if i == int(stage) else fmod(stage, 1.0))
 			draw_texture_rect_region(sheet, Rect2(Vector2.ZERO, size), Rect2(Vector2(one.x * i, 0), one), Color(1, 1, 1, part))
+	if wound is Finale and (wound as Finale).veins > 0.0:
+		Veins.draw(self, size, (wound as Finale).veins, (wound as Finale).beat)
 	if wound.black > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, wound.black))
 	if wound.lids > 0.0:
@@ -238,7 +240,10 @@ func _draw() -> void:
 		var bar := roundf(size.y * 0.1)
 		draw_rect(Rect2(0, 0, size.x, bar), Color.BLACK)
 		draw_rect(Rect2(0, size.y - bar, size.x, bar), Color.BLACK)
-		_line("ПРОБЕЛ - ПРОПУСТИТЬ", Vector2(size.x - _width("ПРОБЕЛ - ПРОПУСТИТЬ", 5 * k) - 6 * k, bar / 2 - 3 * k), 5 * k, DIM)
+		if not wound is Finale:
+			_line("ПРОБЕЛ - ПРОПУСТИТЬ", Vector2(size.x - _width("ПРОБЕЛ - ПРОПУСТИТЬ", 5 * k) - 6 * k, bar / 2 - 3 * k), 5 * k, DIM)
+		elif (wound as Finale).skips > 0.05:
+			draw_rect(Rect2(size.x - 60 * k, bar / 2 - k, 52 * k * minf(1.0, (wound as Finale).skips), 2 * k), DIM)
 		_draw_words()
 		return
 	if player.cyrite.echo > 0.0:
@@ -273,7 +278,8 @@ func _draw() -> void:
 	if _message_for > 0.0:
 		_text(_message, Vector2(size.x / 2, (34 if _boss_shown() or goal != "" else 16) * k), 1, Color(1, 0.86, 0.55, minf(1.0, _message_for * 2.0)), 0)
 	if player.alive:
-		_draw_goal()
+		if not battle.closes():
+			_draw_goal()
 		_draw_lesson()
 		_draw_words()
 	if not player.alive:

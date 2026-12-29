@@ -13,6 +13,7 @@ signal opened(page: String)  # of a terminal, see Story
 signal played(tape: String)  # on a recorder, or found, see Voices
 signal shook(power: float)
 signal struck(what: String)  # the player's shot met a monster: "hit", "head" or "kill"
+signal closing  # the last one lies there and `end_due` was set
 signal leaving  # he stands in the cage and `dose_due` is set: see Dose
 signal remembered  # the checkpoint is reached, see `reached`
 
@@ -64,6 +65,8 @@ var crowd := {}  # the same by squares of two metres: who can stand in whose way
 var pickups: Array[Pickup] = []
 var echo := Echo.new()
 var dose_due := false
+var end_due := false  # when the boss falls it is the end of the game: see Finale
+var _ended := 0.0
 var _left := false
 var kills := 0
 var _gust_in := 0.0
@@ -549,6 +552,12 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 	if dose_due and not _left and player.alive and player.on_floor and level.def_at(player.pos).has("wound"):
 		_left = true
 		leaving.emit()
+	if closes():
+		_ended += dt
+		if _ended > 5.0 and player.alive and player.on_floor:
+			end_due = false
+			closing.emit()
+		return
 	if player.alive and level.def_at(player.pos).has("exit") and player.on_floor and not finished:
 		if boss and boss.alive():  # nobody leaves before it is dead
 			if time > _told_off:
@@ -561,6 +570,11 @@ func tick(dt: float, go: Vector2, firing: bool, slow: bool) -> void:
 				leaving.emit()
 		else:
 			finished = true
+
+
+## The last one has fallen: there is nothing left to do.
+func closes() -> bool:
+	return end_due and boss != null and not boss.alive()
 
 
 const ABOUT := 34.0  # metres

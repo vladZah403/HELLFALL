@@ -71,6 +71,10 @@ func take(game: Variant, to: String) -> void:
 			await _shot("entry_" + when)
 		g.get_tree().quit()
 		return
+	if _option("--end=", "") != "":  # --end=3,6,12: the last scene, at these seconds
+		await _end(_option("--end=", "").split(","))
+		g.get_tree().quit()
+		return
 	if _option("--dose=", "") != "":  # --dose=3,6,12: the syringe in the cage, at these seconds
 		await _dose(_option("--dose=", "").split(","))
 		g.get_tree().quit()
@@ -341,6 +345,42 @@ func _dose(seconds: PackedStringArray) -> void:
 		g._place_camera()
 		await g.get_tree().process_frame
 		await _shot("dose_" + when)
+
+
+## The end of the game at these seconds, X;Z;DEGREES where he stands when the last one has fallen.
+func _end(seconds: PackedStringArray) -> void:
+	g.menu.close()
+	g.hud.visible = true
+	_run(20)
+	var on := _option("--from=", "88.5;46.5;-70").split(";")
+	_stand(float(on[0]), float(on[1]), float(on[2]))
+	g.battle.boss.hit(99999.0)
+	_run(200)
+	_stand(float(on[0]), float(on[1]), float(on[2]))
+	g.set_process(false)
+	g.arms.visible = false
+	g.hud.scene = true
+	var f := Finale.close(g.battle)
+	print("he kneels at %s, looks %.0f, %.1f metres away" % [f._at, rad_to_deg(f._yaw), f._at.distance_to(f._start)])
+	print("he comes %.1f, speaks %.1f and %.1f, strikes %.1f, falls %.1f, end %.1f" % [Finale.COMES, Finale.FIRST, f._second, f._strike, f._falls_at, f._end])
+	var now := 0.0
+	g._place_camera()
+	f.place(g.camera)
+	for when in seconds:
+		while now < float(when):
+			now += 1.0 / 40.0
+			f.tick(1.0 / 40.0)
+			if f.speaks != "":
+				g.voices.speak(f.speaks)
+				f.speaks = ""
+			g.voices.alone = true
+			g.voices.tick(1.0 / 40.0, false)
+		g.hud.words = g.voices.words()
+		g.hud.show_wound(f)
+		g._place_camera()
+		f.place(g.camera)
+		await g.get_tree().process_frame
+		await _shot("end_" + when)
 
 
 func _wound(seconds: PackedStringArray) -> void:

@@ -112,6 +112,7 @@ func _ready() -> void:
 	for c: Node in [_curtain, hud, touch, map, story, shop, bench, menu, feats_page, sounds, music, air, voices]:
 		add_child(c)
 	story.closed.connect(_told)
+	story.called.connect(func() -> void: voices.speak("di_end_call"))
 	feats.won.connect(func(title: String, text: String) -> void:
 		hud.praise(title, text)
 		sounds.play("secret"))
@@ -194,6 +195,15 @@ func _ready() -> void:
 		level_no = 1
 		begin()
 		resume()
+	if args.has("--ending"):  # to look at it: the last one falls at once
+		level_no = LEVELS.size() - 1
+		telling = true
+		begin()
+		entry = null
+		battle.player.pos = Vector3(88.5, 0.0, 46.5)
+		battle.player.angle = -1.2
+		battle.boss.hit(99999.0)
+		resume()
 	for a in args:
 		if a.begins_with("--shots="):
 			_shots = Shots.new()
@@ -268,6 +278,8 @@ func begin() -> void:
 		_write_run(level_no))
 	battle.dose_due = (telling and ground == "" and not arena and LEVELS[level_no] == "lab") or files == "user://draft_"
 	battle.leaving.connect(func() -> void: entry = Wound.begin(battle) if battle.level.def_at(battle.player.pos).has("wound") else Dose.begin(battle))
+	battle.end_due = telling and ground == "" and not arena and level_no == LEVELS.size() - 1
+	battle.closing.connect(func() -> void: entry = Finale.close(battle))
 	battle.shook.connect(func(k: float) -> void: _shake = maxf(_shake, k))
 	arms.get_ready(battle)
 	hud.setup(battle)
@@ -488,19 +500,36 @@ func _tell(scene: String) -> bool:
 	hud.visible = false
 	_riding = true
 	_world.render_target_update_mode = SubViewport.UPDATE_DISABLED  # nobody sees it
-	sounds.play("mover_start")
+	if scene != "end":
+		sounds.play("mover_start")
 	story.open_scene(scene)
 	return true
 
 
+## The game is over: what he did is counted, then come the names.
+func _close() -> void:
+	voices.hush()
+	hud.words = []
+	_done = true
+	_judge()
+	_write_down()
+	_count_level()
+	_tell("end")
+
+
 ## A page or a ride is over.
 func _told() -> void:
-	sounds.play("click")
+	if story.radio:
+		story.radio = false
+		voices.hush()
+	else:
+		sounds.play("click")
 	if not _riding:
 		return  # it was a page
 	_riding = false
 	_world.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	sounds.play("mover_stop")
+	if not battle.finished or level_no + 1 < LEVELS.size():
+		sounds.play("mover_stop")
 	if battle.finished:
 		_go_down()
 	else:
@@ -628,6 +657,8 @@ func _input(e: InputEvent) -> void:
 
 func _do(key: int) -> void:
 	if entry and not _behind() and not key in [KEY_ESCAPE, KEY_P]:
+		if entry is Finale:
+			return  # nothing he does helps
 		if key in [KEY_SPACE, KEY_ENTER, KEY_E]:
 			entry.stop()
 		return
@@ -714,7 +745,7 @@ func _walk_keys() -> Vector2:
 # ---------- the game ----------
 
 func _follow_sounds(dt: float) -> void:
-	var hushed := entry is Wound and (entry as Wound).quiet
+	var hushed := entry is Wound and (entry as Wound).quiet or story.visible and story.names()
 	music.quiet = 1.0 if hushed else move_toward(music.quiet, 0.0, dt * 0.4)
 	music.follow(playing and not story.visible and battle.in_danger(), dt, battle.heat())
 	air.gale = Level.squall(battle.time) if battle.level.haze == "sand" else 0.0
@@ -733,14 +764,18 @@ func _process(dt: float) -> void:
 	var tried := tester != null and (tester.visible or marker != null and marker.visible or editor != null and editor.visible)
 	var still := not playing or tried or bench.visible or shop.visible or story.visible or map.visible or _behind()
 	var alone := menu.visible and menu.page == "tapes"
+	var calls := story.radio and playing
+	if calls:  # after the names, in the dark
+		still = false
 	voices.hold(still and not alone)
-	voices.alone = entry is Wound
+	voices.alone = entry is Wound or calls
 	voices.torch = torch.on
 	if alone:
 		voices.tick_alone(dt)
 		menu.show_words(voices.words())
 	elif not still:
 		voices.tick(dt, battle.in_danger())
+	story.words = voices.words() if calls else []
 	hud.words = [] if still else voices.words()
 	if hud.words.is_empty() and not still and battle and battle.goals.out and not torch.on:
 		hud.words = ["", "%s: ФОНАРЬ" % Keys.title("torch"), Color("ffe9c4")]
@@ -769,7 +804,9 @@ func _process(dt: float) -> void:
 		_mouse_turn = 0.0
 		_mouse_tilt = 0.0
 		arms.visible = false
-		if touch.take_use() or touch.firing:
+		if entry is Finale:
+			(entry as Finale).hold(Keys.held("use") or touch.firing, dt)
+		elif touch.take_use() or touch.firing:
 			entry.stop()
 		entry.tick(dt)
 		if entry is Dose:  # the game stands still
@@ -792,9 +829,12 @@ func _process(dt: float) -> void:
 		else:
 			tick(dt, Vector2.ZERO, 0.0, false)
 		if entry.over:
+			var was := entry
 			entry = null
 			arms.visible = true
 			arms.get_ready(battle)
+			if was is Finale:
+				_close()
 		return
 	var firing := touch.firing
 	battle.second = Keys.held("second")

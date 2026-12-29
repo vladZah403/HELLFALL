@@ -1580,7 +1580,7 @@ func _tales() -> void:
 	g.menu.chosen.emit("play")
 	check(g.story.visible and not g.hud.visible, "before the first level comes the ride")
 	check(g.story._ride != null and g._world.render_target_update_mode == SubViewport.UPDATE_DISABLED, "with a picture of its own, the level is not drawn meanwhile")
-	for tale: String in g.LEVELS + (["end"] as Array[String]):
+	for tale: String in g.LEVELS:
 		var scene: Dictionary = Story._read()["scenes"][tale]
 		var known: bool = scene["meets"].all(func(id: String) -> bool: return Beast.knows(id) or Solid.knows(id))
 		for tex: String in [scene["wall"], scene["other"], scene.get("floor", scene["wall"])]:
@@ -1599,13 +1599,59 @@ func _tales() -> void:
 	check(g.level_no == 1 and not g.battle.finished and g.playing, "and it leads to the second")
 	g.level_no = g.LEVELS.size() - 1
 	g.begin()
-	g.battle.finished = true
-	run(0.1)
-	g._go_on()
-	g.story._t = 99.0
-	g.story.press()
-	check(g.menu.visible and not g.playing and g.level_no == 0, "after the last ride the menu")
+	_the_end()
 	g.telling = false
+
+
+## The last one falls: the scene, the names, the radio in the dark, the menu. Once seen to its end, once left by holding the key.
+func _the_end() -> void:
+	for skip: bool in [false, true]:
+		g.level_no = g.LEVELS.size() - 1
+		g.carry = {}
+		g.telling = true
+		g.begin()
+		g.playing = true
+		g.entry = null
+		b = g.battle
+		p = b.player
+		check(b.end_due, "the end waits for the last one")
+		p.pos = Vector3(76.0, 0.0, 41.0)
+		b.boss.hit(99999.0)
+		run(1.0)
+		check(g.entry == null and not b.finished, "he may look round first")
+		run(6.0)
+		var f := g.entry as Finale
+		check(f != null, "then it begins")
+		if f == null:
+			return
+		var ground := 0.0
+		for i in 14:
+			var q := f._at + Vector3(cos(f._yaw), 0, sin(f._yaw)) * i * 0.5
+			ground = maxf(ground, absf(f._ground(q) - f._at.y))
+		check(ground < 0.05, "he kneels on even ground, and so does the other come to him")
+		g.entry = null
+		var said := []
+		var steps := 0
+		while not f.over and steps < 9000:
+			steps += 1
+			f.tick(DT)
+			if f.speaks != "":
+				said.append(f.speaks)
+				f.speaks = ""
+			if skip and steps > 300:
+				f.hold(true, DT)
+			elif steps == 200:
+				f.hold(true, DT * 5)
+				f.hold(false, DT)
+		check(b.finished and p.alive and (skip or said == ["di_end_1", "di_end_2"]), "it comes to its end after %.0f seconds" % (steps * DT) + (", left early" if skip else ""))
+		g._close()
+		check(g.story.visible and g.story.names() and g.story._ride == null, "then the names")
+		g.story._t = 0.5
+		g.story.press()
+		g.story._process(1.0)
+		check(g.story.radio and g.voices.line == "di_end_call", "in the dark the radio calls")
+		g.story._process(Story.CALL)
+		check(g.menu.visible and not g.playing and g.level_no == 0 and g.voices.line == "", "and then the menu")
 
 
 func _things() -> void:
