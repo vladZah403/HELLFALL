@@ -60,8 +60,10 @@ if __name__ == "__main__":
             shoot(sys.argv[1], [q for q in sys.argv[3:] if q != "--enemies"], avi, "enemy_film")
         elif any(q.startswith("--tour=") for q in sys.argv):  # the camera walks through rooms, see tools/check/tour.gd
             shoot(sys.argv[1], sys.argv[3:], avi, "tour")
+        elif "--ending" in sys.argv:  # the end of the game, see tools/check/end_film.gd
+            shoot(sys.argv[1], ["--ending"], avi, "end_film")
         elif "--scene" in sys.argv:  # the end of the great laboratories, see tools/check/scene_film.gd
             shoot(sys.argv[1], ["--film"], avi, "scene_film")
         else:
             shoot(sys.argv[1], sys.argv[3:], avi)
-        small(avi, sys.argv[2], "6M" if "--scene" in sys.argv else "12M")  # Telegram takes 50 MB from a bot
+        small(avi, sys.argv[2], "3M" if "--ending" in sys.argv else "6M" if "--scene" in sys.argv else "12M")  # Telegram takes 50 MB from a bot
