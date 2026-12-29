@@ -2,6 +2,8 @@
 "barrel": {"frames": 2, "radius": 0.3, "height": 0.92, "hp": 18, "fuse": 1.1, "blast": 4.6, "power": 80, "burns": 7},
 "box": {"radius": 0.38, "height": 0.7, "hp": 24, "breaks": true},
 "tank": {"frames": 2, "radius": 0.4, "height": 2.1, "hp": 30, "glow": 0.8, "light": [0.25, 1.0, 0.42, 1.6, 4.0, "pulse"], "dies": "glass"},
+  "operator": {"radius": 0.5, "height": 1.35, "body": true, "opens": true, "name": "ДИСПЕТЧЕР: ОБЫСКАТЬ"},
+  "station": {"radius": 0.7, "height": 1.6, "wall": true},
   "tank_empty": {"radius": 0.4, "height": 2.1},
   "brazier": {"radius": 0.3, "height": 0.8, "flame": 0.75, "light": [1.0, 0.45, 0.12, 2.6, 6.0, "fire"]},
 "post": {"frames": 2, "radius": 0.18, "height": 2.1, "hp": 10, "glow": 1.0, "light": [1.0, 0.74, 0.42, 3.2, 8.0, ""], "dies": "sparks"},

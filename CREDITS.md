@@ -42,4 +42,5 @@
 - The shots of the pistol, the shotgun and its pump are cut from The Free Firearm Sound Library too, with the low end
   of the game's own sounds under them
 - Voices (`assets/own/voice`): made with ElevenLabs on its free plan, not for commercial use. Voices: Mishka Yaponcik
-  (the dispatcher), Viktoriya Voloshina, Marina, Alex Bell, Egor T, Kate, Sergei
+  (the dispatcher), Viktoriya Voloshina, Marina, Alex Bell, Egor T, Kate, Sergei, Arcadays
+  (the corporal)

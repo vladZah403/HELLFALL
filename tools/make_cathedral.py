@@ -7,6 +7,8 @@ dead, the stairs to the crypt and the refectory. Behind the sacristy, under a do
 Since 28.12.2026 two and a half times as large: the nave is longer, beside it lie the chapter house with its circle and the
 chamber of the penitents, west of the chapel the cells of the brothers. Under the crypt begin the catacombs; a way round leads
 to the torturers and the choir below, whose lever opens the hall of the offering with the blue card.
+
+Behind the bishop nobody fights any more: the way out leads through the room of the real dispatcher, dead for forty days.
 """
 from math import cos, radians, sin
 
@@ -74,6 +76,7 @@ legend = {
     "]": {**DOOR, "floor": 0, "door": {"to": 3, "speed": 1.6, "wait": 1e9, "trap": "boss_dead"}, "header": "wall_flesh"},
     "x": {"floor": 0, "ceil": 3.5, "light": [0.8, 1.0, 0.9], "wall": "wall_nave", "floor_tex": "floor_nave"},
     "e": {"floor": 0, "ceil": 3.5, "light": [0.7, 1.4, 0.95], "fx": "pulse", "exit": True, "wall": "wall_nave", "floor_tex": "exit_pad"},
+    "W": {"floor": 0, "ceil": 3.5, "light": [0.46, 0.43, 0.38], "wall": "wall_metal", "floor_tex": "floor_lift"},  # the radio room
     # walls that open by themselves
     "[": shut(UP, "key_red", "wall_nave"), "{": shut(-3, "key_blue"), "(": shut(0, "boss_1"), ")": shut(0, "boss_2"),
     "M": {"floor": UP, "ceil": UP + 2.8, "light": [0.8, 0.32, 0.28], **FLESH},
@@ -158,7 +161,6 @@ MX, MZ = 78.0, 39.0
 rect("y", 63, 24, 92, 53)
 rect("]", 93, 38, 93, 39)
 rect("x", 94, 36, 98, 41)
-rect("e", 96, 38, 97, 39)
 for x in (72, 82):
     rect("(", x, 23, x + 1, 23)
     rect("m", x - 1, 19, x + 2, 22)
@@ -297,10 +299,18 @@ rect("5", 51, 93, 54, 97)
 rect("6", 72, 93, 75, 97)
 rect("{", 42, 94, 42, 95)
 rect("n", 40, 92, 41, 98)
+# behind the bishop: the radio room, and only behind it the way out
+rect("d", 112, 35, 113, 35)
+rect("W", 110, 28, 116, 34)
+rect("d", 110, 27, 111, 27)
+rect("x", 110, 22, 114, 26)
+rect("e", 112, 23, 113, 24)
 
 HX, HZ = 63.0, 96.0  # the middle of the hall
 things.remove(next(t for t in things if t[0] == "key_blue"))
 NEW = [
+    # he who should have spoken
+    ["operator", 115.0, 30.2, "note:note_church_dispatch", 12],
     # the longer nave
     ["hunter", 54.0, 41.0, 180], ["crawler", 48.4, 44.6, 180], ["warder", 50.0, 36.0, 180, "23"], ["shells", 46.0, 31.7], ["medkit", 55.0, 46.3], ["bullets", 50.0, 46.3], ["soldier_bows", 54.8, 39.6, "scrap", E],
     # the chapter house: they kneel round the circle, and some of them are not dead
@@ -536,6 +546,15 @@ props += [
     *[chain(*q) for q in ((56.0, 8.6, 92.0, 6.0), (70.4, 8.4, 91.0, 5.0), (57.4, 8.6, 101.0, 7.0), (69.0, 8.6, 101.4, 4.6), (99.0, 3.2, 98.6, 3.0), (104.4, 3.2, 105.6, 3.6), (94.6, 3.2, 106.4, 2.6), (110.4, 3.2, 104.0, 3.2), (44.0, 5.2, 55.6, 2.2), (50.4, 5.2, 54.0, 2.8))],
     vault([90, 66, 114, 90], 2.0, 4.8, [90, 96, 102, 108, 114]), vault([25, 113, 89, 117], -0.9, 0.3, [25 + i * 8 for i in range(9)]), vault([41, 9, 55, 28], 5.0, 7.8, [9, 14, 18.5, 23, 28]),
 ]
+# the radio room: one lamp over him, all is written on the walls
+lights += [
+    {"at": [114.8, 3.2, 30.9], "to": [115.0, 0, 29.7], "color": WAX, "power": 34, "reach": 9, "shadow": True, "fx": "flicker", **DOWN},
+    {"at": [115.4, 2.0, 29.4], "color": WAX, "power": 8, "reach": 5}, {"at": [112.8, 2.9, 24.4], "color": COLD, "power": 9, "reach": 8, "halo": 1.3},
+]
+props += [
+    words("who_speaks", 115.6, 2.5, 28.0, OUT_S, 0.6), words("he_is_dead", 117.0, 2.1, 31.0, OUT_W, 0.66), words("forty_days", 110.0, 1.8, 31.4, OUT_E, 0.8),
+    mark(POOL, 115.0, 30.6, 1.5),
+]
 props += bled(things, floor_at)
 m.settle(things, large=("brute", "bishop", "coffin"))
 lost = [t for t in things if legend[m.grid[int(t[2])][int(t[1])]].get("solid")]
@@ -575,6 +594,8 @@ OLD_PLACES = [
 ]
 m.place(things, legend, [[n, round(X(x), 2), z, turn] for n, x, z, turn in OLD_PLACES])
 m.place(things, legend, [
+    # the radio room
+    ["station", 115.3, 28.56, S], ["bunks", 116.4, 33.0, W], ["reel", 110.9, 31.0, 30], ["stacks", 113.3, 28.5, S],
     # the longer nave
     *[["pew", x, z, 90] for x in (43.6, 45.4, 49.2, 51.0) for z in (36.7, 41.3)], ["ossuary", 43.8, 46.63, N], ["candles", 48.8, 46.4, N], ["statue", 52.0, 32.0, 0], ["statue", 44.2, 32.2, 0], ["penance", 53.8, 31.3, S],
     # the chapter house: the offering in the circle, seats of stone along the wall

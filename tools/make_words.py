@@ -37,7 +37,7 @@ WORDS = {  # id: (the lines, how high a letter is in metres)
     "hot_plates": ("ПЛИТЫ\nЖГУТ", 0.4), "ort": ("ОРТ БЫЛ\nЧЕЛОВЕКОМ", 0.34), "more_heat": ("ЕМУ\nХОЛОДНО", 0.42), "feed_fire": ("МЫ ДРОВА", 0.42), "dont_wake": ("НЕ БУДИ\nСТРАЖА", 0.42),
     # the cathedral
     "kneel": ("НА КОЛЕНИ", 0.42), "flesh_word": ("ПЛОТЬ ЕСТЬ\nСЛОВО", 0.38), "chosen": ("ТЕБЯ\nВЫБРАЛИ", 0.42), "sing": ("ПОЙ ПОКА\nДЫШИШЬ", 0.38),
-    "no_exit": ("ВЫХОДА\nНЕТ", 0.42), "save_us": ("СПАСИ НАС", 0.4), "alone": ("Я ОДИН", 0.36),
+    "no_exit": ("ВЫХОДА\nНЕТ", 0.42), "save_us": ("СПАСИ НАС", 0.4), "alone": ("Я ОДИН", 0.36), "he_is_dead": ("ДИСПЕТЧЕР\nМЁРТВ", 0.5), "who_speaks": ("КТО С ТОБОЙ\nГОВОРИТ ?", 0.36), "forty_days": ("#### ####", 0.3),
 }
 SIGNS = {"eye": 3.2}  # drawn below: a circle with an eye, on a floor
 STARS = {"star": 2.6, "star_big": 9.0}  # five points in two rings; the large one on the floor of a hall
