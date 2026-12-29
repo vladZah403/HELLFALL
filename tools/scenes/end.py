@@ -127,7 +127,8 @@ def grow(share):
     def born(dice):
         """Each begins at its own time and shoots out."""
         u = min(1.0, max(0.0, (full - 0.62 * dice.random()) / 0.38))
-        return 1.0 - (1.0 - u) ** 2.5
+        u = 1.0 - (1.0 - u) ** 1.8
+        return u * u * (3 - 2 * u)  # softly at both ends
     for side, sign in (("L", 1), ("R", -1)):
         dice = random.Random(11 + sign)
         wrist = where(side, "wrist")
@@ -179,7 +180,7 @@ lamp_ = lamp("POINT", (0, -40, FLOOR + 12), 0, (0.1, 0.5, 1.0))
 eye.data.angle = math.radians(60)
 eye.location = V((0, -7, 17))
 eye.rotation_euler = (V((0, -41, FLOOR)) - eye.location).to_track_quat("-Z", "Y").to_euler()
-FPS, LONG = 12, 7.5  # of the film
+FPS, LONG = 30, 7.5  # of the film
 
 
 def way(sec):

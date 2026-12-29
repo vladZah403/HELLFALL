@@ -24,10 +24,10 @@ def shoot(godot, options, avi, script="film"):
         quiet.unlink()
 
 
-def small(avi, out, rate="12M", crf="28", every=1):
+def small(avi, out, rate="12M", crf="28", every=1, preset="fast"):
     with av.open(str(avi)) as film, av.open(str(out), "w", options={"movflags": "faststart"}) as to:
         seen = film.streams.video[0]
-        picture = to.add_stream("libx264", 60 // every, options={"crf": crf, "preset": "fast" if every == 1 else "slow", "maxrate": rate, "bufsize": "16M"})
+        picture = to.add_stream("libx264", 60 // every, options={"crf": crf, "preset": preset, "maxrate": rate, "bufsize": "16M"})
         picture.width, picture.height, picture.pix_fmt = seen.width, seen.height, "yuv420p"
         c = picture.codec_context
         c.color_range, c.colorspace, c.color_primaries, c.color_trc = 1, 1, 1, 1  # say so: BT.709, limited
@@ -71,4 +71,4 @@ if __name__ == "__main__":
             shoot(sys.argv[1], ["--film"], avi, "scene_film")
         else:
             shoot(sys.argv[1], sys.argv[3:], avi)
-        small(avi, sys.argv[2], "4500k" if "--ending" in sys.argv else "6M" if "--scene" in sys.argv else "12M", *(("22", 2) if "--ending" in sys.argv else ()))  # Telegram takes 50 MB from a bot
+        small(avi, sys.argv[2], "4000k" if "--ending" in sys.argv else "6M" if "--scene" in sys.argv else "12M", *(("23", 1, "slow") if "--ending" in sys.argv else ()))  # Telegram takes 50 MB from a bot

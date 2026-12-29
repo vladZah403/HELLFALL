@@ -1643,7 +1643,7 @@ func _the_end() -> void:
 			elif steps == 200:
 				f.hold(true, DT * 5)
 				f.hold(false, DT)
-		check(b.finished and p.alive and (skip or said == ["di_end_1", "di_end_2"]), "it comes to its end after %.0f seconds" % (steps * DT) + (", left early" if skip else ""))
+		check(b.finished and p.alive and (skip or said == ["di_end_0", "di_end_1", "di_end_2", "di_end_3"]), "it comes to its end after %.0f seconds" % (steps * DT) + (", left early" if skip else ""))
 		g._close()
 		check(g.story.visible and g.story.names() and g.story._ride == null, "then the dark")
 		g.story._process(0.5)

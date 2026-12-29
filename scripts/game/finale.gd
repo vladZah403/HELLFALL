@@ -14,8 +14,8 @@ const FAR := 6.4
 const NEAR := 1.15
 const PACE := 1.0  # metres a second
 const LOOKS := COMES + (FAR - NEAR) / PACE + 0.7  # up at him
-const FIRST := LOOKS + 3.8
-const SILENCE := 5.5
+const HAILS := COMES + 2.4  # he speaks while he still comes
+const SILENCE := 4.5
 const HOLD := 1.0
 const TOPPLES := 2.1  # seconds, from the first swaying until he lies
 const SETS_OFF := 0.6  # the other: until he is at his pace
@@ -25,7 +25,9 @@ var veins := 0.0
 var beat := 0.0
 var skips := 0.0  # how long the key is held, 0..1
 var he: Dispatcher
-var _second: float
+var _says := {}  # line -> when
+var _still: float  # he has asked, nobody answers
+var _second: float  # what he says after that
 var _reach: float
 var _strike: float
 var _falls_at: float
@@ -57,8 +59,13 @@ static func close(b: Battle) -> Finale:
 	f._turn0 = b.player.angle
 	f._tilt0 = b.player.pitch
 	f._own = Film.of("res://assets/scenes/end.bin")
-	f._second = FIRST + long_of("di_end_1") + SILENCE
-	f._reach = f._second + long_of("di_end_2") + 0.4
+	f._says["di_end_0"] = HAILS
+	f._says["di_end_1"] = maxf(LOOKS + 3.2, HAILS + long_of("di_end_0") + 0.8)
+	f._says["di_end_2"] = f._says["di_end_1"] + long_of("di_end_1") + 1.0
+	f._still = f._says["di_end_2"] + long_of("di_end_2")
+	f._second = f._still + SILENCE
+	f._says["di_end_3"] = f._second
+	f._reach = f._second + long_of("di_end_3") + 0.4
 	f._strike = f._reach + 0.75
 	f._falls_at = f._strike + 7.4
 	f._lies = f._falls_at + TOPPLES
@@ -189,17 +196,16 @@ func tick(dt: float) -> void:
 	_his_hands()
 	_him(dt)
 	_eyes()
-	if _once("one", FIRST):
-		speaks = "di_end_1"
-	if _once("two", _second):
-		speaks = "di_end_2"
+	for id: String in _says:
+		if _once(id, _says[id]):
+			speaks = id
 	if _t >= _end:
 		stop()
 
 
 ## His heart: it is all one hears. In the hand of the other it beats on, and stops.
 func _beats(dt: float) -> void:
-	_slow = 1.0 + 0.35 * smoothstep(FIRST, _second, _t) + 1.5 * smoothstep(_falls_at, _lies + 4.8, _t)
+	_slow = 1.0 + 0.35 * smoothstep(LOOKS, _second, _t) + 1.5 * smoothstep(_falls_at, _lies + 4.8, _t)
 	_pulse -= dt
 	_since += dt
 	if _pulse <= 0.0 and _t < _lies + 6.0 and not (_t > _strike - 0.1 and _t < _strike + 1.5):
@@ -257,8 +263,11 @@ func _him(dt: float) -> void:
 	var hit := smoothstep(_strike - 0.2, _strike, _t)
 	var shows := _ease(_strike + 0.8, _strike + 2.6, _t)
 	var quick := 60.0 if _t > _strike - 0.25 and _t < _strike + 0.5 else 9.0
-	var speaking := _ease(FIRST - 0.3, FIRST + 0.5, _t) * (1.0 - _ease(_reach - 0.8, _reach, _t))
-	var asks := _ease(FIRST + long_of("di_end_1") - 2.4, FIRST + long_of("di_end_1") - 1.4, _t) * (1.0 - _ease(_second - 1.6, _second - 0.2, _t))
+	var speaking := 0.0
+	for id: String in _says:
+		var until: float = _says[id] + long_of(id)
+		speaking = maxf(speaking, _ease(_says[id] - 0.3, _says[id] + 0.5, _t) * (1.0 - _ease(until - 0.6, until + 0.4, _t)))
+	var asks := _ease(_still - 3.6, _still - 2.4, _t) * (1.0 - _ease(_second - 1.6, _second - 0.2, _t))
 	he.elbow = _follow("elbow", (Dispatcher.RIGHT[1] as Vector3).lerp(Vector3(-0.36, 1.25, -0.2), back).lerp(Vector3(-0.2, 1.26, 0.2), hit).lerp(Vector3(-0.27, 1.19, 0.08), shows), quick * 1.3, dt)
 	he.wrist = _follow("wrist", (Dispatcher.RIGHT[2] as Vector3).lerp(Vector3(-0.34, 1.12, 0.02), back).lerp(Vector3(-0.06, 1.05, 0.48), hit).lerp(Vector3(-0.15, 1.2, 0.33), shows), quick, dt)
 	var bent := _follow("bent", Vector3(0.03 - 0.05 * back * (1.0 - hit) + 0.3 * hit * (1.0 - shows),
@@ -287,7 +296,7 @@ func _him(dt: float) -> void:
 func _eyes() -> void:
 	red = 0.0
 	blue = 0.25 * smoothstep(DOWN + 1.0, DOWN + 4.0, _t) * (0.6 + 0.4 * beat)
-	var still := FIRST + long_of("di_end_1")
+	var still := _still
 	veins = 0.55 * smoothstep(still, _second + 0.5, _t) + 0.2 * smoothstep(_second, _reach, _t) + 0.25 * smoothstep(_strike, _strike + 0.3, _t)
 	var struck := smoothstep(_strike - 0.02, _strike + 0.03, _t) * (1.0 - smoothstep(_strike + 0.2, _strike + 2.6, _t))
 	blue = maxf(blue, struck)
