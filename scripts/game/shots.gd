@@ -361,7 +361,7 @@ func _end(seconds: PackedStringArray) -> void:
 	g.arms.visible = false
 	g.hud.scene = true
 	var f := Finale.close(g.battle)
-	print("he kneels at %s, looks %.0f, %.1f metres away" % [f._at, rad_to_deg(f._yaw), f._at.distance_to(f._start)])
+	print("he kneels at %s, looks %.0f, %.1f metres away; the other comes from %.1f, %.2f a second, there at %.1f" % [f._at, rad_to_deg(f._yaw), f._at.distance_to(f._start), f._far, f._pace, f._there])
 	print("he comes %.1f, speaks %.1f ... %.1f, strikes %.1f, falls %.1f, end %.1f" % [Finale.COMES, Finale.HAILS, f._second, f._strike, f._falls_at, f._end])
 	var now := 0.0
 	g._place_camera()

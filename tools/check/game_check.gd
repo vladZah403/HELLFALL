@@ -1625,7 +1625,7 @@ func _the_end() -> void:
 		if f == null:
 			return
 		var ground := 0.0
-		for i in 14:
+		for i in int(f._far * 2.0):
 			var q := f._at + Vector3(cos(f._yaw), 0, sin(f._yaw)) * i * 0.5
 			ground = maxf(ground, absf(f._ground(q) - f._at.y))
 		check(ground < 0.05, "he kneels on even ground, and so does the other come to him")
