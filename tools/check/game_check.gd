@@ -1586,9 +1586,18 @@ func _tales() -> void:
 		for tex: String in [scene["wall"], scene["other"], scene.get("floor", scene["wall"])]:
 			known = known and ResourceLoader.exists("res://assets/surfaces/%s.png" % tex)
 		check(known, "%s: all that is seen on the way there exists" % tale)
-	g.story._t = 99.0
+		check(scene.get("voice", "") in Voices.all["lines"], "%s: the corporal has something to say" % tale)
+	g.story._t = 0.0
+	g.story._process(Story.BEFORE + 0.1)
+	g._process(DT)
+	check(g.voices.line == "co_dock" and g.story.words.size() == 3, "he speaks on the way")
 	g.story.press()
-	check(not g.story.visible and g.hud.visible and g.playing and g.level_no == 0, "then the level begins")
+	check(g.story.visible, "one key does not cut him short")
+	g.story._process(g.story._spoken() - g.story._t + 0.1)
+	check(g.story.visible and not g.story.radio, "he has spoken")
+	g.story._process(Story.AFTER)
+	check(not g.story.visible and g.hud.visible and g.playing and g.level_no == 0 and g.voices.line == "", "then the level begins by itself")
+	g.voices.alone = false  # as in the next picture
 	check(g.story._ride == null and g._world.render_target_update_mode != SubViewport.UPDATE_DISABLED, "and the ride is cleared away")
 	g.battle.finished = true
 	run(0.1)

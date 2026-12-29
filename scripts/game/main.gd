@@ -112,7 +112,7 @@ func _ready() -> void:
 	for c: Node in [_curtain, hud, touch, map, story, shop, bench, menu, feats_page, sounds, music, air, voices]:
 		add_child(c)
 	story.closed.connect(_told)
-	story.called.connect(func() -> void: voices.speak("di_end_call"))
+	story.called.connect(func() -> void: voices.speak(story.voice()))
 	feats.won.connect(func(title: String, text: String) -> void:
 		hud.praise(title, text)
 		sounds.play("secret"))
@@ -519,7 +519,7 @@ func _close() -> void:
 
 ## A page or a ride is over.
 func _told() -> void:
-	if story.names():
+	if story.voice() != "":
 		voices.hush()
 	else:
 		sounds.play("click")
@@ -744,7 +744,7 @@ func _walk_keys() -> Vector2:
 # ---------- the game ----------
 
 func _follow_sounds(dt: float) -> void:
-	var hushed := entry is Wound and (entry as Wound).quiet or story.visible and story.names()
+	var hushed := entry is Wound and (entry as Wound).quiet or story.visible and story.voice() != ""
 	music.quiet = 1.0 if hushed else move_toward(music.quiet, 0.0, dt * 0.4)
 	music.follow(playing and not story.visible and battle.in_danger(), dt, battle.heat())
 	air.gale = Level.squall(battle.time) if battle.level.haze == "sand" else 0.0
@@ -764,7 +764,7 @@ func _process(dt: float) -> void:
 	var still := not playing or tried or bench.visible or shop.visible or story.visible or map.visible or _behind()
 	var alone := menu.visible and menu.page == "tapes"
 	var calls := story.radio and playing
-	if calls:  # in the dark, before the names
+	if calls:  # in the dark before the names, or on a ride
 		still = false
 	voices.hold(still and not alone)
 	voices.alone = entry is Wound or calls

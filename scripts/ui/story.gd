@@ -1,7 +1,7 @@
 class_name Story
 extends Control
-## What is told: the pages of the terminals, and the ride in the cage from one level to the next (see Ride). The game stands
-## still meanwhile. The words come letter by letter; a key shows the rest of them, the next one goes on. After the end of
+## What is told: the pages of the terminals, and the ride in the cage from one level to the next (see Ride): over its
+## picture the corporal says what he thinks, then the level begins by itself. The game stands still meanwhile. The words come letter by letter; a key shows the rest of them, the next one goes on. After the end of
 ## the game there is no ride: in the dark the radio calls, as it did in the beginning, then the names come on black.
 
 signal closed
@@ -10,6 +10,9 @@ signal called  # now the radio
 const NAME := 3.6  # seconds of each piece of the names
 const DARK := 1.4  # and of nothing before the radio
 const CALL := 5.2
+const BEFORE := 1.5  # seconds of the ride before he speaks
+const AFTER := 1.6
+const AGAIN := 2.5  # so long a second key goes on
 const SPEED := 34.0  # letters a second
 const LINE := 13.0  # from one to the next, in pixels of `k`
 
@@ -20,7 +23,8 @@ var _scene := {}
 var _t := 0.0
 var _k := 2
 var _ride: Ride  # the picture of the ride, only while there is one
-var radio := false  # it calls
+var radio := false  # it calls, or he speaks
+var _asked := -9.0  # when a key was pressed while he spoke
 var words := []  # what it says, see Voices.words()
 var grade: Material  # the same as over the game
 
@@ -61,6 +65,15 @@ func open_scene(id: String) -> void:
 	_open()
 
 
+## What is heard in this scene, see Voices.
+func voice() -> String:
+	return "di_end_call" if names() else _scene.get("voice", "")
+
+
+func _spoken() -> float:
+	return BEFORE + float(Voices.all["lines"][voice()]["long"])
+
+
 func names() -> bool:
 	return _scene.has("names")
 
@@ -72,6 +85,7 @@ func _out() -> float:
 
 func _open() -> void:
 	radio = false
+	_asked = -9.0
 	_t = 0.0
 	visible = true
 	queue_redraw()
@@ -91,6 +105,8 @@ func _letters() -> int:
 func all_said() -> bool:
 	if names():
 		return _t > _out()
+	if voice() != "":
+		return _t > _spoken()
 	return _said() >= _letters()
 
 
@@ -102,7 +118,10 @@ func _said() -> int:
 func press() -> void:
 	if _t < 0.25 or names() and _t < DARK + CALL:  # nobody misses the radio by a key
 		return
-	if not all_said():
+	if voice() != "" and not names() and not all_said() and _t > _asked + AGAIN:  # a shot that came too late does not cut him short
+		_asked = _t
+		return
+	if not all_said() and (names() or voice() == ""):
 		_t = _out() if names() else _letters() / SPEED + 1.0
 		queue_redraw()
 		return
@@ -125,6 +144,14 @@ func _process(dt: float) -> void:
 				called.emit()
 			radio = now
 			if _t > _out() + 1.0:
+				visible = false
+				closed.emit()
+		elif voice() != "":
+			var now := _t > BEFORE and _t < _spoken()
+			if now and not radio:
+				called.emit()
+			radio = now
+			if _t > _spoken() + AFTER:
 				visible = false
 				closed.emit()
 		if _ride:
@@ -200,15 +227,43 @@ func _draw_names() -> void:
 
 ## The picture is made by Ride; here are the bars above and below it and the words.
 func _draw_ride() -> void:
-	var low := maxf(size.y * 0.24, (LINE * _lines().size() + 14.0) * _k)
+	var spoken := voice() != ""
+	var said := _wrapped(words[1]) if spoken and radio and not words.is_empty() else PackedStringArray()
+	var low := maxf(size.y * 0.24, (LINE * (2 if spoken else _lines().size()) + 14.0) * _k)
 	var top := size.y - low
 	draw_rect(Rect2(0, 0, size.x, size.y * 0.07), Color.BLACK)
 	for i in 12:  # it gets dark softly above the words
 		draw_rect(Rect2(0, top - (12 - i) * 2.0 * _k, size.x, 2.0 * _k), Color(0, 0, 0, (i + 1) / 12.0 * 0.8))
 	draw_rect(Rect2(0, top, size.x, low), Color(0, 0, 0, 0.88))
+	if spoken:
+		for i in said.size():
+			_say(said[i], Vector2(size.x / 2, top + (low - LINE * _k * said.size()) / 2 + LINE * _k * i), Color("e8dcc4"), true)
+		if _t < _asked + AGAIN:
+			var hint := "ЕЩЁ РАЗ: ДАЛЬШЕ"
+			_say(hint, Vector2(size.x - (hint.length() * 8 + 10) * _k, size.y - 14 * _k), Color("ffb84a"))
+		_veil(top)
+		return
 	_tell(Vector2(size.x / 2, top + (low - LINE * _k * _lines().size()) / 2), Color("e8dcc4"), true)
-	var veil := maxf(maxf(1.0 - _t * 1.6, 0.0), Ride.blink(_t))
-	if veil > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, top)), Color(0, 0, 0, veil))
+	_veil(top)
 	if all_said() and fmod(_t, 1.0) < 0.65:
 		_say(">", Vector2(size.x - 18 * _k, size.y - 14 * _k), Color("ffb84a"))
+
+
+## So that no line is wider than the picture.
+func _wrapped(text: String) -> PackedStringArray:
+	var rows := PackedStringArray([""])
+	for w in text.split(" "):
+		if rows[-1] != "" and Hud.FONT.get_string_size(rows[-1] + " " + w, HORIZONTAL_ALIGNMENT_LEFT, -1, 8 * _k).x > size.x * 0.8:
+			rows.append(w)
+		else:
+			rows[-1] += (" " if rows[-1] != "" else "") + w
+	return rows
+
+
+## Dark at first, between two views, and when he has spoken.
+func _veil(top: float) -> void:
+	var veil := maxf(maxf(1.0 - _t * 1.6, 0.0), Ride.blink(_t))
+	if voice() != "":
+		veil = maxf(veil, smoothstep(_spoken() + 0.4, _spoken() + AFTER - 0.1, _t))
+	if veil > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x, top)), Color(0, 0, 0, veil))

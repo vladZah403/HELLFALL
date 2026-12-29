@@ -269,8 +269,10 @@ func take(game: Variant, to: String) -> void:
 							g.story.open_log(tale)
 						for when in _option("--at=", "9").split(","):
 							g.story._t = float(when)
+							g.playing = true  # else nobody speaks
 							for i in 3:
 								await g.get_tree().process_frame
+								g.voices._t = float(when) - Story.BEFORE
 							await _shot(tale + ("_" + when if "," in _option("--at=", "9") else ""))
 						g.story.visible = false
 				elif _option("--things=", "") != "":
