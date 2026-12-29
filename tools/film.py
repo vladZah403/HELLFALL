@@ -16,7 +16,7 @@ SKIP = 0.2  # seconds at the start: the game is still loading
 
 def shoot(godot, options, avi, script="film"):
     quiet = ROOT / "override.cfg"  # the window takes no focus: somebody may be at the computer
-    quiet.write_text("[display]\n\nwindow/size/no_focus=true\n", encoding="utf-8")
+    quiet.write_text("[display]\n\nwindow/size/no_focus=true\n\n[editor]\n\nmovie_writer/mjpeg_quality=0.95\n", encoding="utf-8")
     try:
         subprocess.run([godot, "--path", str(ROOT), "--resolution", "1280x720", "--position", "4000,0", "--disable-vsync", "--fixed-fps", "60", "--write-movie", str(avi),
                         "-s", f"res://tools/check/{script}.gd", "--", *options], check=True, stdout=subprocess.DEVNULL, timeout=3600)
@@ -24,21 +24,26 @@ def shoot(godot, options, avi, script="film"):
         quiet.unlink()
 
 
-def small(avi, out, rate="12M"):
+def small(avi, out, rate="12M", crf="28", every=1):
     with av.open(str(avi)) as film, av.open(str(out), "w", options={"movflags": "faststart"}) as to:
         seen = film.streams.video[0]
-        picture = to.add_stream("libx264", 60, options={"crf": "28", "preset": "fast", "maxrate": rate, "bufsize": "16M"})
+        picture = to.add_stream("libx264", 60 // every, options={"crf": crf, "preset": "fast" if every == 1 else "slow", "maxrate": rate, "bufsize": "16M"})
         picture.width, picture.height, picture.pix_fmt = seen.width, seen.height, "yuv420p"
+        c = picture.codec_context
+        c.color_range, c.colorspace, c.color_primaries, c.color_trc = 1, 1, 1, 1  # say so: BT.709, limited
         voice = to.add_stream("aac", 48000)
         voice.layout = "stereo"
         turn = av.AudioResampler("fltp", "stereo", 48000)
-        n = 0
+        n = seen_ = 0
         for packet in film.demux():
             for frame in packet.decode():
                 if frame.time is None or frame.time < SKIP:
                     continue
                 if isinstance(frame, av.VideoFrame):
-                    frame = frame.reformat(format="yuv420p")
+                    seen_ += 1
+                    if seen_ % every:
+                        continue
+                    frame = frame.reformat(format="yuv420p", src_colorspace="ITU601", dst_colorspace="ITU709", src_color_range="JPEG", dst_color_range="MPEG")  # else it gets darker
                     frame.pts, frame.time_base = n, picture.codec_context.time_base
                     n += 1
                     to.mux(picture.encode(frame))
@@ -48,7 +53,7 @@ def small(avi, out, rate="12M"):
                         to.mux(voice.encode(part))
         to.mux(picture.encode())
         to.mux(voice.encode())
-    print(f"{out}: {n / 60:.1f} s, {Path(out).stat().st_size / 1e6:.1f} MB")
+    print(f"{out}: {n * every / 60:.1f} s, {Path(out).stat().st_size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":
@@ -66,4 +71,4 @@ if __name__ == "__main__":
             shoot(sys.argv[1], ["--film"], avi, "scene_film")
         else:
             shoot(sys.argv[1], sys.argv[3:], avi)
-        small(avi, sys.argv[2], "3M" if "--ending" in sys.argv else "6M" if "--scene" in sys.argv else "12M")  # Telegram takes 50 MB from a bot
+        small(avi, sys.argv[2], "4500k" if "--ending" in sys.argv else "6M" if "--scene" in sys.argv else "12M", *(("22", 2) if "--ending" in sys.argv else ()))  # Telegram takes 50 MB from a bot
